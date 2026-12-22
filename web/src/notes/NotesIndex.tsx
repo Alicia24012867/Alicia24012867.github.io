@@ -13,6 +13,7 @@ import { articleUrl } from '../content/urls';
 import { textLanguage } from '../content/language.mjs';
 import { useListingQuery } from '../hooks/useListingQuery';
 import { noteIndex, noteTopics } from './catalog';
+import Constellation from './Constellation';
 
 const noteCount = (count: number) => `${count} ${count === 1 ? 'note' : 'notes'}`;
 
@@ -125,9 +126,8 @@ export default function NotesIndex() {
           <div className="journal-hero-note">
             <span>✧</span> A personal wiki, always growing.
           </div>
-          <div className="journal-doodle notes-doodle" aria-hidden="true">
-            <Icon name="code" />
-            <span>✦</span>
+          <div className="journal-doodle is-beside-notes" aria-hidden="true">
+            <Constellation />
             <i>pieces, connected</i>
           </div>
         </div>

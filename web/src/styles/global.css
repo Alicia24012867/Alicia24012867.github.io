@@ -14,7 +14,7 @@
   --text-reading: 1.0625rem;
   --radius-sm: 4px;
   --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius-lg: 16px;
   --radius-xl: 20px;
   --gutter: 48px;
   --header-height: 82px;
@@ -264,14 +264,52 @@ svg {
 .skip-link:focus {
   top: 12px;
 }
+@media print {
+  .skip-link {
+    display: none;
+  }
+}
+/* Out of sight once the page has moved (SiteHeader.tsx). */
+.page-top {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 12px;
+  pointer-events: none;
+}
+/* The sky of a page begins behind its header, which is only words in it. Once the page moves, there
+   is glass under them. */
 .site-header {
   height: var(--header-height);
-  background: var(--header);
+  margin-bottom: calc(var(--header-height) * -1);
   border-bottom: 1px solid var(--line);
+  background-color: var(--header);
+  backdrop-filter: blur(18px);
   position: sticky;
   top: 0;
   z-index: 20;
-  backdrop-filter: blur(18px);
+  transition:
+    background-color 0.35s,
+    border-color 0.35s;
+}
+/* Its words are deep enough for the sky of the evening and the night too. */
+.site-header.is-in-the-sky {
+  --muted: #304a67;
+  --blue-strong: #1b5a9b;
+  border-color: transparent;
+  background-color: transparent;
+  backdrop-filter: none;
+}
+/* While the header is of glass, however clear, Safari on phones keeps the strip behind its clock to
+   the colour of the page (src/clockStrip.ts). */
+@supports (-webkit-touch-callout: none) {
+  .site-header.is-in-the-sky {
+    backdrop-filter: blur(0);
+  }
+}
+[data-theme='night'] .site-header.is-in-the-sky {
+  --muted: #b9cee2;
+  --blue-strong: #95cafa;
 }
 /* There for a moment after a change of theme, and seen by no one (src/clockStrip.ts). */
 .edge-line {
@@ -527,25 +565,25 @@ h2 {
   --muted: #93abc2;
   --blue: #8ebff0;
   --blue-strong: #95cafa;
-  --light-blue: #1d3652;
-  --line: #2a3d55;
-  --section: #142338;
-  --surface: #192b43;
+  --light-blue: #1e355a;
+  --line: #2b3e5d;
+  --section: #14233d;
+  --surface: #1a2b49;
   --header: #111e33ec;
-  --dawn: #28294d;
-  --mist: #16314f;
+  --dawn: #2a2a54;
+  --mist: #173158;
   --sky:
-    radial-gradient(52% 120% at 94% 0%, #2f2d58, transparent),
-    linear-gradient(115deg, #162940, #1c3551);
-  --far-cloud: #2c4a6c66;
+    radial-gradient(52% 120% at 94% 0%, #382f66, transparent),
+    linear-gradient(115deg, #15264b, #1d3866);
+  --far-cloud: #33508666;
   --veil: #050c1899;
   --flower: radial-gradient(circle, #fff1cf 17%, #a994ee 19%, #cdbff8 70%);
   --button-bg: #95cafa;
   --button-hover: #b8ddff;
-  --button-ink: #142338;
-  --ghost-bg: #1c3449d9;
-  --ghost-hover: #2c4967;
-  --control-border: #4b6c8b;
+  --button-ink: #14233d;
+  --ghost-bg: #1b3155d9;
+  --ghost-hover: #294876;
+  --control-border: #4c6a92;
   --accent-ink: #bbd3e8;
   --sky-ink: #a3c4e0;
   --shadow-card: 0 8px 28px #00000020;

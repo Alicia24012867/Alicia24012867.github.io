@@ -34,12 +34,9 @@ export default function Explore() {
           <div className="interest-grid" ref={grid}>
             {interests.map((item) => (
               <article className="interest-card" key={item.id} data-arrive="">
-                <div className="interest-visual">
+                <div className={`interest-visual is-${item.id}`}>
                   <span className="card-number">/{item.number}</span>
                   <InterestArtwork kind={item.id} />
-                  <span className="visual-corner" aria-hidden="true">
-                    ✦
-                  </span>
                 </div>
                 <div className="interest-content">
                   <p className="card-eyebrow">{item.english}</p>

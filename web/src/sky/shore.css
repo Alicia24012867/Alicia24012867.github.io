@@ -1,0 +1,367 @@
+/* The sea at the end of a page (Shore.tsx). The picture is 582 high; --u is one of its pixels on the
+   page, and --shine-at how far from the right edge the light on the water is. Its horizon is at row
+   297. On wide screens the picture keeps to the right edge, where its town is; phones have the part
+   round the light. It goes on for --beyond at both sides, for the waves to move in. */
+.shore {
+  --beyond: 12px;
+  --tall: max(560px, 32.34vw + 9px);
+  --u: calc(var(--tall) / 582);
+  --shine-at: calc(752 * var(--u) - var(--beyond));
+  /* What the sun or the moon lays on the water. */
+  --path: calc(120 * var(--u)) calc(190 * var(--u)) at calc(100% - var(--shine-at))
+    calc(306 * var(--u));
+  --sea: url('./sea.webp');
+  --sea-side: 100%;
+  --glint-side: calc(100% + var(--shine-at) - 230 * var(--u) + var(--beyond));
+  --dawn-sky:
+    radial-gradient(var(--path), #fff1dcc4, #ffe9cf66 45%, #ffe9cf00),
+    linear-gradient(
+      #ffdbe800 4%,
+      #ffd3dd80 24%,
+      #ffcdb4ab 42%,
+      #ffc6a4bf 51%,
+      #f3bacb99 51.2%,
+      #cdb6e07a 72%,
+      #fff0 96%
+    );
+  --gold-sky:
+    radial-gradient(var(--path), #fff6dfd9, #ffefc873 45%, #ffefc800),
+    linear-gradient(
+      #ffe9c700 4%,
+      #ffe0b07a 26%,
+      #ffcb87b8 51%,
+      #ffc47f94 51.2%,
+      #ffdbab59 74%,
+      #fff0 95%
+    );
+  --dusk-sky:
+    radial-gradient(var(--path), #ffe3bcd9, #ffc79a70 42%, #ffb58c00),
+    linear-gradient(
+      #c9a6e600 3%,
+      #b592d47a 18%,
+      #ef93b5b0 36%,
+      #ff9a78cc 51%,
+      #cf7ba6b8 51.2%,
+      #8a78c499 74%,
+      #fff0 97%
+    );
+  --night-sky: linear-gradient(
+    #5a6fc000 3%,
+    #5468ba7a 20%,
+    #5f75c4b0 51%,
+    #24398ac7 51.2%,
+    #3f57a89c 76%,
+    #fff0 98%
+  );
+  position: relative;
+  height: var(--tall);
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(
+    var(--page) 10%,
+    #d9ebfd 51%,
+    #6aaaf0 51.2%,
+    #a9d7f4 82%,
+    var(--page)
+  );
+}
+[data-theme='night'] .shore {
+  --sea: url('./sea-night.webp');
+  --dawn-sky: linear-gradient(
+    #ff9f8f00 14%,
+    #e78fa03d 38%,
+    #ffab8c66 51%,
+    #c77d9c4d 51.2%,
+    #0000 84%
+  );
+  --gold-sky: linear-gradient(
+    #ffb47a00 14%,
+    #eaa08a3d 38%,
+    #ffb97d66 51%,
+    #d08f8a4d 51.2%,
+    #0000 84%
+  );
+  --dusk-sky: linear-gradient(
+    #b765a800 8%,
+    #b565a452 34%,
+    #ff93856b 51%,
+    #b0629a57 51.2%,
+    #0000 86%
+  );
+  --night-sky: none;
+  background: linear-gradient(
+    var(--page) 10%,
+    #55679f 51%,
+    #22366f 51.2%,
+    #3d5187 82%,
+    var(--page)
+  );
+}
+@supports (overflow: clip) {
+  .shore {
+    overflow: clip;
+  }
+}
+/* The page goes over into its sky, and its sand into the page. */
+.shore::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+      var(--page),
+      color-mix(in srgb, var(--page) 86%, transparent) 9%,
+      color-mix(in srgb, var(--page) 46%, transparent) 19%,
+      transparent 33%
+    ),
+    linear-gradient(
+      0deg,
+      var(--page) 1%,
+      color-mix(in srgb, var(--page) 76%, transparent) 6%,
+      color-mix(in srgb, var(--page) 26%, transparent) 13%,
+      transparent 20%
+    );
+  pointer-events: none;
+}
+
+/* Where the moon shines on the water, less of the dark lies on its glitter. */
+[data-theme='day'] .shore .is-night {
+  mask: radial-gradient(var(--path), #0000004d, #0009 46%, #000);
+}
+
+/* One layer under all the rest, while it comes in too. */
+.sea-view {
+  position: absolute;
+  inset: 0;
+  z-index: -4;
+  opacity: 0;
+  transition: opacity 1.1s;
+}
+[data-sea='here'] .sea-view {
+  opacity: 1;
+}
+/* --row is the picture's row at the upper edge of a strip of it, --rows its height. */
+.sea {
+  --row: 0;
+  --rows: 582;
+  position: absolute;
+  inset: calc(var(--row) * var(--u)) calc(var(--beyond) * -1) auto;
+  height: calc(var(--rows) * var(--u));
+}
+[data-sea] .sea {
+  background: var(--sea) var(--sea-side) calc(var(--row) * var(--u) * -1) / auto var(--tall)
+    no-repeat;
+}
+/* Strips of the same picture lie over it and move, each at the pace of its waves. Their edges are
+   soft, so that the sea is one. */
+.sea:not(:first-child) {
+  mask: linear-gradient(transparent, #000 26%, #000 74%, transparent);
+  animation: heaves 6.4s ease-in-out infinite alternate;
+}
+.sea.is-far {
+  --row: 318;
+  --rows: 92;
+  --by-x: 5px;
+  --by-y: 1.5px;
+  animation-duration: 5.2s;
+}
+.sea.is-wave {
+  --row: 404;
+  --rows: 104;
+  --by-x: -7px;
+  --by-y: 5px;
+}
+.sea.is-surf {
+  --row: 488;
+  --rows: 94;
+  --by-x: 4px;
+  --by-y: 7px;
+  animation-duration: 7.6s;
+  animation-delay: -3s;
+}
+@keyframes heaves {
+  from {
+    transform: translate(calc(var(--by-x) * -1), calc(var(--by-y) * -0.6));
+  }
+  to {
+    transform: translate(var(--by-x), var(--by-y));
+  }
+}
+/* The light on the water turned round, which comes and goes over it, and so it glints. */
+.sea.is-glint {
+  --row: 300;
+  --rows: 92;
+  right: calc(var(--shine-at) - 230 * var(--u));
+  left: auto;
+  width: calc(460 * var(--u));
+  background-position: var(--glint-side) calc(var(--row) * var(--u) * -1);
+  opacity: 0;
+  mask: radial-gradient(closest-side, #000 40%, transparent);
+  animation: glints 2.9s ease-in-out infinite alternate;
+}
+@keyframes glints {
+  from {
+    opacity: 0;
+    transform: scaleX(-1);
+  }
+  to {
+    opacity: 0.9;
+    transform: scaleX(-1);
+  }
+}
+.sea.is-second {
+  animation: glints-too 3.7s ease-in-out -1.2s infinite alternate;
+}
+@keyframes glints-too {
+  from {
+    opacity: 0.8;
+    transform: translateX(calc(27 * var(--u)));
+  }
+  to {
+    opacity: 0;
+    transform: translateX(calc(27 * var(--u)));
+  }
+}
+
+/* The town's windows light up in the day's picture too, once it is dark (town.svg is drawn on the
+   whole picture of the sky, from which the sea begins at row 440). */
+.shore-town {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: url('./town.svg') calc(100% + var(--beyond)) calc(-440 * var(--u)) /
+    calc(1536 * var(--u)) auto no-repeat;
+  opacity: var(--light);
+}
+[data-theme='night'] .shore-town {
+  display: none;
+}
+
+/* The sun and the moon are seen here when they are low. They come out of the sea and go down in it. */
+.low-sky {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: calc(297 * var(--u));
+  overflow: hidden;
+  pointer-events: none;
+}
+.low-sun,
+.low-moon {
+  --size: 52px;
+  --climbs: 112;
+  position: absolute;
+  right: calc(var(--shine-at) - var(--size) / 2);
+  bottom: calc(var(--size) * -1);
+  width: var(--size);
+  height: var(--size);
+  translate: calc((var(--way) - 0.5) * 120 * var(--u))
+    calc(var(--height) * var(--climbs) * var(--u) * -1);
+}
+/* By day only the sun's light goes with the picture, and the moon waits until it is dark. */
+[data-theme='day'] .low-sun {
+  --climbs: 800;
+  opacity: calc(var(--height) * 60);
+}
+[data-theme='day'] .low-moon {
+  opacity: var(--light);
+}
+/* By night the moon is always up: during the day it goes the way of the sun. */
+[data-theme='night'] .low-sky > span {
+  opacity: calc((var(--height) - 0.05) * 9);
+}
+.low-sky .sun {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffef8 44%, #fff0c8 58%, #ffdca000 71%);
+}
+.low-sky .sun::before {
+  content: '';
+  position: absolute;
+  inset: -150px;
+  background: radial-gradient(
+    circle,
+    #fff6dcd9 8%,
+    #ffe9bd99 18%,
+    #ffd9a059 34%,
+    #ffce9026 50%,
+    #ffce9000 70%
+  );
+}
+.low-sky .moon {
+  rotate: -16deg;
+  filter: drop-shadow(0 0 7px #f2f3ffb3) drop-shadow(0 0 24px #dfe6ff80);
+}
+[data-theme='night'] .low-sky .sun,
+[data-theme='day'] .low-sun > .moon {
+  display: none;
+}
+
+/* What the site is about, written in that sky. */
+.shore-words {
+  position: absolute;
+  inset: calc(92 * var(--u)) var(--gutter) auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: clamp(30px, 2.9vw, 46px);
+  font-style: italic;
+  line-height: 1.4;
+}
+.shore-words > i {
+  color: #6ba6dc;
+  font-size: 0.56em;
+  font-style: normal;
+}
+/* The footer stands on the sand, and needs no line above it. */
+.shore + .site-footer {
+  border-top-color: transparent;
+  padding-top: 12px;
+}
+@media (max-width: 1150px) {
+  .shore {
+    --tall: 500px;
+  }
+}
+@media (max-width: 800px) {
+  .shore {
+    --tall: 440px;
+  }
+}
+@media (max-width: 600px) {
+  .shore {
+    --tall: 420px;
+    --shine-at: 50%;
+    --sea: url('./sea-small.webp');
+    --sea-side: 50%;
+    --glint-side: 50%;
+  }
+  [data-theme='night'] .shore {
+    --sea: url('./sea-night-small.webp');
+  }
+  .shore-town {
+    display: none;
+  }
+  .low-sun,
+  .low-moon {
+    --size: 36px;
+    --climbs: 82;
+  }
+  .shore-words {
+    top: 52px;
+    flex-direction: column;
+    gap: 0;
+    font-size: 26px;
+    line-height: 1.35;
+  }
+}
+@media print {
+  .shore {
+    display: none;
+  }
+}

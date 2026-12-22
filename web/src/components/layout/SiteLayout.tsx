@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 import Icon from '../Icon';
 import FooterGarden from './FooterGarden';
 import SiteHeader, { type SiteSection } from './SiteHeader';
+import Shore from '../../sky/Shore';
 import { useBlossoms } from '../petals/useBlossoms';
 import { useArrivals } from '../../hooks/useArrivals';
-import { useResting } from '../../hooks/useResting';
 import { feedFormats } from '../../config/feeds.mjs';
 import { profile } from '../../config/profile';
 import { features } from '../../config/features';
@@ -26,7 +26,6 @@ export default function SiteLayout({
 }) {
   useBlossoms();
   useArrivals();
-  useResting();
   const home = section === 'home';
   const homeUrl = home ? '#home' : '/#home';
   return (
@@ -37,8 +36,9 @@ export default function SiteLayout({
       <SiteHeader section={section} />
       <main id="main">{children}</main>
       {features.subscriptions && section !== 'not-found' && <Subscribe />}
+      {/* On the missing page the picture reaches down to the footer. */}
+      {section !== 'not-found' && <Shore />}
       <footer className="site-footer page-width">
-        {/* On the missing page the picture reaches down to the footer. */}
         {section !== 'not-found' && <FooterGarden />}
         <div>
           <a className="footer-brand" href={homeUrl}>
@@ -49,9 +49,11 @@ export default function SiteLayout({
             © {new Date().getFullYear()} {profile.fullName}
           </span>
         </div>
-        <p>
-          Logic in code. Poetry in life.<span>✧</span>
-        </p>
+        {section === 'not-found' && (
+          <p>
+            Logic in code. Poetry in life.<span>✧</span>
+          </p>
+        )}
         <nav className="footer-links" aria-label="Subscribe and navigate">
           {feedFormats.map(({ path, label, type }) => (
             <a key={path} href={path} type={type} aria-label={`Subscribe to Blog via ${label}`}>

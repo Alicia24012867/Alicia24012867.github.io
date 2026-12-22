@@ -1,36 +1,102 @@
-/* The picture of the sky, on the homepage and on the page for wrong addresses: the light of the
-   hour on it, and what is in it at that hour. --framed is the part of the picture a window shows,
-   --picture its height, --words how far the words over it reach, and --figure the outline of the
-   girl: laid over a layer as the picture is over the sky, it keeps the layer off her, or nearly. */
+/* The picture of the sky, on the homepage and on the page for wrong addresses (Painting.tsx): the
+   light of the hour on it, and what is in it at that hour. --above is the sky over the picture,
+   behind the header, --framed the part of the picture a window shows, --picture its height, --words
+   how far the words over it reach, and --figure the outline of the girl: laid over a layer as the
+   picture is over the sky, it keeps the layer off her, or nearly. */
 .painted-sky {
   --figure: url('./figure.webp');
   --framed: center top;
-  --picture: 100%;
+  --above: var(--header-height);
+  --picture: calc(100% - var(--above));
   --words: 430px;
   --dawn-sky: linear-gradient(0deg, #ffd9b0b0 10%, #ffc2c4a6 30%, #f3bfe08c 58%, #c9c3fa66);
   --gold-sky: linear-gradient(0deg, #ffb45cb0 8%, #ffc987a8 32%, #ffdcae7a 62%, #ffe9cc40);
   --dusk-sky: linear-gradient(0deg, #ff9a76b8 8%, #f08bacb0 32%, #a982d4a8 66%, #6f74cfb0);
   --night-sky: linear-gradient(0deg, #7f93d8a0, #5a6fc0b8 34%, #3c4ea2c8 70%, #2a3985de);
+  /* The brighter air behind the words of the header. */
+  --haze: linear-gradient(
+    #f5faffd9,
+    #f5faff8c calc(var(--above) * 0.8),
+    #f5faff00 calc(var(--above) * 1.9)
+  );
+  padding-top: var(--above);
 }
+/* Under the moon the hours only breathe on it. */
 [data-theme='night'] .painted-sky {
-  --dawn-sky: linear-gradient(0deg, #ffb48a80 8%, #e58ea680 30%, #8d7ac060 60%, #3c4a8a50);
-  --gold-sky: linear-gradient(0deg, #ffa85a80 8%, #f0a07070 32%, #c08a8a48 62%, #5a6aa030);
-  --dusk-sky: linear-gradient(0deg, #f0806a80 8%, #b8648c80 32%, #5a4a90a0 66%, #26306eb0);
-  --night-sky: linear-gradient(0deg, #1d346280, #16275aa0 34%, #101c48b8 70%, #0b1538c8);
+  --dawn-sky: linear-gradient(0deg, #ff9f8f66 6%, #d98db352 28%, #7f74c238 58%, #4a58a000);
+  --gold-sky: linear-gradient(0deg, #ffb47a5c 6%, #e39a9a47 30%, #a08ac42e 58%, #5a6ab000);
+  --dusk-sky: linear-gradient(0deg, #ff8f8a66 6%, #c4709c5c 28%, #6c55a857 60%, #3a3a8a52);
+  --night-sky: linear-gradient(0deg, #1b2c5e00 20%, #0d163c6b);
+  --haze: linear-gradient(#111d3ab3, #111d3a00 calc(var(--above) * 1.6));
+}
+/* The picture settles as the page opens, with the light on it and all in its sky. */
+.painting,
+.painted-sky > .sky-light,
+.sun-and-moon {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--above) + var(--picture));
+  transform-origin: 50% 0;
+  animation: sky-settles 2.6s cubic-bezier(0.2, 0.6, 0.2, 1) backwards;
+}
+.painting {
+  z-index: -3;
+  isolation: isolate;
+  background: #8cc0ef;
+}
+/* The picture's sky goes on where it ends (scripts/sky_above.py), laid out like the picture. */
+.painting-above {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: calc(100% - var(--above));
+  background: url('./above.webp') var(--framed) / cover no-repeat;
+}
+.painting > img {
+  position: absolute;
+  top: var(--above);
+  width: 100%;
+  height: calc(100% - var(--above));
+  object-fit: cover;
+  object-position: var(--framed);
+  mask: linear-gradient(transparent, #000 26px);
+}
+/* Moonlight takes the day out of the picture, more of it out of the sky than out of her. */
+.moonlight {
+  position: absolute;
+  inset: 0;
+  display: none;
+  background: linear-gradient(#8595c8, #a3b1dc 62%, #a9b6de);
+  mix-blend-mode: multiply;
+}
+.moonlight.is-on-the-sky {
+  padding-top: var(--above);
+  background: linear-gradient(#56689f, #7587bd 52%, #a2b2de);
+  mask:
+    var(--figure) var(--framed) / cover no-repeat content-box,
+    linear-gradient(#000 0 0) 0 0 / 100% var(--above) no-repeat;
+}
+[data-theme='night'] .moonlight {
+  display: block;
+}
+[data-theme='night'] .painting > :is(img, .painting-above) {
+  filter: saturate(0.76) contrast(1.06);
 }
 /* The light falls on the sky and the sea, and leaves her as she is. Round the words it stays day. */
 .painted-sky > .sky-light {
-  height: var(--picture);
+  padding-top: var(--above);
   mask:
     radial-gradient(
-      var(--words) 42% at max(var(--gutter), (100% - 1180px) / 2) 56%,
-      transparent calc(100% - 90px),
-      #0000001f,
-      #0009 calc(100% + 130px),
-      #000 calc(100% + 240px)
-    ),
-    var(--figure) var(--framed) / cover no-repeat;
-  mask-composite: intersect;
+        var(--words) 37.5% at max(var(--gutter), (100% - 1180px) / 2)
+          calc(56% + var(--above) * 0.44),
+        transparent calc(100% - 90px),
+        #0000001f,
+        #0009 calc(100% + 130px),
+        #000 calc(100% + 240px)
+      )
+      intersect,
+    var(--figure) var(--framed) / cover no-repeat content-box,
+    linear-gradient(#000 0 0) 0 0 / 100% var(--above) no-repeat;
 }
 /* The sun and the moon cross the open sky she looks into, on their way behind her. */
 .sun-and-moon {
@@ -38,31 +104,49 @@
   --goes: 20%;
   --low: 44%;
   --climbs: 35%;
-  position: absolute;
-  inset: 0;
   z-index: -1;
-  height: var(--picture);
+  padding-top: var(--above);
   overflow: hidden;
   pointer-events: none;
-  mask: var(--figure) var(--framed) / cover no-repeat;
+  mask:
+    var(--figure) var(--framed) / cover no-repeat content-box,
+    linear-gradient(#000 0 0) 0 0 / 100% var(--above) no-repeat;
 }
-.stars {
+.stars,
+.town {
   position: absolute;
-  inset: 0;
+  inset: var(--above) 0 0;
   background: url('./stars.svg') var(--framed) / cover no-repeat;
   opacity: var(--light);
+}
+/* A few more, over the picture. */
+.stars::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  height: var(--above);
+  background: url('./stars.svg') 30% 12% / 1536px auto;
+}
+/* Its windows and its two lighthouses, once it is dark. */
+.town {
+  background-image: url('./town.svg');
 }
 .sun-way,
 .moon-way {
   position: absolute;
-  inset: 0;
+  inset: var(--above) 0 0;
   translate: calc(var(--from) + var(--way) * var(--goes))
     calc(var(--low) - var(--height) * var(--climbs));
   opacity: calc((var(--height) - 0.1) * 6);
 }
-/* The night the reader has chosen has no sun in it. */
-[data-theme='night'] .sun-way {
+/* The night the reader has chosen has stars and lit windows in it at every hour, and by day the moon
+   goes where the sun would. */
+[data-theme='night'] .sun,
+[data-theme='day'] .sun-way > .moon {
   display: none;
+}
+[data-theme='night'] :is(.stars, .town, .bright-stars) {
+  opacity: 1;
 }
 .sun-way > *,
 .moon-way > * {
@@ -91,7 +175,7 @@
     #fff6ea00 70%
   );
 }
-.moon-way > .moon {
+:is(.sun-way, .moon-way) > .moon {
   rotate: -16deg;
   filter: drop-shadow(0 0 7px #f2f3ffb3) drop-shadow(0 0 26px #dfe6ff80);
 }
@@ -101,7 +185,7 @@
 /* The brighter stars twinkle each in its own time, once it is dark. */
 .bright-stars {
   position: absolute;
-  inset: 0;
+  inset: var(--above) 0 0;
   z-index: -1;
   opacity: var(--light);
   pointer-events: none;
@@ -128,9 +212,16 @@
     --framed: 66% top;
     --picture: 470px;
   }
+  /* The picture ends above the foot of the sky, and melts into it. */
+  .painting {
+    mask: linear-gradient(#000 76%, transparent);
+  }
   /* The words are below the sky on phones, and the light ends above them. */
   .painted-sky > .sky-light {
-    mask-image: linear-gradient(#000 34%, #0009 45%, transparent 60%), var(--figure);
+    mask:
+      linear-gradient(#000 42%, #0009 52%, transparent 65%) intersect,
+      var(--figure) var(--framed) / cover no-repeat content-box,
+      linear-gradient(#000 0 0) 0 0 / 100% var(--above) no-repeat;
   }
   /* The sun and the moon pass above the homepage's clock, and come up from behind it. */
   .sun-and-moon {

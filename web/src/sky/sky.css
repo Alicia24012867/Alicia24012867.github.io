@@ -17,7 +17,8 @@
   initial-value: 0;
 }
 /* What gives no light is left out, unless a day goes by, when it may be wanted at any moment. */
-:root:not([data-day-passes]) :is(.sky-light > i, .stars, .bright-stars)[data-unlit] {
+:root:not([data-day-passes]) .sky-light > i[data-unlit],
+[data-theme='day']:not([data-day-passes]) :is(.stars, .town, .bright-stars)[data-unlit] {
   display: none;
 }
 

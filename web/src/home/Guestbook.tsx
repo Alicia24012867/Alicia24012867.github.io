@@ -1,10 +1,11 @@
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { comments } from '../config/comments';
 import { absoluteUrl } from '../content/urls';
 import { features } from '../config/features';
 import { useCommentWidget } from '../hooks/useCommentWidget';
 import { useNearLoad } from '../hooks/useNearLoad';
 import ThreadWaiting from '../comments/ThreadWaiting';
+import Bottle from './Bottle';
 
 // Every note goes into one discussion, titled with this term.
 const term = 'Guestbook';
@@ -17,19 +18,32 @@ export default function Guestbook() {
   return features.comments ? <SiteGuestbook /> : <GiscusGuestbook />;
 }
 
+/** What stands beside the notes: a word to whoever passes, and a bottle for their letter. */
+function Invitation({ children }: { children?: ReactNode }) {
+  return (
+    <div className="guestbook-intro" data-arrive="">
+      <div>
+        <h3 id="guestbook-title">
+          Guestbook<span className="heading-dot">.</span>
+        </h3>
+        <p>
+          Passing through? Say hi, share a thought, or leave a few kind words for whoever visits
+          next.
+        </p>
+        {children}
+      </div>
+      <Bottle />
+    </div>
+  );
+}
+
 function SiteGuestbook() {
   const container = useRef<HTMLElement>(null);
   const { value: Thread, failed, offline } = useNearLoad(container, loadThread);
 
   return (
     <section ref={container} id="guestbook" className="guestbook" aria-labelledby="guestbook-title">
-      <h3 id="guestbook-title">Guestbook</h3>
-      <div className="guestbook-intro">
-        <p>
-          Passing through? Say hi, share a thought, or leave a few kind words for whoever visits
-          next.
-        </p>
-      </div>
+      <Invitation />
       <div className="guestbook-widget">
         {Thread ? (
           <Thread
@@ -68,12 +82,7 @@ function GiscusGuestbook() {
 
   return (
     <section ref={container} id="guestbook" className="guestbook" aria-labelledby="guestbook-title">
-      <h3 id="guestbook-title">Guestbook</h3>
-      <div className="guestbook-intro">
-        <p>
-          Passing through? Say hi, share a thought, or leave a few kind words for whoever visits
-          next.
-        </p>
+      <Invitation>
         <a
           className="guestbook-link"
           href={`https://github.com/${comments.repo}/discussions?discussions_q=${encodeURIComponent(term)}`}
@@ -82,7 +91,7 @@ function GiscusGuestbook() {
         >
           Open the guestbook on GitHub <span aria-hidden="true">↗</span>
         </a>
-      </div>
+      </Invitation>
       <div className="guestbook-widget">
         {Widget && (
           <Widget

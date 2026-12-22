@@ -5,6 +5,7 @@ import { petals } from '../config/petals';
 import { profile } from '../config/profile';
 import { sky as settings } from '../config/sky';
 import { byHour } from '../sky/clock';
+import Painting from '../sky/Painting';
 import Sky from '../sky/Sky';
 import SunAndMoon from '../sky/SunAndMoon';
 import SkyNote from './SkyNote';
@@ -24,7 +25,7 @@ export default function Hero() {
   const onSkyClick = (event: MouseEvent<HTMLElement>) => {
     const target = event.target;
     if (!(target instanceof Element) || !sky.current) return;
-    if (!target.matches('.hero, .hero-inner, .hero-image, .hero-wash')) return;
+    if (!target.matches('.hero, .hero-inner, .painting *, .hero-wash')) return;
     const box = sky.current.getBoundingClientRect();
     launch({ x: event.clientX - box.left, y: event.clientY - box.top });
   };
@@ -37,14 +38,7 @@ export default function Hero() {
       ref={hero}
       onClick={onSkyClick}
     >
-      <img
-        className="hero-image"
-        src={`${import.meta.env.BASE_URL}images/summer-sky.webp`}
-        alt="An illustrated girl with silver-lilac hair and a star hairpin looking toward a blue sky above the sea"
-        fetchPriority="high"
-        width="1536"
-        height="1024"
-      />
+      <Painting alt="An illustrated girl with silver-lilac hair and a star hairpin looking toward a blue sky above the sea" />
       <div className="hero-wash" />
       <SunAndMoon />
       <div className="shooting-sky" ref={sky} aria-hidden="true" />

@@ -1,4 +1,4 @@
-/* Flowers in line on the rule above the footer (FooterGarden.tsx). */
+/* Flowers in line on the sand by the sea, above the footer (FooterGarden.tsx). */
 .footer-garden {
   --stem: #9bbfdc;
   --leaf: #e3f1fc;
@@ -14,7 +14,7 @@
 }
 [data-theme='night'] .footer-garden {
   --stem: #53779a;
-  --leaf: #1d3652;
+  --leaf: #1e355a;
   --rose: #6b5277;
   --sky: #2f5580;
   --lilac: #4b4a86;
@@ -242,10 +242,6 @@
   78% {
     opacity: 0.85;
   }
-}
-/* The form for new posts, when there is one above them, leaves them their ground. */
-.subscribe + .site-footer {
-  margin-top: 40px;
 }
 @media (max-width: 600px) {
   .footer-garden {

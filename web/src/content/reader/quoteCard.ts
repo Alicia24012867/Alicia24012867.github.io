@@ -150,9 +150,9 @@ const palettes = {
     mark: '#34547a',
     signature: '#a4c9ed',
     site: '#93abc2',
-    rule: '#2a3d55',
+    rule: '#2b3e5d',
     tile: '#dceafa',
-    code: '#142338',
+    code: '#14233d',
   },
 };
 // Where the sky gives way to the page.

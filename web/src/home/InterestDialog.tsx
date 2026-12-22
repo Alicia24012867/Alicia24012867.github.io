@@ -52,7 +52,7 @@ export default function InterestDialog({
             <Icon name="close" />
           </button>
           {/* The card's drawing, drawn once more. */}
-          <div className="interest-visual" data-arrive="here" key={shown.id}>
+          <div className={`interest-visual is-${shown.id}`} data-arrive="here" key={shown.id}>
             <InterestArtwork kind={shown.id} />
           </div>
           <div className="interest-details">

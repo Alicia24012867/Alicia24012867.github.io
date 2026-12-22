@@ -27,8 +27,8 @@ function SiteIcon({ icon }: { icon: LinkIcon }) {
         <img
           src={icon.image}
           alt=""
-          width="20"
-          height="20"
+          width="27"
+          height="27"
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"

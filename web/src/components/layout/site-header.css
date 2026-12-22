@@ -50,8 +50,16 @@
   opacity: 1;
   scale: 1;
 }
+/* A short line between the two. */
+.site-sections a:first-child::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 8px);
+  left: 0;
+  height: 17px;
+  border-left: 1px solid color-mix(in srgb, currentColor 34%, transparent);
+}
 .site-sections a:first-child {
-  border-left: 1px solid var(--line);
   padding-left: 20px;
 }
 .icon-button.site-menu-toggle {
@@ -74,10 +82,17 @@
     background: var(--veil);
     animation: menu-dims 0.3s ease-out;
   }
-  /* The header is one sheet with the menu, whatever dims behind it. */
+  /* Behind its clock Safari leaves the page's own colour, and the sky comes out of that. */
   .site-header {
-    transition: background 0.3s;
+    background-image: linear-gradient(
+      var(--page),
+      color-mix(in srgb, var(--page) 58%, transparent) 34%,
+      color-mix(in srgb, var(--page) 16%, transparent) 70%,
+      transparent
+    );
+    background-repeat: no-repeat;
   }
+  /* The header is one sheet with the menu, whatever dims behind it. */
   .site-header:has(.is-open:not(.is-leaving)) {
     background: var(--surface);
   }
@@ -144,8 +159,10 @@
   .site-navigation .site-sections a {
     flex: 1;
     padding: 16px 4px;
-    border: 0;
     text-align: center;
+  }
+  .site-sections a:first-child::before {
+    display: none;
   }
   .site-sections a::after {
     bottom: 8px;

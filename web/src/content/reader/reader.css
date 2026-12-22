@@ -1359,7 +1359,7 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   color: #abc8e0;
 }
 [data-theme='night'] .article-body blockquote::before {
-  background: linear-gradient(#8ebff0, #4b6c8b);
+  background: linear-gradient(#8ebff0, #4c6a92);
 }
 [data-theme='night'] .article-body blockquote::after {
   color: #46688a;
@@ -1399,7 +1399,7 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   color: #c5e2fa;
 }
 [data-theme='night'] .article-mermaid {
-  background: #142338;
+  background: #14233d;
 }
 .journal-back {
   display: inline-flex;
@@ -1924,7 +1924,7 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
 [data-theme='night'] .share-code {
   border-color: transparent;
   background: #dceafa;
-  color: #142338;
+  color: #14233d;
 }
 .share-card-url {
   margin: 8px 0 9px;
@@ -2059,7 +2059,7 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   font-weight: 500;
 }
 [data-theme='night'] .text-card-choices input:checked + span {
-  background: #2c4967;
+  background: #2c4870;
 }
 .text-card-choices input:focus-visible + span {
   outline: 2px solid var(--blue);

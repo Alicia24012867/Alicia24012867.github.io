@@ -1,7 +1,6 @@
 import { sky } from '../config/sky';
 import { byHour } from './clock';
 import Moon from './Moon';
-import './painted.css';
 
 const byNight = byHour({ '--light': 'night' });
 const bySun = byHour({ '--way': 'sunWay', '--height': 'sunHeight' });
@@ -19,7 +18,7 @@ const bright = [
 
 /**
  * What is in the picture's sky (.painted-sky), which she looks into: the sun or the moon, where the
- * hour has brought it, and the stars once it is dark.
+ * hour has brought it, and once it is dark the stars, and lights in the town by the sea.
  */
 export default function SunAndMoon() {
   if (!sky.light) return null;
@@ -27,8 +26,10 @@ export default function SunAndMoon() {
     <>
       <span className="sun-and-moon" aria-hidden="true">
         <i className="stars" ref={byNight} />
+        <i className="town" ref={byNight} />
         <span className="sun-way" ref={bySun}>
           <i className="sun" />
+          <Moon />
         </span>
         <span className="moon-way" ref={byMoon}>
           <Moon />

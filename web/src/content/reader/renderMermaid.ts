@@ -17,19 +17,19 @@ const dayVariables = {
 };
 
 const nightVariables = {
-  primaryColor: '#1d3652',
+  primaryColor: '#1e355a',
   primaryTextColor: '#dceafa',
   primaryBorderColor: '#4d79a0',
-  secondaryColor: '#142338',
-  tertiaryColor: '#192b43',
+  secondaryColor: '#14233d',
+  tertiaryColor: '#1a2b49',
   lineColor: '#8ebff0',
   textColor: '#b8cee2',
-  mainBkg: '#1d3652',
+  mainBkg: '#1e355a',
   nodeBorder: '#4d79a0',
-  clusterBkg: '#142338',
-  clusterBorder: '#2a3d55',
+  clusterBkg: '#14233d',
+  clusterBorder: '#2b3e5d',
   titleColor: '#dceafa',
-  edgeLabelBackground: '#192b43',
+  edgeLabelBackground: '#1a2b49',
 };
 
 function clearMermaidArtifacts(id: string) {

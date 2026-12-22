@@ -37,13 +37,15 @@
 .back-arrow {
   transform: rotate(180deg);
 }
-/* The sky over a list and over the title of a document. It rests on the clouds of global.css. */
+/* The sky over a list and over the title of a document. It begins behind the header, and rests on
+   the clouds of global.css. */
 .page-sky {
+  padding-top: var(--header-height);
   background: var(--sky);
 }
 .journal-hero > div {
   position: relative;
-  padding-block: 66px 62px;
+  padding-block: 76px 78px;
 }
 /* Its words are said a line at a time. */
 .journal-hero > div > :not(.journal-doodle) {
@@ -59,12 +61,12 @@
   --turn: 3;
 }
 .journal-hero h1 {
-  font-size: 42px;
+  font-size: 52px;
   font-weight: 500;
   color: var(--heading);
-  letter-spacing: 2px;
-  line-height: 1.5;
-  margin-top: 20px;
+  letter-spacing: 0.4px;
+  line-height: 1.35;
+  margin-top: 18px;
 }
 .journal-hero h1 > span {
   color: #88b8df;
@@ -93,66 +95,6 @@
   font-size: 19px;
   animation: twinkle 4.2s ease-in-out 1.4s infinite;
 }
-.journal-doodle {
-  position: absolute;
-  right: 55px;
-  top: 79px;
-  width: 150px;
-  height: 150px;
-  display: grid;
-  place-items: center;
-  transform: rotate(-10deg);
-  animation: turns-in 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s backwards;
-}
-@keyframes turns-in {
-  from {
-    opacity: 0;
-    scale: 0.9;
-    rotate: -24deg;
-  }
-}
-/* The ring turns, and a star goes round with a gap in it. */
-.journal-doodle::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 1px dashed #b3cfe7;
-  border-radius: 50%;
-  mask: radial-gradient(circle at 100% 50%, transparent 19px, #000 19.5px);
-  transform: rotate(-47deg);
-  animation: turns 75s linear infinite;
-}
-.journal-doodle > span {
-  --radius: 75px;
-  --from: -47deg;
-  position: absolute;
-  inset: 0;
-  width: 30px;
-  height: 30px;
-  margin: auto;
-  color: #89b5da;
-  font-size: 30px;
-  line-height: 30px;
-  text-align: center;
-  transform: rotate(var(--from)) translateX(var(--radius)) rotate(calc(var(--from) * -1));
-  animation: orbits 75s linear infinite;
-}
-.journal-doodle > .icon {
-  width: 71px;
-  height: 71px;
-  color: #8bb7da;
-  stroke-width: 0.8;
-  animation: bobs 5s ease-in-out infinite;
-}
-.journal-doodle > i {
-  position: absolute;
-  bottom: -35px;
-  font-size: 11px;
-  color: var(--sky-ink);
-  font-style: normal;
-  letter-spacing: 1px;
-  white-space: nowrap;
-}
 .journal-mobile-break {
   display: none;
 }
@@ -175,8 +117,9 @@
 .journal-list-heading h2 {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 23px;
+  gap: 14px;
+  font-size: 32px;
+  letter-spacing: 0.2px;
 }
 /* How many there are, in a small round counter as on the way to each category. */
 .article-count,
@@ -195,8 +138,8 @@
 .article-pin,
 .article-lock {
   display: inline-block;
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
+  padding: 2px 10px;
+  border-radius: 99px;
   background: var(--light-blue);
   color: var(--blue-strong);
   font-size: var(--text-xs);
@@ -345,7 +288,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 23px;
+  font-size: 26px;
   color: var(--heading);
   font-weight: 500;
 }
@@ -509,7 +452,7 @@
 }
 .journal-entry h3 {
   margin-top: 11px;
-  font-size: 23px;
+  font-size: 25px;
 }
 /* A line is drawn under a title as the pointer comes to it, and runs out as it goes. */
 .journal-entry h3 a,
@@ -545,8 +488,8 @@
   color: var(--accent-ink);
   background: var(--light-blue);
   font-size: var(--text-xs);
-  padding: 5px 10px;
-  border-radius: var(--radius-sm);
+  padding: 5px 13px;
+  border-radius: 99px;
 }
 .article-tags > a,
 .article-tags > button {
@@ -641,9 +584,6 @@
 [data-theme='night'] .journal-hero-note {
   color: var(--muted);
 }
-[data-theme='night'] .journal-doodle::before {
-  border-color: #4a6d8e;
-}
 [data-theme='night'] .article-tags > span,
 [data-theme='night'] .article-tags > a,
 [data-theme='night'] .article-tags > button {
@@ -705,12 +645,12 @@
   padding: 25px 0;
   border-bottom: 1px solid var(--line);
 }
-/* The rule above the footer, with its flowers, closes the page. */
+/* The page goes on into the sky over its sea. */
 .journal-shelf:last-child .note-entry:last-child {
   border-bottom: 0;
 }
 .note-entry h3 {
-  font-size: 23px;
+  font-size: 25px;
   margin-bottom: 10px;
 }
 .note-entry p {
@@ -749,16 +689,17 @@
   padding-bottom: 70px;
 }
 .reading-sky {
-  padding-top: 32px;
+  padding-top: calc(var(--header-height) + 32px);
   margin-bottom: 38px;
 }
-/* With nothing below it the sky reaches down to the footer, and what it holds is in its middle. */
+/* With nothing below it the sky fills the screen but for the clouds over the sea, and what it holds
+   is in its middle. */
 .reading-sky.is-alone {
   display: grid;
   align-items: center;
-  min-height: calc(100dvh - 290px);
+  min-height: calc(100dvh - 290px + var(--header-height));
   margin-bottom: 0;
-  padding-block: 40px 110px;
+  padding-block: calc(var(--header-height) + 40px) 110px;
 }
 /* Holds the footer below the screen until the article replaces this placeholder. */
 .reading-loading {
@@ -779,17 +720,6 @@
   max-width: 760px;
   margin-top: 13px;
 }
-@media (max-width: 1000px) {
-  .journal-doodle {
-    right: 15px;
-  }
-}
-/* The notes introduction runs wider, so its doodle needs more room. */
-@media (max-width: 1150px) {
-  .notes-doodle {
-    display: none;
-  }
-}
 @media (max-width: 760px) {
   .reading-header h1 {
     font-size: 33px;
@@ -803,16 +733,13 @@
   .journal-hero h1 {
     font-size: 34px;
   }
-  .journal-doodle {
-    display: none;
-  }
 }
 @media (max-width: 600px) {
   .reading-page {
     padding-bottom: 45px;
   }
   .reading-sky {
-    padding-top: 22px;
+    padding-top: calc(var(--header-height) + 22px);
     margin-bottom: 26px;
   }
   .reading-header {
@@ -852,7 +779,7 @@
     gap: 20px;
   }
   .journal-list-heading h2 {
-    font-size: 21px;
+    font-size: 27px;
   }
   .journal-shelf-heading {
     flex-direction: column;
@@ -860,7 +787,7 @@
     gap: 10px;
   }
   .journal-shelf-heading h3 {
-    font-size: 21px;
+    font-size: 24px;
   }
   .journal-shelf-heading > p {
     text-align: left;
@@ -914,7 +841,7 @@
     right: 14px;
   }
   .journal-entry h3 {
-    font-size: 20px;
+    font-size: 22px;
     margin-top: 9px;
   }
   .journal-entry-content > p {
@@ -928,7 +855,7 @@
   .article-tags > a,
   .article-tags > button {
     font-size: var(--text-xs);
-    padding: 4px 8px;
+    padding: 4px 11px;
   }
   .journal-read {
     width: 30px;

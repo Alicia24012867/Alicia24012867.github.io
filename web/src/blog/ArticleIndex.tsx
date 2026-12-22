@@ -1,5 +1,6 @@
 import { memo, useDeferredValue, useMemo } from 'react';
 import { articleSections, blogIndex } from './catalog';
+import OpenBook from './OpenBook';
 import ArticleTags from '../content/ArticleTags';
 import Icon from '../components/Icon';
 import PetalSky from '../components/petals/PetalSky';
@@ -135,8 +136,7 @@ export default function ArticleIndex() {
             <span>✧</span> Writing, learning, becoming.
           </div>
           <div className="journal-doodle" aria-hidden="true">
-            <Icon name="book" />
-            <span>✦</span>
+            <OpenBook />
             <i>thoughts, in the making</i>
           </div>
         </div>

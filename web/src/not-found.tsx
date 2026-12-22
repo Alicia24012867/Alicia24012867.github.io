@@ -8,6 +8,7 @@ import { textLanguage } from './content/language.mjs';
 import { suggestionsFor } from './content/suggest';
 import { keepForOffline } from './offline';
 import { showPage } from './pages';
+import Painting from './sky/Painting';
 import Sky from './sky/Sky';
 import SunAndMoon from './sky/SunAndMoon';
 import './styles/global.css';
@@ -24,14 +25,7 @@ showPage(import.meta.url, () => {
   return (
     <SiteLayout section="not-found">
       <Sky className="not-found painted-sky over-clouds" aria-labelledby="not-found-title">
-        <img
-          className="not-found-image"
-          src={`${import.meta.env.BASE_URL}images/summer-sky.webp`}
-          alt=""
-          fetchPriority="high"
-          width="1536"
-          height="1024"
-        />
+        <Painting alt="" />
         <div className="not-found-wash" />
         <SunAndMoon />
         <PetalSky count={petals.inPageSky} />

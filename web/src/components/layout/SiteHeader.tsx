@@ -9,6 +9,7 @@ import { listingUrl, queryFromSearch, slugFromLocation } from '../../content/url
 import { sortFromSearch } from '../../content/sort';
 import { takeFocus } from '../../focus';
 import { useLingering } from '../../hooks/useLingering';
+import { useResting } from '../../hooks/useResting';
 import HeaderClock from '../../sky/HeaderClock';
 import './site-header.css';
 
@@ -31,7 +32,24 @@ const anchorIds = ['home', ...sections.map((item) => item.id)];
 // Links from elsewhere may also point inside a section.
 const scrollTargets = [...anchorIds, 'guestbook'];
 
+/** Whether the page stands at its top, where the header is only words in its sky. */
+function useAtTop() {
+  const top = useRef<HTMLSpanElement>(null);
+  const [atTop, setAtTop] = useState(true);
+  useEffect(() => {
+    if (!top.current) return;
+    const watch = new IntersectionObserver((entries) => {
+      setAtTop(entries[entries.length - 1].isIntersecting);
+    });
+    watch.observe(top.current);
+    return () => watch.disconnect();
+  }, []);
+  return { top, atTop };
+}
+
 export default function SiteHeader({ section }: { section: SiteSection }) {
+  const { top, atTop } = useAtTop();
+  useResting(!atTop);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuShown = useLingering(menuOpen);
   const [active, setActive] = useState('home');
@@ -93,6 +111,7 @@ export default function SiteHeader({ section }: { section: SiteSection }) {
 
   return (
     <>
+      <span ref={top} className="page-top" />
       {/* On phones the menu opens over the page, which a tap beside it returns to. */}
       {menuShown && (
         <div
@@ -102,7 +121,7 @@ export default function SiteHeader({ section }: { section: SiteSection }) {
       )}
       <header
         ref={header}
-        className="site-header"
+        className={`site-header${atTop ? ' is-in-the-sky' : ''}`}
         // Focus taken elsewhere closes the menu; focus merely lost does not. Safari gives a tapped
         // button none: the tap on the cross would close the menu before it, and so open it again.
         onBlur={({ currentTarget, relatedTarget }) => {

@@ -140,9 +140,9 @@ const fireflies = [
 const wings = 'M0 0C1-5 5-8 8-6.6C9.4-4.6 7-.6 0 .6ZM0 .4C5 .4 7.4 2.6 6 5C4.4 7 1 5 0 1.4Z';
 
 /**
- * Flowers on the line above the footer, which grow as the reader comes to the end of a page and
- * sway as the breeze goes through them. Who visits them goes by the reader's clock: a butterfly by
- * day, and fireflies from the evening on.
+ * Flowers on the sand by the sea, which grow as the reader comes to the end of a page and sway as
+ * the breeze goes through them. Who visits them goes by the reader's clock: a butterfly by day, and
+ * fireflies from the evening on.
  */
 export default function FooterGarden() {
   return (

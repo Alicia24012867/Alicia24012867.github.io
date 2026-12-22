@@ -102,16 +102,6 @@
     rotate: 360deg;
   }
 }
-/* Round a ring of --radius, upright all the way, beginning at the angle --from. */
-@keyframes orbits {
-  from {
-    transform: rotate(var(--from)) translateX(var(--radius)) rotate(calc(var(--from) * -1));
-  }
-  to {
-    transform: rotate(calc(var(--from) + 360deg)) translateX(var(--radius))
-      rotate(calc(var(--from) * -1 - 360deg));
-  }
-}
 @keyframes bobs {
   50% {
     transform: translateY(-3px);
