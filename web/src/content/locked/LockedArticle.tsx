@@ -2,6 +2,7 @@ import './locked.css';
 import { useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react';
 import Icon from '../../components/Icon';
 import ArticleLoading from '../ArticleLoading';
+import ReadingPage from '../ReadingPage';
 import { textLanguage } from '../language.mjs';
 import type { Article, ArticleSummary } from '../types';
 import type { Collection } from '../urls';
@@ -235,47 +236,49 @@ export default function LockedArticle({
     return <ArticleLoading summary={summary} section={section} failed={status === 'failed'} />;
   const opening = status === 'opening';
   return (
-    <div className="journal-width reading-page">
-      <form className="journal-empty locked-form" onSubmit={submit}>
-        <Icon name="lock" />
-        <p className="eyebrow">LOCKED {kind.toUpperCase()}</p>
-        <h1 className="article-title" lang={textLanguage(summary.title)}>
-          {summary.title}
-        </h1>
-        <p>Enter the password to read it.</p>
-        <div className="locked-field">
-          <label className="article-search">
-            <span className="visually-hidden">Password</span>
-            <Icon name="key" />
-            <input
-              ref={field}
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              readOnly={opening}
-              aria-invalid={status === 'wrong' || status === 'lower'}
-              aria-describedby="locked-status"
-            />
-          </label>
-          <button className="button button-primary" type="submit" disabled={opening}>
-            {opening ? 'Unlocking…' : 'Unlock'}
-          </button>
-        </div>
-        <p
-          id="locked-status"
-          className={`locked-status${refused.has(status) ? ' is-wrong' : ''}`}
-          role="status"
-        >
-          {status === 'wrong'
-            ? 'That password didn’t open it. Please try again.'
-            : status === 'lower'
-              ? `That password opens other locked ${kind}s, but not this one.`
-              : status === 'unchecked'
-                ? 'That password couldn’t be checked. Please check your connection and try again.'
-                : 'The password is remembered on this device.'}
-        </p>
-      </form>
-    </div>
+    <ReadingPage
+      heading={
+        <form className="journal-empty locked-form" onSubmit={submit}>
+          <Icon name="lock" />
+          <p className="eyebrow">LOCKED {kind.toUpperCase()}</p>
+          <h1 className="article-title" lang={textLanguage(summary.title)}>
+            {summary.title}
+          </h1>
+          <p>Enter the password to read it.</p>
+          <div className="locked-field">
+            <label className="article-search">
+              <span className="visually-hidden">Password</span>
+              <Icon name="key" />
+              <input
+                ref={field}
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                readOnly={opening}
+                aria-invalid={status === 'wrong' || status === 'lower'}
+                aria-describedby="locked-status"
+              />
+            </label>
+            <button className="button button-primary" type="submit" disabled={opening}>
+              {opening ? 'Unlocking…' : 'Unlock'}
+            </button>
+          </div>
+          <p
+            id="locked-status"
+            className={`locked-status${refused.has(status) ? ' is-wrong' : ''}`}
+            role="status"
+          >
+            {status === 'wrong'
+              ? 'That password didn’t open it. Please try again.'
+              : status === 'lower'
+                ? `That password opens other locked ${kind}s, but not this one.`
+                : status === 'unchecked'
+                  ? 'That password couldn’t be checked. Please check your connection and try again.'
+                  : 'The password is remembered on this device.'}
+          </p>
+        </form>
+      }
+    />
   );
 }

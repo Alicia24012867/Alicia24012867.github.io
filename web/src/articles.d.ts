@@ -10,6 +10,16 @@ declare module 'virtual:articles/latest' {
   export default latest;
 }
 
+declare module 'virtual:articles/recent' {
+  const recent: import('./content/types').RecentDocument[];
+  export default recent;
+}
+
+declare module 'virtual:notes/recent' {
+  const recent: import('./content/types').RecentDocument[];
+  export default recent;
+}
+
 declare module 'virtual:articles/titles' {
   const titles: [slug: string, title: string][];
   export default titles;

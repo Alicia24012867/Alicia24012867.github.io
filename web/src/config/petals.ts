@@ -1,0 +1,21 @@
+// The petals that drift through the site: a click or a tap opens a small blossom that lets
+// its petals go one by one, and a few more cross the skies at the top of the pages on the
+// breeze. Visitors whose system asks for reduced motion see none.
+export const petals = {
+  /** Whether a click or a tap opens a blossom. */
+  onClick: true,
+  /** Whether a blossom opens over the thanks at the end of a post, once a visit. */
+  atTheEnd: true,
+  /** Petals in the air at once over the home page on a wide screen, and over the other pages'
+   * smaller skies; narrow screens hold fewer. 0 leaves a sky clear. */
+  inHomeSky: 24,
+  inPageSky: 12,
+  /** Over the title of a post or a note, where there is something to read. */
+  inReadingSky: 6,
+  /** Faint stars that come out in each of those skies at night. */
+  stars: 26,
+  /** The colours of the petals, each the deepest one near the base; the tips pale to white.
+   * A colour listed twice comes up twice as often. */
+  day: ['#f08fb1', '#f08fb1', '#f4a9c1', '#b7a2ee', '#86bcee'],
+  night: ['#b3a2f0', '#b3a2f0', '#ee9fc4', '#86b8f2'],
+};

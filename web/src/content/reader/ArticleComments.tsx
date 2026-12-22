@@ -3,6 +3,7 @@ import { comments } from '../../config/comments';
 import { features } from '../../config/features';
 import { useCommentWidget } from '../../hooks/useCommentWidget';
 import { useNearLoad } from '../../hooks/useNearLoad';
+import ThreadWaiting from '../../comments/ThreadWaiting';
 import { commentIdentity } from './comments';
 import type { Collection } from '../urls';
 
@@ -57,9 +58,9 @@ function SiteComments({ collection, slug }: Props) {
             </button>
           </div>
         ) : (
-          <p className="comments-status" role="status">
+          <ThreadWaiting>
             {offline ? 'Comments will load once you’re back online.' : 'Loading comments…'}
-          </p>
+          </ThreadWaiting>
         )}
       </div>
     </section>
@@ -69,7 +70,7 @@ function SiteComments({ collection, slug }: Props) {
 function GiscusComments({ collection, slug }: Props) {
   const container = useRef<HTMLElement>(null);
   const { term, backlink } = commentIdentity(collection, slug);
-  const { Widget, failed, offline, theme } = useCommentWidget(container, backlink);
+  const { Widget, ready, failed, offline, theme } = useCommentWidget(container, backlink);
 
   return (
     <section
@@ -87,7 +88,7 @@ function GiscusComments({ collection, slug }: Props) {
         <p>Questions, ideas, or a little hello. Sign in with GitHub to join in.</p>
       </header>
       <div className="comments-widget">
-        {Widget ? (
+        {Widget && (
           <Widget
             key={term}
             id="giscus-comments"
@@ -101,7 +102,8 @@ function GiscusComments({ collection, slug }: Props) {
             theme={theme}
             loading="lazy"
           />
-        ) : failed ? (
+        )}
+        {failed ? (
           <div className="comments-status" role="status">
             <p>Comments couldn’t load. You can try again or open the discussion on GitHub.</p>
             <button className="button button-ghost" onClick={() => window.location.reload()}>
@@ -109,9 +111,11 @@ function GiscusComments({ collection, slug }: Props) {
             </button>
           </div>
         ) : (
-          <p className="comments-status" role="status">
-            {offline ? 'Comments will load once you’re back online.' : 'Loading comments…'}
-          </p>
+          !ready && (
+            <ThreadWaiting>
+              {offline ? 'Comments will load once you’re back online.' : 'Loading comments…'}
+            </ThreadWaiting>
+          )
         )}
       </div>
       <a

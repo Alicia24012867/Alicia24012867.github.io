@@ -14,7 +14,8 @@ import {
 import { createPortal } from 'react-dom';
 import Icon from '../Icon';
 import { textLanguage } from '../../content/language.mjs';
-import { openPage } from '../../pages';
+import { useLingering } from '../../hooks/useLingering';
+import { openPage, pageLeave } from '../../pages';
 import './site-search.css';
 
 /** One result the keyboard can choose, and where it leads. */
@@ -64,9 +65,10 @@ const typing = (target: EventTarget | null) =>
  * The search box over the page: drawn at once, so phones show their keyboard with it, while
  * the results follow from their own chunk.
  */
-function SearchDialog({ onClose }: { onClose: () => void }) {
+function SearchDialog({ leaving, onClose }: { leaving: boolean; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const place = useRef(0);
   const options = useRef<SearchOption[]>([]);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -74,19 +76,41 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const id = useId();
   const current = count ? Math.min(active, count - 1) : -1;
 
+  // Safari on phones moves the page behind as its keyboard comes, and leaves it there.
+  const putBack = useCallback(
+    () => window.scrollTo({ top: place.current, behavior: 'instant' }),
+    [],
+  );
+
   // Opened and focused while the press that asked for it is still going on.
   useLayoutEffect(() => {
     const element = dialog.current;
     if (!element) return;
+    place.current = window.scrollY;
     element.showModal();
     input.current?.focus();
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    // Phones lay their keyboard over the page: the box keeps to the room left above it.
+    const view = window.visualViewport;
+    const fit = () => {
+      if (view) element.style.setProperty('--room', `${view.height * view.scale}px`);
+    };
+    view?.addEventListener('resize', fit);
+    window.addEventListener(pageLeave, putBack);
     return () => {
+      view?.removeEventListener('resize', fit);
+      window.removeEventListener(pageLeave, putBack);
       element.close();
       document.body.style.overflow = overflow;
     };
-  }, []);
+  }, [putBack]);
+
+  // Asked for again while it leaves, it stays, ready to type in.
+  useEffect(() => {
+    if (leaving) putBack();
+    else input.current?.focus();
+  }, [leaving, putBack]);
 
   const onOptions = useCallback((list: SearchOption[]) => {
     options.current = list;
@@ -116,8 +140,12 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   return createPortal(
     <dialog
       ref={dialog}
-      className="site-search"
+      className={`site-search${leaving ? ' is-leaving' : ''}`}
       aria-label="Search posts and notes"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onClose={(event) => {
         // Mounting twice in development closes and reopens it; that close is not the reader's.
         if (!event.currentTarget.open) onClose();
@@ -193,6 +221,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
 /** Searches every post and note from the header, or with ⌘K, Ctrl+K or `/` on any page. */
 export default function SiteSearch() {
   const [open, setOpen] = useState(false);
+  const shown = useLingering(open);
   const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
@@ -227,7 +256,7 @@ export default function SiteSearch() {
       >
         <Icon name="search" />
       </button>
-      {open && <SearchDialog onClose={close} />}
+      {shown && <SearchDialog leaving={!open} onClose={close} />}
     </>
   );
 }

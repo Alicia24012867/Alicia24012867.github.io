@@ -64,6 +64,9 @@ const hiddenError = () =>
     '加密文章有误：构建日志是公开的，这里不显示是哪一篇、错在哪里。请在本地运行 npm run build 查看',
   );
 
+/** The sections of the blog, or the topics of the notes. */
+export const sectionsOf = (basePath) => (basePath === '/notes/' ? noteSections : blogSections);
+
 /**
  * Filesystem discovery and cross-file validation, independent of Vite. `lockedRoot` holds the
  * collection's locked documents, from a private repository: they join the collection under
@@ -95,7 +98,7 @@ export function buildArticleCatalog(
     cache.clear();
     return { articles: [], assets: new Map(), copies: new Map() };
   }
-  const sections = basePath === '/notes/' ? noteSections : blogSections;
+  const sections = sectionsOf(basePath);
   const dateResolvers = new Map(roots.map(({ root }) => [root, createArticleDateResolver(root)]));
   const articles = [];
   const assets = new Map();

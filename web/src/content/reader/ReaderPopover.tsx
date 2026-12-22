@@ -9,6 +9,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useLingeringValue } from '../../hooks/useLingering';
 import { nearestBox, popoverPlacement } from './popover';
 
 type Point = { x: number; y: number };
@@ -39,6 +40,7 @@ export default function ReaderPopover({
   tapToOpen?: boolean;
 }) {
   const [opened, setOpened] = useState<Opened | null>(null);
+  const shown = useLingeringValue(opened, 140);
   const [place, setPlace] = useState<Place | null>(null);
   const current = useRef<Opened | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -152,24 +154,23 @@ export default function ReaderPopover({
 
   // Measure the rendered card, then place it before the first paint.
   useLayoutEffect(() => {
-    if (!opened || !box.current) {
-      setPlace(null);
-      return;
-    }
+    if (!shown) setPlace(null);
+    if (!opened || !box.current) return;
     const header = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
     const viewport = { width: document.documentElement.clientWidth, height: window.innerHeight };
     // A link that wraps has a box per line: point at the one under the pointer.
     const line = nearestBox([...opened.link.getClientRects()], opened.point);
     const spot = popoverPlacement(
       line ?? opened.link.getBoundingClientRect(),
-      box.current.getBoundingClientRect(),
+      // Its own size, whatever its entrance has made of it.
+      { width: box.current.offsetWidth, height: box.current.offsetHeight },
       viewport,
       { header },
     );
     setPlace({ ...spot, left: spot.left + window.scrollX, top: spot.top + window.scrollY });
-  }, [opened]);
+  }, [opened, shown]);
 
-  if (!opened) return null;
+  if (!shown) return null;
   const style = {
     left: place?.left ?? 0,
     top: place?.top ?? 0,
@@ -179,13 +180,13 @@ export default function ReaderPopover({
   return createPortal(
     <div
       ref={box}
-      className={`reader-popover ${className}${place?.above ? ' is-above' : ''}`}
+      className={`reader-popover ${className}${place?.above ? ' is-above' : ''}${opened ? '' : ' is-leaving'}`}
       style={style}
       aria-hidden="true"
       onPointerEnter={(event) => event.pointerType === 'mouse' && stay()}
       onPointerLeave={(event) => event.pointerType === 'mouse' && hideSoon()}
     >
-      {opened.card}
+      {shown.card}
     </div>,
     document.body,
   );

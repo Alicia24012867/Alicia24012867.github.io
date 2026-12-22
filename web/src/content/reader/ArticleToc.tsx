@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { countsDown, minutesLeft, readingProgress } from './progress';
 import { useActiveHeading } from './useActiveHeading';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -65,6 +65,24 @@ export default function ArticleToc({
     else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
   }, [activeHeading, headings]);
 
+  // A flower on the line beside them marks the section being read, and slides to the next.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const mark = () => {
+      const active = list.querySelector<HTMLElement>('[aria-current="location"]');
+      // Folded away on a phone, the list has no places in it yet.
+      if (!active?.offsetHeight) return;
+      const place = headings.findIndex((heading) => heading.id === activeHeading);
+      list.style.setProperty('--at', `${active.offsetTop + active.offsetHeight / 2}px`);
+      list.style.setProperty('--turned', `${place * 72}deg`);
+    };
+    mark();
+    const resize = new ResizeObserver(mark);
+    resize.observe(list);
+    return () => resize.disconnect();
+  }, [activeHeading, headings]);
+
   if (!headings.length) return null;
 
   return (
@@ -92,7 +110,17 @@ export default function ArticleToc({
                   className={activeHeading === heading.id ? 'is-active' : undefined}
                   aria-current={activeHeading === heading.id ? 'location' : undefined}
                 >
-                  {heading.text}
+                  {/* A path breaks after a slash, not within a name. */}
+                  {heading.text.split('/').map((part, index) => (
+                    <Fragment key={index}>
+                      {index > 0 && (
+                        <>
+                          /<wbr />
+                        </>
+                      )}
+                      {part}
+                    </Fragment>
+                  ))}
                 </a>
               </li>
             ))}

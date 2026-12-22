@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import SiteLayout from '../components/layout/SiteLayout';
 import Icon from '../components/Icon';
 import ArticleLoading from './ArticleLoading';
+import ReadingPage from './ReadingPage';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { features } from '../config/features';
 import { contentPageMeta } from './meta';
@@ -68,22 +69,26 @@ export default function ContentPage({
           loadReader={loadReader}
         />
       ) : (
-        <div className="journal-width journal-empty missing-article">
-          <Icon name="cloud" />
-          <p className="eyebrow">PAGE NOT FOUND</p>
-          <h1>This {kind} is not here yet.</h1>
-          <p>It may have moved or may still be a draft.</p>
-          <a
-            className="button button-primary"
-            href={listingUrl(
-              section,
-              queryFromSearch(window.location.search),
-              section === 'blog' ? sortFromSearch(window.location.search) : 'newest',
-            )}
-          >
-            Back to all {kind}s<Icon name="arrow" />
-          </a>
-        </div>
+        <ReadingPage
+          heading={
+            <div className="journal-empty missing-article">
+              <Icon name="cloud" />
+              <p className="eyebrow">PAGE NOT FOUND</p>
+              <h1>This {kind} is not here yet.</h1>
+              <p>It may have moved or may still be a draft.</p>
+              <a
+                className="button button-primary"
+                href={listingUrl(
+                  section,
+                  queryFromSearch(window.location.search),
+                  section === 'blog' ? sortFromSearch(window.location.search) : 'newest',
+                )}
+              >
+                Back to all {kind}s<Icon name="arrow" />
+              </a>
+            </div>
+          }
+        />
       )}
     </SiteLayout>
   );

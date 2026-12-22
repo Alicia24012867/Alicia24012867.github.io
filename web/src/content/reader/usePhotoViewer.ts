@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useState, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
+import { pass } from '../../passage';
 import { isImageFile } from './photos';
 
-type Photo = { src: string; alt: string; caption: string; opener: HTMLElement };
+type Photo = {
+  src: string;
+  alt: string;
+  caption: string;
+  opener: HTMLElement;
+  /** The picture in the text: already loaded, and of the same shape. */
+  image: HTMLImageElement;
+};
 type PhotoView = { photos: Photo[]; index: number };
 
 /**
@@ -25,9 +34,17 @@ function photosIn(root: HTMLElement) {
       alt: image.alt,
       caption: image.closest('figure')?.querySelector('figcaption')?.textContent?.trim() ?? '',
       opener: link ?? image,
+      image,
     });
   }
   return photos;
+}
+
+/** Marks the picture that the viewer grows out of and goes back to, if it can be seen. */
+function carry(image?: HTMLImageElement) {
+  document.querySelector('[data-carried-photo]')?.removeAttribute('data-carried-photo');
+  const box = image?.getBoundingClientRect();
+  if (box && box.bottom > 0 && box.top < window.innerHeight) image!.dataset.carriedPhoto = '';
 }
 
 /** Opens article photos in the viewer instead of leaving the page for the bare file. */
@@ -53,7 +70,11 @@ export function usePhotoViewer(bodyRef: RefObject<HTMLElement | null>, slug: str
       const index = photos.findIndex((photo) => photo.opener === opener);
       if (index < 0) return;
       event.preventDefault();
-      setView({ photos, index });
+      carry(photos[index].image);
+      void pass('photo', () => {
+        carry();
+        flushSync(() => setView({ photos, index }));
+      });
     };
     const onClick = (event: MouseEvent) => {
       // Modified clicks still open the file in a new tab or window.
@@ -72,7 +93,13 @@ export function usePhotoViewer(bodyRef: RefObject<HTMLElement | null>, slug: str
     };
   }, [bodyRef, slug]);
 
-  const close = useCallback(() => setView(null), []);
+  // Back to the picture shown last, which may not be the one that opened it.
+  const close = useCallback((last?: HTMLImageElement) => {
+    void pass('photo', () => {
+      flushSync(() => setView(null));
+      carry(last);
+    });
+  }, []);
   const show = useCallback((index: number) => setView((view) => view && { ...view, index }), []);
   return { view, show, close };
 }

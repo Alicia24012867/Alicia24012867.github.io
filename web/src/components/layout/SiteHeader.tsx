@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import Icon from '../Icon';
+import Icon, { type IconName } from '../Icon';
 import ThemeToggle from '../ThemeToggle';
 import MusicButton from '../music/MusicButton';
 import SiteSearch from './SiteSearch';
@@ -7,13 +7,15 @@ import { profile } from '../../config/profile';
 import { friendLinks, homepageLinks, visibleLinks } from '../../config/links';
 import { listingUrl, queryFromSearch, slugFromLocation } from '../../content/urls';
 import { sortFromSearch } from '../../content/sort';
+import { takeFocus } from '../../focus';
+import { useLingering } from '../../hooks/useLingering';
 import './site-header.css';
 
 const pages = [
-  { id: 'home', label: 'Home', href: '/#home' },
-  { id: 'blog', label: 'Blog', href: '/blog/' },
-  { id: 'notes', label: 'Notes', href: '/notes/' },
-] as const;
+  { id: 'home', label: 'Home', href: '/#home', icon: 'cloud' },
+  { id: 'blog', label: 'Blog', href: '/blog/', icon: 'pen' },
+  { id: 'notes', label: 'Notes', href: '/notes/', icon: 'book' },
+] as const satisfies { id: string; label: string; href: string; icon: IconName }[];
 export type SiteSection = (typeof pages)[number]['id'] | 'not-found';
 const sections = [
   { id: 'about', label: 'About' },
@@ -30,6 +32,7 @@ const scrollTargets = [...anchorIds, 'guestbook'];
 
 export default function SiteHeader({ section }: { section: SiteSection }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuShown = useLingering(menuOpen);
   const [active, setActive] = useState('home');
   const header = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -70,11 +73,7 @@ export default function SiteHeader({ section }: { section: SiteSection }) {
 
   useEffect(() => {
     if (!menuOpen) return;
-    header.current?.querySelector<HTMLAnchorElement>('nav a')?.focus();
-    const dismiss = (event: PointerEvent) => {
-      if (event.target instanceof Node && !header.current?.contains(event.target))
-        setMenuOpen(false);
-    };
+    takeFocus(header.current?.querySelector('nav a'));
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setMenuOpen(false);
@@ -84,91 +83,104 @@ export default function SiteHeader({ section }: { section: SiteSection }) {
     const viewport = window.matchMedia('(max-width: 800px)');
     const onResize = () => setMenuOpen(false);
     viewport.addEventListener('change', onResize);
-    document.addEventListener('pointerdown', dismiss);
     document.addEventListener('keydown', onKeyDown);
     return () => {
       viewport.removeEventListener('change', onResize);
-      document.removeEventListener('pointerdown', dismiss);
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [menuOpen]);
 
   return (
-    <header
-      ref={header}
-      className="site-header"
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
-      }}
-    >
-      <div className="header-inner">
-        <a
-          className="brand"
-          href="/#home"
-          aria-label="Alicia home"
+    <>
+      {/* On phones the menu opens over the page, which a tap beside it returns to. */}
+      {menuShown && (
+        <div
+          className={`site-menu-veil${menuOpen ? '' : ' is-leaving'}`}
           onClick={() => setMenuOpen(false)}
-        >
-          <span className="brand-symbol">
-            <Icon name="cloud" />
-          </span>
-          <span>
-            Alicia<span className="brand-dot">.</span>
-          </span>
-          <span className="brand-note">A little personal universe</span>
-        </a>
-        <nav
-          id="site-navigation"
-          className={`site-navigation ${menuOpen ? 'is-open' : ''}`}
-          aria-label="Site navigation"
-        >
-          {pages.map((page) => (
-            <a
-              key={page.id}
-              href={page.id === section && reading && sectionList ? sectionList : page.href}
-              aria-current={page.id === section ? 'page' : undefined}
-              onClick={() => setMenuOpen(false)}
-            >
-              {page.label}
-            </a>
-          ))}
-          {sections.map((item, index) => (
-            <a
-              key={item.id}
-              href={`/#${item.id}`}
-              className={index === 0 ? 'site-section-start' : undefined}
-              aria-current={section === 'home' && active === item.id ? 'location' : undefined}
-              onClick={() => setMenuOpen(false)}
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
-        <div className="header-actions">
-          <SiteSearch />
-          <MusicButton />
-          <ThemeToggle />
+        />
+      )}
+      <header
+        ref={header}
+        className="site-header"
+        // Focus taken elsewhere closes the menu; focus merely lost does not. Safari gives a tapped
+        // button none: the tap on the cross would close the menu before it, and so open it again.
+        onBlur={({ currentTarget, relatedTarget }) => {
+          if (relatedTarget && !currentTarget.contains(relatedTarget)) setMenuOpen(false);
+        }}
+      >
+        <div className="header-inner">
           <a
-            className="icon-button github-button"
-            href={profile.github}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Visit Alicia on GitHub (opens in a new tab)"
+            className="brand"
+            href="/#home"
+            aria-label="Alicia home"
+            onClick={() => setMenuOpen(false)}
           >
-            <Icon name="github" />
+            <span className="brand-symbol">
+              <Icon name="cloud" />
+            </span>
+            <span>
+              Alicia<span className="brand-dot">.</span>
+            </span>
+            <span className="brand-note">A little personal universe</span>
           </a>
-          <button
-            ref={menuButton}
-            className="icon-button site-menu-toggle"
-            type="button"
-            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={menuOpen}
-            aria-controls="site-navigation"
-            onClick={() => setMenuOpen(!menuOpen)}
+          <nav
+            id="site-navigation"
+            className={`site-navigation${menuShown ? ' is-open' : ''}${menuShown && !menuOpen ? ' is-leaving' : ''}`}
+            aria-label="Site navigation"
           >
-            <Icon name={menuOpen ? 'close' : 'menu'} />
-          </button>
+            <div className="site-pages">
+              {pages.map((page) => (
+                <a
+                  key={page.id}
+                  href={page.id === section && reading && sectionList ? sectionList : page.href}
+                  aria-current={page.id === section ? 'page' : undefined}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <Icon name={page.icon} />
+                  {page.label}
+                </a>
+              ))}
+            </div>
+            <div className="site-sections">
+              {sections.map((item) => (
+                <a
+                  key={item.id}
+                  href={`/#${item.id}`}
+                  aria-current={section === 'home' && active === item.id ? 'location' : undefined}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          </nav>
+          <div className="header-actions">
+            <SiteSearch />
+            <MusicButton />
+            <ThemeToggle />
+            <a
+              className="icon-button github-button"
+              href={profile.github}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Visit Alicia on GitHub (opens in a new tab)"
+            >
+              <Icon name="github" />
+            </a>
+            <button
+              ref={menuButton}
+              className="icon-button site-menu-toggle"
+              type="button"
+              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={menuOpen}
+              aria-controls="site-navigation"
+              onClick={() => setMenuOpen(!menuOpen)}
+            >
+              <Icon name={menuOpen ? 'close' : 'menu'} />
+            </button>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+    </>
   );
 }

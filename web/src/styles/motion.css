@@ -1,0 +1,177 @@
+/* Small movements every page shares. Under "reduce motion" global.css stills them all. */
+
+/* How words and drawings come in as a page opens: a line at a time as if it were said, a name
+   into focus, a line under the pen (on paths with pathLength="1"), a star lighting up. */
+@keyframes is-said {
+  from {
+    opacity: 0;
+    translate: 0 20px;
+  }
+}
+@keyframes comes-into-focus {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    scale: 1.05;
+  }
+}
+@keyframes is-drawn {
+  from {
+    stroke-dashoffset: 1.1;
+  }
+}
+@keyframes lights-up {
+  from {
+    opacity: 0;
+    scale: 0;
+    rotate: -120deg;
+  }
+}
+/* The picture of the sky settles behind them. */
+@keyframes sky-settles {
+  from {
+    scale: 1.05;
+  }
+}
+
+/* A card opens out of the place it belongs to, and what closes is gone a moment later
+   (hooks/useLingering.ts). */
+@keyframes opens-up {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+@keyframes goes {
+  to {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+@keyframes fades {
+  to {
+    opacity: 0;
+  }
+}
+
+/* What is marked data-arrive waits below the screen and comes in as the reader reaches it
+   (hooks/useArrivals.ts); --wait is its place in a row. */
+[data-arrive='waiting'] {
+  opacity: 0;
+}
+@keyframes arrives {
+  from {
+    opacity: 0;
+    translate: 0 26px;
+  }
+}
+[data-arrive='here'] {
+  animation: arrives 0.95s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--wait, 0) * 0.11s) backwards;
+}
+@media print {
+  [data-arrive] {
+    opacity: 1;
+    animation: none;
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+  50% {
+    opacity: 0.45;
+    scale: 0.82;
+  }
+}
+@keyframes turns {
+  to {
+    rotate: 360deg;
+  }
+}
+/* Round a ring of --radius, upright all the way, beginning at the angle --from. */
+@keyframes orbits {
+  from {
+    transform: rotate(var(--from)) translateX(var(--radius)) rotate(calc(var(--from) * -1));
+  }
+  to {
+    transform: rotate(calc(var(--from) + 360deg)) translateX(var(--radius))
+      rotate(calc(var(--from) * -1 - 360deg));
+  }
+}
+@keyframes bobs {
+  50% {
+    translate: 0 -3px;
+  }
+}
+
+/* A light passes over the main button of a page as the pointer comes to it. */
+.button-primary {
+  position: relative;
+  overflow: hidden;
+}
+.button-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 32%, #ffffff4d 50%, transparent 68%);
+  translate: -101% 0;
+  pointer-events: none;
+}
+@keyframes light-passes {
+  to {
+    translate: 101% 0;
+  }
+}
+@media (hover: hover) {
+  .button-primary:hover::after {
+    animation: light-passes 0.8s ease-out;
+  }
+}
+/* The header's drawings answer the pointer, each in its own way. */
+.header-actions > .icon-button > .icon,
+.music-button > .icon {
+  transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@media (hover: hover) {
+  .brand:hover .brand-symbol .icon,
+  .footer-brand:hover .icon {
+    animation: bobs 1.6s ease-in-out infinite;
+  }
+  .header-actions > .icon-button:hover > .icon,
+  .music-button:hover > .icon {
+    transform: rotate(-10deg) scale(1.08);
+  }
+  [data-theme='day'] .header-actions > .theme-toggle:hover > .icon {
+    transform: rotate(45deg) scale(1.08);
+  }
+}
+.header-actions .icon-button:active > .icon {
+  transform: scale(0.86);
+}
+/* The note sways while the music plays. */
+@keyframes sways {
+  from {
+    rotate: -9deg;
+  }
+  to {
+    rotate: 9deg;
+  }
+}
+.music-button.is-playing > .icon {
+  transform-origin: 50% 90%;
+  animation: sways 1.4s ease-in-out infinite alternate;
+}
+
+/* Arrows lean the way they lead. */
+.button > .icon {
+  transition: translate 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.button:hover > .icon:last-child:not(:first-child) {
+  translate: 3px 0;
+}
+.button:hover > .diagonal-arrow.icon:last-child:not(:first-child) {
+  translate: 2px -2px;
+}

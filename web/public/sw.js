@@ -11,6 +11,9 @@ const names = {
 // The oldest kept copies go first once a cache holds more than this.
 const limits = { [names.pages]: 50, [names.assets]: 400, [names.files]: 160 };
 const offlinePage = '/offline.html';
+// That page is fetched as the worker is installed, which happens anew when this file changes:
+// the beginning of the page's SHA-256 stands here, so that a new edition reaches everyone.
+const offlineEdition = 'eb45737f';
 
 /** Where the copy of an address is kept, if it is kept at all. */
 function placeOf(url, isPage) {
@@ -53,7 +56,8 @@ const keptCopy = ({ name, key }) => caches.match(key, { cacheName: name });
 async function store({ name, key }, response) {
   const cache = await caches.open(name);
   await cache.put(key, response);
-  const keys = await cache.keys();
+  // Whatever else goes, the offline page stays.
+  const keys = (await cache.keys()).filter(({ url }) => new URL(url).pathname !== offlinePage);
   const over = Math.max(0, keys.length - limits[name]);
   await Promise.all(keys.slice(0, over).map((old) => cache.delete(old)));
 }

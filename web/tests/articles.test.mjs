@@ -226,6 +226,24 @@ test('front matter YAML problems name the file and its own line, and warnings fa
   assert.equal(compileArticle("---\ntitle: '!Wow'\n---\nText", 'quoted.md').title, '!Wow');
 });
 
+test('a path in a heading may break after its slashes, and reads as it was written', () => {
+  const article = compileArticle(
+    '# Path\n\n## Loop DCtran(src/spicelib/analysis/dctran.c)\n\n## `a/b/c` and/or $x/y/z$\n\ntext',
+    'path.md',
+  );
+  assert.match(
+    article.html,
+    />Loop DCtran\(src\/<wbr>spicelib\/<wbr>analysis\/<wbr>dctran\.c\)<\/h2>/,
+  );
+  assert.match(article.html, /<code>a\/<wbr>b\/<wbr>c<\/code> and\/or /);
+  assert.equal(article.html.split('<wbr>').length, 6);
+  assert.deepEqual(
+    article.headings.map((heading) => heading.text),
+    ['Loop DCtran(src/spicelib/analysis/dctran.c)', 'a/b/c and/or x/y/z'],
+  );
+  assert.ok(article.searchText.includes('DCtran(src/spicelib/analysis/dctran.c)'));
+});
+
 test('math and footnotes produce readable titles, summaries and stable heading ids', () => {
   const article = compileArticle(
     '# Energy $E=mc^2$\n\nAbout $x+y$.[^a]\n\n## More $x^2$\n\n[^a]: A note.',

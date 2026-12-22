@@ -2,6 +2,8 @@ import blogTitles from 'virtual:articles/titles';
 import noteTitles from 'virtual:notes/titles';
 import SiteLayout from './components/layout/SiteLayout';
 import Icon from './components/Icon';
+import PetalSky from './components/petals/PetalSky';
+import { petals } from './config/petals';
 import { textLanguage } from './content/language.mjs';
 import { suggestionsFor } from './content/suggest';
 import { keepForOffline } from './offline';
@@ -19,7 +21,7 @@ showPage(import.meta.url, () => {
   });
   return (
     <SiteLayout section="not-found">
-      <section className="not-found" aria-labelledby="not-found-title">
+      <section className="not-found over-clouds" aria-labelledby="not-found-title">
         <img
           className="not-found-image"
           src={`${import.meta.env.BASE_URL}images/summer-sky.webp`}
@@ -28,6 +30,8 @@ showPage(import.meta.url, () => {
           width="1536"
           height="1024"
         />
+        <div className="not-found-wash" />
+        <PetalSky count={petals.inPageSky} />
         <div className="not-found-inner page-width">
           <div className="not-found-copy">
             <p className="eyebrow">
@@ -38,9 +42,8 @@ showPage(import.meta.url, () => {
               Page not found.
             </h1>
             <p className="not-found-description">
-              This page may have moved, or the address may be misspelled.
-              <br />
-              There’s still plenty to explore under this sky.
+              <span>This page may have moved, or the address may be misspelled.</span>{' '}
+              <span>There’s still plenty to explore under this sky.</span>
             </p>
             {suggestions.length > 0 && (
               <nav className="not-found-suggestions" aria-labelledby="not-found-suggestions">

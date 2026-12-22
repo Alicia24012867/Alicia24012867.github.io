@@ -7,6 +7,7 @@ import {
   type RefObject,
 } from 'react';
 import Icon from '../../components/Icon';
+import { useLingeringValue } from '../../hooks/useLingering';
 import { pageLeave } from '../../pages';
 import type { Article } from '../types';
 import { textLanguage } from '../language.mjs';
@@ -89,6 +90,7 @@ export default function ContinueReading({
   const page = article.share?.path ?? window.location.pathname;
   const { headings } = article;
   const [offer, setOffer] = useState<Bookmark | null>(null);
+  const shown = useLingeringValue(offer);
   // Nothing is saved while a place is on offer, so a look around the top cannot replace it.
   const holding = useRef(false);
   const returning = useRef<(() => void) | undefined>(undefined);
@@ -179,19 +181,19 @@ export default function ContinueReading({
     };
   }, [offer, close]);
 
-  if (!offer) return null;
+  if (!shown) return null;
   const resume = () => {
     const root = bodyRef.current;
     close();
-    if (root) returning.current = returnTo(root, offer);
+    if (root) returning.current = returnTo(root, shown);
   };
   const dismiss = () => {
     writeBookmark(storage(), page, undefined);
     close();
   };
-  const section = headings.find((heading) => heading.id === offer.heading)?.text;
+  const section = headings.find((heading) => heading.id === shown.heading)?.text;
   return (
-    <div className="continue-reading">
+    <div className={`continue-reading${offer ? '' : ' is-leaving'}`} inert={!offer}>
       <button type="button" className="continue-reading-jump" onClick={resume}>
         <Icon name="down" />
         Continue reading{' '}

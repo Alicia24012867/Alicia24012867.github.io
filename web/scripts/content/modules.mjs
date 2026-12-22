@@ -75,6 +75,22 @@ export function latestModule({ articles }, basePath) {
   return `export default ${JSON.stringify(summary ?? null)};`;
 }
 
+/** The newest few documents, each with what the home page's short list says about it. */
+export function recentModule({ articles }, basePath, sections, count = 3) {
+  const recent = articles
+    .filter((article) => !article.unlisted)
+    .slice(0, count)
+    .map(({ slug, title, date, section, locked, description, readingMinutes }) => ({
+      title,
+      date,
+      path: sharePath(basePath, slug),
+      section: sections.byId(section).label,
+      // The rest of a locked document is in its sealed file.
+      ...(locked ? { locked: true } : { description, readingMinutes }),
+    }));
+  return `export default ${JSON.stringify(recent)};`;
+}
+
 /** Each document's slug and title, for suggesting one to a page that got its address wrong. */
 export function titlesModule({ articles }) {
   const listed = articles.filter((article) => !article.unlisted);

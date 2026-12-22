@@ -9,6 +9,7 @@ import { contentRoot, repoRoot } from './scripts/content/paths.mjs';
 import { privatePlugin } from './scripts/content/private.mjs';
 import { notFoundPlugin } from './scripts/not-found.mjs';
 import { musicPlugin } from './scripts/music.mjs';
+import { hoverForPointers } from './scripts/hover.mjs';
 import { sitemapPlugin } from './scripts/content/sitemap.mjs';
 import { sharePlugin } from './scripts/content/share.mjs';
 
@@ -55,6 +56,7 @@ export default defineConfig(({ mode }) => ({
   ],
   base: '/',
   appType: 'mpa',
+  css: { postcss: { plugins: [hoverForPointers()] } },
   // Photos and attachments are served from the content folder, outside web/.
   server: { fs: { allow: [searchForWorkspaceRoot(import.meta.dirname), contentRoot] } },
   build: {

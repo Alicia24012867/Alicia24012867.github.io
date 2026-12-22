@@ -2,6 +2,8 @@ import { memo, useDeferredValue, useMemo } from 'react';
 import { articleSections, blogIndex } from './catalog';
 import ArticleTags from '../content/ArticleTags';
 import Icon from '../components/Icon';
+import PetalSky from '../components/petals/PetalSky';
+import { petals } from '../config/petals';
 import type { ArticleSummary } from '../content/types';
 import ArticleMeta from '../content/ArticleMeta';
 import Marked from '../content/Marked';
@@ -15,35 +17,47 @@ import {
   type ArticleSort,
 } from '../content/sort';
 
+const monthOf = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** The day a post was written, set large beside it as in a journal. */
+function EntryDate({ date }: { date: string }) {
+  const day = date.slice(0, 10);
+  return (
+    <p className="journal-entry-date">
+      <span className="visually-hidden">Posted on </span>
+      <time dateTime={date} title={date}>
+        <strong>{Number(day.slice(8))}</strong> <span>{monthOf.format(Date.parse(day))}</span>
+      </time>
+    </p>
+  );
+}
+
 function JournalEntry({
   article,
-  index,
   onTag,
   query,
   sort,
 }: {
   article: ArticleSummary;
-  index: number;
   onTag: (tag: string) => void;
   query: string;
   sort: ArticleSort;
 }) {
   return (
-    <article className="journal-entry">
-      <span className="journal-entry-number">
-        {String(index + 1).padStart(2, '0')}
-        <span>/</span>
-      </span>
+    <article className="journal-entry" data-arrive="">
+      <EntryDate date={article.date} />
       <div className="journal-entry-content">
-        {article.pin && <span className="article-pin">Pinned</span>}
-        {article.locked && (
-          <span className="article-lock">
-            <Icon name="lock" />
-            Locked
-          </span>
-        )}
-        {/* A locked post's length is sealed with it. */}
-        <ArticleMeta article={article} readingTime={!article.locked} compact />
+        <div className="journal-entry-marks">
+          {article.pin && <span className="article-pin">Pinned</span>}
+          {article.locked && (
+            <span className="article-lock">
+              <Icon name="lock" />
+              Locked
+            </span>
+          )}
+          {/* A locked post's length is sealed with it. */}
+          <ArticleMeta article={article} readingTime={!article.locked} compact />
+        </div>
         <h3 className="article-title">
           <a
             href={articleUrl('blog', article.slug, query, sort)}
@@ -81,15 +95,8 @@ const JournalEntries = memo(function JournalEntries({
   query: string;
   sort: ArticleSort;
 }) {
-  return entries.map((article, index) => (
-    <JournalEntry
-      article={article}
-      index={index}
-      key={article.slug}
-      onTag={onTag}
-      query={query}
-      sort={sort}
-    />
+  return entries.map((article) => (
+    <JournalEntry article={article} key={article.slug} onTag={onTag} query={query} sort={sort} />
   ));
 });
 
@@ -109,7 +116,8 @@ export default function ArticleIndex() {
 
   return (
     <>
-      <section className="journal-hero">
+      <section className="page-sky over-clouds journal-hero">
+        <PetalSky count={petals.inPageSky} />
         <div className="journal-width">
           <p className="eyebrow">
             <span /> ALICIA'S BLOG
@@ -119,9 +127,8 @@ export default function ArticleIndex() {
             discovery<span>.</span>
           </h1>
           <p className="journal-description">
-            Ideas from code, moments of understanding,
-            <br />
-            and everyday memories worth keeping.
+            <span>Ideas from code, moments of understanding,</span>{' '}
+            <span>and everyday memories worth keeping.</span>
           </p>
           <div className="journal-hero-note">
             <span>✧</span> Writing, learning, becoming.
@@ -139,46 +146,50 @@ export default function ArticleIndex() {
             <p className="eyebrow">THE NOTEBOOK</p>
             <h2 id="journal-list-title">
               All posts
-              <span className="article-count">
-                {String(blogIndex.bySlug.size).padStart(2, '0')}
-              </span>
+              <span className="article-count">{blogIndex.bySlug.size}</span>
             </h2>
           </div>
-          <div className="article-list-controls">
-            <label className="article-search">
-              <span className="visually-hidden">Search post titles, summaries, or tags</span>
-              <Icon name="book" />
-              <input
-                type="search"
-                placeholder="Find a story…"
-                value={query}
-                lang={textLanguage(query)}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </label>
-            <label className="article-sort">
-              <span>Sort by</span>
-              <select
-                value={sort}
-                onChange={(event) => setSort(parseArticleSort(event.target.value))}
-              >
-                {articleSortOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <label className="article-search">
+            <span className="visually-hidden">Search post titles, summaries, or tags</span>
+            <Icon name="search" />
+            <input
+              type="search"
+              placeholder="Find a story…"
+              value={query}
+              lang={textLanguage(query)}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
         </div>
         {shelves.length > 0 && (
-          <nav className="journal-section-nav" aria-label="Blog categories">
-            {shelves.map(({ section }) => (
-              <a key={section.id} href={section.href}>
-                {section.label}
-              </a>
-            ))}
-          </nav>
+          <div className="journal-toolbar">
+            {shelves.length > 1 && (
+              <nav className="journal-section-nav" aria-label="Blog categories">
+                {shelves.map(({ section, entries }) => (
+                  <a key={section.id} href={section.href}>
+                    {section.label} <small>{entries.length}</small>
+                  </a>
+                ))}
+              </nav>
+            )}
+            <label className="article-sort">
+              <span>Sort by</span>
+              <span className="article-sort-field">
+                {/* Named here too: a phone has no room for the words beside it. */}
+                <select
+                  aria-label="Sort by"
+                  value={sort}
+                  onChange={(event) => setSort(parseArticleSort(event.target.value))}
+                >
+                  {articleSortOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            </label>
+          </div>
         )}
         <div className="article-results" aria-live="polite">
           {!shelves.length ? (
@@ -212,9 +223,7 @@ export default function ArticleIndex() {
                       )}
                     <h3 id={`shelf-${section.anchorId}`}>
                       {section.label}
-                      <span className="article-count">
-                        {String(entries.length).padStart(2, '0')}
-                      </span>
+                      <span className="article-count">{entries.length}</span>
                     </h3>
                   </div>
                   {section.description && <p>{section.description}</p>}

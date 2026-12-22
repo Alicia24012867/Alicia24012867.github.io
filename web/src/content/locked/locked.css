@@ -2,7 +2,6 @@
 .locked-form {
   max-width: 560px;
   margin-inline: auto;
-  padding-block: 70px 110px;
 }
 .locked-form .eyebrow {
   justify-content: center;
@@ -26,6 +25,7 @@
 .locked-field .article-search {
   flex: 1 1 220px;
   max-width: 300px;
+  border-radius: var(--radius-md);
 }
 .locked-field .article-search input {
   width: 100%;
@@ -41,9 +41,6 @@
   color: var(--heading);
 }
 @media (max-width: 680px) {
-  .locked-form {
-    padding-block: 40px 80px;
-  }
   .locked-form h1 {
     font-size: 25px;
   }

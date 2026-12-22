@@ -51,6 +51,23 @@ test('the faces match the fonts the styles ask for', () => {
   ]);
 });
 
+test('the display face is asked for in italics, its only style', () => {
+  // Safari sets a text in the next font of the list otherwise.
+  const sources = readdirSync(new URL('../src', import.meta.url), { recursive: true }).filter(
+    (file) => file.endsWith('.css'),
+  );
+  let rules = 0;
+  for (const file of sources) {
+    const css = read('src/' + file).replace(/\/\*[^]*?\*\//g, '');
+    for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!body.includes('font-family: var(--font-display)')) continue;
+      rules++;
+      assert.match(body, /font-style: italic;/, `${file}: ${selector.trim()}`);
+    }
+  }
+  assert.ok(rules > 20);
+});
+
 test('every page preloads the Latin slices that its first screen uses', () => {
   const latin = faces.filter((face) => face.url.endsWith('/latin.woff2')).map((face) => face.url);
   assert.equal(latin.length, 2);

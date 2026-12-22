@@ -8,12 +8,15 @@ import ArticleComments from '../content/reader/ArticleComments';
 import { features } from '../config/features';
 import PageStats from '../stats/PageStats';
 import ArticleHeader from '../content/ArticleHeader';
+import ReadingPage from '../content/ReadingPage';
 import Icon from '../components/Icon';
 import type { Article } from '../content/types';
 import { blogSections } from '../config/sections.mjs';
 import { articleUrl, listingUrl, queryFromSearch } from '../content/urls';
 import { textLanguage } from '../content/language.mjs';
+import { tied } from '../content/title';
 import { sortFromSearch } from '../content/sort';
+import ReadingEnd from './ReadingEnd';
 
 const previews: LinkPreviewSource = {
   collection: 'blog',
@@ -36,47 +39,54 @@ export default function ArticleReader({ article }: { article: Article }) {
   const eyebrow = `BLOG / ${(section.english || section.label).toUpperCase()}`;
 
   return (
-    <div className="journal-width reading-page">
-      <a className="journal-back" href={backUrl}>
-        <Icon name="arrow" />
-        {query ? 'Back to results' : 'All posts'}
-      </a>
-      <ArticleHeader
-        article={article}
-        eyebrow={eyebrow}
-        collection="blog"
-        showDetails
-        actions={
-          <>
-            <ListenButton />
-            <ShareButton article={article} />
-            <TextButton />
-            {features.stats && <PageStats collection="blog" slug={article.slug} />}
-          </>
-        }
-      />
+    <ReadingPage
+      heading={
+        <>
+          <a className="journal-back" href={backUrl}>
+            <Icon name="arrow" />
+            {query ? 'Back to results' : 'All posts'}
+          </a>
+          <ArticleHeader
+            article={article}
+            eyebrow={eyebrow}
+            collection="blog"
+            showDetails
+            actions={
+              <>
+                <ListenButton />
+                <ShareButton article={article} />
+                <TextButton />
+                {features.stats && <PageStats collection="blog" slug={article.slug} />}
+              </>
+            }
+          />
+        </>
+      }
+    >
       <ArticleBody article={article} eyebrow={eyebrow} previews={previews} />
       {(older || newer) && (
         <nav className="article-pager" aria-label={`More posts in ${section.label}`}>
-          {older ? (
+          {older && (
             <a href={articleUrl('blog', older.slug, query, sort)}>
-              <span>Previous post</span>
+              <span>
+                <Icon name="arrow" className="back-arrow" />
+                Previous post
+              </span>
               <strong className="article-title" lang={textLanguage(older.title)}>
-                {older.title}
+                {tied(older.title)}
               </strong>
             </a>
-          ) : (
-            <span />
           )}
-          {newer ? (
+          {newer && (
             <a className="pager-newer" href={articleUrl('blog', newer.slug, query, sort)}>
-              <span>Next post</span>
+              <span>
+                Next post
+                <Icon name="arrow" />
+              </span>
               <strong className="article-title" lang={textLanguage(newer.title)}>
-                {newer.title}
+                {tied(newer.title)}
               </strong>
             </a>
-          ) : (
-            <span />
           )}
         </nav>
       )}
@@ -85,18 +95,7 @@ export default function ArticleReader({ article }: { article: Article }) {
       {(features.comments || !article.locked) && (
         <ArticleComments collection="blog" slug={article.slug} />
       )}
-      <div className="reading-end">
-        <span>✧</span>
-        <p>Thanks for reading.</p>
-        <a className="button button-ghost" href={backUrl}>
-          <Icon name="book" />
-          {query ? 'Back to results' : 'Back to blog'}
-        </a>
-        <a className="reading-home" href="/#home">
-          Visit my homepage
-          <Icon name="arrow" />
-        </a>
-      </div>
-    </div>
+      <ReadingEnd backUrl={backUrl} back={query ? 'Back to results' : 'Back to blog'} />
+    </ReadingPage>
   );
 }

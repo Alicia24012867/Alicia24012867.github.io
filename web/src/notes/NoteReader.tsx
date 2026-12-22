@@ -1,5 +1,6 @@
 import Icon from '../components/Icon';
 import ArticleHeader from '../content/ArticleHeader';
+import ReadingPage from '../content/ReadingPage';
 import ArticleBody from '../content/reader/ArticleBody';
 import type { LinkPreviewSource } from '../content/reader/LinkPreview';
 import ListenButton from '../content/reader/ListenButton';
@@ -28,24 +29,29 @@ export default function NoteReader({ article: note }: { article: Article }) {
     .map((slug) => noteIndex.bySlug.get(slug))
     .filter((item): item is ArticleSummary => !!item);
   return (
-    <div className="journal-width reading-page">
-      <a className="journal-back" href={backUrl}>
-        <Icon name="arrow" />
-        {query ? 'Back to results' : 'All notes'}
-      </a>
-      <ArticleHeader
-        article={note}
-        eyebrow={eyebrow}
-        collection="notes"
-        actions={
-          <>
-            <ListenButton />
-            <ShareButton article={note} />
-            <TextButton />
-            {features.stats && <PageStats collection="notes" slug={note.slug} />}
-          </>
-        }
-      />
+    <ReadingPage
+      heading={
+        <>
+          <a className="journal-back" href={backUrl}>
+            <Icon name="arrow" />
+            {query ? 'Back to results' : 'All notes'}
+          </a>
+          <ArticleHeader
+            article={note}
+            eyebrow={eyebrow}
+            collection="notes"
+            actions={
+              <>
+                <ListenButton />
+                <ShareButton article={note} />
+                <TextButton />
+                {features.stats && <PageStats collection="notes" slug={note.slug} />}
+              </>
+            }
+          />
+        </>
+      }
+    >
       <ArticleBody article={note} eyebrow={eyebrow} label="Note content" previews={previews} />
       <section className="note-backlinks" aria-labelledby="backlinks-title">
         <p className="eyebrow">LINKED REFERENCES</p>
@@ -74,6 +80,6 @@ export default function NoteReader({ article: note }: { article: Article }) {
       {(features.comments || !note.locked) && (
         <ArticleComments collection="notes" slug={note.slug} />
       )}
-    </div>
+    </ReadingPage>
   );
 }

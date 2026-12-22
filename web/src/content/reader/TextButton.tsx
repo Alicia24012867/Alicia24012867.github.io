@@ -64,7 +64,7 @@ export default function TextButton() {
   const [open, setOpen] = useState(false);
   const id = useId();
   const dismiss = useCallback(() => setOpen(false), []);
-  const { trigger, card, close, above, cardProps } = useAnchoredCard(open, dismiss);
+  const { trigger, card, close, shown, className, cardProps } = useAnchoredCard(open, dismiss);
   const smaller = steppedTextSize(settings.size, -1);
   const larger = steppedTextSize(settings.size, 1);
   const usual = (Object.keys(usualText) as (keyof Settings)[]).every(
@@ -86,12 +86,12 @@ export default function TextButton() {
         <Icon name="text" />
         Text
       </button>
-      {open &&
+      {shown &&
         createPortal(
           <div
             ref={card}
             id={id}
-            className={`reader-popover text-card${above ? ' is-above' : ''}`}
+            className={`${className} text-card`}
             role="dialog"
             aria-label="Text settings"
             {...cardProps}

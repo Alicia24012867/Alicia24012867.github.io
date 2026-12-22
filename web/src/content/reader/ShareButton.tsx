@@ -71,7 +71,7 @@ export default function ShareButton({ article }: { article: Article }) {
     setOpen(false);
     setStatus('ready');
   }, []);
-  const { trigger, card, close, above, cardProps } = useAnchoredCard(open, dismiss);
+  const { trigger, card, close, shown, className, cardProps } = useAnchoredCard(open, dismiss);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -117,12 +117,12 @@ export default function ShareButton({ article }: { article: Article }) {
         <Icon name="share" />
         Share
       </button>
-      {open &&
+      {shown &&
         createPortal(
           <div
             ref={card}
             id={id}
-            className={`reader-popover share-card${above ? ' is-above' : ''}`}
+            className={`${className} share-card`}
             role="dialog"
             aria-label="Share"
             {...cardProps}

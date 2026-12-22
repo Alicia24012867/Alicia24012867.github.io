@@ -1,12 +1,28 @@
-/* The blog's admin page: one column, made for a phone first. */
-body {
-  background: var(--section);
-}
+/* The blog's admin page: one column, made for a phone first, under the sky of the site. */
 .admin {
-  max-width: 820px;
+  /* What is left beside the column, inside the bars that run across the window. */
+  --side: max(20px, calc(50% - 390px));
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
-  margin-inline: auto;
-  padding: 0 20px 60px;
+}
+.admin-sky {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 268px;
+  background: var(--sky);
+}
+.admin:has(.admin-gate) .admin-sky {
+  height: 100%;
+}
+.admin > .admin-note {
+  padding: 40px var(--side);
+}
+.admin-main {
+  padding: 0 var(--side) 70px;
 }
 .admin-head {
   position: sticky;
@@ -15,8 +31,7 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-inline: -20px;
-  padding: 12px 20px;
+  padding: 12px var(--side);
   border-bottom: 1px solid var(--line);
   background: var(--header);
   backdrop-filter: blur(12px);
@@ -43,15 +58,16 @@ body {
   display: grid;
   justify-items: center;
   gap: 16px;
-  padding-block: 90px;
+  margin-block: auto;
+  padding: 50px 20px 150px;
   text-align: center;
 }
 .admin-gate h1 {
   color: var(--heading);
   font-family: var(--font-display);
-  font-size: 27px;
+  font-size: 34px;
   font-style: italic;
-  font-weight: 500;
+  font-weight: 400;
 }
 .admin-gate p:not(.eyebrow) {
   color: var(--muted);
@@ -62,7 +78,8 @@ body {
 .admin-tabs {
   display: flex;
   gap: 6px;
-  margin-block: 20px 4px;
+  margin-top: 20px;
+  padding: 0 var(--side) 4px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -95,9 +112,9 @@ body {
 .admin-panel h1 {
   color: var(--heading);
   font-family: var(--font-display);
-  font-size: 27px;
+  font-size: 32px;
   font-style: italic;
-  font-weight: 500;
+  font-weight: 400;
 }
 .admin-subhead {
   display: flex;
@@ -106,13 +123,17 @@ body {
   gap: 4px 12px;
   margin-top: 18px;
   color: var(--heading);
-  font-size: 17px;
-  letter-spacing: 0.3px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.4px;
 }
 .admin-subhead span {
   color: var(--muted);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
-  font-weight: 400;
+  font-style: normal;
 }
 .admin-filters {
   display: flex;
@@ -177,6 +198,13 @@ body {
 }
 .admin-field textarea {
   resize: vertical;
+}
+.admin-field select {
+  appearance: none;
+  padding-right: 36px;
+  background: var(--section)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 7' fill='none' stroke='%237b9cbb' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E")
+    right 14px center / 12px auto no-repeat;
 }
 .admin-field :focus,
 .admin-picked input:focus {
@@ -365,11 +393,13 @@ body {
   color: var(--heading);
   font-family: var(--font-display);
   font-size: 34px;
+  font-style: italic;
 }
 .admin-big span {
   color: var(--muted);
   font-family: var(--font-body);
   font-size: var(--text-sm);
+  font-style: normal;
 }
 .admin-bars {
   display: flex;
@@ -433,11 +463,34 @@ body {
 }
 @media (max-width: 560px) {
   .admin {
-    padding-inline: 16px;
+    --side: 16px;
   }
-  .admin-head {
-    margin-inline: -16px;
-    padding-inline: 16px;
+  /* All four sections in one row, as at the foot of an app. */
+  .admin-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .admin-tabs a {
+    flex-direction: column;
+    gap: 3px;
+    padding: 9px 4px 7px;
+    border-radius: var(--radius-lg);
+    font-size: var(--text-xs);
+  }
+  .admin-tabs .icon {
+    width: 18px;
+    height: 18px;
+  }
+  .admin-gate h1 {
+    font-size: 29px;
+  }
+  .admin-table th,
+  .admin-table td {
+    padding-inline: 9px;
+  }
+  .admin-table tbody th[scope='row'] {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .admin-title {
     display: none;

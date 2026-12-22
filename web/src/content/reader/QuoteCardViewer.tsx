@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../../components/Icon';
+import { takeFocus } from '../../focus';
 import { drawQuoteCard, type QuoteCardText } from './quoteCard';
 
 type Picture = { blob: Blob; url: string; file: File };
@@ -40,6 +41,7 @@ export default function QuoteCardViewer({
     const dialog = ref.current;
     if (!dialog) return;
     dialog.showModal();
+    takeFocus(document.activeElement);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {

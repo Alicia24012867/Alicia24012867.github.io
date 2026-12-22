@@ -1,6 +1,19 @@
 import type { IconName } from '../components/Icon';
 import type { HomepageLink } from '../config/links.ts';
 
+/** Where a link leads, as people write it: `example.com/about`. */
+export function linkAddress({ url }: HomepageLink) {
+  const address = url
+    .trim()
+    .replace(/^(?:https?:\/\/(?:www\.)?|mailto:)/i, '')
+    .replace(/\/$/, '');
+  try {
+    return decodeURI(address);
+  } catch {
+    return address;
+  }
+}
+
 export type LinkIcon = { image: string } | { name: IconName };
 
 /**

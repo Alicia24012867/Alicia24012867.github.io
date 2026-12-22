@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f5faff" />
+    <meta name="theme-color" content="#f4faff" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Offline · Alicia</title>
     <script>
@@ -26,105 +26,201 @@
         src: url('/fonts/playfair-display-italic/latin.woff2') format('woff2');
       }
       :root {
-        --page: #f5faff;
-        --surface: #fff;
+        --page: #fff;
         --ink: #34475f;
         --heading: #203b58;
-        --muted: #61778d;
+        --muted: #566c83;
         --blue: #3688d8;
-        --blue-strong: #2977c6;
+        --blue-strong: #226cb7;
         --light-blue: #edf6fe;
-        --line: #e7eef5;
+        --card: #ffffffc7;
+        --edge: #ffffffd9;
+        --button: #2977c6;
+        --button-hover: #2268af;
+        --button-ink: #fff;
+        --sky:
+          radial-gradient(60% 70% at 94% 0%, #fdedf4, transparent),
+          linear-gradient(115deg, #f4faff, #e6f2ff 65%, #dcecfd);
+        --far-cloud: #ffffff94;
+        --petal: linear-gradient(130deg, #fbd3e0, #f3a6c0);
         --font-body:
           'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         --font-display: 'Playfair Display', 'STXingkai', 'Xingkai SC', '华文行楷', serif;
+        --clouds: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 88'%3E%3Cpath d='M0 88H31V82A13 13 0 0 1 45.4 68.9A21 21 0 0 1 75.6 54.2A28 28 0 0 1 116.9 35.6A35 35 0 0 1 181.3 31.3A28 28 0 0 1 223.9 40A26 26 0 0 1 259.6 59.1A18 18 0 0 1 285.9 72.8A11 11 0 0 1 303 82V88H369V81A13 13 0 0 1 387.1 69A21 21 0 0 1 422.7 55.9A25 25 0 0 1 470.7 60.8A17 17 0 0 1 497 74A10 10 0 0 1 513 82V88H552V82A14 14 0 0 1 567.4 67.7A23 23 0 0 1 598.7 50.6A30 30 0 0 1 640 29.5A37 37 0 0 1 709.4 22.1A33 33 0 0 1 761.9 35.3A28 28 0 0 1 802 52.5A21 21 0 0 1 832.5 66A15 15 0 0 1 853 78.3A9 9 0 0 1 869 84V88H920V81A14 14 0 0 1 938.1 66.9A22 22 0 0 1 970.6 49.5A29 29 0 0 1 1026.1 51.7A23 23 0 0 1 1061.7 62.2A17 17 0 0 1 1083.5 66.6A19 19 0 0 1 1119.9 71.8A13 13 0 0 1 1143 80V88H1200V88H0Z'/%3E%3C/svg%3E");
         color-scheme: light;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        -webkit-tap-highlight-color: #58a6e52e;
       }
       :root[data-theme='night'] {
         --page: #111e33;
-        --surface: #192b43;
         --ink: #b8cee2;
         --heading: #dceafa;
         --muted: #93abc2;
         --blue: #8ebff0;
         --blue-strong: #95cafa;
         --light-blue: #1d3652;
-        --line: #2a3d55;
+        --card: #192b43b3;
+        --edge: #2a3d55;
+        --button: #95cafa;
+        --button-hover: #b8ddff;
+        --button-ink: #142338;
+        --sky:
+          radial-gradient(60% 70% at 94% 0%, #2f2d58, transparent),
+          linear-gradient(115deg, #162940, #1c3551);
+        --far-cloud: #2c4a6c66;
+        --petal: linear-gradient(130deg, #d9ccf8, #a994ee);
         color-scheme: dark;
       }
       * {
         box-sizing: border-box;
       }
       body {
-        margin: 0;
-        min-height: 100dvh;
+        position: relative;
+        isolation: isolate;
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         place-items: center;
-        padding: 40px 20px;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 56px 20px 150px;
+        overflow-x: hidden;
         background: var(--page);
         color: var(--ink);
         font-family: var(--font-body);
         line-height: 1.7;
       }
+      /* The site's sky stays over the page, and its clouds along the foot of the screen. */
+      .sky,
+      .sky::before,
+      .sky::after {
+        position: fixed;
+        z-index: -1;
+        inset: 0;
+      }
+      .sky {
+        overflow: hidden;
+        background: var(--sky);
+      }
+      .sky::before,
+      .sky::after {
+        --wide: 1200px;
+        content: '';
+        position: absolute;
+        inset: auto 0 -1px calc(var(--wide) * -1);
+        height: calc(var(--wide) * 0.0733);
+        background: var(--page);
+        -webkit-mask: var(--clouds) 0 100% / var(--wide) auto repeat-x;
+        mask: var(--clouds) 0 100% / var(--wide) auto repeat-x;
+        animation: pass 170s linear infinite;
+      }
+      .sky::before {
+        --wide: 1560px;
+        background: var(--far-cloud);
+        animation-duration: 330s;
+        animation-delay: -90s;
+      }
+      @keyframes pass {
+        to {
+          translate: var(--wide) 0;
+        }
+      }
+      /* A few petals still come down without a connection. */
+      .sky i {
+        position: absolute;
+        top: -30px;
+        left: var(--from);
+        width: 13px;
+        height: 15px;
+        border-radius: 80% 10% 70% 30%;
+        background: var(--petal);
+        opacity: 0.8;
+        scale: var(--size, 1);
+        animation: falls var(--slow, 15s) linear var(--late, 0s) infinite;
+      }
+      @keyframes falls {
+        to {
+          transform: translate(-22vw, calc(100vh + 60px)) rotate(560deg) rotateX(400deg);
+        }
+      }
       main {
-        width: min(560px, 100%);
+        width: min(520px, 100%);
+        text-align: center;
       }
       .mark {
-        display: grid;
-        place-items: center;
-        width: 52px;
-        height: 52px;
-        border-radius: 17px;
-        background: #3a8de0;
+        display: block;
+        width: 56px;
+        height: 56px;
+        margin: 0 auto;
+        color: #8bb7da;
+        animation: bobs 4s ease-in-out infinite;
+      }
+      @keyframes bobs {
+        50% {
+          translate: 0 -5px;
+        }
       }
       h1 {
-        margin: 22px 0 6px;
+        margin: 14px 0 8px;
         color: var(--heading);
         font-family: var(--font-display);
-        font-size: 34px;
+        font-size: 36px;
         font-style: italic;
         font-weight: 400;
+        letter-spacing: 0.5px;
         line-height: 1.4;
       }
       p {
-        margin: 0;
+        margin: 0 auto;
+        max-width: 400px;
         color: var(--muted);
         font-size: 15px;
+        text-wrap: balance;
       }
       button {
-        margin-top: 18px;
-        min-height: 40px;
-        padding: 0 18px;
+        margin-top: 24px;
+        min-height: 44px;
+        padding: 0 24px;
         border: 0;
         border-radius: 8px;
-        background: #2977c6;
-        color: #fff;
+        background: var(--button);
+        box-shadow: 0 5px 15px #378bd824;
+        color: var(--button-ink);
         font: inherit;
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 500;
         cursor: pointer;
+        transition:
+          background 0.2s,
+          transform 0.2s;
       }
-      button:hover {
-        background: #2268af;
+      /* A touch screen would keep a hover look on what was tapped last. */
+      @media (hover: hover) {
+        button:hover {
+          background: var(--button-hover);
+          transform: translateY(-2px);
+        }
       }
       :focus-visible {
         outline: 2px solid var(--blue);
         outline-offset: 4px;
       }
       section {
-        margin-top: 34px;
-        padding-top: 22px;
-        border-top: 1px solid var(--line);
+        margin-top: 44px;
+        padding: 22px 14px 14px;
+        border: 1px solid var(--edge);
+        border-radius: 20px;
+        background: var(--card);
+        text-align: left;
       }
       section[hidden] {
         display: none;
       }
       h2 {
-        margin: 0 0 10px;
+        margin: 0 14px 8px;
         color: var(--muted);
         font-size: 12px;
-        font-weight: 400;
+        font-weight: 500;
         letter-spacing: 1.6px;
         text-transform: uppercase;
       }
@@ -135,20 +231,21 @@
       }
       li a {
         display: block;
-        margin-inline: -12px;
-        padding: 9px 12px;
-        border-radius: 8px;
+        padding: 10px 14px;
+        border-radius: 12px;
         color: var(--heading);
         text-decoration: none;
       }
-      li a:hover {
-        background: var(--light-blue);
-        color: var(--blue-strong);
+      @media (hover: hover) {
+        li a:hover {
+          background: var(--light-blue);
+          color: var(--blue-strong);
+        }
       }
       li strong {
         display: block;
         font-family: var(--font-display);
-        font-size: 17px;
+        font-size: 18px;
         font-style: italic;
         font-weight: 400;
       }
@@ -160,16 +257,40 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+        .sky i {
+          display: none;
+        }
+      }
     </style>
   </head>
   <body>
+    <div class="sky" aria-hidden="true">
+      <i style="--from: 18%; --slow: 17s; --late: -4s"></i>
+      <i style="--from: 41%; --slow: 21s; --late: -13s; --size: 0.7"></i>
+      <i style="--from: 63%; --slow: 15s; --late: -9s; --size: 0.85"></i>
+      <i style="--from: 84%; --slow: 19s; --late: -2s; --size: 0.6"></i>
+      <i style="--from: 104%; --slow: 16s; --late: -7s"></i>
+      <i style="--from: 116%; --slow: 23s; --late: -18s; --size: 0.75"></i>
+    </div>
     <main>
-      <div class="mark" aria-hidden="true">
-        <svg viewBox="0 0 64 64" width="40" height="40">
-          <path d="M19 43a10 10 0 0 1-1-20 14 14 0 0 1 26-1 11 11 0 1 1 2 21Z" fill="white" />
-          <path d="m30 27 4 7-8 4 3-6-7-3Z" fill="#9ed4fa" />
-        </svg>
-      </div>
+      <svg
+        class="mark"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="0.9"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M6 18a5 5 0 0 1-.8-9.94 7 7 0 0 1 13.12-.68A5.5 5.5 0 0 1 18.5 18Z" />
+      </svg>
       <h1>You’re offline</h1>
       <p>This page isn’t saved on this device yet. It will open once you’re back online.</p>
       <button type="button" onclick="location.reload()">Try again</button>

@@ -1,12 +1,13 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildArticleCatalog } from './catalog.mjs';
+import { buildArticleCatalog, sectionsOf } from './catalog.mjs';
 import {
   articleModule,
   latestModule,
   listingModule,
   lockedPayload,
+  recentModule,
   searchModule,
   titlesModule,
 } from './modules.mjs';
@@ -445,6 +446,8 @@ export function articlesPlugin({
       }
       if (id === `${resolvedId}/search`) return searchModule(catalog);
       if (id === `${resolvedId}/latest`) return latestModule(catalog, basePath);
+      if (id === `${resolvedId}/recent`)
+        return recentModule(catalog, basePath, sectionsOf(basePath));
       if (id === `${resolvedId}/titles`) return titlesModule(catalog);
       const prefix = `${resolvedId}/entry/`;
       if (!id.startsWith(prefix)) return null;

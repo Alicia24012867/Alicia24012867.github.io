@@ -384,6 +384,49 @@ test('the latest-post module carries only the newest published document', async 
   assert.equal(await latest(), null);
 });
 
+test('the home page lists the three newest published documents, each with its few words', async (t) => {
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'alicia-recent-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const blog = path.join(root, 'content/blog');
+  mkdirSync(path.join(blog, '2026'), { recursive: true });
+  const post = (file, front, body = 'Body text') =>
+    writeFileSync(path.join(blog, file), `---\n${front}\n---\n\n${body}`);
+  post('pinned.md', 'title: Pinned\ndate: 2026-08-01\npin: true');
+  post('2026/newest.md', 'title: Newest\ndate: 2026-10-03\nsection: life\ndescription: A summary.');
+  post('second.md', 'title: Second\ndate: 2026-09-20\nsection: learning', 'word '.repeat(900));
+  post('third.md', 'title: Third\ndate: 2026-09-01');
+  post('draft.md', 'title: Draft\ndate: 2026-12-01\ndraft: true');
+  const server = await createServer({
+    root,
+    configFile: false,
+    plugins: [articlesPlugin()],
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+    optimizeDeps: { noDiscovery: true, include: [] },
+  });
+  t.after(() => server.close());
+  const recent = async () => {
+    const { code } = await server.transformRequest('virtual:articles/recent');
+    return JSON.parse(code.match(/export default (.*);/)[1]);
+  };
+  const [newest, second, third, ...rest] = await recent();
+  assert.deepEqual(newest, {
+    title: 'Newest',
+    date: '2026-10-03',
+    path: '/blog/2026/newest/',
+    section: 'Life',
+    description: 'A summary.',
+    readingMinutes: 1,
+  });
+  assert.equal(second.section, 'Learning');
+  assert.ok(second.readingMinutes > 1);
+  // A pinned post stays first in the list of posts, not among the newest.
+  assert.equal(third.title, 'Third');
+  assert.deepEqual(rest, []);
+  rmSync(blog, { recursive: true });
+  server.watcher.emit('unlink', path.join(blog, '2026/newest.md'));
+  assert.deepEqual(await recent(), []);
+});
+
 test('the titles module lists each published document by slug and title only', async (t) => {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'alicia-titles-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));

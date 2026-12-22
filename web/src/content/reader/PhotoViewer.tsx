@@ -1,8 +1,24 @@
-import { useEffect, useRef, type PointerEvent, type RefObject } from 'react';
+import { useEffect, useRef, type CSSProperties, type PointerEvent, type RefObject } from 'react';
 import Icon from '../../components/Icon';
+import { takeFocus } from '../../focus';
 import { fetchAhead, useShownSrc } from '../locked/files';
 import { swipeStep, wrapIndex } from './photos';
 import { usePhotoViewer } from './usePhotoViewer';
+
+/**
+ * The room a photo will take, from the picture of it in the text, which stands in for it until
+ * the photo itself has come.
+ */
+function standIn(image: HTMLImageElement) {
+  const width = Number(image.getAttribute('width')) || image.naturalWidth;
+  const height = Number(image.getAttribute('height')) || image.naturalHeight;
+  if (!width || !height) return undefined;
+  return {
+    '--wide': `${width}px`,
+    '--ratio': `${width} / ${height}`,
+    backgroundImage: image.currentSrc ? `url("${CSS.escape(image.currentSrc)}")` : undefined,
+  } as CSSProperties;
+}
 
 /** An article photo shown large over the page, with its caption and the article's other photos. */
 export default function PhotoViewer({
@@ -17,6 +33,8 @@ export default function PhotoViewer({
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const swipedAt = useRef(-Infinity);
   const opener = useRef<HTMLElement | null>(null);
+  // Which way the photo shown came in from: none for the one the viewer opened with.
+  const way = useRef<'next' | 'previous' | undefined>(undefined);
   const open = view !== null;
   const count = view?.photos.length ?? 0;
   const photo = view?.photos[view.index];
@@ -30,7 +48,9 @@ export default function PhotoViewer({
   useEffect(() => {
     const dialog = ref.current;
     if (!open || !dialog) return;
+    way.current = undefined;
     dialog.showModal();
+    takeFocus(document.activeElement);
     const oldOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
@@ -40,7 +60,7 @@ export default function PhotoViewer({
       const photo = opener.current;
       if (!photo) return;
       const { top, bottom } = photo.getBoundingClientRect();
-      photo.focus({ preventScroll: top < innerHeight && bottom > 0 });
+      takeFocus(photo, { preventScroll: top < innerHeight && bottom > 0 });
     };
   }, [open]);
 
@@ -51,7 +71,13 @@ export default function PhotoViewer({
   }, [view, count]);
 
   const step = (by: number) => {
-    if (view && count > 1 && by) show(wrapIndex(view.index + by, count));
+    if (!view || count < 2 || !by) return;
+    way.current = by > 0 ? 'next' : 'previous';
+    show(wrapIndex(view.index + by, count));
+  };
+  // Closed once: the dialog says so again as it goes.
+  const shut = () => {
+    if (view) close(photo?.image);
   };
   const startSwipe = (event: PointerEvent) => {
     swipe.current = event.pointerType === 'mouse' ? null : { x: event.clientX, y: event.clientY };
@@ -70,12 +96,15 @@ export default function PhotoViewer({
       ref={ref}
       className="photo-viewer"
       aria-label={count > 1 && view ? `Photo ${view.index + 1} of ${count}` : 'Photo'}
-      onClose={close}
+      onClose={shut}
+      onCancel={(event) => {
+        event.preventDefault();
+        shut();
+      }}
       onClick={(event) => {
-        // The dark surround closes the viewer, unless the touch was a swipe.
-        const surround =
-          event.target === event.currentTarget || event.target === event.currentTarget.firstChild;
-        if (surround && event.timeStamp - swipedAt.current > 500) close();
+        // The dark round the photo and its caption closes the viewer, unless this was a swipe.
+        const surround = !(event.target as Element).closest('img, figcaption, button');
+        if (surround && event.timeStamp - swipedAt.current > 500) shut();
       }}
       onKeyDown={(event) => {
         if (event.key === 'ArrowLeft') step(-1);
@@ -89,11 +118,18 @@ export default function PhotoViewer({
           onPointerUp={endSwipe}
           onPointerCancel={() => (swipe.current = null)}
         >
-          <button className="icon-button photo-close" aria-label="Close photo" onClick={close}>
+          <button className="icon-button photo-close" aria-label="Close photo" onClick={shut}>
             <Icon name="close" />
           </button>
           <figure>
-            <img key={photo.src} src={shown} alt={photo.alt} decoding="async" />
+            <img
+              key={photo.src}
+              src={shown}
+              alt={photo.alt}
+              decoding="async"
+              data-way={way.current}
+              style={standIn(photo.image)}
+            />
             {(photo.caption || count > 1) && (
               <figcaption>
                 {photo.caption && <span>{photo.caption}</span>}

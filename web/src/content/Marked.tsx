@@ -1,21 +1,23 @@
 import type { ReactNode } from 'react';
 import { matchesIn } from './search';
+import { tied } from './title';
 
 /** Text with every match of the search query marked. */
 export default function Marked({ text, query }: { text: string; query: string }) {
   const spans = matchesIn(text, query);
-  if (!spans.length) return text;
+  const words = tied(text);
+  if (!spans.length) return words;
   const parts: ReactNode[] = [];
   let at = 0;
   for (const [start, end] of spans) {
     parts.push(
-      text.slice(at, start),
+      words.slice(at, start),
       <mark className="search-mark" key={start}>
-        {text.slice(start, end)}
+        {words.slice(start, end)}
       </mark>,
     );
     at = end;
   }
-  parts.push(text.slice(at));
+  parts.push(words.slice(at));
   return parts;
 }

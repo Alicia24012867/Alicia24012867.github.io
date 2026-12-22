@@ -24,17 +24,19 @@
 .music-panel {
   position: absolute;
   z-index: 21;
-  width: min(272px, calc(100vw - 32px));
-  padding: 12px 14px 8px;
+  width: min(312px, calc(100vw - 32px));
+  padding: 16px 16px 10px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: 14px;
   background: var(--surface);
-  box-shadow:
-    var(--shadow-card),
-    0 2px 8px #2047750f;
+  box-shadow: var(--shadow-float);
   color: var(--muted);
   line-height: 1.5;
-  animation: music-panel-in 0.16s ease-out;
+  transform-origin: var(--caret) -8px;
+  animation: opens-up 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.12);
+}
+.music-panel.is-leaving {
+  animation: goes 0.14s ease-in forwards;
 }
 .music-panel::before {
   content: '';
@@ -47,6 +49,53 @@
   border-left: 1px solid var(--line);
   background: var(--surface);
   transform: translateX(-50%) rotate(45deg);
+}
+/* A record in the colours of the evening sky, a flower on its label. It turns while it plays. */
+.music-panel-piece {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+.music-record {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, #ffffff59 0 1px, transparent 1px 5px),
+    conic-gradient(from 30deg, #8cc5fa, #d9ebfd 24%, #f8c4d8 47%, #d3e0fb 71%, #8cc5fa);
+  box-shadow:
+    0 6px 16px #1c3d6629,
+    inset 0 0 0 1px #ffffff8c;
+  animation: turns 9s linear infinite paused;
+}
+.music-record.is-turning {
+  animation-play-state: running;
+}
+.music-record::before,
+.music-record::after {
+  content: '';
+  grid-area: 1 / 1;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.music-record::after {
+  width: 15px;
+  height: 15px;
+  border-radius: 0;
+  background: var(--flower);
+  mask: url('../../styles/flower.svg') center / contain no-repeat;
+}
+[data-theme='night'] .music-record {
+  background:
+    repeating-radial-gradient(circle, #ffffff33 0 1px, transparent 1px 5px),
+    conic-gradient(from 30deg, #4f86bf, #9fbfe6 24%, #a58bdc 47%, #7f9fdb 71%, #4f86bf);
 }
 .music-panel-head,
 .music-panel-times {
@@ -62,7 +111,7 @@
 .music-panel-title {
   display: -webkit-box;
   overflow: hidden;
-  margin: 3px 0 8px;
+  margin: 2px 0 0;
   color: var(--heading);
   font-family: var(--font-display);
   font-size: 16px;
@@ -72,6 +121,7 @@
   min-height: calc(2lh);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  text-wrap: wrap;
   overflow-wrap: anywhere;
 }
 /* The bar: the part played in blue, a dot to drag. */
@@ -141,7 +191,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 4px -6px 0;
+  margin: 6px -4px 0;
 }
 .music-panel-controls .icon-button {
   color: var(--blue-strong);
@@ -167,12 +217,17 @@
   background: var(--light-blue);
 }
 .music-panel-play.icon-button {
-  width: 42px;
-  height: 42px;
-  background: var(--light-blue);
+  width: 46px;
+  height: 46px;
+  background: var(--button-bg);
+  box-shadow: 0 6px 16px #378bd833;
+  color: var(--button-ink);
 }
 .music-panel-play.icon-button:hover {
-  background: var(--line);
+  background: var(--button-hover);
+}
+.music-panel-play .icon {
+  fill: currentColor;
 }
 /* Every piece, the one in the panel marked; a press plays it. */
 .music-panel-list {
@@ -236,17 +291,6 @@
 @media (hover: none) {
   .music-panel-list button {
     min-height: 38px;
-  }
-}
-@keyframes music-panel-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .music-panel {
-    animation: none;
   }
 }
 /* With the note, the header has a fifth button: closer together where it would not fit. */

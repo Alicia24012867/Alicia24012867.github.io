@@ -1,0 +1,123 @@
+/* One sight giving way to the next (src/passage.ts), as view transitions. */
+[data-passage]::view-transition {
+  background: var(--page);
+}
+[data-passage]::view-transition-old(root),
+[data-passage]::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+/* Petals in the air fall on over both. */
+[data-passage] .petals canvas {
+  view-transition-name: petals;
+}
+[data-passage]::view-transition-old(petals) {
+  display: none;
+}
+[data-passage]::view-transition-new(petals) {
+  animation: none;
+}
+
+/* The new light spreads with a soft edge from the button, over the old, which stays put. */
+@property --lit {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes light-spreads {
+  from {
+    --lit: 0px;
+  }
+  to {
+    --lit: calc(var(--far) + 240px);
+  }
+}
+[data-passage='theme']::view-transition-old(root) {
+  animation: none;
+}
+[data-passage='theme']::view-transition-new(root) {
+  --lit: calc(var(--far) + 240px);
+  mask-image: radial-gradient(
+    circle at var(--from-x) var(--from-y),
+    #000 calc(var(--lit) - 240px),
+    transparent var(--lit)
+  );
+  animation: light-spreads 0.9s cubic-bezier(0.45, 0.05, 0.35, 1) backwards;
+}
+
+/* The words of one page fade, and the next page's rise a little into their place; the header
+   stays where it is. */
+[data-passage='page'] .site-header {
+  view-transition-name: site-header;
+}
+/* The dot under the name of the page slides to the next one's. */
+[data-passage='page'] .site-navigation a[aria-current='page']::after {
+  view-transition-name: here;
+}
+[data-passage='page']::view-transition-group(here) {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.4, 0.1, 0.2, 1);
+}
+/* The title of a document grows out of its line in the list, and goes back to it. */
+[data-passage='page'] [data-carried] {
+  view-transition-name: title;
+}
+[data-passage='page']::view-transition-group(title) {
+  animation-duration: 0.52s;
+  animation-timing-function: cubic-bezier(0.3, 0.6, 0.2, 1);
+}
+/* Whatever its lines, its letters keep their shape. */
+[data-passage='page']::view-transition-old(title),
+[data-passage='page']::view-transition-new(title) {
+  width: auto;
+  height: 100%;
+}
+[data-passage='page']::view-transition-old(title):only-child {
+  animation: page-leaves 0.16s ease-in both;
+}
+@keyframes page-leaves {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-arrives {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+[data-passage='page']::view-transition-old(root) {
+  animation: page-leaves 0.16s ease-in both;
+}
+[data-passage='page']::view-transition-new(root) {
+  animation: page-arrives 0.42s 0.07s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* A photo grows out of its place in the text while the page darkens behind it, and goes back
+   there as the light returns (content/reader/usePhotoViewer.ts). */
+[data-passage='photo'] [data-carried-photo],
+[data-passage='photo'] .photo-stage img {
+  view-transition-name: photo;
+}
+[data-passage='photo']::view-transition-old(root) {
+  animation: none;
+}
+[data-passage='photo']::view-transition-new(root) {
+  animation: 0.38s ease-out photo-dawns both;
+}
+@keyframes photo-dawns {
+  from {
+    opacity: 0;
+  }
+}
+[data-passage='photo']::view-transition-group(photo) {
+  z-index: 1;
+  animation-duration: 0.46s;
+  animation-timing-function: cubic-bezier(0.3, 0.75, 0.2, 1);
+}
+[data-passage='photo']::view-transition-old(photo),
+[data-passage='photo']::view-transition-new(photo) {
+  width: 100%;
+  height: 100%;
+  animation-duration: 0.3s;
+}

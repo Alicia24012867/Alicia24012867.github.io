@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import ArticleMeta from './ArticleMeta';
 import ArticleTags from './ArticleTags';
 import { textLanguage } from './language.mjs';
+import { tied } from './title';
 import type { Collection } from './urls';
 import type { ArticleSummary } from './types';
 
@@ -19,14 +20,14 @@ export default function ArticleHeader({
   metadata?: boolean;
   showDetails?: boolean;
   collection?: Collection;
-  /** Controls for the open document, placed at the end of its details. */
+  /** Controls for the open document, beside its tags. */
   actions?: ReactNode;
 }) {
   return (
     <header className="reading-header">
       {eyebrow && <p className="eyebrow">{eyebrow}</p>}
       <h1 className="article-title" lang={textLanguage(article.title)}>
-        {article.title}
+        {tied(article.title)}
       </h1>
       <p className="reading-description" lang={textLanguage(article.description)}>
         {article.description}
@@ -38,10 +39,11 @@ export default function ArticleHeader({
             showDetails={showDetails}
             readingTime
             collection={collection}
-          >
-            {actions}
-          </ArticleMeta>
-          <ArticleTags article={article} collection={collection} />
+          />
+          <div className="reading-tools">
+            <ArticleTags article={article} collection={collection} />
+            {actions && <div className="reading-actions">{actions}</div>}
+          </div>
         </>
       )}
     </header>

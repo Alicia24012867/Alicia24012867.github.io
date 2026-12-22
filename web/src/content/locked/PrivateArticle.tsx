@@ -4,6 +4,7 @@ import Icon from '../../components/Icon';
 import { api, ApiError, signInUrl } from '../../api/client';
 import { signOut, useMe } from '../../api/me';
 import ArticleLoading from '../ArticleLoading';
+import ReadingPage from '../ReadingPage';
 import { textLanguage } from '../language.mjs';
 import type { Article, ArticleBody, ArticleSummary } from '../types';
 import { articlePath, listingUrl, type Collection } from '../urls';
@@ -79,43 +80,49 @@ export default function PrivateArticle({
   if (status === 'loading' || status === 'failed')
     return <ArticleLoading summary={summary} section={section} failed={status === 'failed'} />;
   return (
-    <div className="journal-width reading-page">
-      <div className="journal-empty locked-form">
-        <Icon name="lock" />
-        <p className="eyebrow">PRIVATE {kind.toUpperCase()}</p>
-        <h1 className="article-title" lang={textLanguage(summary.title)}>
-          {summary.title}
-        </h1>
-        {status === 'signed-out' ? (
-          <>
-            <p>This {kind} is for friends and family. Sign in to read it.</p>
-            <div className="locked-field">
-              <a className="button button-primary" href={signInUrl()}>
-                <Icon name="key" />
-                Sign in
-              </a>
-            </div>
-            <p className="locked-status">You’ll come right back here afterwards.</p>
-          </>
-        ) : (
-          <>
-            <p>
-              You’re signed in{user ? ` as ${user.name}` : ''}, but this {kind} is for other
-              readers.
-            </p>
-            <div className="locked-field">
-              <a className="button button-primary" href={listingUrl(section)}>
-                <Icon name="book" />
-                All {kind}s
-              </a>
-              <button className="button button-ghost" type="button" onClick={() => void signOut()}>
-                Sign out
-              </button>
-            </div>
-            <p className="locked-status">If it should be yours, let me know and I’ll add you.</p>
-          </>
-        )}
-      </div>
-    </div>
+    <ReadingPage
+      heading={
+        <div className="journal-empty locked-form">
+          <Icon name="lock" />
+          <p className="eyebrow">PRIVATE {kind.toUpperCase()}</p>
+          <h1 className="article-title" lang={textLanguage(summary.title)}>
+            {summary.title}
+          </h1>
+          {status === 'signed-out' ? (
+            <>
+              <p>This {kind} is for friends and family. Sign in to read it.</p>
+              <div className="locked-field">
+                <a className="button button-primary" href={signInUrl()}>
+                  <Icon name="key" />
+                  Sign in
+                </a>
+              </div>
+              <p className="locked-status">You’ll come right back here afterwards.</p>
+            </>
+          ) : (
+            <>
+              <p>
+                You’re signed in{user ? ` as ${user.name}` : ''}, but this {kind} is for other
+                readers.
+              </p>
+              <div className="locked-field">
+                <a className="button button-primary" href={listingUrl(section)}>
+                  <Icon name="book" />
+                  All {kind}s
+                </a>
+                <button
+                  className="button button-ghost"
+                  type="button"
+                  onClick={() => void signOut()}
+                >
+                  Sign out
+                </button>
+              </div>
+              <p className="locked-status">If it should be yours, let me know and I’ll add you.</p>
+            </>
+          )}
+        </div>
+      }
+    />
   );
 }

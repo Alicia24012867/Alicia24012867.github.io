@@ -64,15 +64,19 @@ function useLatestRepo(card: RefObject<HTMLElement | null>) {
   return repo;
 }
 
+const day = new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' });
+
 /** Two chosen topics, then the latest GitHub push and the newest post as quieter lines. */
 export default function NowCard() {
   const card = useRef<HTMLDivElement>(null);
   const repo = useLatestRepo(card);
+  const [today] = useState(() => new Date());
   return (
-    <div className="now-card" ref={card}>
+    <div className="now-card" ref={card} data-arrive="">
       <div className="now-card-top">
         <span className="status-dot" />
-        Right now<span>NOW</span>
+        <h3>Right now</h3>
+        <time dateTime={today.toISOString()}>{day.format(today)}</time>
       </div>
       <div className="now-items">
         <div className="now-item">

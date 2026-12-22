@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import Icon from './Icon';
+import { recolourClockStrip } from '../clockStrip';
+import { afterPassage, spreadFrom } from '../passage';
 
 const themeKey = 'alicia-sky-theme';
 
@@ -7,6 +10,7 @@ export default function ThemeToggle() {
   const [theme, setTheme] = useState(() =>
     document.documentElement.dataset.theme === 'night' ? 'night' : 'day',
   );
+  const [turned, setTurned] = useState(false);
 
   useEffect(() => {
     // The theme may have changed elsewhere since this page set it: in another tab, or while
@@ -34,7 +38,8 @@ export default function ThemeToggle() {
     };
   }, []);
 
-  useEffect(() => {
+  // Before the page is shown again, so that the new colours can spread over the old.
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     document
       .querySelector('meta[name="theme-color"]')
@@ -46,15 +51,29 @@ export default function ThemeToggle() {
     }
   }, [theme]);
 
+  const last = useRef(theme);
+  useEffect(() => {
+    if (last.current === theme) return;
+    last.current = theme;
+    afterPassage(recolourClockStrip);
+  }, [theme]);
+
   const label = theme === 'day' ? 'Switch to dark theme' : 'Switch to light theme';
   return (
     <button
-      className="icon-button theme-toggle"
-      onClick={() => setTheme(theme === 'day' ? 'night' : 'day')}
+      className={`icon-button theme-toggle${turned ? ' is-turned' : ''}`}
+      onClick={(event) =>
+        spreadFrom(event.currentTarget, () =>
+          flushSync(() => {
+            setTheme((shown) => (shown === 'day' ? 'night' : 'day'));
+            setTurned(true);
+          }),
+        )
+      }
       aria-label={label}
       title={label}
     >
-      <Icon name={theme === 'day' ? 'sun' : 'moon'} />
+      <Icon key={theme} name={theme === 'day' ? 'sun' : 'moon'} />
     </button>
   );
 }

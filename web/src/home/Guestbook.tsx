@@ -4,6 +4,7 @@ import { absoluteUrl } from '../content/urls';
 import { features } from '../config/features';
 import { useCommentWidget } from '../hooks/useCommentWidget';
 import { useNearLoad } from '../hooks/useNearLoad';
+import ThreadWaiting from '../comments/ThreadWaiting';
 
 // Every note goes into one discussion, titled with this term.
 const term = 'Guestbook';
@@ -49,11 +50,11 @@ function SiteGuestbook() {
             </button>
           </div>
         ) : (
-          <p className="guestbook-status" role="status">
+          <ThreadWaiting>
             {offline
               ? 'The guestbook will open once you’re back online.'
               : 'Opening the guestbook…'}
-          </p>
+          </ThreadWaiting>
         )}
       </div>
     </section>
@@ -63,7 +64,7 @@ function SiteGuestbook() {
 /** Kept in the same GitHub discussions as post comments. */
 function GiscusGuestbook() {
   const container = useRef<HTMLElement>(null);
-  const { Widget, failed, offline, theme } = useCommentWidget(container, backlink);
+  const { Widget, ready, failed, offline, theme } = useCommentWidget(container, backlink);
 
   return (
     <section ref={container} id="guestbook" className="guestbook" aria-labelledby="guestbook-title">
@@ -83,7 +84,7 @@ function GiscusGuestbook() {
         </a>
       </div>
       <div className="guestbook-widget">
-        {Widget ? (
+        {Widget && (
           <Widget
             id="giscus-guestbook"
             {...comments}
@@ -96,7 +97,8 @@ function GiscusGuestbook() {
             theme={theme}
             loading="lazy"
           />
-        ) : failed ? (
+        )}
+        {failed ? (
           <div className="guestbook-status" role="status">
             <p>The guestbook couldn’t load. You can try again or open it on GitHub.</p>
             <button className="button button-ghost" onClick={() => window.location.reload()}>
@@ -104,11 +106,13 @@ function GiscusGuestbook() {
             </button>
           </div>
         ) : (
-          <p className="guestbook-status" role="status">
-            {offline
-              ? 'The guestbook will open once you’re back online.'
-              : 'Opening the guestbook…'}
-          </p>
+          !ready && (
+            <ThreadWaiting>
+              {offline
+                ? 'The guestbook will open once you’re back online.'
+                : 'Opening the guestbook…'}
+            </ThreadWaiting>
+          )
         )}
       </div>
     </section>

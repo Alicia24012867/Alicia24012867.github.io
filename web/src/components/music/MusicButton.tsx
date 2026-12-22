@@ -9,6 +9,7 @@ import {
 } from 'react';
 import Icon from '../Icon';
 import { textLanguage } from '../../content/language.mjs';
+import { useLingering } from '../../hooks/useLingering';
 import { music, musicMode, musicPlace, playable } from './music';
 import { musicModes, pieceTitle, type MusicMode } from './tracks';
 import './music.css';
@@ -32,7 +33,15 @@ const clock = (seconds: number) => {
 };
 
 /** The piece playing, how far it is, and the controls to play, pause, skip and move in it. */
-function MusicPanel({ id, style }: { id: string; style: CSSProperties }) {
+function MusicPanel({
+  id,
+  leaving,
+  style,
+}: {
+  id: string;
+  leaving: boolean;
+  style: CSSProperties;
+}) {
   const status = useSyncExternalStore(music.subscribe, music.get);
   const place = useSyncExternalStore(musicPlace.subscribe, musicPlace.get);
   const mode = useSyncExternalStore(musicMode.subscribe, musicMode.get);
@@ -61,7 +70,7 @@ function MusicPanel({ id, style }: { id: string; style: CSSProperties }) {
   return (
     <div
       id={id}
-      className="music-panel"
+      className={`music-panel${leaving ? ' is-leaving' : ''}`}
       role="group"
       aria-label="Background music"
       style={
@@ -71,17 +80,24 @@ function MusicPanel({ id, style }: { id: string; style: CSSProperties }) {
         } as CSSProperties
       }
     >
-      <div className="music-panel-head">
-        <span>Now playing</span>
-        {several && (
-          <span className="music-panel-count">
-            {place.index + 1} / {playable.length}
-          </span>
-        )}
+      <div className="music-panel-piece">
+        <span className={`music-record${playing ? ' is-turning' : ''}`} aria-hidden="true" />
+        <div>
+          <div className="music-panel-head">
+            <span>
+              {playing ? 'Now playing' : status === 'paused' ? 'Paused' : 'Background music'}
+            </span>
+            {several && (
+              <span className="music-panel-count">
+                {place.index + 1} / {playable.length}
+              </span>
+            )}
+          </div>
+          <p className="music-panel-title" lang={textLanguage(title)} title={title}>
+            {title}
+          </p>
+        </div>
       </div>
-      <p className="music-panel-title" lang={textLanguage(title)} title={title}>
-        {title}
-      </p>
       <input
         ref={bar}
         className="music-panel-bar"
@@ -224,9 +240,9 @@ export default function MusicButton() {
   }, [open]);
 
   // Below the note, inside the screen, its caret pointing at the note.
-  const panelOpen = !!open;
+  const shown = useLingering(!!open, 140);
   useLayoutEffect(() => {
-    if (!panelOpen) return setSpot(undefined);
+    if (!shown) return setSpot(undefined);
     const measure = () => {
       const panel = root.current?.querySelector<HTMLElement>('.music-panel');
       const note = button.current?.getBoundingClientRect();
@@ -245,7 +261,7 @@ export default function MusicButton() {
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [panelOpen]);
+  }, [shown]);
 
   // Opened from the keyboard, the keyboard goes on inside the panel.
   const placed = !!spot;
@@ -301,9 +317,10 @@ export default function MusicButton() {
       >
         <Icon name="music" />
       </button>
-      {open && (
+      {shown && (
         <MusicPanel
           id={id}
+          leaving={!open}
           style={
             {
               left: spot?.left ?? 0,

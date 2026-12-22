@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -250,6 +251,28 @@ test('a full cache lets its oldest copies go', async () => {
   assert.equal(kept.length, 50);
   assert.equal(kept[0], site + '/blog/post-3/');
   assert.equal(kept.at(-1), site + '/blog/post-52/');
+});
+
+test('the offline note outlasts any number of files', async () => {
+  const sw = worker();
+  sw.network.files.set('/offline.html', page('Offline'));
+  await sw.lifecycle();
+  for (let i = 0; i < 163; i++) {
+    sw.network.files.set(`/images/${i}.webp`, { body: `Image ${i}`, type: 'image/webp' });
+    await sw.get(`/images/${i}.webp`);
+  }
+  const kept = sw.kept('alicia-files-v1');
+  assert.equal(kept.length, 161);
+  assert.deepEqual(kept.slice(0, 2), [site + '/offline.html', site + '/images/3.webp']);
+});
+
+test('the worker changes with the offline note, so that readers get the new one', () => {
+  const edition = createHash('sha256').update(read('public/offline.html')).digest('hex');
+  assert.equal(
+    read('public/sw.js').match(/const offlineEdition = '(\w+)';/)[1],
+    edition.slice(0, 8),
+    'public/offline.html has changed: name its new edition in public/sw.js',
+  );
 });
 
 test('a new version clears the caches of the old one, and the offline note reads the same pages', async () => {

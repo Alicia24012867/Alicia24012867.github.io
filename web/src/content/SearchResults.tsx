@@ -14,11 +14,45 @@ type Index = typeof noteIndex;
 
 /** How many of each kind are shown before a link to all of them. */
 const shown = 6;
+/** How many of the newest posts and notes are offered before anything is typed. */
+const offered = 5;
 
 const kinds = {
-  blog: { label: 'Posts', one: 'post', many: 'posts', sections: blogSections },
-  notes: { label: 'Notes', one: 'note', many: 'notes', sections: noteSections },
+  blog: { label: 'Posts', one: 'post', many: 'posts', icon: 'pen', sections: blogSections },
+  notes: { label: 'Notes', one: 'note', many: 'notes', icon: 'book', sections: noteSections },
 } as const;
+const howMany = (collection: Collection, count: number) =>
+  `${count} ${count === 1 ? kinds[collection].one : kinds[collection].many}`;
+
+interface Found {
+  collection: Collection;
+  entry: ArticleSummary;
+  /** Its text, where the search reads it. */
+  body: string;
+}
+interface Group {
+  id: string;
+  label: string;
+  results: Found[];
+  /** The place of its first result in the keyboard's order. */
+  first: number;
+  /** How many there are, and the way to all of them when only some are shown. */
+  count?: number;
+  all?: { href: string; label: string };
+}
+
+const day = ({ entry }: Found) => entry.date.slice(0, 10);
+const latest: Found[] = (
+  [
+    ['blog', blogIndex],
+    ['notes', noteIndex],
+  ] as const
+)
+  .flatMap(([collection, index]) =>
+    [...index.bySlug.values()].map((entry) => ({ collection, entry, body: '' })),
+  )
+  .sort((a, b) => day(b).localeCompare(day(a)))
+  .slice(0, offered);
 
 /**
  * What the listing would find for the query, best fits first, otherwise in the catalog's order:
@@ -34,28 +68,26 @@ function found(index: Index, query: string) {
 }
 
 function Result({
-  collection,
-  entry,
+  found: { collection, entry, body },
   query,
-  body,
   id,
   active,
   onPoint,
 }: {
-  collection: Collection;
-  entry: ArticleSummary;
+  found: Found;
   query: string;
-  body: string;
   id: string;
   active: boolean;
   onPoint: () => void;
 }) {
-  const section = kinds[collection].sections.byId(entry.section);
-  const where =
-    collection === 'blog' ? `${section.label} · ${entry.date.slice(0, 10)}` : section.label;
+  const { sections, icon, one } = kinds[collection];
+  const section = sections.byId(entry.section);
+  // Notes are in the order of their names, but among the newest of all by their dates.
+  const dated = collection === 'blog' || !query;
   // A match in the text alone shows where it is; otherwise the summary says what it is.
   const named = matchesIn(entry.title, query).length || matchesIn(entry.description, query).length;
   const excerpt = named ? undefined : excerptOf(body, query, { before: 16, after: 100 });
+  const about = entry.description || (entry.locked ? `Locked ${one}` : '');
   return (
     <li
       id={id}
@@ -65,33 +97,47 @@ function Result({
       onMouseMove={() => !active && onPoint()}
     >
       <a href={articleUrl(collection, entry.slug, query)} tabIndex={-1}>
-        <span className="site-search-line">
-          <span className="site-search-title" lang={textLanguage(entry.title)}>
-            <Marked text={entry.title} query={query} />
-          </span>
-          <span className="site-search-where">{where}</span>
+        <span className="site-search-kind">
+          <Icon name={entry.locked ? 'lock' : icon} />
         </span>
-        {excerpt ? (
-          <span className="site-search-context" lang={textLanguage(excerpt.text)}>
-            {excerpt.before && '…'}
-            {excerpt.text.slice(0, excerpt.match[0])}
-            <mark className="search-mark">
-              {excerpt.text.slice(excerpt.match[0], excerpt.match[1])}
-            </mark>
-            {excerpt.text.slice(excerpt.match[1])}
-            {excerpt.after && '…'}
+        <span className="site-search-text">
+          <span className="site-search-line">
+            <span className="site-search-title" lang={textLanguage(entry.title)}>
+              <Marked text={entry.title} query={query} />
+            </span>
+            <span className="site-search-where">
+              {section.label}
+              {dated && ` · ${entry.date.slice(0, 10)}`}
+            </span>
           </span>
-        ) : (
-          <span className="site-search-context" lang={textLanguage(entry.description)}>
-            <Marked text={entry.description} query={query} />
-          </span>
-        )}
+          {excerpt ? (
+            <span className="site-search-context" lang={textLanguage(excerpt.text)}>
+              {excerpt.before && '…'}
+              {excerpt.text.slice(0, excerpt.match[0])}
+              <mark className="search-mark">
+                {excerpt.text.slice(excerpt.match[0], excerpt.match[1])}
+              </mark>
+              {excerpt.text.slice(excerpt.match[1])}
+              {excerpt.after && '…'}
+            </span>
+          ) : (
+            about && (
+              <span className="site-search-context" lang={textLanguage(about)}>
+                <Marked text={about} query={query} />
+              </span>
+            )
+          )}
+        </span>
+        <Icon name="arrow" className="site-search-go" />
       </a>
     </li>
   );
 }
 
-/** The results of a site search, grouped into posts and notes, for SiteSearch to choose from. */
+/**
+ * The results of a site search, grouped into posts and notes, for SiteSearch to choose from.
+ * Before anything is typed, the newest of both.
+ */
 export default function SearchResults({
   query,
   id,
@@ -121,8 +167,10 @@ export default function SearchResults({
 
   const deferred = useDeferredValue(query);
   const term = searchTerm(deferred);
-  const groups = useMemo(() => {
-    if (!term) return [];
+  const typed = term ? deferred : '';
+  const groups = useMemo((): Group[] => {
+    if (!term)
+      return latest.length ? [{ id: 'latest', label: 'Lately', results: latest, first: 0 }] : [];
     const sources = [
       ['blog', blogIndex],
       ['notes', notes],
@@ -132,9 +180,23 @@ export default function SearchResults({
     return sources.flatMap(([collection, index]) => {
       const entries = found(index, deferred);
       if (!entries.length) return [];
-      const all = entries.length > shown ? listingUrl(collection, deferred.trim()) : undefined;
-      const group = { collection, index, entries, all, first };
-      first += Math.min(entries.length, shown) + (all ? 1 : 0);
+      const group: Group = {
+        id: collection,
+        label: kinds[collection].label,
+        results: entries
+          .slice(0, shown)
+          .map((entry) => ({ collection, entry, body: index.bodyOf(entry.slug) })),
+        first,
+        count: entries.length,
+        all:
+          entries.length > shown
+            ? {
+                href: listingUrl(collection, deferred.trim()),
+                label: `See all ${howMany(collection, entries.length)}`,
+              }
+            : undefined,
+      };
+      first += group.results.length + (group.all ? 1 : 0);
       return [group];
     });
   }, [term, deferred, notes]);
@@ -142,13 +204,12 @@ export default function SearchResults({
   const options = useMemo(() => {
     const list: SearchOption[] = [];
     const add = (href: string) => list.push({ id: `${id}-option-${list.length}`, href });
-    for (const { collection, entries, all } of groups) {
-      for (const entry of entries.slice(0, shown))
-        add(articleUrl(collection, entry.slug, deferred));
-      if (all) add(all);
+    for (const { results, all } of groups) {
+      for (const { collection, entry } of results) add(articleUrl(collection, entry.slug, typed));
+      if (all) add(all.href);
     }
     return list;
-  }, [groups, id, deferred]);
+  }, [groups, id, typed]);
   useLayoutEffect(() => onOptions(options), [options, onOptions]);
 
   // The chosen result stays in sight as the keyboard moves through them.
@@ -156,12 +217,10 @@ export default function SearchResults({
     document.getElementById(`${id}-option-${active}`)?.scrollIntoView({ block: 'nearest' });
   }, [id, active, options]);
 
-  const total = (collection: Collection, count: number) =>
-    `${count} ${count === 1 ? kinds[collection].one : kinds[collection].many}`;
   const status = !term
     ? ''
     : groups.length
-      ? groups.map(({ collection, entries }) => total(collection, entries.length)).join(' and ')
+      ? groups.map((group) => howMany(group.id as Collection, group.count ?? 0)).join(' and ')
       : 'No results';
 
   return (
@@ -169,34 +228,31 @@ export default function SearchResults({
       <p className="site-search-status" role="status">
         {status}
       </p>
-      {!term ? (
-        <p className="site-search-hint">
-          Find posts by their title, summary or tags, and notes by any of their words.
-        </p>
-      ) : !groups.length ? (
-        <p className="site-search-hint">Nothing found for “{deferred.trim()}”.</p>
-      ) : (
-        <div className="site-search-results" id={`${id}-list`} role="listbox" aria-label="Results">
-          {groups.map(({ collection, index, entries, all, first }) => {
-            const last = first + Math.min(entries.length, shown);
+      {groups.length > 0 && (
+        <div
+          className={`site-search-results${term ? '' : ' is-latest'}`}
+          id={`${id}-list`}
+          role="listbox"
+          aria-label={term ? 'Results' : 'Newest posts and notes'}
+        >
+          {groups.map((group) => {
+            const last = group.first + group.results.length;
             return (
-              <ul key={collection} role="group" aria-labelledby={`${id}-${collection}`}>
-                <li role="presentation" id={`${id}-${collection}`} className="site-search-group">
-                  {kinds[collection].label} <span>{entries.length}</span>
+              <ul key={group.id} role="group" aria-labelledby={`${id}-${group.id}`}>
+                <li role="presentation" id={`${id}-${group.id}`} className="site-search-group">
+                  {group.label} {group.count && <span>{group.count}</span>}
                 </li>
-                {entries.slice(0, shown).map((entry, offset) => (
+                {group.results.map((result, offset) => (
                   <Result
-                    key={entry.slug}
-                    collection={collection}
-                    entry={entry}
-                    query={deferred}
-                    body={index.bodyOf(entry.slug)}
-                    id={`${id}-option-${first + offset}`}
-                    active={first + offset === active}
-                    onPoint={() => onActive(first + offset)}
+                    key={result.collection + result.entry.slug}
+                    found={result}
+                    query={typed}
+                    id={`${id}-option-${group.first + offset}`}
+                    active={group.first + offset === active}
+                    onPoint={() => onActive(group.first + offset)}
                   />
                 ))}
-                {all && (
+                {group.all && (
                   <li
                     id={`${id}-option-${last}`}
                     role="option"
@@ -204,8 +260,8 @@ export default function SearchResults({
                     className="site-search-option site-search-all"
                     onMouseMove={() => last !== active && onActive(last)}
                   >
-                    <a href={all} tabIndex={-1}>
-                      See all {total(collection, entries.length)}
+                    <a href={group.all.href} tabIndex={-1}>
+                      {group.all.label}
                       <Icon name="arrow" />
                     </a>
                   </li>
@@ -214,6 +270,31 @@ export default function SearchResults({
             );
           })}
         </div>
+      )}
+      {!term ? (
+        <p className="site-search-hint">
+          Find posts by their title, summary or tags, and notes by any of their words.
+        </p>
+      ) : (
+        !groups.length && (
+          <div className="site-search-none">
+            <Icon name="cloud" />
+            <h2>Only clouds here.</h2>
+            <p>
+              Nothing found for “{deferred.trim()}”. Try a shorter word, or look through everything.
+            </p>
+            <div>
+              <a className="button button-ghost" href={listingUrl('blog')}>
+                <Icon name="pen" />
+                All posts
+              </a>
+              <a className="button button-ghost" href={listingUrl('notes')}>
+                <Icon name="book" />
+                All notes
+              </a>
+            </div>
+          </div>
+        )
       )}
     </>
   );

@@ -48,13 +48,26 @@
 .back-arrow {
   transform: rotate(180deg);
 }
-.journal-hero {
-  background: linear-gradient(115deg, #f4faff, #edf6ff 65%, #e9f4ff);
-  border-bottom: 1px solid var(--line);
+/* The sky over a list and over the title of a document. It rests on the clouds of global.css. */
+.page-sky {
+  background: var(--sky);
 }
 .journal-hero > div {
   position: relative;
-  padding-block: 66px 58px;
+  padding-block: 66px 62px;
+}
+/* Its words are said a line at a time. */
+.journal-hero > div > :not(.journal-doodle) {
+  animation: is-said 0.85s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--turn, 0) * 0.06s) backwards;
+}
+.journal-hero h1 {
+  --turn: 1;
+}
+.journal-hero .journal-description {
+  --turn: 2;
+}
+.journal-hero .journal-hero-note {
+  --turn: 3;
 }
 .journal-hero h1 {
   font-size: 42px;
@@ -74,6 +87,10 @@
   margin-top: 18px;
   letter-spacing: 0.8px;
 }
+.journal-description span {
+  display: block;
+  text-wrap: balance;
+}
 .journal-hero-note {
   display: flex;
   align-items: center;
@@ -85,6 +102,7 @@
 }
 .journal-hero-note > span {
   font-size: 19px;
+  animation: twinkle 4.2s ease-in-out 1.4s infinite;
 }
 .journal-doodle {
   position: absolute;
@@ -94,29 +112,54 @@
   height: 150px;
   display: grid;
   place-items: center;
-  border: 1px dashed #bed6ea;
-  border-radius: 50%;
   transform: rotate(-10deg);
+  animation: turns-in 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s backwards;
+}
+@keyframes turns-in {
+  from {
+    opacity: 0;
+    scale: 0.9;
+    rotate: -24deg;
+  }
+}
+/* The ring turns, and a star goes round with a gap in it. */
+.journal-doodle::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px dashed #b3cfe7;
+  border-radius: 50%;
+  mask: radial-gradient(circle at 100% 50%, transparent 19px, #000 19.5px);
+  transform: rotate(-47deg);
+  animation: turns 75s linear infinite;
+}
+.journal-doodle > span {
+  --radius: 75px;
+  --from: -47deg;
+  position: absolute;
+  inset: 0;
+  width: 30px;
+  height: 30px;
+  margin: auto;
+  color: #89b5da;
+  font-size: 30px;
+  line-height: 30px;
+  text-align: center;
+  transform: rotate(var(--from)) translateX(var(--radius)) rotate(calc(var(--from) * -1));
+  animation: orbits 75s linear infinite;
 }
 .journal-doodle > .icon {
   width: 71px;
   height: 71px;
   color: #8bb7da;
   stroke-width: 0.8;
-}
-.journal-doodle > span {
-  position: absolute;
-  top: -5px;
-  right: 1px;
-  color: #89b5da;
-  font-size: 30px;
-  background: #edf6ff;
+  animation: bobs 5s ease-in-out infinite;
 }
 .journal-doodle > i {
   position: absolute;
   bottom: -35px;
   font-size: 11px;
-  color: #8aa9c1;
+  color: var(--sky-ink);
   font-style: normal;
   letter-spacing: 1px;
   white-space: nowrap;
@@ -146,24 +189,24 @@
   gap: 12px;
   font-size: 23px;
 }
-.article-count {
-  font-family: var(--font-body);
-  font-style: normal;
-  font-weight: 500;
+/* How many there are, in a small round counter as on the way to each category. */
+.article-count,
+.journal-section-nav small {
+  min-width: 24px;
+  padding-inline: 7px;
+  border-radius: 999px;
+  background: var(--light-blue);
+  color: var(--blue-strong);
+  font: 500 var(--text-xs) / 24px var(--font-body);
   font-variant-numeric: tabular-nums;
-  font-size: var(--text-sm);
-  color: var(--muted);
-  border: 1px solid var(--line);
-  padding: 2px 7px;
-  border-radius: var(--radius-sm);
-  letter-spacing: 1px;
+  letter-spacing: 0;
+  text-align: center;
 }
 /* Locked: the post or note opens with a password. */
 .article-pin,
 .article-lock {
   display: inline-block;
-  margin-bottom: 8px;
-  padding: 3px 7px;
+  padding: 2px 8px;
   border-radius: var(--radius-sm);
   background: var(--light-blue);
   color: var(--blue-strong);
@@ -177,39 +220,49 @@
   align-items: center;
   gap: 4px;
 }
-.article-pin + .article-lock {
-  margin-left: 6px;
-}
 .article-lock .icon {
   width: 12px;
   height: 12px;
   stroke-width: 2;
 }
-.article-list-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
 .article-sort {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: var(--control-height);
+  gap: 10px;
+  margin-left: auto;
   color: var(--muted);
   font-size: var(--text-sm);
 }
+.article-sort-field {
+  position: relative;
+}
+.article-sort-field::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 6px);
+  right: 15px;
+  width: 7px;
+  height: 7px;
+  border: solid var(--accent-ink);
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+  pointer-events: none;
+}
 .article-sort select {
-  min-height: var(--control-height);
+  appearance: none;
+  min-height: 38px;
   max-width: 100%;
-  padding: 8px;
+  padding: 0 36px 0 16px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: 999px;
   background: var(--section);
   color: var(--ink);
   font: inherit;
   cursor: pointer;
+  transition: border-color 0.2s;
+}
+.article-sort select:hover {
+  border-color: var(--control-border);
 }
 .article-search {
   display: flex;
@@ -217,21 +270,25 @@
   gap: 10px;
   background: var(--section);
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: 999px;
   min-height: var(--control-height);
-  padding: 8px 12px;
+  padding: 8px 18px 8px 16px;
+  transition: border-color 0.2s;
+}
+.article-search:hover {
+  border-color: var(--control-border);
 }
 .article-search .icon {
-  width: 15px;
-  height: 15px;
-  color: #8eabc3;
+  width: 17px;
+  height: 17px;
+  color: var(--accent-ink);
 }
 .article-search input {
   background: transparent;
   color: var(--ink);
   border: 0;
   min-width: 0;
-  width: 230px;
+  width: 262px;
   font-size: var(--text-base);
 }
 .article-search input::placeholder {
@@ -244,27 +301,41 @@
 .article-search input:focus {
   outline: none;
 }
+/* The way to each category, and the order of the posts in it. */
+.journal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-bottom: 44px;
+}
 .journal-section-nav {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: -4px 0 28px;
 }
 .journal-section-nav a {
-  color: var(--accent-ink);
-  background: var(--section);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  padding: 0 7px 0 16px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: 999px;
+  background: var(--section);
+  color: var(--accent-ink);
   font-size: var(--text-sm);
-  padding: 6px 12px;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
 }
 .journal-section-nav a:hover {
   color: var(--blue-strong);
-  border-color: var(--blue);
+  border-color: var(--control-border);
 }
 .journal-shelf {
   margin-top: 42px;
-  scroll-margin-top: 106px;
+  scroll-margin-top: 22px;
 }
 .journal-shelf:first-child {
   margin-top: 0;
@@ -304,28 +375,103 @@
 }
 .journal-entry {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 45px;
+  grid-template-columns: 82px minmax(0, 1fr) 45px;
   align-items: center;
-  gap: 25px;
+  gap: 24px;
   padding: 32px 0;
   border-bottom: 1px solid var(--line);
 }
 .journal-entry:first-child {
   border-top: 1px solid var(--line);
 }
-.journal-entry-number {
-  align-self: flex-start;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 21px;
-  color: #8caecc;
-  font-weight: 400;
-  padding-top: 3px;
+.journal-entry-date {
+  align-self: start;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
 }
-.journal-entry-number > span {
-  color: #d4e3ef;
-  font-size: 16px;
+.journal-entry-date strong {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--sky-ink);
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0;
+  transition: color 0.3s;
+}
+.journal-entry-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+/* The large date says it already. */
+@media (min-width: 601px) {
+  .journal-entry-marks .article-date:first-child {
+    display: none;
+  }
+}
+/* A row lights up softly under the pointer, and its arrow sets off. */
+.journal-entry,
+.note-entry {
+  position: relative;
+  isolation: isolate;
+}
+.journal-entry::before,
+.note-entry::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 1px calc(var(--gutter) * -0.7);
+  background: linear-gradient(90deg, transparent, var(--light-blue) 14% 55%, transparent);
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+@media (hover: hover) {
+  :is(.journal-entry, .note-entry):hover::before {
+    opacity: 0.6;
+  }
+  .journal-entry:hover .journal-entry-date strong {
+    color: var(--blue);
+  }
+  :is(.journal-entry, .note-entry):hover .journal-read .icon {
+    animation: sets-off 0.55s cubic-bezier(0.5, 0, 0.2, 1);
+  }
+}
+/* The whole row leads to the post: the link of its title lies over everything in it but the
+   tags and the arrow. */
+:is(.journal-entry, .note-entry) h3 a::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 1px calc(var(--gutter) * -0.7);
+}
+:is(.journal-entry, .note-entry) :is(.article-tags > button, .journal-read) {
+  position: relative;
+  z-index: 2;
+}
+@keyframes sets-off {
+  45% {
+    opacity: 1;
+    translate: 24px 0;
+  }
+  46% {
+    opacity: 0;
+    translate: 24px 0;
+  }
+  47% {
+    opacity: 0;
+    translate: -24px 0;
+  }
+  48% {
+    opacity: 1;
+    translate: -24px 0;
+  }
 }
 /* Every item carries its own leading dot; the container is shifted left by one
    separator width and clipped there, so a wrapped line never starts with "·". */
@@ -349,7 +495,9 @@
 .article-meta > *::before {
   content: '·';
   position: absolute;
-  left: var(--meta-gap);
+  left: 0;
+  width: var(--meta-sep);
+  text-align: center;
   color: #abc1d3;
 }
 .article-author,
@@ -357,11 +505,11 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.article-email {
+.article-email a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.article-email:hover {
+.article-email a:hover {
   color: var(--blue-strong);
 }
 .article-date,
@@ -374,11 +522,19 @@
   margin-top: 11px;
   font-size: 23px;
 }
-.journal-entry h3 a {
-  transition: color 0.2s;
+/* A line is drawn under a title as the pointer comes to it, and runs out as it goes. */
+.journal-entry h3 a,
+.note-entry h3 a {
+  background: linear-gradient(currentColor, currentColor) 100% 96% / 0 1px no-repeat;
+  transition:
+    color 0.2s,
+    background-size 0.5s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
-.journal-entry h3 a:hover {
+.journal-entry h3 a:hover,
+.note-entry h3 a:hover {
   color: var(--blue-strong);
+  background-position-x: 0;
+  background-size: 100% 1px;
 }
 .journal-entry-content > p {
   font-size: var(--text-base);
@@ -414,7 +570,7 @@
   color: var(--blue-strong);
 }
 .article-tags .article-format {
-  color: #8fa3b4;
+  color: var(--muted);
   background: transparent;
   padding-left: 7px;
   font-size: var(--text-xs);
@@ -423,13 +579,16 @@
 .journal-read {
   display: grid;
   place-items: center;
+  justify-self: end;
   width: 41px;
   height: 41px;
   border: 1px solid var(--line);
   border-radius: 50%;
   color: var(--accent-ink);
+  overflow: hidden;
   transition:
     background 0.2s,
+    border-color 0.2s,
     transform 0.2s;
 }
 .journal-read .icon {
@@ -438,6 +597,7 @@
 }
 .journal-read:hover {
   background: var(--light-blue);
+  border-color: var(--control-border);
   transform: translateX(3px);
 }
 .journal-list-bottom {
@@ -453,6 +613,7 @@
 .journal-list-bottom > span {
   font-size: 21px;
   color: #abc6db;
+  animation: twinkle 4.6s ease-in-out infinite;
 }
 .journal-empty {
   padding-block: 55px;
@@ -479,9 +640,6 @@
 .journal-empty .button {
   margin-top: 25px;
 }
-.missing-article {
-  padding-block: 100px 140px;
-}
 .missing-article h1 {
   font-size: 29px;
   font-weight: 500;
@@ -490,18 +648,12 @@
 .missing-article .eyebrow {
   justify-content: center;
 }
-[data-theme='night'] .journal-hero {
-  background: linear-gradient(115deg, #162940, #1c3551);
-}
 [data-theme='night'] .journal-hero > div > p:not(.eyebrow),
 [data-theme='night'] .journal-hero-note {
   color: var(--muted);
 }
-[data-theme='night'] .journal-doodle {
-  border-color: #3d5f7e;
-}
-[data-theme='night'] .journal-doodle > span {
-  background: #1b334e;
+[data-theme='night'] .journal-doodle::before {
+  border-color: #4a6d8e;
 }
 [data-theme='night'] .article-tags > span,
 [data-theme='night'] .article-tags > a,
@@ -510,7 +662,7 @@
 }
 .note-topics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 14px;
   margin: 28px 0;
 }
@@ -522,14 +674,23 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--section);
+  transition:
+    border-color 0.25s,
+    box-shadow 0.35s,
+    translate 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 .note-topics a:hover {
-  border-color: var(--blue-strong);
+  border-color: var(--control-border);
+  box-shadow: 0 14px 30px #2047751a;
+  translate: 0 -4px;
 }
 .note-topics strong {
-  font-weight: 500;
   color: var(--heading);
-  font-size: 16px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.5;
 }
 .note-topics span,
 .note-topics small,
@@ -538,7 +699,14 @@
   color: var(--muted);
 }
 .note-topics small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-top: auto;
+}
+.note-topics .icon {
+  width: 13px;
+  height: 13px;
 }
 .note-entry {
   display: grid;
@@ -547,6 +715,10 @@
   gap: 24px;
   padding: 25px 0;
   border-bottom: 1px solid var(--line);
+}
+/* The rule above the footer, with its flowers, closes the page. */
+.journal-shelf:last-child .note-entry:last-child {
+  border-bottom: 0;
 }
 .note-entry h3 {
   font-size: 23px;
@@ -565,6 +737,7 @@
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  text-wrap: wrap;
 }
 /* Search matches in listing titles, summaries and excerpts. */
 .search-mark {
@@ -584,27 +757,38 @@
 }
 /* Keep the loading/error header styled before the lazy reader is available. */
 .reading-page {
-  padding-block: 35px 70px;
+  padding-bottom: 70px;
+}
+.reading-sky {
+  padding-top: 32px;
+  margin-bottom: 38px;
+}
+/* With nothing below it the sky reaches down to the footer, and what it holds is in its middle. */
+.reading-sky.is-alone {
+  display: grid;
+  align-items: center;
+  min-height: calc(100dvh - 290px);
+  margin-bottom: 0;
+  padding-block: 40px 110px;
 }
 /* Holds the footer below the screen until the article replaces this placeholder. */
 .reading-loading {
   min-height: 100vh;
 }
 .reading-header {
-  padding-block: 43px 32px;
-  margin-bottom: 35px;
-  border-bottom: 1px solid var(--line);
+  padding-block: 40px 84px;
 }
 .reading-header h1 {
-  font-size: 37px;
-  max-width: 830px;
+  font-size: 40px;
+  line-height: 1.5;
+  max-width: 860px;
 }
 .reading-description {
   font-size: var(--text-base);
   color: var(--muted);
   line-height: 2.05;
   max-width: 760px;
-  margin-top: 15px;
+  margin-top: 13px;
 }
 @media (max-width: 1000px) {
   .journal-doodle {
@@ -619,14 +803,13 @@
 }
 @media (max-width: 760px) {
   .reading-header h1 {
-    font-size: 31px;
+    font-size: 33px;
   }
   .reading-header {
-    padding-top: 32px;
-    margin-bottom: 25px;
+    padding-top: 30px;
   }
-  .note-topics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .reading-sky {
+    margin-bottom: 30px;
   }
   .journal-hero h1 {
     font-size: 34px;
@@ -637,13 +820,17 @@
 }
 @media (max-width: 600px) {
   .reading-page {
-    padding-block: 27px 45px;
+    padding-bottom: 45px;
+  }
+  .reading-sky {
+    padding-top: 22px;
+    margin-bottom: 26px;
   }
   .reading-header {
-    padding-block: 29px 24px;
+    padding-block: 26px 58px;
   }
   .reading-header h1 {
-    font-size: 27px;
+    font-size: 28px;
   }
   .reading-description {
     font-size: var(--text-base);
@@ -651,7 +838,7 @@
   }
 
   .journal-hero > div {
-    padding-block: 43px 37px;
+    padding-block: 43px 42px;
   }
   .journal-hero h1 {
     font-size: 31px;
@@ -703,8 +890,39 @@
     gap: 13px;
     padding-block: 26px;
   }
-  .journal-entry-number {
+  .journal-entry-date {
     display: none;
+  }
+  .note-entry {
+    grid-template-columns: minmax(0, 1fr) 30px;
+    gap: 13px;
+  }
+  .journal-toolbar {
+    gap: 12px 10px;
+    margin-bottom: 34px;
+  }
+  .journal-section-nav a {
+    gap: 7px;
+    padding-left: 14px;
+  }
+  .article-sort > span:first-child {
+    display: none;
+  }
+  /* Only as wide as the order it shows, where the browser can. */
+  .article-sort select {
+    field-sizing: content;
+    padding: 0 32px 0 14px;
+  }
+  /* Beside a pin the dates keep to a column of their own. */
+  .journal-entry-marks .article-meta {
+    flex: 1 1 200px;
+  }
+  .note-topics {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: 12px;
+  }
+  .article-sort-field::after {
+    right: 14px;
   }
   .journal-entry h3 {
     font-size: 20px;

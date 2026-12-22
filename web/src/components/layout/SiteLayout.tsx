@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 import Icon from '../Icon';
+import FooterGarden from './FooterGarden';
 import SiteHeader, { type SiteSection } from './SiteHeader';
+import { useBlossoms } from '../petals/useBlossoms';
+import { useArrivals } from '../../hooks/useArrivals';
 import { feedFormats } from '../../config/feeds.mjs';
 import { profile } from '../../config/profile';
 import { features } from '../../config/features';
@@ -20,6 +23,8 @@ export default function SiteLayout({
   section: SiteSection;
   children: ReactNode;
 }) {
+  useBlossoms();
+  useArrivals();
   const home = section === 'home';
   const homeUrl = home ? '#home' : '/#home';
   return (
@@ -31,6 +36,8 @@ export default function SiteLayout({
       <main id="main">{children}</main>
       {features.subscriptions && section !== 'not-found' && <Subscribe />}
       <footer className="site-footer page-width">
+        {/* On the missing page the picture reaches down to the footer. */}
+        {section !== 'not-found' && <FooterGarden />}
         <div>
           <a className="footer-brand" href={homeUrl}>
             <Icon name="cloud" />

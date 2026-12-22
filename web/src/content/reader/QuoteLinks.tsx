@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from '../../components/Icon';
+import { onIos } from '../../platform';
 import type { Article } from '../types';
 import { absoluteUrl } from '../urls';
 import { holdPlace } from './hold';
@@ -30,7 +31,8 @@ type Offer = {
   share: boolean;
 };
 type Status = 'ready' | 'copied' | 'failed';
-type Place = { left: number; top: number; above: boolean };
+/** Beside the selection, or held at the foot of the screen, or at its head. */
+type Place = { left: number; top: number; above: boolean } | 'foot' | 'head';
 
 /** How long a selection made by touch rests before the link is offered. */
 const settleFor = 450;
@@ -244,13 +246,22 @@ export default function QuoteLinks({
     const header = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
     const viewport = { width: document.documentElement.clientWidth, height: window.innerHeight };
     const selected = offer.range.getBoundingClientRect();
+    // On an iPhone the system's own menu opens on either side of the selection, over this one,
+    // which keeps clear of it at the foot of the screen, or at the head when the words are low.
+    if (onIos && offer.x === undefined) {
+      // At the foot it stands over the offer to read on, or the player, if one is there.
+      const foot = document.querySelector('.continue-reading, .listen-player') ? 160 : 100;
+      const low = selected.bottom > viewport.height - foot && selected.top > header + 100;
+      setPlace(low ? 'head' : 'foot');
+      return;
+    }
     const x =
       offer.x === undefined
         ? selected.left + selected.width / 2
         : Math.min(Math.max(offer.x, selected.left), selected.right);
     const spot = popoverPlacement(
       { left: x, width: 0, top: selected.top, bottom: selected.bottom },
-      box.current.getBoundingClientRect(),
+      { width: box.current.offsetWidth, height: box.current.offsetHeight },
       viewport,
       // A selection made by touch has handles below its last line.
       { header, gap: offer.x === undefined ? 30 : 10 },
@@ -338,20 +349,17 @@ export default function QuoteLinks({
         : offer.share
           ? 'Share quote'
           : 'Copy link to quote';
+  const beside = typeof place === 'object' ? place : null;
   const style = {
-    left: place?.left ?? 0,
-    top: place?.top ?? 0,
+    left: beside?.left,
+    top: beside?.top,
     visibility: place ? undefined : 'hidden',
   } as CSSProperties;
+  const placed = beside?.above ? ' is-above' : place && !beside ? ` is-held at-${place}` : '';
   return (
     <>
       {createPortal(
-        <div
-          ref={box}
-          className={`quote-link${place?.above ? ' is-above' : ''}`}
-          style={style}
-          aria-hidden="true"
-        >
+        <div ref={box} className={`quote-link${placed}`} style={style} aria-hidden="true">
           <button type="button" tabIndex={-1} onPointerDown={hold} onClick={act}>
             <Icon name={status === 'copied' ? 'check' : 'link'} />
             {label}

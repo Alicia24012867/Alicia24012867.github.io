@@ -3,6 +3,7 @@ import SiteLayout from '../components/layout/SiteLayout';
 import Hero from './Hero';
 import About from './About';
 import Explore from './Explore';
+import Writing from './Writing';
 import Contact from './Contact';
 import Links from './Links';
 
@@ -27,15 +28,14 @@ export default function Home() {
             <Icon name="heart" />
             Find everyday joy
           </span>
-          <span className="strip-ending">
-            Nice to meet you <span>↗</span>
-          </span>
         </div>
       </div>
 
       <About />
 
       <Explore />
+
+      <Writing />
 
       <Contact />
 

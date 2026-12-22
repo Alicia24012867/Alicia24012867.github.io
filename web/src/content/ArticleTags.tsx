@@ -12,6 +12,7 @@ export default function ArticleTags({
   showFormat?: boolean;
   collection?: Collection;
 }) {
+  if (!article.tags.length && !showFormat) return null;
   return (
     <div className="article-tags">
       {article.tags.map((tag) =>

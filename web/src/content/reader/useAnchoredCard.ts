@@ -8,6 +8,8 @@ import {
   type FocusEvent,
   type KeyboardEvent,
 } from 'react';
+import { takeFocus } from '../../focus';
+import { useLingering } from '../../hooks/useLingering';
 import { popoverPlacement } from './popover';
 
 type Place = ReturnType<typeof popoverPlacement>;
@@ -23,12 +25,15 @@ const stops = (card: HTMLElement) =>
  * A card opened from a button in a document's details: placed below the button, or above it
  * short of room, and drawn at the end of the page. A press elsewhere, Escape, focus moving away
  * or a new width closes it. The keyboard goes into the card as it opens, and leaving it goes on
- * from the button. `onClose` must keep its identity between renders.
+ * from the button. `onClose` must keep its identity between renders. Closed, the card is `shown`
+ * a moment more, to be seen to go.
  */
 export function useAnchoredCard(open: boolean, onClose: () => void) {
   const trigger = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<Place | null>(null);
+  const shown = useLingering(open, 140);
+  const leaving = shown && !open;
 
   const close = useCallback(
     (refocus = false) => {
@@ -64,26 +69,25 @@ export function useAnchoredCard(open: boolean, onClose: () => void) {
 
   // Measure the rendered card, then place it by the button before the first paint.
   useLayoutEffect(() => {
-    if (!open || !card.current || !trigger.current) {
-      setPlace(null);
-      return;
-    }
+    if (!shown) setPlace(null);
+    if (!open || !card.current || !trigger.current) return;
     const header = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
     const viewport = { width: document.documentElement.clientWidth, height: window.innerHeight };
     const spot = popoverPlacement(
       trigger.current.getBoundingClientRect(),
-      card.current.getBoundingClientRect(),
+      // Its own size, whatever its entrance has made of it.
+      { width: card.current.offsetWidth, height: card.current.offsetHeight },
       viewport,
       { header },
     );
     setPlace({ ...spot, left: spot.left + window.scrollX, top: spot.top + window.scrollY });
-  }, [open]);
+  }, [open, shown]);
 
   // Once the card shows, the keyboard carries on inside it.
-  const placed = !!place;
+  const ready = open && !!place;
   useEffect(() => {
-    if (placed && card.current) stops(card.current)[0]?.focus({ preventScroll: true });
-  }, [placed]);
+    if (ready && card.current) takeFocus(stops(card.current)[0], { preventScroll: true });
+  }, [ready]);
 
   // The card sits at the end of the page: leaving it goes on from the button instead.
   const onKeyDown = (event: KeyboardEvent) => {
@@ -105,5 +109,13 @@ export function useAnchoredCard(open: boolean, onClose: () => void) {
     visibility: place ? undefined : 'hidden',
     '--caret': `${place?.caret ?? 0}px`,
   } as CSSProperties;
-  return { trigger, card, close, above: !!place?.above, cardProps: { style, onKeyDown, onBlur } };
+  const className = `reader-popover${place?.above ? ' is-above' : ''}${leaving ? ' is-leaving' : ''}`;
+  return {
+    trigger,
+    card,
+    close,
+    shown,
+    className,
+    cardProps: { inert: leaving, style, onKeyDown, onBlur },
+  };
 }

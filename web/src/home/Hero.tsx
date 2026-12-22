@@ -1,5 +1,7 @@
 import { useRef, type MouseEvent } from 'react';
 import Icon from '../components/Icon';
+import PetalSky from '../components/petals/PetalSky';
+import { petals } from '../config/petals';
 import { profile } from '../config/profile';
 import SkyNote from './SkyNote';
 import { useShootingStars } from './useShootingStars';
@@ -19,7 +21,7 @@ export default function Hero() {
 
   return (
     <section
-      className="hero"
+      className="hero over-clouds"
       id="home"
       aria-labelledby="hero-title"
       ref={hero}
@@ -35,6 +37,7 @@ export default function Hero() {
       />
       <div className="hero-wash" />
       <div className="shooting-sky" ref={sky} aria-hidden="true" />
+      <PetalSky count={petals.inHomeSky} />
       <div className="hero-inner page-width">
         <div className="hero-copy">
           <div className="hero-eyebrow">
@@ -47,13 +50,10 @@ export default function Hero() {
               {profile.name}
               <span className="name-dot">.</span>
               <svg className="name-underline" viewBox="0 0 280 19" aria-hidden="true">
-                <path
-                  d="M3 13C73 2 158 2 276 9M74 17c58-6 99-7 151-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
+                <g fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+                  <path d="M3 13C73 2 158 2 276 9" pathLength="1" />
+                  <path d="M74 17c58-6 99-7 151-5" pathLength="1" />
+                </g>
               </svg>
             </span>
             <span className="name-sparkle" aria-hidden="true" onClick={() => launch()}>
@@ -61,13 +61,11 @@ export default function Hero() {
             </span>
           </h1>
           <p className="hero-subtitle">
-            Between code and blue skies, <br className="mobile-break" />
-            following my curiosity.
+            <span>Between code and blue skies,</span> <span>following my curiosity.</span>
           </p>
           <p className="hero-description">
-            {profile.intro}
-            <br />
-            Exploring computing, finding wonder in everyday life.
+            <span>{profile.intro}</span>{' '}
+            <span>Exploring computing, finding wonder in everyday life.</span>
           </p>
           <div className="hero-buttons">
             <a className="button button-primary" href="#about">
@@ -99,7 +97,7 @@ export default function Hero() {
           A LITTLE CORNER OF MY UNIVERSE
         </span>
       </div>
-      <a className="scroll-cue" href="#about">
+      <a className="scroll-cue" href="#about" aria-label="Scroll to explore">
         <span>SCROLL TO EXPLORE</span>
         <Icon name="down" />
       </a>

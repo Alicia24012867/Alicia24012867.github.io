@@ -37,6 +37,7 @@ export default function AdminApp() {
   const current = tabs.find((each) => each.id === tab)!;
   return (
     <div className="admin">
+      <div className="admin-sky over-clouds" aria-hidden="true" />
       <header className="admin-head">
         <a className="footer-brand" href="/">
           <Icon name="cloud" />

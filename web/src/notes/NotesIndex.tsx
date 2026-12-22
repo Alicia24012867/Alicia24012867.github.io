@@ -2,6 +2,8 @@ import { memo, useDeferredValue, useMemo } from 'react';
 import type { ArticleSummary } from '../content/types';
 import { useNoteSearch } from './useNoteSearch';
 import Icon from '../components/Icon';
+import PetalSky from '../components/petals/PetalSky';
+import { petals } from '../config/petals';
 import ArticleTags from '../content/ArticleTags';
 import ArticleMeta from '../content/ArticleMeta';
 import Marked from '../content/Marked';
@@ -41,7 +43,7 @@ function NoteEntry({
   body: string;
 }) {
   return (
-    <article className="note-entry">
+    <article className="note-entry" data-arrive="">
       <div>
         {note.locked && (
           <span className="article-lock">
@@ -106,7 +108,8 @@ export default function NotesIndex() {
 
   return (
     <>
-      <section className="journal-hero">
+      <section className="page-sky over-clouds journal-hero">
+        <PetalSky count={petals.inPageSky} />
         <div className="journal-width">
           <p className="eyebrow">
             <span /> NOTES / KNOWLEDGE BASE
@@ -115,9 +118,8 @@ export default function NotesIndex() {
             Connecting the pieces<span>.</span>
           </h1>
           <p className="journal-description">
-            Formulas, source code, APIs, and algorithms. Learn, record, revisit.
-            <br />
-            The blog holds complete stories. These notes keep knowledge close at hand.
+            <span>Formulas, source code, APIs, and algorithms. Learn, record, revisit.</span>{' '}
+            <span>The blog holds complete stories. These notes keep knowledge close at hand.</span>
           </p>
           <div className="journal-hero-note">
             <span>✧</span> A personal wiki, always growing.
@@ -139,7 +141,7 @@ export default function NotesIndex() {
           </div>
           <label className="article-search">
             <span className="visually-hidden">Search note titles, content, or tags</span>
-            <Icon name="code" />
+            <Icon name="search" />
             <input
               type="search"
               placeholder="Search formulas, APIs, keywords…"
@@ -149,13 +151,16 @@ export default function NotesIndex() {
             />
           </label>
         </div>
-        {shelves.length > 0 && (
+        {/* A single topic is the page itself. */}
+        {shelves.length > 1 && (
           <nav className="note-topics" aria-label="Knowledge topics">
             {shelves.map(({ topic, entries }) => (
               <a key={topic.id} href={topic.href}>
                 <strong>{topic.label}</strong>
                 {topic.description && <span>{topic.description}</span>}
-                <small>{noteCount(entries.length)} ↗</small>
+                <small>
+                  {noteCount(entries.length)} <Icon name="down" />
+                </small>
               </a>
             ))}
           </nav>
@@ -177,6 +182,7 @@ export default function NotesIndex() {
           )}
           {!pending && !failed && count === 0 && (
             <div className="journal-empty">
+              <Icon name="cloud" />
               <h3>{searching ? 'No matching notes' : 'No notes yet'}</h3>
               <p>
                 {searching

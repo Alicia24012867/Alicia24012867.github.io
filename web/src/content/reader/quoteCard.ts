@@ -242,14 +242,17 @@ export async function drawQuoteCard(
   const context = canvas.getContext('2d');
   if (!context) throw new Error('No canvas to draw the card on');
   const body = (size: number, weight = 400) => `${weight} ${size}px ${fonts.body}`;
-  // Playfair Display comes in italics only, which its Latin letters take; Chinese titles keep
-  // the upright brush script the site shows them in.
-  const display = (size: number) => `400 ${size}px ${fonts.display}`;
+  // Playfair Display comes in italics only, which its Latin letters take, and which Safari has
+  // to be asked for; Chinese titles keep the upright brush script the site shows them in.
+  const display = (size: number, words: string) =>
+    `${cjk.test(words) ? '' : 'italic '}400 ${size}px ${fonts.display}`;
   const [image] = await Promise.all([
     imageAt(sky),
     // A font that fails to load leaves its fallback in its place.
     document.fonts.load(body(40), text.passage + text.site + text.eyebrow).catch(() => []),
-    document.fonts.load(display(40), '“' + text.title + text.author).catch(() => []),
+    ...['“', text.title, text.author].map((words) =>
+      document.fonts.load(display(40, words), words).catch(() => []),
+    ),
   ]);
 
   context.fillStyle = ink.page;
@@ -313,7 +316,7 @@ export async function drawQuoteCard(
   const passageTop = textArea.top + Math.max(0, spare * 0.42) + markSpace;
 
   context.fillStyle = ink.mark;
-  context.font = display(170);
+  context.font = display(170, '“');
   context.fillText('“', margin - 10, passageTop + 30);
 
   context.font = body(passage.size);
@@ -323,7 +326,7 @@ export async function drawQuoteCard(
   const firstBaseline = passageTop + passage.size * 1.1;
   passage.lines.forEach((line, i) => context.fillText(line, margin, firstBaseline + i * step));
 
-  context.font = display(36);
+  context.font = display(36, text.title);
   context.fillStyle = ink.title;
   context.fillText(
     fitLine('— ' + text.title, column, (line) => context.measureText(line).width),
@@ -334,7 +337,7 @@ export async function drawQuoteCard(
   context.fillStyle = ink.rule;
   context.fillRect(margin, ruleY, column, 2);
   context.fillStyle = ink.signature;
-  context.font = display(52);
+  context.font = display(52, text.author);
   context.fillText(text.author, margin, ruleY + 88);
   context.fillStyle = ink.site;
   context.font = body(24);

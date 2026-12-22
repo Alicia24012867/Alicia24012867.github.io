@@ -1,0 +1,102 @@
+/* Flowers in line on the rule above the footer (FooterGarden.tsx). */
+.footer-garden {
+  --stem: #9bbfdc;
+  --leaf: #e3f1fc;
+  --rose: #fbdbe7;
+  --sky: #d9ebfb;
+  --lilac: #e2dbfa;
+  position: absolute;
+  right: 6%;
+  bottom: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+[data-theme='night'] .footer-garden {
+  --stem: #53779a;
+  --leaf: #1d3652;
+  --rose: #6b5277;
+  --sky: #2f5580;
+  --lilac: #4b4a86;
+}
+.footer-garden > svg {
+  width: calc(40px * var(--size));
+  height: calc(64px * var(--size));
+  margin-left: calc(1px * var(--gap));
+  overflow: visible;
+  fill: none;
+  stroke: var(--stem);
+  stroke-width: 0.95;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform-origin: 50% 100%;
+  transition: transform 1.1s cubic-bezier(0.3, 2.4, 0.5, 1);
+  /* The breeze reaches each a moment after the one before it. */
+  animation: sways-in-the-breeze 3.4s ease-in-out calc(var(--place) * 0.26s) infinite alternate;
+}
+.footer-garden .is-leaf {
+  fill: var(--leaf);
+}
+.footer-garden .is-rose {
+  fill: var(--rose);
+}
+.footer-garden .is-sky {
+  fill: var(--sky);
+}
+.footer-garden .is-lilac {
+  fill: var(--lilac);
+}
+.footer-garden .flower-heart {
+  fill: var(--stem);
+  stroke: none;
+}
+@keyframes sways-in-the-breeze {
+  from {
+    rotate: -2.2deg;
+  }
+  to {
+    rotate: 3.4deg;
+  }
+}
+@keyframes grows {
+  from {
+    opacity: 0;
+    scale: 0.5 0;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+/* It grows from the line, a stem at a time, where the rest of a page fades in. */
+.footer-garden[data-arrive='here'] {
+  animation: none;
+}
+.footer-garden[data-arrive='here'] > svg {
+  animation:
+    grows 1.1s cubic-bezier(0.2, 0.9, 0.3, 1.15) calc(var(--place) * 0.09s) backwards,
+    sways-in-the-breeze 3.4s ease-in-out calc(var(--place) * 0.26s) infinite alternate;
+}
+@media (hover: hover) {
+  .footer-garden > svg:hover {
+    transform: rotate(9deg);
+  }
+}
+/* The form for new posts, when there is one above them, leaves them their ground. */
+.subscribe + .site-footer {
+  margin-top: 40px;
+}
+@media (max-width: 600px) {
+  .footer-garden {
+    right: 0;
+  }
+  .footer-garden > svg {
+    width: calc(27px * var(--size));
+    height: calc(43px * var(--size));
+    margin-left: calc(0.67px * var(--gap));
+    stroke-width: 1.2;
+  }
+}
+@media print {
+  .footer-garden {
+    display: none;
+  }
+}

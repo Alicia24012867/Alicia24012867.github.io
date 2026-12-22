@@ -1,4 +1,5 @@
 import ArticleHeader from './ArticleHeader';
+import ReadingPage from './ReadingPage';
 import type { Collection } from './urls';
 import type { ArticleSummary } from './types';
 
@@ -13,11 +14,10 @@ export default function ArticleLoading({
   failed: boolean;
 }) {
   return (
-    <div
-      className={`journal-width reading-page${failed ? '' : ' reading-loading'}`}
-      aria-busy={!failed}
+    <ReadingPage
+      loading={!failed}
+      heading={<ArticleHeader article={summary} metadata={false} collection={section} />}
     >
-      <ArticleHeader article={summary} metadata={false} collection={section} />
       {failed ? (
         <div role="alert">
           <p>This page could not be loaded. Please try again.</p>
@@ -28,6 +28,6 @@ export default function ArticleLoading({
       ) : (
         <p role="status">Loading article…</p>
       )}
-    </div>
+    </ReadingPage>
   );
 }

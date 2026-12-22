@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { blogSections } from '../config/sections.mjs';
 import { collectionBase, type Collection } from './urls';
 import type { ArticleSummary } from './types';
@@ -9,7 +8,6 @@ export default function ArticleMeta({
   readingTime = showDetails,
   collection = 'blog',
   compact = false,
-  children,
 }: {
   article: ArticleSummary;
   showDetails?: boolean;
@@ -17,22 +15,20 @@ export default function ArticleMeta({
   collection?: Collection;
   /** Listings: dates and reading time only; the author is the same on every entry. */
   compact?: boolean;
-  /** Controls at the end of the row, such as the reader's Listen button. */
-  children?: ReactNode;
 }) {
   const section = showDetails ? blogSections.byId(article.section) : undefined;
   return (
     <div className="article-meta">
       {section && (
-        <a className="article-section-mark" href={collectionBase[collection] + section.href}>
-          {section.label}
-        </a>
+        <span className="article-section-mark">
+          <a href={collectionBase[collection] + section.href}>{section.label}</a>
+        </span>
       )}
       {!compact && article.author && <span className="article-author">{article.author}</span>}
       {!compact && article.email && (
-        <a className="article-email" href={'mailto:' + encodeURIComponent(article.email)}>
-          {article.email}
-        </a>
+        <span className="article-email">
+          <a href={'mailto:' + encodeURIComponent(article.email)}>{article.email}</a>
+        </span>
       )}
       <span className="article-date">
         Posted on{' '}
@@ -59,7 +55,6 @@ export default function ArticleMeta({
           </time>
         </span>
       )}
-      {children}
     </div>
   );
 }

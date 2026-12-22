@@ -121,6 +121,16 @@ export function checkFigures(html, filename) {
   }
 }
 
+// The path of a file; a formula and a tag are matched first, to be left as they are.
+const headingPath =
+  /<(span|div) data-math-index="\d+">[^<]*<\/\1>|<[^>]*>|[\p{L}\p{N}_.-]+(?:\/[\p{L}\p{N}_.-]+){2,}/gu;
+
+/** On a narrow screen a path in a heading breaks after a slash, not within a name. */
+const breakPaths = (html) =>
+  html.replace(headingPath, (match) =>
+    match.startsWith('<') ? match : match.replaceAll('/', '/<wbr>'),
+  );
+
 export function extractHeadings(html, footnotes = '') {
   const headings = [];
   // Reserve authored anchors before generating any: a later custom id must not be stolen.
@@ -144,7 +154,7 @@ export function extractHeadings(html, footnotes = '') {
       ids.has(base) || (base !== authoredId && authoredIds.has(base)) ? suffixed(base) : base;
     ids.add(id);
     if (level <= 3 && text) headings.push({ id, text, level });
-    return `<h${level} id="${escapeHtml(id)}">${inner}</h${level}>`;
+    return `<h${level} id="${escapeHtml(id)}">${breakPaths(inner)}</h${level}>`;
   });
   return { html, headings };
 }

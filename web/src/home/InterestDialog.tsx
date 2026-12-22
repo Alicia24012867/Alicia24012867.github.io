@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon';
 import type { Interest } from '../config/interests';
+import { takeFocus } from '../focus';
+import InterestArtwork from './InterestArtwork';
 
 export default function InterestDialog({
   interest,
@@ -10,10 +12,14 @@ export default function InterestDialog({
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Its words stay while it sinks away.
+  const [shown, setShown] = useState(interest);
+  if (interest && interest !== shown) setShown(interest);
   useEffect(() => {
     const dialog = ref.current;
     if (!interest || !dialog) return;
     dialog.showModal();
+    takeFocus(document.activeElement);
     const oldOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
@@ -40,38 +46,39 @@ export default function InterestDialog({
           close();
       }}
     >
-      {interest && (
+      {shown && (
         <>
-          <button
-            className="icon-button dialog-close"
-            aria-label="Close details"
-            onClick={close}
-            autoFocus
-          >
+          <button className="icon-button dialog-close" aria-label="Close details" onClick={close}>
             <Icon name="close" />
           </button>
-          <span className="eyebrow">EXPLORING / {interest.number}</span>
-          <h2 id="interest-title">{interest.title}</h2>
-          <p className="dialog-subtitle">{interest.subtitle}</p>
-          <p>{interest.detail}</p>
-          <h3>Questions to explore</h3>
-          <ul>
-            {interest.topics.map((topic) => (
-              <li key={topic}>{topic}</li>
-            ))}
-          </ul>
-          <h3>Explore further</h3>
-          <div className="resource-links">
-            {interest.links.map((link) => (
-              <a key={link.url} href={link.url} target="_blank" rel="noreferrer">
-                {link.label}
-                <Icon name="arrow" />
-              </a>
-            ))}
+          {/* The card's drawing, drawn once more. */}
+          <div className="interest-visual" data-arrive="here" key={shown.id}>
+            <InterestArtwork kind={shown.id} />
           </div>
-          <p className="dialog-note">
-            These are the topics I am learning about. Always happy to exchange ideas.
-          </p>
+          <div className="interest-details">
+            <span className="eyebrow">EXPLORING / {shown.number}</span>
+            <h2 id="interest-title">{shown.title}</h2>
+            <p className="dialog-subtitle">{shown.subtitle}</p>
+            <p>{shown.detail}</p>
+            <h3>Questions to explore</h3>
+            <ul>
+              {shown.topics.map((topic) => (
+                <li key={topic}>{topic}</li>
+              ))}
+            </ul>
+            <h3>Explore further</h3>
+            <div className="resource-links">
+              {shown.links.map((link) => (
+                <a key={link.url} href={link.url} target="_blank" rel="noreferrer">
+                  {link.label}
+                  <Icon name="arrow" className="diagonal-arrow" />
+                </a>
+              ))}
+            </div>
+            <p className="dialog-note">
+              These are the topics I am learning about. Always happy to exchange ideas.
+            </p>
+          </div>
         </>
       )}
     </dialog>

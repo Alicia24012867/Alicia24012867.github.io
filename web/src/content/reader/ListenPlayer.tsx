@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import Icon from '../../components/Icon';
 import { holdMusic } from '../../components/music/music';
+import { useLingering } from '../../hooks/useLingering';
 import { textLanguage } from '../language.mjs';
 import type { Article } from '../types';
 import { canSpeak, listening } from './listening';
@@ -312,7 +313,8 @@ export default function ListenPlayer({
   const reading = status !== 'off';
   useEffect(() => (reading ? holdMusic() : undefined), [reading]);
 
-  if (status === 'off') return null;
+  const shown = useLingering(reading);
+  if (!shown) return null;
   const changeRate = () => {
     const next = rates[(rates.indexOf(speed.current) + 1) % rates.length];
     speed.current = next;
@@ -322,7 +324,12 @@ export default function ListenPlayer({
   };
   const label = failed ? 'Couldn’t read aloud' : (section ?? article.title);
   return (
-    <div className="listen-player" role="group" aria-label="Read aloud">
+    <div
+      className={`listen-player${reading ? '' : ' is-leaving'}`}
+      role="group"
+      aria-label="Read aloud"
+      inert={!reading}
+    >
       <button type="button" className="listen-toggle" onClick={listening.toggle}>
         <Icon name={status === 'playing' ? 'pause' : 'play'} />
         <span className="visually-hidden">{status === 'playing' ? 'Pause:' : 'Resume:'} </span>

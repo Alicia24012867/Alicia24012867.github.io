@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Icon from '../components/Icon';
 import { interests, type Interest } from '../config/interests';
 import InterestArtwork from './InterestArtwork';
 import InterestDialog from './InterestDialog';
+import { useTilt } from './useTilt';
 
 export default function Explore() {
   const [interest, setInterest] = useState<Interest | null>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  useTilt(grid, '.interest-card');
   return (
     <>
       <section
@@ -14,7 +17,7 @@ export default function Explore() {
         aria-labelledby="explore-title"
       >
         <div className="page-width">
-          <div className="section-heading">
+          <div className="section-heading" data-arrive="">
             <div>
               <p className="eyebrow">
                 <span /> FOLLOW MY CURIOSITY
@@ -28,9 +31,9 @@ export default function Explore() {
               one discovery at a time.
             </p>
           </div>
-          <div className="interest-grid">
+          <div className="interest-grid" ref={grid}>
             {interests.map((item) => (
-              <article className="interest-card" key={item.id}>
+              <article className="interest-card" key={item.id} data-arrive="">
                 <div className="interest-visual">
                   <span className="card-number">/{item.number}</span>
                   <InterestArtwork kind={item.id} />
@@ -59,7 +62,7 @@ export default function Explore() {
               </article>
             ))}
           </div>
-          <p className="explore-footnote">
+          <p className="explore-footnote" data-arrive="">
             <span>✧</span> More to discover. The next chapter is on its way.
           </p>
         </div>

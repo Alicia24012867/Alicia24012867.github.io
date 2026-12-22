@@ -1,5 +1,7 @@
 import { StrictMode, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
+import { pass } from './passage';
 
 /**
  * Each page of the site (home, blog, notes, the missing page) is its own document, and opens as
@@ -172,9 +174,51 @@ function settle(top: number, hash: string) {
   step();
 }
 
+/** Waits a moment for a document's text, so that its page is shown whole: no longer than that,
+ * as the reader sees the page before it until then. */
+const filled = () =>
+  new Promise<void>((done) => {
+    const loading = () => document.querySelector('.reading-loading');
+    if (!loading()) return done();
+    const finish = () => {
+      watch.disconnect();
+      window.clearTimeout(limit);
+      done();
+    };
+    const watch = new MutationObserver(() => {
+      if (!loading()) finish();
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    const limit = window.setTimeout(finish, 350);
+  });
+
+/** The path of the page drawn now: at a step back, the address has already changed. */
+let drawn = location.pathname;
+/** When it took the place of another, by the page's clock; 0 for the page opened first. */
+export let drawnAt = 0;
+
+/** The title of the document at `path`, on its own page or in a list of them, if it can be seen. */
+function titleOf(path: string) {
+  const title =
+    path === drawn
+      ? document.querySelector('.reading-header .article-title')
+      : [...document.querySelectorAll<HTMLAnchorElement>('.article-title a')]
+          .find((link) => link.pathname === path)
+          ?.closest('.article-title');
+  const box = title?.getBoundingClientRect();
+  return box && box.bottom > 0 && box.top < window.innerHeight ? title : undefined;
+}
+
+/** Marks the title that moves to its place on the next page (styles/passage.css), if any does. */
+function carry(path?: string) {
+  document.querySelector('[data-carried]')?.removeAttribute('data-carried');
+  if (path) titleOf(path)?.setAttribute('data-carried', '');
+}
+
 let turn = 0;
-/** Shows the page at `url` in place of this one; anything amiss opens it as usual instead. */
-async function swap(url: URL, push: boolean, top = 0) {
+/** Shows the page at `url` in place of this one; anything amiss opens it as usual instead. A
+ * step in the history the browser has already `shown`, as a swipe does, is not shown again. */
+async function swap(url: URL, push: boolean, top = 0, shown = false) {
   const mine = ++turn;
   try {
     const page = await fetchPage(url.href.replace(/#.*/, ''));
@@ -192,23 +236,38 @@ async function swap(url: URL, push: boolean, top = 0) {
     if (!entry) throw new Error(`No page drawn by ${url.href}`);
     if (mine !== turn) return;
 
-    window.dispatchEvent(new Event(pageLeave));
-    if (push) {
-      history.replaceState({ ...history.state, [scrollKey]: window.scrollY }, '');
-      const address = new URL(page.url);
-      address.hash = url.hash;
-      history.pushState({ [scrollKey]: 0 }, '', address);
-    }
-    root?.unmount();
-    root = undefined;
-    swapHead(next);
-    document.body.replaceChildren(
-      ...[...next.body.childNodes]
-        .filter((node) => !(node instanceof Element && node.matches('script, noscript')))
-        .map((node) => document.importNode(node, true)),
-    );
-    draw(pages.get(entry)!);
-    settle(top, url.hash);
+    // Between a list and a document in it, either way, the document's title goes along.
+    const carried = [url.pathname, drawn].find(titleOf);
+    carry(carried);
+    const change = async () => {
+      // Another page may have been asked for just before this one is drawn.
+      if (mine !== turn) return;
+      window.dispatchEvent(new Event(pageLeave));
+      if (push) {
+        history.replaceState({ ...history.state, [scrollKey]: window.scrollY }, '');
+        const address = new URL(page.url);
+        address.hash = url.hash;
+        history.pushState({ [scrollKey]: 0 }, '', address);
+      }
+      root?.unmount();
+      root = undefined;
+      drawnAt = performance.now();
+      swapHead(next);
+      document.body.replaceChildren(
+        ...[...next.body.childNodes]
+          .filter((node) => !(node instanceof Element && node.matches('script, noscript')))
+          .map((node) => document.importNode(node, true)),
+        // What outlasts a page, such as petals still in the air.
+        ...document.querySelectorAll('body > [data-lasting]'),
+      );
+      flushSync(() => draw(pages.get(entry)!));
+      drawn = location.pathname;
+      await filled();
+      if (mine !== turn) return;
+      settle(top, url.hash);
+      carry(carried);
+    };
+    await (shown ? change() : pass('page', change));
     // Kept for reading offline, as a page opened as usual is (src/offline.ts).
     navigator.serviceWorker?.controller?.postMessage({
       type: 'keep',
@@ -274,6 +333,7 @@ function listen() {
     if (here === shown) return;
     shown = here;
     const top = (event.state as Record<string, unknown> | null)?.[scrollKey];
-    swap(new URL(location.href), false, typeof top === 'number' ? top : 0);
+    const place = typeof top === 'number' ? top : 0;
+    swap(new URL(location.href), false, place, event.hasUAVisualTransition);
   });
 }

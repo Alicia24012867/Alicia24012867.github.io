@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compileArticle } from '../scripts/content/compile.mjs';
 import { textLanguage } from '../src/content/language.mjs';
+import { tied } from '../src/content/title.ts';
 
 test('text is Chinese when Chinese characters outnumber the other words', () => {
   assert.equal(textLanguage('写在20岁前'), 'zh-CN');
@@ -70,4 +71,14 @@ test('curly quotes take the width of the words beside them, not of the article',
   );
   // Search and headings read the text as written.
   assert.doesNotMatch(english.searchText, /quote-cjk/);
+});
+
+test('a dash in a title stays with the words before it, at the same length', () => {
+  assert.equal(
+    tied('Transient Analysis - timestep control'),
+    'Transient Analysis\u00a0- timestep control',
+  );
+  assert.equal(tied('A – b — c'), 'A\u00a0– b\u00a0— c');
+  for (const plain of ['well-known', 'a -b', '写在20岁前', 'Moments in life'])
+    assert.equal(tied(plain), plain);
 });

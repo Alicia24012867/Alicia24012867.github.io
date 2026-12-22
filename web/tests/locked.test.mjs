@@ -684,6 +684,17 @@ test('the dev server opens locked documents with the preview password', async (t
     date: '2026-02-01',
     path: '/blog/trip/',
   });
+  // The home page's short list says no more of a locked document than the list of posts does.
+  const [newest] = await exported('virtual:articles/recent');
+  assert.deepEqual(newest, {
+    title: 'A walk in the rain',
+    date: '2026-02-01',
+    path: '/blog/trip/',
+    section: 'Learning',
+    locked: true,
+  });
+  for (const secret of secrets)
+    assert.ok(!(await module('virtual:articles/recent')).includes(secret), secret);
   for (const slug of ['trip', 'x7k2q'])
     await assert.rejects(
       module(`virtual:articles/entry/${slug}`),
