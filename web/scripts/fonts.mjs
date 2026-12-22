@@ -70,7 +70,9 @@ const quoteFace = {
 if (new Set([...faces, quoteFace].map((face) => face.file)).size !== faces.length + 1)
   throw new Error('Two font faces would share one file name');
 
-fs.rmSync(fontsDir, { recursive: true, force: true });
+// The script face of the library's Chinese lines is not Google's (scripts/kai.py), and stays.
+for (const folder of new Set(faces.map((face) => path.dirname(face.file))))
+  fs.rmSync(path.join(fontsDir, folder), { recursive: true, force: true });
 let bytes = 0;
 for (const face of faces) {
   const data = Buffer.from(await (await fetchOk(face.source)).arrayBuffer());

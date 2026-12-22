@@ -7,6 +7,7 @@ import { petals } from './config/petals';
 import { textLanguage } from './content/language.mjs';
 import { suggestionsFor } from './content/suggest';
 import Flight from './home/Flight';
+import DrawnLine from './lines/DrawnLine';
 import { keepForOffline } from './offline';
 import { showPage } from './pages';
 import Painting from './sky/Painting';
@@ -41,9 +42,9 @@ showPage(import.meta.url, () => {
               Page not found.
             </h1>
             <p className="not-found-description">
-              <span>This page may have moved, or the address may be misspelled.</span>{' '}
-              <span>There’s still plenty to explore under this sky.</span>
+              This page may have moved, or the address may be misspelled.
             </p>
+            <DrawnLine place="whisper" />
             {suggestions.length > 0 && (
               <nav className="not-found-suggestions" aria-labelledby="not-found-suggestions">
                 <p className="eyebrow" id="not-found-suggestions">

@@ -40,10 +40,12 @@
 .over-clouds {
   --muted: #4c627a;
   --sky-ink: #305e89;
+  --accent-ink: #416281;
 }
 [data-theme='night'] .over-clouds {
   --muted: #adc3d8;
   --sky-ink: #b4d0e8;
+  --accent-ink: #bbd3e8;
 }
 .sky-light {
   position: absolute;

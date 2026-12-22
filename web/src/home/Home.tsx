@@ -7,12 +7,16 @@ import Flight from './Flight';
 import Writing from './Writing';
 import Contact from './Contact';
 import Links from './Links';
+import DrawnLine from '../lines/DrawnLine';
 
 export default function Home() {
   return (
     <SiteLayout section="home">
       <Hero />
 
+      <div className="page-width">
+        <DrawnLine place="epigraph" />
+      </div>
       <div className="introduction-strip">
         <div className="page-width">
           <span>

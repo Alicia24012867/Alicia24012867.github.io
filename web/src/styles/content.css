@@ -57,7 +57,7 @@
 .journal-hero .journal-description {
   --turn: 2;
 }
-.journal-hero .journal-hero-note {
+.journal-hero .drawn-line {
   --turn: 3;
 }
 .journal-hero h1 {
@@ -81,19 +81,6 @@
 .journal-description span {
   display: block;
   text-wrap: balance;
-}
-.journal-hero-note {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  letter-spacing: 1px;
-  margin-top: 26px;
-}
-.journal-hero-note > span {
-  font-size: 19px;
-  animation: twinkle 4.2s ease-in-out 1.4s infinite;
 }
 .journal-mobile-break {
   display: none;
@@ -580,8 +567,7 @@
 .missing-article .eyebrow {
   justify-content: center;
 }
-[data-theme='night'] .journal-hero > div > p:not(.eyebrow),
-[data-theme='night'] .journal-hero-note {
+[data-theme='night'] .journal-hero > div > p:not(.eyebrow) {
   color: var(--muted);
 }
 [data-theme='night'] .article-tags > span,
@@ -765,10 +751,6 @@
     font-size: var(--text-sm);
     margin-top: 15px;
     letter-spacing: 0.3px;
-  }
-  .journal-hero-note {
-    font-size: var(--text-xs);
-    margin-top: 20px;
   }
   .journal-list-section {
     padding-block: 35px 46px;

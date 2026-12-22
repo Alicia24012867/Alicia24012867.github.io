@@ -5,6 +5,7 @@ import Icon from '../components/Icon';
 import PetalSky from '../components/petals/PetalSky';
 import { petals } from '../config/petals';
 import Sky from '../sky/Sky';
+import DrawnLine from '../lines/DrawnLine';
 import ArticleTags from '../content/ArticleTags';
 import ArticleMeta from '../content/ArticleMeta';
 import Marked from '../content/Marked';
@@ -123,9 +124,7 @@ export default function NotesIndex() {
             <span>Formulas, source code, APIs, and algorithms. Learn, record, revisit.</span>{' '}
             <span>The blog holds complete stories. These notes keep knowledge close at hand.</span>
           </p>
-          <div className="journal-hero-note">
-            <span>✧</span> A personal wiki, always growing.
-          </div>
+          <DrawnLine place="whisper" />
           <div className="journal-doodle is-beside-notes" aria-hidden="true">
             <Constellation />
             <i>pieces, connected</i>

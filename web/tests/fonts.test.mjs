@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { markOf } from '../src/lines/draw.ts';
+import { kai } from '../src/lines/kai.ts';
 
 const entries = ['index.html', 'blog/index.html', 'notes/index.html', '404.html'];
 const read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
@@ -36,9 +38,22 @@ test('each font slice has one face, one file, and swaps in once loaded', () => {
     assert.match(face.weight, /^\d+ \d+$/, face.url);
   }
   const files = readdirSync(new URL('../public/fonts', import.meta.url), { recursive: true })
-    .filter((file) => file.endsWith('.woff2'))
+    .filter((file) => file.endsWith('.woff2') && !file.startsWith('fandol-kai'))
     .map((file) => '/fonts/' + file.replaceAll('\\', '/'));
   assert.deepEqual(files.sort(), [...used].sort(), 'Every file in public/fonts is used once');
+});
+
+test('the script face of the Chinese lines has a small file for each, and none left over', () => {
+  const folder = new URL('../public/fonts/fandol-kai/', import.meta.url);
+  const files = readdirSync(folder).filter((file) => file.endsWith('.woff2'));
+  assert.deepEqual(files.sort(), [...kai].map((mark) => mark + '.woff2').sort());
+  for (const file of files)
+    assert.ok(readFileSync(new URL(file, folder)).length < 16_000, file + ' is not small');
+  // Its licence goes with it. A new line without a file stands in the system's own script face;
+  // `npm run fonts:lines` cuts one for it and drops those of lines that are gone.
+  assert.ok(existsSync(new URL('COPYING', folder)));
+  // The files are named by these marks, so a line must keep the one it has.
+  assert.equal(markOf('海上生明月，/ 天涯共此时。'), 'ivx8on');
 });
 
 test('the faces match the fonts the styles ask for', () => {

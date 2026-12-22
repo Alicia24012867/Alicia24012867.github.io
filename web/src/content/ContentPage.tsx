@@ -48,7 +48,7 @@ export default function ContentPage({
   usePageMeta(contentPageMeta({ section, slug, summary, titles, description }));
   const kind = section === 'blog' ? 'post' : 'note';
   return (
-    <SiteLayout section={section}>
+    <SiteLayout section={section} reading={Boolean(slug)}>
       {!slug ? (
         <Listing />
       ) : summary?.locked ? (

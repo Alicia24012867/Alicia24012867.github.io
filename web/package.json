@@ -19,6 +19,7 @@
     "share:cards": "node scripts/share/cards.mjs",
     "share:check": "node scripts/share/cards.mjs --check",
     "fonts:fetch": "node scripts/fonts.mjs",
+    "fonts:lines": "python3 scripts/kai.py",
     "api:mock": "node scripts/api/mock.mjs",
     "api:check": "node scripts/api/check.mjs",
     "api:issuer": "npm --prefix ../auth run contract-issuer --"

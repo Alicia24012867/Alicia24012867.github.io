@@ -19,9 +19,12 @@ const siteClasses: Record<SiteSection, string | undefined> = {
 
 export default function SiteLayout({
   section,
+  reading = false,
   children,
 }: {
   section: SiteSection;
+  /** Whether the page is a document to read, rather than a list of them. */
+  reading?: boolean;
   children: ReactNode;
 }) {
   useBlossoms();
@@ -37,7 +40,7 @@ export default function SiteLayout({
       <main id="main">{children}</main>
       {features.subscriptions && section !== 'not-found' && <Subscribe />}
       {/* On the missing page the picture reaches down to the footer. */}
-      {section !== 'not-found' && <Shore />}
+      {section !== 'not-found' && <Shore reading={reading} />}
       <footer className="site-footer page-width">
         {section !== 'not-found' && <FooterGarden />}
         <div>

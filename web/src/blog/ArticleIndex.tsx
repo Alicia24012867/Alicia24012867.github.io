@@ -6,6 +6,7 @@ import Icon from '../components/Icon';
 import PetalSky from '../components/petals/PetalSky';
 import { petals } from '../config/petals';
 import Sky from '../sky/Sky';
+import DrawnLine from '../lines/DrawnLine';
 import type { ArticleSummary } from '../content/types';
 import ArticleMeta from '../content/ArticleMeta';
 import Marked from '../content/Marked';
@@ -132,9 +133,7 @@ export default function ArticleIndex() {
             <span>Ideas from code, moments of understanding,</span>{' '}
             <span>and everyday memories worth keeping.</span>
           </p>
-          <div className="journal-hero-note">
-            <span>✧</span> Writing, learning, becoming.
-          </div>
+          <DrawnLine place="whisper" />
           <div className="journal-doodle" aria-hidden="true">
             <OpenBook />
             <i>thoughts, in the making</i>

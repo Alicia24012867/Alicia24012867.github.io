@@ -60,6 +60,9 @@
 .not-found-copy > :nth-child(5) {
   --turn: 5;
 }
+.not-found-copy > :nth-child(6) {
+  --turn: 6;
+}
 .not-found .eyebrow {
   color: var(--sky-ink);
   font-size: var(--text-xs);
@@ -89,9 +92,6 @@
   color: var(--muted);
   font-size: var(--text-base);
   line-height: 1.9;
-}
-.not-found-description span {
-  display: block;
   text-wrap: balance;
 }
 .not-found-links {
