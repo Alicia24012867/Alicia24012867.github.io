@@ -196,6 +196,9 @@ img,
 svg {
   display: block;
 }
+picture {
+  display: contents;
+}
 .icon {
   flex-shrink: 0;
 }

@@ -177,6 +177,10 @@ const imageAt = (src: string) =>
     image.src = src;
   });
 
+/** The homepage's picture, as AVIF where the browser reads that. */
+const skyPicture = async () =>
+  (await imageAt('/images/summer-sky.avif')) ?? imageAt('/images/summer-sky.webp');
+
 /** A few faint stars over the dark left of the night sky, and a shooting star crossing it. */
 function drawNightSky(context: CanvasRenderingContext2D) {
   // The same sky every time.
@@ -232,7 +236,7 @@ function drawNightSky(context: CanvasRenderingContext2D) {
 export async function drawQuoteCard(
   text: QuoteCardText,
   fonts: { body: string; display: string },
-  { night = false, sky = '/images/summer-sky.webp' } = {},
+  { night = false } = {},
 ) {
   const ink = night ? palettes.night : palettes.day;
   const wash = (alpha: number) => `rgb(${ink.wash} / ${alpha})`;
@@ -247,7 +251,7 @@ export async function drawQuoteCard(
   const display = (size: number, words: string) =>
     `${cjk.test(words) ? '' : 'italic '}400 ${size}px ${fonts.display}`;
   const [image] = await Promise.all([
-    imageAt(sky),
+    skyPicture(),
     // A font that fails to load leaves its fallback in its place.
     document.fonts.load(body(40), text.passage + text.site + text.eyebrow).catch(() => []),
     ...['“', text.title, text.author].map((words) =>

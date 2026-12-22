@@ -6,7 +6,7 @@ hour (src/sky/), and the sun and the moon pass behind her. Both go through a mas
 
     python3 scripts/sky_figure.py public/images/summer-sky.webp src/sky/figure.webp [look.jpg]
 
-OUTLINE is traced by hand on that picture, 1536 x 1024, and is drawn here to the lines of the
+OUTLINE is traced by hand on that picture at 1536 x 1024, and is drawn here to the lines of the
 painting, so a rough one will do. A new picture needs a new OUTLINE and RIBBONS, new places for
 the sky that shows through her hair (LOOSE_HAIR and FAR_LEFT), and stars that keep off her and
 the sea in src/sky/stars.svg. The third file, if one is named, shows the result: the sky darkened,
@@ -123,9 +123,7 @@ def figure_and_gaps(picture):
 
 
 def main(picture_path, mask_path, look_path=None):
-    image = Image.open(picture_path).convert('RGB')
-    if image.size != (WIDTH, HEIGHT):
-        sys.exit(f'The outline is for a picture of {WIDTH} x {HEIGHT}, not {image.size}.')
+    image = Image.open(picture_path).convert('RGB').resize((WIDTH, HEIGHT), Image.LANCZOS)
     picture = np.asarray(image).astype(float)
     figure, gaps = figure_and_gaps(picture)
 

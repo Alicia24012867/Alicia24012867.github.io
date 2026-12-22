@@ -1,7 +1,8 @@
-/* The sea at the end of a page (Shore.tsx). The picture is 582 high; --u is one of its pixels on the
-   page, and --shine-at how far from the right edge the light on the water is. Its horizon is at row
-   297. On wide screens the picture keeps to the right edge, where its town is; phones have the part
-   round the light. It goes on for --beyond at both sides, for the waves to move in. */
+/* The sea at the end of a page (Shore.tsx). The picture counts as 582 high, though its file is
+   larger; --u is one of those pixels on the page, and --shine-at how far from the right edge the
+   light on the water is. Its horizon is at row 297. On wide screens the picture keeps to the right
+   edge, where its town is; phones have the part round the light. It goes on for --beyond at both
+   sides, for the waves to move in. */
 .shore {
   --beyond: 12px;
   --tall: max(560px, 32.34vw + 9px);

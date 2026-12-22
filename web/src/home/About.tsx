@@ -1,8 +1,7 @@
 import Icon from '../components/Icon';
 import { profile } from '../config/profile';
+import SummerSky from '../sky/SummerSky';
 import NowCard from './NowCard';
-
-const picture = `${import.meta.env.BASE_URL}images/summer-sky.webp`;
 
 export default function About() {
   return (
@@ -25,16 +24,13 @@ export default function About() {
           <aside className="profile-card" data-arrive="">
             {/* The sea of the picture at the top of the page. */}
             <div className="profile-cover" aria-hidden="true">
-              <img src={picture} alt="" width="1536" height="1024" loading="lazy" />
+              <SummerSky alt="" loading="lazy" />
               <span className="profile-decoration">✧</span>
             </div>
             <div className="avatar-halo">
               <div className="avatar">
-                <img
-                  src={picture}
+                <SummerSky
                   alt="Alicia's illustrated avatar with silver-lilac hair and a star hairpin"
-                  width="1536"
-                  height="1024"
                   loading="lazy"
                 />
               </div>

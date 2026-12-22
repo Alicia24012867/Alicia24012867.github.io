@@ -623,7 +623,7 @@
   box-shadow: 0 4px 15px #5083b018;
   background: #d7eafa;
 }
-/* Crop the shared 1536 × 1024 hero to x: 928–1312, y: 20–404, keeping the face and ribbon visible. */
+/* Of the hero's picture, taken as 1536 × 1024: x 928–1312, y 20–404, with the face and the ribbon. */
 .avatar img {
   display: block;
   width: 400%;
@@ -2357,10 +2357,11 @@
   .hero-description {
     max-width: 320px;
   }
-  /* Narrow tablets: the mood card would sit on top of the status line, and the line at the
-     right beside the arrow. */
+  /* Narrow tablets: the mood card would sit on top of the status line, the line at the right
+     beside the arrow, and the upright one on her hair. */
   .sky-note,
-  .hero-japanese {
+  .hero-japanese,
+  .hero-side-note {
     display: none;
   }
 }
@@ -2445,12 +2446,8 @@
     margin-top: 23px;
     gap: 7px;
   }
-  /* Phone hero: the vertical caption would collide with the title. The mood card
-     floats in the open sky above the title instead; the illustrated face sits near
-     66% of the width, so the card ends well before it. */
-  .hero-side-note {
-    display: none;
-  }
+  /* Phones: the mood card floats in the open sky above the title; the illustrated face sits
+     near 66% of the width, so the card ends well before it. */
   .sky-note {
     display: grid;
     top: 78px;
@@ -2480,9 +2477,6 @@
     line-height: 1.6;
     letter-spacing: 0.6px;
     text-wrap: balance;
-  }
-  .hero-japanese {
-    display: none;
   }
   .scroll-cue {
     bottom: 15px;

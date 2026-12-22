@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import SummerSky from '../sky/SummerSky';
 
 const day = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' });
 // Waves run out from the ring, each from just beside it at its own height.
@@ -16,13 +17,7 @@ export default function Postage() {
       <div className="stamp">
         <div className="stamp-paper">
           <div className="stamp-picture">
-            <img
-              src={`${import.meta.env.BASE_URL}images/summer-sky.webp`}
-              alt=""
-              width="1536"
-              height="1024"
-              loading="lazy"
-            />
+            <SummerSky alt="" loading="lazy" />
           </div>
           <span>
             Sky mail

@@ -1,3 +1,4 @@
+import SummerSky from './SummerSky';
 import './painted.css';
 
 /**
@@ -9,13 +10,7 @@ export default function Painting({ alt }: { alt: string }) {
   return (
     <div className="painting">
       <i className="painting-above" />
-      <img
-        src={`${import.meta.env.BASE_URL}images/summer-sky.webp`}
-        alt={alt}
-        fetchPriority="high"
-        width="1536"
-        height="1024"
-      />
+      <SummerSky alt={alt} fetchPriority="high" />
       <i className="moonlight" />
       <i className="moonlight is-on-the-sky" />
     </div>
