@@ -3,8 +3,18 @@ import Icon from '../components/Icon';
 import PetalSky from '../components/petals/PetalSky';
 import { petals } from '../config/petals';
 import { profile } from '../config/profile';
+import { sky as settings } from '../config/sky';
+import { byHour } from '../sky/clock';
+import Sky from '../sky/Sky';
+import SunAndMoon from '../sky/SunAndMoon';
 import SkyNote from './SkyNote';
 import { useShootingStars } from './useShootingStars';
+
+const byLight = byHour({
+  '--dawn-light': 'dawn',
+  '--dusk-light': 'dusk',
+  '--night-light': 'night',
+});
 
 export default function Hero() {
   const hero = useRef<HTMLElement>(null);
@@ -20,8 +30,8 @@ export default function Hero() {
   };
 
   return (
-    <section
-      className="hero over-clouds"
+    <Sky
+      className="hero painted-sky over-clouds"
       id="home"
       aria-labelledby="hero-title"
       ref={hero}
@@ -36,6 +46,7 @@ export default function Hero() {
         height="1024"
       />
       <div className="hero-wash" />
+      <SunAndMoon />
       <div className="shooting-sky" ref={sky} aria-hidden="true" />
       <PetalSky count={petals.inHomeSky} />
       <div className="hero-inner page-width">
@@ -57,7 +68,7 @@ export default function Hero() {
               </svg>
             </span>
             <span className="name-sparkle" aria-hidden="true" onClick={() => launch()}>
-              ✦
+              <span>✦</span>
             </span>
           </h1>
           <p className="hero-subtitle">
@@ -93,7 +104,11 @@ export default function Hero() {
           </div>
         </div>
         <SkyNote />
-        <span className="hero-side-note" aria-hidden="true">
+        <span
+          className="hero-side-note"
+          aria-hidden="true"
+          ref={settings.light ? byLight : undefined}
+        >
           A LITTLE CORNER OF MY UNIVERSE
         </span>
       </div>
@@ -104,6 +119,6 @@ export default function Hero() {
       <span className="hero-japanese" lang="en" aria-hidden="true">
         Blue skies. New possibilities.
       </span>
-    </section>
+    </Sky>
   );
 }

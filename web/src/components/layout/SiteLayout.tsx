@@ -4,6 +4,7 @@ import FooterGarden from './FooterGarden';
 import SiteHeader, { type SiteSection } from './SiteHeader';
 import { useBlossoms } from '../petals/useBlossoms';
 import { useArrivals } from '../../hooks/useArrivals';
+import { useResting } from '../../hooks/useResting';
 import { feedFormats } from '../../config/feeds.mjs';
 import { profile } from '../../config/profile';
 import { features } from '../../config/features';
@@ -25,6 +26,7 @@ export default function SiteLayout({
 }) {
   useBlossoms();
   useArrivals();
+  useResting();
   const home = section === 'home';
   const homeUrl = home ? '#home' : '/#home';
   return (

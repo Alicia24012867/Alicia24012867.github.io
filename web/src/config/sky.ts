@@ -1,0 +1,12 @@
+// The skies of the site go by the visitor's own clock, which their browser knows: nothing is asked
+// and nothing is sent. Dawn, the low sun, dusk and night colour the sky at the top of every page,
+// and on the homepage the sun or the moon stands where the hour has brought it, the moon in the
+// phase it is in tonight.
+export const sky = {
+  /** Whether the skies take the light of the hour. Without it, they stay as they are painted. */
+  light: true,
+  /** Seconds a whole day takes to go by after a press on the homepage's clock. */
+  dayLasts: 10,
+  /** Whether the clock strikes the hours, with as many petals as there are hours on it. */
+  strikes: true,
+};

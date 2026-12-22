@@ -1,39 +1,38 @@
-import { useEffect, useState } from 'react';
-import Icon from '../components/Icon';
-import { nextSkyChange, skyMood } from './skyMood';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { byHour, passDay, useNow } from '../sky/clock';
+import ClockTime from '../sky/ClockTime';
+import SkyDial from '../sky/SkyDial';
+import { skyMood } from './skyMood';
 
-/** The hero's mood card, following the visitor's local time of day. */
+const day = new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' });
+const byNight = byHour({ '--light': 'night' });
+
+/** The clock in the homepage's sky: the visitor's local time, and the mood of that time of day. */
 export default function SkyNote() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = window.setTimeout(
-      () => setNow(new Date()),
-      nextSkyChange(now).getTime() - Date.now(),
-    );
-    // Background tabs and sleeping devices delay timers; a returning visitor catches up.
-    const refresh = () => {
-      if (document.visibilityState === 'visible') setNow(new Date());
-    };
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, [now]);
-
+  const now = useNow();
+  const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
   const mood = skyMood(now);
   return (
-    <div className="sky-note" data-sky={mood.period}>
-      <span className="sky-note-icon">
-        <Icon name={mood.icon} />
-      </span>
-      <div>
+    <div className="sky-note" ref={byNight}>
+      <SkyDial ring />
+      <div className="sky-note-clock">
+        <ClockTime />
+        <span className="sky-note-date">{day.format(now)}</span>
+      </div>
+      <div className="sky-note-mood">
         <span className="sky-note-label">{mood.label}</span>
         <p>{mood.line}</p>
       </div>
-      <span className="sky-note-star" aria-hidden="true">
-        ✧
-      </span>
+      {/* The whole card is its button. */}
+      {!calm && (
+        <button
+          className="sky-note-pass"
+          type="button"
+          aria-label="Watch a day go by"
+          title="Watch a day go by"
+          onClick={passDay}
+        />
+      )}
     </div>
   );
 }

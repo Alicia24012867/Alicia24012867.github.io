@@ -27,6 +27,11 @@
     rotate: -120deg;
   }
 }
+@keyframes fades-in {
+  from {
+    opacity: 0;
+  }
+}
 /* The picture of the sky settles behind them. */
 @keyframes sky-settles {
   from {
@@ -74,6 +79,12 @@
     animation: none;
   }
 }
+/* What moves without end rests while it is out of sight (hooks/useResting.ts). */
+[data-unseen],
+[data-unseen]::before,
+[data-unseen]::after {
+  animation-play-state: paused !important;
+}
 
 @keyframes twinkle {
   0%,
@@ -103,7 +114,7 @@
 }
 @keyframes bobs {
   50% {
-    translate: 0 -3px;
+    transform: translateY(-3px);
   }
 }
 
@@ -154,10 +165,10 @@
 /* The note sways while the music plays. */
 @keyframes sways {
   from {
-    rotate: -9deg;
+    transform: rotate(-9deg);
   }
   to {
-    rotate: 9deg;
+    transform: rotate(9deg);
   }
 }
 .music-button.is-playing > .icon {

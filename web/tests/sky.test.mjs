@@ -1,0 +1,152 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  clockText,
+  hoursOf,
+  lightAt,
+  litMoon,
+  moonPhase,
+  skyAt,
+  skyPeriod,
+} from '../src/sky/hours.ts';
+
+const minutes = Array.from({ length: 1440 }, (_, minute) => minute / 60);
+
+test('the light goes round the day without a jump, over midnight too', () => {
+  let last = lightAt(minutes.at(-1));
+  for (const hours of minutes) {
+    const light = lightAt(hours);
+    for (const [name, value] of Object.entries(light)) {
+      assert.ok(value >= 0 && value <= 1, `${name} at ${hours}: ${value}`);
+      assert.ok(Math.abs(value - last[name]) < 0.025, `${name} jumps at ${hours}`);
+    }
+    last = light;
+  }
+});
+
+test('the light agrees with the mood card about the time of day', () => {
+  for (const hours of minutes) {
+    const { dawn, gold, dusk, night } = lightAt(hours);
+    const period = skyPeriod(new Date(2026, 9, 14, 0, Math.round(hours * 60)));
+    // Its evening is golden, then dusky, and its night dark from the last light to the first.
+    if (period === 'evening') assert.ok(gold + dusk + night > 0.8, `evening at ${hours}`);
+    if (period === 'evening') assert.ok(night < 0.72 && dawn === 0, `evening at ${hours}`);
+    if (period === 'night') assert.ok(night + dusk + dawn > 0.8, `night at ${hours}`);
+    if (period === 'night') assert.equal(gold, 0, `night at ${hours}`);
+    if (hours >= 8 && hours <= 15.8) assert.equal(dawn + gold + dusk + night, 0, `day at ${hours}`);
+  }
+  assert.deepEqual(lightAt(0), { dawn: 0, gold: 0, dusk: 0, night: 1 });
+  assert.equal(lightAt(5.8).dawn, 1);
+  assert.equal(lightAt(17.5).gold, 1);
+  assert.equal(lightAt(19).dusk, 1);
+});
+
+test('the sun is up by day and the moon by night, each highest half way', () => {
+  const up = (hours) => {
+    const { sunHeight, moonHeight } = skyAt(hours);
+    return [sunHeight > 0.1, moonHeight > 0.1];
+  };
+  assert.deepEqual(up(8), [true, false]);
+  assert.deepEqual(up(12), [true, false]);
+  assert.deepEqual(up(16), [true, false]);
+  assert.deepEqual(up(20), [false, true]);
+  assert.deepEqual(up(0), [false, true]);
+  assert.deepEqual(up(4), [false, true]);
+  assert.ok(skyAt(12.1).sunHeight > 0.99);
+  assert.ok(skyAt(0.1).moonHeight > 0.99);
+  // From one side to the other, and never back while it can be seen.
+  for (const body of ['sun', 'moon']) {
+    let last = Infinity;
+    for (const hours of minutes) {
+      const { [`${body}Way`]: way, [`${body}Height`]: height } = skyAt(hours);
+      if (last < 1 && way < last) assert.fail(`${body} turns back at ${hours}`);
+      last = way;
+      assert.equal(height > 0, way > 0 && way < 1, `${body} at ${hours}`);
+    }
+  }
+});
+
+test('the moon is new at eclipses of the sun and full at its own', () => {
+  // Eclipses, at the middle of each, in universal time.
+  for (const [time, phase] of [
+    ['1999-08-11T11:03Z', 0],
+    ['2017-08-21T18:26Z', 0],
+    ['2024-04-08T18:17Z', 0],
+    ['2026-08-12T17:46Z', 0],
+    ['2027-08-02T10:07Z', 0],
+    ['2018-07-27T20:22Z', 0.5],
+    ['2025-09-07T18:12Z', 0.5],
+    ['2026-03-03T11:34Z', 0.5],
+  ]) {
+    const off = Math.abs(((moonPhase(new Date(time)) - phase + 1.5) % 1) - 0.5);
+    // A round from one new moon to the next takes some 709 hours.
+    assert.ok(off * 709 < 3, `${time}: ${(off * 709).toFixed(1)} hours off`);
+  }
+  // It grows from new to full, in a little under fifteen days.
+  assert.ok(moonPhase(new Date('2026-08-20T00:00Z')) > 0.2);
+  assert.ok(moonPhase(new Date('2026-08-20T00:00Z')) < 0.3);
+  assert.ok(moonPhase(new Date('2026-09-04T12:00Z')) > 0.7);
+  assert.ok(moonPhase(new Date('2026-09-04T12:00Z')) < 0.8);
+});
+
+test('the lit part of the moon has the size its phase says, on the right side', () => {
+  // Follows the path in small steps and adds up the area, and where its middle lies.
+  const measure = (phase) => {
+    const [, limb, bend, back] = litMoon(phase, 10).match(
+      /^M0 -10A10 10 0 0 ([01]) 0 10A([\d.]+) 10 0 0 ([01]) 0 -10Z$/,
+    );
+    const half = (radius, clockwise, from) =>
+      Array.from({ length: 400 }, (_, step) => {
+        const turn = ((step + 0.5) / 400) * Math.PI;
+        const side = clockwise === (from === 'top') ? 1 : -1;
+        return side * radius * Math.sin(turn);
+      });
+    const outer = half(10, limb === '1', 'top');
+    const inner = half(+bend, back === '1', 'bottom');
+    let area = 0;
+    let lean = 0;
+    outer.forEach((x, step) => {
+      const slice = Math.sin(((step + 0.5) / 400) * Math.PI) * (Math.PI / 400) * 10;
+      area += Math.abs(x - inner[step]) * slice;
+      lean += (x + inner[step]) * slice;
+    });
+    return { part: area / (Math.PI * 100), side: Math.sign(Math.round(lean)) };
+  };
+  for (const [phase, side] of [
+    [0.05, 1],
+    [0.15, 1],
+    [0.25, 1],
+    [0.4, 1],
+    [0.6, -1],
+    [0.75, -1],
+    [0.9, -1],
+  ]) {
+    const lit = measure(phase);
+    const wanted = (1 - Math.cos(phase * 2 * Math.PI)) / 2;
+    assert.ok(Math.abs(lit.part - wanted) < 0.01, `${phase}: ${lit.part} for ${wanted}`);
+    assert.equal(lit.side, side, `the lit side at ${phase}`);
+  }
+  assert.ok(measure(0.001).part < 0.01);
+  assert.ok(measure(0.4999).part > 0.99);
+});
+
+test('the clock shows the visitor’s own way of telling the time', () => {
+  for (const [hours, long, short] of [
+    [0, '00:00', '12:00 AM'],
+    [0.5, '00:30', '12:30 AM'],
+    [9 + 5 / 60, '09:05', '9:05 AM'],
+    [12, '12:00', '12:00 PM'],
+    [14 + 32 / 60, '14:32', '2:32 PM'],
+    [23 + 59 / 60, '23:59', '11:59 PM'],
+  ]) {
+    assert.deepEqual(clockText(hours, false), { time: long });
+    const { time, half } = clockText(hours, true);
+    assert.equal(`${time} ${half}`, short);
+  }
+  // Every minute comes back as itself, whatever rounding its fraction has been through.
+  for (let minute = 0; minute < 1440; minute++) {
+    const date = new Date(2026, 9, 14, 0, minute);
+    const shown = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+    assert.equal(clockText(hoursOf(date), false).time, shown);
+  }
+});

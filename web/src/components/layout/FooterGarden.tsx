@@ -127,8 +127,23 @@ const row: [keyof typeof plants, number, number][] = [
   ['tall', 0.72, -21],
 ];
 
-/** Flowers on the line above the footer, which grow as the reader comes to the end of a page
- * and sway as the breeze goes through them. */
+/** Where the fireflies hover, from the garden's upper left corner. */
+const fireflies = [
+  [18, 26],
+  [52, 2],
+  [84, 30],
+  [118, 6],
+  [150, 18],
+];
+
+/** One side of a butterfly, open to the right: the upper wing and the lower. */
+const wings = 'M0 0C1-5 5-8 8-6.6C9.4-4.6 7-.6 0 .6ZM0 .4C5 .4 7.4 2.6 6 5C4.4 7 1 5 0 1.4Z';
+
+/**
+ * Flowers on the line above the footer, which grow as the reader comes to the end of a page and
+ * sway as the breeze goes through them. Who visits them goes by the reader's clock: a butterfly by
+ * day, and fireflies from the evening on.
+ */
 export default function FooterGarden() {
   return (
     <span className="footer-garden" data-arrive="" aria-hidden="true">
@@ -141,6 +156,24 @@ export default function FooterGarden() {
           {plants[plant]}
         </svg>
       ))}
+      <span className="garden-guests">
+        <span className="butterfly">
+          <svg viewBox="-10 -9 20 18">
+            <path className="butterfly-wings" d={wings} />
+            <g transform="scale(-1 1)">
+              <path className="butterfly-wings" d={wings} />
+            </g>
+            <path d="M0-2.4V3.6M0-2.4C-.5-4.6-1.6-6-2.9-6.6M0-2.4C.5-4.6 1.6-6 2.9-6.6" />
+          </svg>
+        </span>
+        {fireflies.map(([x, y], place) => (
+          <i
+            key={place}
+            className="firefly"
+            style={{ '--x': x, '--y': y, '--place': place } as CSSProperties}
+          />
+        ))}
+      </span>
     </span>
   );
 }

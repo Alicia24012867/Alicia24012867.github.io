@@ -37,11 +37,21 @@ let frame = 0;
 let last = 0;
 let time = 0;
 
+// When the reader last moved anything.
+let moved = 0;
+const onMove = (event: Event) => {
+  moved = event.timeStamp;
+};
+for (const type of ['pointermove', 'pointerdown', 'scroll', 'keydown'])
+  window.addEventListener(type, onMove, { passive: true });
+
 function tick(now: number) {
   frame = 0;
   const elapsed = now - last;
-  // About 60 frames a second are plenty, however many the screen shows.
-  if (elapsed > 9.5) {
+  // About 60 frames a second are plenty, however many the screen shows. A page that has been left
+  // alone for a while makes do with half of them in its skies.
+  const alone = now - moved > 12_000 && !layers.has(page);
+  if (elapsed > (alone ? 26 : 9.5)) {
     last = now;
     const dt = Math.min(elapsed, 50) / 1000;
     time += dt;
@@ -77,11 +87,12 @@ window.addEventListener(
 );
 
 const atNight = () => document.documentElement.dataset.theme === 'night';
-/** The theme's colours, ready to paint with. */
-const palettes: Partial<Record<'day' | 'night', Dye[]>> = {};
+/** The colours of the theme and the time of day (sky/clock.ts), ready to paint with. */
+const palettes: Partial<Record<'day' | 'evening' | 'night', Dye[]>> = {};
 function colours(night: boolean) {
-  const theme = night ? 'night' : 'day';
-  return (palettes[theme] ??= settings[theme].map((hex) => dyeOf(hex, night)));
+  const evening = document.documentElement.dataset.sky === 'evening';
+  const time = night ? 'night' : evening ? 'evening' : 'day';
+  return (palettes[time] ??= settings[time].map((hex) => dyeOf(hex, night)));
 }
 /** Canvas pixels to a CSS pixel; more than two are not worth drawing. */
 const density = () => Math.min(2, window.devicePixelRatio || 1);
@@ -93,6 +104,8 @@ type Flower = Blossom & { tone: number; turn: number; glints: Glint[] };
 let sheet: HTMLElement | undefined;
 let flowers: Flower[] = [];
 let loose: Petal[] = [];
+/** A clock that strikes: the strokes it has left, and the seconds to the next. */
+let striking: { clock: Element; left: number; wait: number } | undefined;
 let scrolled = 0;
 /** The most petals in the air; beyond it, the oldest fade early. */
 const most = 140;
@@ -148,6 +161,11 @@ const page: Layer = (dt, now) => {
   const palette = colours(night);
   const wind = breeze(now) * 0.55;
 
+  if (striking && (striking.wait -= dt) <= 0) {
+    stroke(striking.clock);
+    striking.wait = apart;
+    if (!--striking.left) striking = undefined;
+  }
   for (const flower of flowers) {
     flower.age += dt;
     flower.y -= lift;
@@ -219,7 +237,7 @@ const page: Layer = (dt, now) => {
     ({ x, y, size, age, life }) =>
       age < life && y < window.innerHeight + size && x > -size && x < window.innerWidth + size,
   );
-  if (flowers.length || loose.length) return true;
+  if (flowers.length || loose.length || striking) return true;
   // Nothing left in the air: the canvas and its memory go until the next click.
   over.remove();
   canvas.width = canvas.height = 0;
@@ -253,6 +271,30 @@ export function openAt(x: number, y: number, { size = 19, tossed = 4 } = {}) {
     petal.life = Math.min(petal.life, petal.age + 0.6);
   scrolled = window.scrollY;
   wake(page);
+}
+
+/** Seconds from one stroke of the clock to the next. */
+const apart = 0.62;
+
+/** Strikes the hour on a clock on the page: with each stroke a ring of light runs out from it, and
+ * one petal goes. */
+export function strike(clock: Element, hour: number) {
+  cover();
+  striking = { clock, left: hour, wait: 0.3 };
+  scrolled = window.scrollY;
+  wake(page);
+}
+function stroke(clock: Element) {
+  const { x, y, width, height } = clock.getBoundingClientRect();
+  // The reader has gone on to another page.
+  if (!width) return;
+  const middle = { x: x + width / 2, y: y + height / 2, size: Math.max(12, width / 2.6) };
+  const tone = Math.floor(Math.random() * 1000);
+  // A blossom with no petals of its own is only its light.
+  flowers.push({ ...middle, tone, turn: 0, age: 0, petals: [], glints: [] });
+  const [petal] = tossPetals(middle.x, middle.y, 1, 26, tone, Math.random);
+  petal.life += 1.5;
+  loose.push(petal);
 }
 
 /* The skies at the top of the pages. */

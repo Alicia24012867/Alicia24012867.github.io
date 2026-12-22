@@ -15,7 +15,9 @@ export const petals = {
   /** Faint stars that come out in each of those skies at night. */
   stars: 26,
   /** The colours of the petals, each the deepest one near the base; the tips pale to white.
-   * A colour listed twice comes up twice as often. */
+   * A colour listed twice comes up twice as often. The light theme has some of its own for the
+   * evening on the visitor's clock. */
   day: ['#f08fb1', '#f08fb1', '#f4a9c1', '#b7a2ee', '#86bcee'],
+  evening: ['#f0997c', '#f08fb1', '#f08fb1', '#f3b07a', '#b897e8'],
   night: ['#b3a2f0', '#b3a2f0', '#ee9fc4', '#86b8f2'],
 };

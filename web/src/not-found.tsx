@@ -8,6 +8,8 @@ import { textLanguage } from './content/language.mjs';
 import { suggestionsFor } from './content/suggest';
 import { keepForOffline } from './offline';
 import { showPage } from './pages';
+import Sky from './sky/Sky';
+import SunAndMoon from './sky/SunAndMoon';
 import './styles/global.css';
 import './styles/not-found.css';
 
@@ -21,7 +23,7 @@ showPage(import.meta.url, () => {
   });
   return (
     <SiteLayout section="not-found">
-      <section className="not-found over-clouds" aria-labelledby="not-found-title">
+      <Sky className="not-found painted-sky over-clouds" aria-labelledby="not-found-title">
         <img
           className="not-found-image"
           src={`${import.meta.env.BASE_URL}images/summer-sky.webp`}
@@ -31,6 +33,7 @@ showPage(import.meta.url, () => {
           height="1024"
         />
         <div className="not-found-wash" />
+        <SunAndMoon />
         <PetalSky count={petals.inPageSky} />
         <div className="not-found-inner page-width">
           <div className="not-found-copy">
@@ -78,7 +81,7 @@ showPage(import.meta.url, () => {
             </nav>
           </div>
         </div>
-      </section>
+      </Sky>
     </SiteLayout>
   );
 });

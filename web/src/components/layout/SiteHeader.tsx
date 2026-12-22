@@ -9,6 +9,7 @@ import { listingUrl, queryFromSearch, slugFromLocation } from '../../content/url
 import { sortFromSearch } from '../../content/sort';
 import { takeFocus } from '../../focus';
 import { useLingering } from '../../hooks/useLingering';
+import HeaderClock from '../../sky/HeaderClock';
 import './site-header.css';
 
 const pages = [
@@ -123,6 +124,8 @@ export default function SiteHeader({ section }: { section: SiteSection }) {
             </span>
             <span className="brand-note">A little personal universe</span>
           </a>
+          {/* The homepage has a clock of its own in the sky it opens with. */}
+          <HeaderClock hidden={section === 'home' && active === 'home'} />
           <nav
             id="site-navigation"
             className={`site-navigation${menuShown ? ' is-open' : ''}${menuShown && !menuOpen ? ' is-leaving' : ''}`}
@@ -153,6 +156,7 @@ export default function SiteHeader({ section }: { section: SiteSection }) {
                 </a>
               ))}
             </div>
+            {menuShown && <HeaderClock dated />}
           </nav>
           <div className="header-actions">
             <SiteSearch />

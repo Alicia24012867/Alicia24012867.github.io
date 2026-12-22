@@ -4,6 +4,7 @@ import { useNoteSearch } from './useNoteSearch';
 import Icon from '../components/Icon';
 import PetalSky from '../components/petals/PetalSky';
 import { petals } from '../config/petals';
+import Sky from '../sky/Sky';
 import ArticleTags from '../content/ArticleTags';
 import ArticleMeta from '../content/ArticleMeta';
 import Marked from '../content/Marked';
@@ -108,7 +109,7 @@ export default function NotesIndex() {
 
   return (
     <>
-      <section className="page-sky over-clouds journal-hero">
+      <Sky className="page-sky over-clouds journal-hero">
         <PetalSky count={petals.inPageSky} />
         <div className="journal-width">
           <p className="eyebrow">
@@ -130,7 +131,7 @@ export default function NotesIndex() {
             <i>pieces, connected</i>
           </div>
         </div>
-      </section>
+      </Sky>
       <div className="journal-width journal-list-section">
         <div className="journal-list-heading">
           <div>

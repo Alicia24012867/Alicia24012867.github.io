@@ -148,6 +148,18 @@ a {
 :focus-visible {
   outline: 2px solid var(--blue);
 }
+/* For those who hear the page. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
 /* The page as a whole, where the way back to the top leaves the keyboard. */
 main:focus {
   outline: 0;
@@ -201,8 +213,16 @@ svg {
 .over-clouds {
   --cloud: 1200px;
   position: relative;
+  display: flow-root;
   isolation: isolate;
   overflow: hidden;
+}
+/* What is only hidden can still be drawn in, as by a selection that is dragged past the edge, and
+   the whole sky would slide away with the clouds beyond it. */
+@supports (overflow: clip) {
+  .over-clouds {
+    overflow: clip;
+  }
 }
 .over-clouds::before,
 .over-clouds::after {
@@ -536,9 +556,6 @@ h2 {
 @media (max-width: 1150px) {
   :root {
     --gutter: 36px;
-  }
-  .brand-note {
-    display: none;
   }
 }
 @media (max-width: 800px) {

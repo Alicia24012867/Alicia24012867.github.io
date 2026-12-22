@@ -1,5 +1,5 @@
-// The homepage mood card follows the visitor's local time: day from 6:00, evening
-// from 17:00 and night from 20:00. Each part of the day shows one of its lines,
+// Beside the time, the homepage's clock says a mood for the visitor's part of the day:
+// day from 6:00, evening from 17:00 and night from 20:00. Each shows one of its lines,
 // and the choice changes every day. Keep lines to 32 characters or fewer so the
 // card keeps its size.
 export const moods = {

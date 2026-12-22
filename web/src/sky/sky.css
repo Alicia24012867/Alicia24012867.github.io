@@ -1,0 +1,332 @@
+/* What is painted by the hour (byHour in clock.ts) goes by these numbers, each element by its own.
+   Were they handed down in a sky, every word in it would be styled anew sixty times a second while
+   a day goes by, and Safari, which keeps such styles for a minute, would fill 20 MB a second. */
+@property --light {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --way {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --height {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+/* What gives no light is left out, unless a day goes by, when it may be wanted at any moment. */
+:root:not([data-day-passes]) :is(.sky-light > i, .stars, .bright-stars)[data-unlit] {
+  display: none;
+}
+
+/* The light of the hour (sky/Sky.tsx): four layers over what a sky is painted with. A sky names
+   their colours; these are the pale ones of the pages that hold words. */
+.page-sky {
+  --dawn-sky: linear-gradient(105deg, #fff6f000 8%, #ffeae0 62%, #ffdce6);
+  --gold-sky: linear-gradient(105deg, #fffaf000 4%, #fff0d8 60%, #ffe0bd);
+  --dusk-sky: linear-gradient(105deg, #f8f1ff66, #f2e8fd 50%, #fadeeb 82%, #ffd9d2);
+  --night-sky: linear-gradient(115deg, #edf0ff, #e4e8fe 62%, #d3d8fa);
+}
+[data-theme='night'] .page-sky {
+  --dawn-sky: linear-gradient(105deg, #6b426000 20%, #7a4c6b80 70%, #a4637499);
+  --gold-sky: linear-gradient(105deg, #6d4c3f00 20%, #75544466 70%, #a8754f8c);
+  --dusk-sky: linear-gradient(105deg, #3f366b4d 10%, #5b437a80 62%, #8a4f7899);
+  --night-sky: linear-gradient(115deg, #0d1a3000 30%, #14204a99);
+}
+/* What is said in a sky is a shade stronger than on a page, for that light is behind it. */
+.over-clouds {
+  --muted: #4c627a;
+  --sky-ink: #305e89;
+}
+[data-theme='night'] .over-clouds {
+  --muted: #adc3d8;
+  --sky-ink: #b4d0e8;
+}
+.sky-light {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+}
+.sky-light > i {
+  position: absolute;
+  inset: 0;
+  opacity: var(--light);
+}
+.sky-light > .is-dawn {
+  background: var(--dawn-sky);
+}
+.sky-light > .is-gold {
+  background: var(--gold-sky);
+}
+.sky-light > .is-dusk {
+  background: var(--dusk-sky);
+}
+.sky-light > .is-night {
+  background: var(--night-sky);
+}
+/* While a day goes by, only their strength changes, and nothing is painted anew. */
+[data-day-passes] .sky-light > i {
+  will-change: opacity;
+}
+
+/* The moon, on a disc of its own size. */
+.moon {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.moon-shade {
+  fill: #dfe6ff24;
+}
+.moon-light {
+  fill: #fffcf1;
+}
+.moon-sea {
+  fill: #a9b5dd40;
+}
+
+/* The sky in a small round window (SkyDial.tsx), --dial wide. */
+.sky-dial {
+  --dial: 64px;
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: var(--dial);
+  height: var(--dial);
+}
+.dial-window {
+  --dawn-sky: linear-gradient(#93a4e8, #f3b6cf 48%, #ffdcb4 74%);
+  --gold-sky: linear-gradient(#7fb0e6, #ffdca6 52%, #ffb56b 76%);
+  --dusk-sky: linear-gradient(#5b54ad, #c982bd 46%, #ff9f86 74%);
+  --night-sky: linear-gradient(#182456, #35488f 72%);
+  position: absolute;
+  inset: 8%;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(#6db1ee, #cfe8fd 72%);
+}
+/* The sun and the moon go round the middle of the horizon, the moon upright all the way. */
+.dial-way {
+  --size: calc(var(--dial) * 0.2);
+  position: absolute;
+  top: calc(74% - var(--size) / 2);
+  left: calc(50% - var(--size) / 2);
+  z-index: -1;
+  width: var(--size);
+  height: var(--size);
+  translate: calc(sin((var(--way) - 0.5) * 180deg) * var(--dial) * 0.36)
+    calc(cos((var(--way) - 0.5) * 180deg) * var(--dial) * -0.36);
+}
+.dial-way > i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #fff6cf;
+  box-shadow:
+    0 0 calc(var(--dial) * 0.07) #fff3b8,
+    0 0 calc(var(--dial) * 0.2) calc(var(--dial) * 0.05) #ffe58fb3;
+}
+.dial-way > .moon {
+  filter: drop-shadow(0 0 calc(var(--dial) * 0.05) #dfe7ffb3);
+}
+/* The sea lies in the colours of the sky over it. */
+.dial-sea {
+  position: absolute;
+  inset: 74% 0 0;
+  background: linear-gradient(#ffffff59, #ffffff00 12%), linear-gradient(#4f93d6b3, #2f68b0d9);
+}
+.dial-cloud {
+  position: absolute;
+  bottom: 27%;
+  left: -20%;
+  width: 62%;
+  height: 26%;
+  background: #ffffffd9;
+  mask: url('../styles/clouds.svg') 58% 100% / 380% auto no-repeat;
+}
+
+/* The minutes of the hour on a ring, and a spark for the seconds. */
+.dial-ring {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: #8dbbe359;
+  stroke-width: 1.2;
+  rotate: -90deg;
+}
+.dial-ring circle + circle {
+  stroke: var(--blue);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  transition:
+    stroke-dasharray 0.9s cubic-bezier(0.3, 0.7, 0.2, 1),
+    opacity 0.4s;
+}
+[data-day-passes] .dial-ring circle + circle {
+  opacity: 0;
+}
+.dial-second {
+  position: absolute;
+  inset: 0;
+  animation: turns 60s linear infinite;
+}
+.dial-second::before {
+  content: '';
+  position: absolute;
+  top: -2.5px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 1.5px var(--blue),
+    0 0 7px 1px #58a6e580;
+}
+
+/* The time in figures (ClockTime.tsx). */
+/* The figures of the typeface are of different widths, so the clock is always as wide as the widest
+   time, and nothing beside it moves. */
+.clock-time {
+  display: inline-block;
+  min-width: 2.77em;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-variant-numeric: lining-nums;
+  white-space: nowrap;
+}
+.clock-time.is-twelve {
+  min-width: 3.44em;
+}
+.clock-time > span:last-child > span {
+  display: inline-block;
+}
+/* A figure comes down into its place as it changes. */
+.clock-time .is-new {
+  animation: figure-comes 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[data-day-passes] .clock-time .is-new {
+  animation: none;
+}
+@keyframes figure-comes {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(-0.45em) rotate(-12deg);
+  }
+}
+.clock-colon {
+  padding-inline: 0.06em;
+}
+/* The header has clear glass behind it, painted anew with each breath: there it breathes only under
+   the pointer. */
+.sky-note .clock-colon,
+.header-clock:hover .clock-colon {
+  animation: breathes 2s ease-in-out infinite;
+}
+@keyframes breathes {
+  50% {
+    opacity: 0.35;
+  }
+}
+.clock-time small {
+  margin-left: 0.3em;
+  font-size: 0.46em;
+  letter-spacing: 0.06em;
+}
+
+/* The header's clock, beside the name (HeaderClock.tsx). */
+.header-clock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: default;
+  transition:
+    opacity 0.35s,
+    translate 0.5s cubic-bezier(0.2, 0.7, 0.2, 1),
+    visibility 0.35s;
+}
+.header-clock .is-twelve {
+  min-width: 3.67em;
+}
+.header-clock small {
+  font-size: 0.64em;
+  letter-spacing: 0.03em;
+}
+.header-clock .sky-dial {
+  --dial: 26px;
+  transition: scale 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.header-clock:hover .sky-dial {
+  scale: 1.14;
+}
+.header-clock.is-away {
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 8px;
+}
+/* The note beside the name leaves its place to it. */
+@media (max-width: 1280px) {
+  .header-inner .brand-note {
+    display: none;
+  }
+}
+/* In half of a wide screen everything in the header draws together for it; below that there is no
+   room between the name and the navigation. */
+@media (min-width: 950px) and (max-width: 1000px) {
+  .site-header .header-inner {
+    gap: 20px;
+  }
+  .site-header .header-actions {
+    margin-left: 9px;
+  }
+}
+@media (min-width: 801px) and (max-width: 949px) {
+  .header-clock {
+    display: none;
+  }
+}
+/* On phones it is at the foot of the menu, with the date. */
+.header-clock.is-dated {
+  display: none;
+}
+@media (max-width: 600px) {
+  .header-clock {
+    display: none;
+  }
+  .header-clock.is-dated {
+    display: flex;
+    margin-top: 2px;
+    padding: 15px 2px 6px;
+    gap: 11px;
+    border-top: 1px dashed var(--line);
+    color: var(--heading);
+    font-size: 21px;
+    animation: is-said 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) 0.18s backwards;
+  }
+  .is-dated .sky-dial {
+    --dial: 38px;
+  }
+  .header-date {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    text-align: right;
+  }
+}
+/* On narrow tablets the homepage's own clock is away. */
+@media (max-width: 760px) {
+  .header-clock.is-away {
+    visibility: visible;
+    opacity: 1;
+    translate: none;
+  }
+}

@@ -3,8 +3,9 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { starFlight, starKeyframes } from './shootingStar';
 
 /**
- * Shooting stars cross the hero's sky now and then at night, while the hero is on
- * screen, and on request in either theme. Visitors who prefer reduced motion see none.
+ * Shooting stars cross the hero's sky now and then at night, that of the theme or that of
+ * the visitor's clock (sky/clock.ts), while the hero is on screen, and on request at any
+ * time. Visitors who prefer reduced motion see none.
  */
 export function useShootingStars(
   hero: RefObject<HTMLElement | null>,
@@ -38,8 +39,8 @@ export function useShootingStars(
     // Soon after night falls or the sky comes back into view, then every 5 to 12 seconds.
     const schedule = (delay = 1500 + Math.random() * 1500) => {
       window.clearTimeout(timer);
-      if (!onScreen || document.hidden || document.documentElement.dataset.theme !== 'night')
-        return;
+      const { theme, sky } = document.documentElement.dataset;
+      if (!onScreen || document.hidden || (theme !== 'night' && sky !== 'night')) return;
       timer = window.setTimeout(() => {
         launch();
         schedule(5000 + Math.random() * 7000);
@@ -51,13 +52,16 @@ export function useShootingStars(
       schedule();
     });
     observer.observe(element);
-    const theme = new MutationObserver(reschedule);
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    const nightfall = new MutationObserver(reschedule);
+    nightfall.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'data-sky'],
+    });
     document.addEventListener('visibilitychange', reschedule);
     return () => {
       window.clearTimeout(timer);
       observer.disconnect();
-      theme.disconnect();
+      nightfall.disconnect();
       document.removeEventListener('visibilitychange', reschedule);
     };
   }, [calm, hero, launch]);

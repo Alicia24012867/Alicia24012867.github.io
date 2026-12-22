@@ -2,19 +2,32 @@
   min-height: 680px;
   background: #e9f5ff;
 }
+/* From this width on, the line under the name is a single one. */
+@media (min-width: 1227px) {
+  .hero.painted-sky {
+    --words: 640px;
+  }
+}
 .hero-image {
   position: absolute;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center top;
+  object-position: var(--framed);
   z-index: -3;
-  /* The picture settles as the page opens, and sinks a little as it scrolls away. */
+}
+/* The picture settles as the page opens, and sinks a little as it scrolls away, with the light
+   on it and the sun and the moon in its sky. */
+.hero-image,
+.hero > .sky-light,
+.hero > .sun-and-moon {
   animation: sky-settles 2.6s cubic-bezier(0.2, 0.6, 0.2, 1) backwards;
 }
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .hero-image {
+    .hero-image,
+    .hero > .sky-light,
+    .hero > .sun-and-moon {
       animation:
         sky-settles 2.6s cubic-bezier(0.2, 0.6, 0.2, 1) backwards,
         sky-sinks linear both;
@@ -199,9 +212,13 @@
   top: 57px;
   font-weight: 400;
   transition: transform 0.3s ease;
-  animation:
-    lights-up 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) 1.5s backwards,
-    twinkle 4.6s ease-in-out 3s infinite;
+  animation: lights-up 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) 1.5s backwards;
+}
+/* On an element of its own: beside another that moves the same, it would be drawn by the page and
+   not by the graphics processor, for as long as the page is open. */
+.name-sparkle > span {
+  display: block;
+  animation: twinkle 4.6s ease-in-out 3s infinite;
 }
 /* The sparkle beside the name sends a shooting star. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -218,7 +235,7 @@
   letter-spacing: 2px;
   line-height: 1.8;
   margin-top: 21px;
-  color: #426689;
+  color: #3c5f82;
 }
 /* Where one line is too long, it breaks after the comma. */
 .hero-subtitle span {
@@ -293,9 +310,9 @@
   bottom: 98px;
   display: flex;
   align-items: center;
-  padding: 18px 20px;
-  gap: 13px;
-  background: #ffffffbf;
+  padding: 13px 22px 13px 14px;
+  gap: 14px;
+  background: rgb(255 255 255 / calc(76% + var(--light) * 10%));
   backdrop-filter: blur(12px);
   border: 1px solid #ffffffc9;
   border-radius: var(--radius-lg);
@@ -311,14 +328,26 @@
     translate: 0 34px;
   }
 }
-.sky-note-icon {
-  width: 37px;
-  height: 37px;
+.sky-note-clock {
   display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #e7f4ff;
-  color: #5796c6;
+  gap: 5px;
+  justify-items: start;
+}
+.sky-note .clock-time {
+  color: #2e6fa8;
+  font-size: 33px;
+  font-weight: 500;
+  line-height: 1;
+}
+.sky-note-date {
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.8px;
+  color: #48657f;
+}
+.sky-note-mood {
+  padding-left: 17px;
+  border-left: 1px dashed #b9d3e8;
 }
 .sky-note-label {
   font-size: 11px;
@@ -327,26 +356,28 @@
 }
 .sky-note p {
   font-size: 12px;
-  color: #52738e;
+  color: #48657f;
   letter-spacing: 1px;
   margin-top: 4px;
 }
-.sky-note-star {
-  color: #9fc3de;
-  margin-left: 16px;
-  font-size: 26px;
+/* A press anywhere on the card lets a day go by (sky/clock.ts). */
+.sky-note-pass {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: none;
+  transition: box-shadow 0.35s;
 }
-/* The mood follows the visitor's clock: a sunset glow in the evening, moonlight at night. */
-.sky-note[data-sky='evening'] .sky-note-icon {
-  background: linear-gradient(150deg, #ffefe2, #f8e7f2);
-  color: #d0896c;
+.sky-note-pass:hover {
+  box-shadow:
+    inset 0 0 0 1px #8dbbe38c,
+    0 12px 34px #3f74a336;
 }
-.sky-note[data-sky='night'] .sky-note-icon {
-  background: #e9ebfb;
-  color: #6f7bc4;
+.sky-note .sky-dial {
+  transition: scale 0.6s cubic-bezier(0.3, 1.8, 0.5, 1);
 }
-.sky-note[data-sky='night'] .sky-note-star {
-  animation: twinkle 3.6s ease-in-out infinite;
+.sky-note:has(.sky-note-pass:hover) .sky-dial {
+  scale: 1.07;
 }
 /* Beside her hair: the picture grows with a wide window, so the words move out with it. */
 .hero-side-note {
@@ -355,18 +386,38 @@
   top: 47px;
   writing-mode: vertical-rl;
   font-size: 11px;
-  color: #376b98;
+  color: #1d4570;
   letter-spacing: 3px;
+}
+/* Deeper towards the evening, and pale once night has come up behind them. */
+[data-theme='day'] .hero-side-note {
+  --dark: clamp(0, (var(--night-light, 0) - var(--dawn-light, 0) * 0.3 - 0.18) * 1000, 1);
+  color: color-mix(
+    in srgb,
+    color-mix(in srgb, #1d4570, #0f2848 calc(var(--dusk-light, 0) * 100%)),
+    #fff calc(var(--dark) * 100%)
+  );
+  transition: color 0.5s;
+}
+/* The night dims the clouds there, and a little more where the words are. */
+.hero-side-note::before {
+  content: '';
+  position: absolute;
+  inset: -60px -64px;
+  z-index: -1;
+  background: radial-gradient(closest-side, #2f3f90a6, #2f3f9073 45%, #2f3f9000);
+  opacity: var(--dark);
+  transition: opacity 0.5s;
+}
+[data-theme='night'] .hero-side-note::before {
+  inset: -40px -46px;
+  background: radial-gradient(closest-side, #14233acc, #14233a99 50%, #14233a00);
+  opacity: calc(1 - var(--night-light, 0) * 0.8);
 }
 .hero-side-note,
 .hero-japanese,
 .scroll-cue {
   animation: fades-in 1.6s ease-out 1.2s backwards;
-}
-@keyframes fades-in {
-  from {
-    opacity: 0;
-  }
 }
 .scroll-cue {
   position: absolute;
@@ -378,7 +429,7 @@
   flex-direction: column;
   align-items: center;
   gap: 9px;
-  color: var(--sky-ink);
+  color: color-mix(in srgb, var(--sky-ink), var(--heading) 35%);
 }
 .scroll-cue span {
   font-size: 11px;
@@ -391,7 +442,7 @@
 }
 @keyframes beckons {
   50% {
-    translate: 0 6px;
+    transform: translateY(6px);
   }
 }
 .hero-japanese {
@@ -400,7 +451,7 @@
   bottom: 27px;
   font-size: 11px;
   letter-spacing: 2px;
-  color: #41678a;
+  color: #365a7c;
 }
 .introduction-strip {
   border-bottom: 1px solid var(--line);
@@ -831,10 +882,10 @@
 }
 @keyframes floats-by {
   from {
-    translate: -2px 0;
+    transform: translate(-2px, 0);
   }
   to {
-    translate: 4px -2px;
+    transform: translate(4px, -2px);
   }
 }
 .now-card-bottom > p {
@@ -1927,6 +1978,10 @@
     linear-gradient(90deg, #16283e 0%, #16283ef5 25%, #16283ec9 40%, #142d4550 63%, #16283e10 85%),
     linear-gradient(0deg, #152b45ad, transparent 25%);
 }
+/* Over the light theme's night, which the clock brings. */
+[data-sky='night'] .shooting-star {
+  background: linear-gradient(90deg, #fff, #b3cdf6e6 22%, #8fb6ee00);
+}
 [data-theme='night'] .shooting-star {
   background: linear-gradient(90deg, #fff, #cfe0ffa6 28%, #cfe0ff00);
 }
@@ -1948,26 +2003,21 @@
 }
 [data-theme='night'] .hero-side-note,
 [data-theme='night'] .hero-japanese {
-  color: var(--sky-ink);
+  color: #d3e4f5;
 }
 [data-theme='night'] .sky-note {
   background: #172d46c9;
   border-color: #7b9ab355;
 }
+[data-theme='night'] .sky-note .clock-time {
+  color: #b5d6f5;
+}
+[data-theme='night'] .sky-note-mood {
+  border-color: #52718f;
+}
+[data-theme='night'] .sky-note-date,
 [data-theme='night'] .sky-note p {
   color: #b9d1e6;
-}
-[data-theme='night'] .sky-note-icon {
-  background: #284764;
-  color: #9ac3e3;
-}
-[data-theme='night'] .sky-note[data-sky='evening'] .sky-note-icon {
-  background: linear-gradient(150deg, #4b3c50, #3a3552);
-  color: #efbd9f;
-}
-[data-theme='night'] .sky-note[data-sky='night'] .sky-note-icon {
-  background: #2c3a64;
-  color: #c3cdfb;
 }
 [data-theme='night'] .profile-card {
   background: linear-gradient(135deg, #1c334e, #192b42);
@@ -2124,9 +2174,6 @@
   .hero {
     min-height: clamp(710px, min(43vw, 100svh - 150px), 1080px);
   }
-  .hero-image {
-    object-position: center top;
-  }
 }
 @media (max-width: 1150px) {
   .hero {
@@ -2192,15 +2239,33 @@
     right: -18px;
   }
 }
+@media (max-width: 1000px) {
+  /* Narrower, the clock says its line under the time. */
+  .sky-note {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 10px 13px;
+    padding: 13px 19px 12px 14px;
+  }
+  .sky-note-mood {
+    grid-column: 1 / -1;
+    padding: 9px 0 0;
+    border-top: 1px dashed #b9d3e8;
+    border-left: 0;
+  }
+  .sky-note-label {
+    display: none;
+  }
+  .sky-note p {
+    margin: 0;
+  }
+}
 @media (max-width: 800px) {
   .guestbook {
     grid-template-columns: minmax(0, 1fr);
   }
   .hero {
     min-height: 594px;
-  }
-  .hero-image {
-    object-position: 59% top;
   }
   .hero-wash {
     background:
@@ -2244,25 +2309,8 @@
     font-size: var(--text-sm);
   }
   .sky-note {
-    padding: 12px;
     right: 1px;
     bottom: 63px;
-    gap: 8px;
-  }
-  .sky-note-label {
-    letter-spacing: 1.2px;
-  }
-  .sky-note-icon {
-    width: 28px;
-    height: 28px;
-  }
-  .sky-note-icon .icon {
-    width: 17px;
-    height: 17px;
-  }
-  .sky-note-star {
-    font-size: 18px;
-    margin-left: 5px;
   }
   .hero-japanese {
     right: 25px;
@@ -2398,13 +2446,14 @@
   }
 }
 @media (max-width: 600px) {
-  .hero {
+  .hero.painted-sky {
+    --framed: 66% 16%;
+    --picture: 485px;
     min-height: 700px;
   }
   /* The picture ends above the foot of the sky, and melts into it. */
   .hero-image {
-    object-position: 66% 16%;
-    height: 485px;
+    height: var(--picture);
     mask: linear-gradient(#000 74%, transparent);
   }
   .hero-wash {
@@ -2489,26 +2538,34 @@
     display: none;
   }
   .sky-note {
-    display: flex;
-    align-items: flex-start;
-    top: 88px;
+    display: grid;
+    top: 78px;
     right: auto;
     bottom: auto;
     left: 0;
+    gap: 9px 11px;
     max-width: calc(66vw - 58px);
-    padding-inline: 11px 14px;
+    padding: 11px 14px 10px 11px;
+    /* No glass: to blur the sky and its petals sixty times a second would only warm the phone. */
+    background: #ffffffdf;
+    backdrop-filter: none;
   }
-  .sky-note-label {
-    white-space: nowrap;
+  [data-theme='night'] .sky-note {
+    background: #172d46e6;
+  }
+  .sky-note .sky-dial {
+    --dial: 54px;
+  }
+  .sky-note .clock-time {
+    font-size: 28px;
+  }
+  .sky-note-mood {
+    padding-top: 7px;
   }
   .sky-note p {
-    max-width: 118px;
     line-height: 1.6;
     letter-spacing: 0.6px;
     text-wrap: balance;
-  }
-  .sky-note-star {
-    display: none;
   }
   .hero-japanese {
     display: none;
@@ -2748,6 +2805,23 @@
     background:
       linear-gradient(0deg, #16283e 30%, #16283ef2 40%, #16283ea3 56%, #16283e00 80%),
       linear-gradient(90deg, #16283e66, transparent 85%);
+  }
+  /* The first words lie where the picture still shows. */
+  [data-theme='night'] .hero-eyebrow {
+    color: #cde2f5;
+  }
+}
+/* The narrowest phones: a smaller clock, so that she keeps her place beside it. */
+@media (max-width: 374px) {
+  .sky-note {
+    gap: 8px 9px;
+    padding-inline: 10px 12px;
+  }
+  .sky-note .sky-dial {
+    --dial: 44px;
+  }
+  .sky-note .clock-time {
+    font-size: 25px;
   }
 }
 @media (max-width: 360px) {
