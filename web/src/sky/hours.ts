@@ -87,6 +87,20 @@ export function moonPhase(date: Date) {
   return (((angle / 360) % 1) + 1) % 1;
 }
 
+const moonNames = [
+  ['New moon', 'Waxing crescent'],
+  ['First quarter', 'Waxing gibbous'],
+  ['Full moon', 'Waning gibbous'],
+  ['Last quarter', 'Waning crescent'],
+];
+/** What the moon is called at a phase. */
+export function moonName(phase: number) {
+  // Its four turns are seen for the better part of a day either way.
+  const turn = Math.round(phase * 4);
+  if (Math.abs(phase * 4 - turn) < 0.112) return moonNames[turn % 4]![0]!;
+  return moonNames[Math.floor(phase * 4)]![1]!;
+}
+
 /** The lit part of a moon of radius `r` round 0, 0, as an SVG path, seen from the north. */
 export function litMoon(phase: number, r: number) {
   const growing = phase < 0.5;

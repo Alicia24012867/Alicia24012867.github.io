@@ -30,7 +30,8 @@ export default function Writing() {
           <span /> FROM THE JOURNAL
         </p>
         <h2 id="writing-title">
-          Written along the way<span className="heading-dot">.</span>
+          Written along the <span className="brushed">way</span>
+          <span className="heading-dot">.</span>
         </h2>
         <p>Small lessons, long questions, and days worth keeping.</p>
         <div className="writing-more">

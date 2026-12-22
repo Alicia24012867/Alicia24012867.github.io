@@ -522,11 +522,29 @@
   background: var(--flower);
   mask: url('../styles/flower.svg') center / contain no-repeat;
 }
-/* The edges of a sky, with the first pink of a morning in one corner. */
-.about-section {
-  background:
-    radial-gradient(46% 44% at 100% 46%, var(--dawn), transparent 78%),
-    radial-gradient(42% 42% at 0% 62%, var(--mist), transparent 78%);
+/* Watercolour under it: the edge of a sky, and the first pink of a morning across from it. */
+.about-section,
+.explore-section {
+  position: relative;
+  isolation: isolate;
+}
+.about-section > .is-sky {
+  --at: calc(50% - 385px) calc(50% + 30px);
+  background: linear-gradient(100deg, #8cc8f7 34%, #b4c2f7 52%, #cfc3f5 70%);
+}
+.about-section > .is-dawn {
+  --at: calc(50% + 430px) calc(50% - 10px);
+  --wait: 1;
+  /* Grown from beyond the edge of the page, it would make the page wider for a moment. */
+  transform-origin: min(100%, 50% + 430px) calc(50% - 10px);
+  background: linear-gradient(80deg, #c6c6f7 58%, #ecbfe4 74%, #f8b1cb 92%);
+  mask-image: url('../styles/wash-dawn.avif');
+}
+[data-theme='night'] .about-section > .is-sky {
+  background: linear-gradient(100deg, #2b74c4 34%, #4660c4 52%, #5f55b4 70%);
+}
+[data-theme='night'] .about-section > .is-dawn {
+  background: linear-gradient(80deg, #5552b0 58%, #7a4fa8 74%, #a04a8c 92%);
 }
 .about-layout {
   display: grid;
@@ -858,6 +876,19 @@
   width: 18px;
   height: 18px;
 }
+/* The moon has a small night of its own to stand in. */
+.is-moon > .now-icon {
+  background:
+    radial-gradient(circle at 22% 30%, #ffffffb3 0.7px, transparent 1.2px),
+    radial-gradient(circle at 80% 72%, #ffffff8c 0.6px, transparent 1.1px),
+    radial-gradient(circle at 74% 17%, #ffffff73 0.5px, transparent 1px),
+    linear-gradient(160deg, #1d2c63, #46549f);
+}
+.is-moon .moon {
+  width: 19px;
+  height: 19px;
+  filter: drop-shadow(0 0 3px #dfe7ff99);
+}
 .now-item > div > span {
   display: block;
   color: var(--muted);
@@ -949,9 +980,9 @@
   font-size: 15px;
   color: #a9cbe8;
 }
-.explore-section {
-  /* A breadth of sky that comes out of the page and goes back into it. */
-  background: linear-gradient(transparent, var(--section) 26%, var(--mist) 74%, transparent);
+/* A breadth of sky, laid down with a wide brush. */
+.explore-section > .paint {
+  mask: url('../styles/wash-wide.avif') center / max(100%, 1100px) 104% no-repeat;
 }
 .interest-grid {
   display: grid;
@@ -2142,6 +2173,9 @@
     align-items: center;
     gap: 16px 44px;
   }
+  .now-item.is-moon {
+    display: none;
+  }
   .now-recent {
     padding: 4px 0 4px 40px;
     border-top: 0;
@@ -2489,6 +2523,7 @@
     letter-spacing: 0.6px;
     text-wrap: balance;
   }
+  /* The wind chime hangs from the clouds here, and shows well enough that there is more below. */
   .scroll-cue {
     display: none;
   }
@@ -2515,12 +2550,29 @@
   .section-space {
     padding-block: 62px;
   }
-  /* The wind chime hangs from the clouds here, and shows well enough that there is more below. */
   .section-heading {
     margin-bottom: 30px;
   }
   .section-aside {
     display: none;
+  }
+  /* On a tall page the washes lie one behind its beginning and one behind its end. */
+  .about-section > .is-sky,
+  .about-section > .is-dawn {
+    --at: calc(50% - 120px) -50px;
+    --span: 800px;
+  }
+  .about-section > .is-dawn {
+    --at: calc(50% + 130px) calc(100% + 40px);
+  }
+  .explore-section > .paint {
+    background: linear-gradient(#8cc8f7, #b9c0f7 40%, #d3bdf2 62%, #f5b3cd 90%);
+    mask:
+      url('../styles/wash-sky.avif') calc(50% - 130px) -60px / 780px auto no-repeat,
+      url('../styles/wash-dawn.avif') calc(50% + 130px) calc(100% + 50px) / 820px auto no-repeat;
+  }
+  [data-theme='night'] .explore-section > .paint {
+    background: linear-gradient(#2b74c4, #4660c4 40%, #6453b2 62%, #a04a8c 90%);
   }
   .about-layout {
     grid-template-columns: 1fr;
@@ -2530,6 +2582,9 @@
   .now-items,
   .now-recent {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .now-item.is-moon {
+    display: flex;
   }
   .writing-section {
     gap: 30px;
@@ -2625,6 +2680,9 @@
   /* Any larger, and it would reach over the edge of the screen before it falls. */
   .postmark {
     --falls-from: 1.5;
+  }
+  .stamp {
+    transform-origin: 85% 50%;
   }
   .email-copy {
     font-size: var(--text-sm);

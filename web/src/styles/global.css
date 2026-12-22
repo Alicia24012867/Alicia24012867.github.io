@@ -1,6 +1,7 @@
 @import './fonts.css';
 @import './passage.css';
 @import './motion.css';
+@import './paint.css';
 
 :root {
   /* Shared type, colour and geometry tokens for every page. */
@@ -268,7 +269,9 @@ picture {
   top: 12px;
 }
 @media print {
-  .skip-link {
+  .skip-link,
+  .over-clouds::before,
+  .over-clouds::after {
     display: none;
   }
 }

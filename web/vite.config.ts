@@ -61,6 +61,8 @@ export default defineConfig(({ mode }) => ({
   server: { fs: { allow: [searchForWorkspaceRoot(import.meta.dirname), contentRoot] } },
   build: {
     manifest: true,
+    // Paint waits outside the styles, so that it never holds up the words.
+    assetsInlineLimit: (file) => (file.endsWith('.avif') ? false : undefined),
     rolldownOptions: {
       input: {
         home: resolve(import.meta.dirname, 'index.html'),

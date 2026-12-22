@@ -145,7 +145,9 @@ export default function ArticleIndex() {
           <div>
             <p className="eyebrow">THE NOTEBOOK</p>
             <h2 id="journal-list-title">
-              All posts
+              <span>
+                All <span className="brushed">posts</span>
+              </span>
               <span className="article-count">{blogIndex.bySlug.size}</span>
             </h2>
           </div>

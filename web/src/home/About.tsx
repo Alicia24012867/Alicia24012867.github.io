@@ -6,6 +6,8 @@ import NowCard from './NowCard';
 export default function About() {
   return (
     <section className="about-section section-space" id="about" aria-labelledby="about-title">
+      <i className="paint is-sky" data-arrive="" aria-hidden="true" />
+      <i className="paint is-dawn" data-arrive="" aria-hidden="true" />
       <div className="page-width">
         <div className="section-heading" data-arrive="">
           <div>
@@ -13,7 +15,8 @@ export default function About() {
               <span /> A LITTLE ABOUT ME
             </p>
             <h2 id="about-title">
-              Glad you are here<span className="heading-dot">.</span>
+              Glad you are <span className="brushed">here</span>
+              <span className="heading-dot">.</span>
             </h2>
           </div>
           <span className="section-aside" lang="en">

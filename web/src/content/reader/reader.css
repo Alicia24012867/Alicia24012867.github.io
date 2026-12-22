@@ -178,7 +178,7 @@
   scroll-margin-top: 16px;
   text-wrap: balance;
 }
-/* The line under a section begins in the blue of the sky. */
+/* The line under a section begins with a stroke of the brush. */
 .article-body h2 {
   position: relative;
   font-size: calc(25px * var(--reading-scale, 1));
@@ -190,12 +190,12 @@
 .article-body h2::before {
   content: '';
   position: absolute;
-  bottom: -1.5px;
-  left: 0;
-  width: 86px;
-  height: 2px;
-  border-radius: 1px;
-  background: linear-gradient(90deg, var(--blue), transparent);
+  bottom: -6px;
+  left: -4px;
+  width: 150px;
+  height: 10px;
+  background: var(--paint);
+  mask: url('../../styles/brush.avif') center / 100% 100% no-repeat;
 }
 /* A section or a footnote lights up for a moment as a link leads to it. */
 @keyframes is-found {
@@ -331,29 +331,35 @@
   margin-left: -20px;
   list-style: none;
 }
-/* Words set apart, on a patch of sky, under a large pale quotation mark. */
+/* Words set apart, on a wash of paint that fades out behind them, under a large pale quotation
+   mark. */
 .article-body blockquote {
   position: relative;
-  margin: 28px 0;
+  isolation: isolate;
+  margin: 34px 0;
   padding: 7px 60px 7px 27px;
-  border-radius: 3px 14px 14px 3px;
-  background: linear-gradient(105deg, var(--light-blue) 30%, transparent 125%);
   color: var(--accent-ink);
 }
 .article-body blockquote::before {
   content: '';
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  border-radius: 3px;
-  background: linear-gradient(#8bbbe0, #cfe3f5);
+  z-index: -1;
+  inset: -30px max(-24px, var(--gutter) * -1) -27px -12px;
+  background: var(--paint);
+  /* Both with a size: where the first has none, Safari forgets the other's. */
+  mask:
+    linear-gradient(90deg, #0000, #000 30px 48%, #0000 98%) 0 0 / 100% 100%,
+    url('../../styles/wash-wide.avif') center / 100% 100% no-repeat;
+  mask-composite: intersect;
+  opacity: 0.36;
 }
 .article-body blockquote::after {
   content: '“';
   position: absolute;
   top: 0;
-  right: 20px;
+  right: 12px;
   height: 46px;
+  padding-right: 8px;
   overflow: hidden;
   color: #a9cceb;
   font-family: var(--font-display);
@@ -365,9 +371,17 @@
 .article-body blockquote p {
   margin-block: calc(13px * var(--reading-scale, 1));
 }
+/* One within another is marked by a line beside it. */
 .article-body blockquote blockquote {
+  margin-block: 14px;
   padding-right: 20px;
-  background: none;
+}
+.article-body blockquote blockquote::before {
+  inset: 0 auto 0 0;
+  width: 3px;
+  border-radius: 3px;
+  mask: none;
+  opacity: 0.7;
 }
 .article-body blockquote blockquote::after {
   content: none;
@@ -493,6 +507,10 @@
 .article-body .katex {
   font-size: 1.06em;
   color: var(--heading);
+}
+/* A bracket or a mark that touches a formula stays on its line. */
+.article-body .formula-line {
+  white-space: nowrap;
 }
 .article-body .katex-display {
   margin: 0;
@@ -1358,9 +1376,6 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
 [data-theme='night'] .article-body blockquote {
   color: #abc8e0;
 }
-[data-theme='night'] .article-body blockquote::before {
-  background: linear-gradient(#8ebff0, #4c6a92);
-}
 [data-theme='night'] .article-body blockquote::after {
   color: #46688a;
 }
@@ -1727,7 +1742,7 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
 }
 .reading-boat {
   position: absolute;
-  right: 0;
+  right: 1px;
   bottom: 0;
   width: 25px;
   height: 16px;

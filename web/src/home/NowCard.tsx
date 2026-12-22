@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import latestPost from 'virtual:articles/latest';
 import Icon from '../components/Icon';
 import { profile } from '../config/profile';
+import { useNow } from '../sky/clock';
+import { moonName, moonPhase } from '../sky/hours';
+import Moon from '../sky/Moon';
 import { latestRepo, postDay, repoActivity, repoLabel, timeAgo } from './activity';
 
 const user = new URL(profile.github).pathname.split('/')[1] ?? '';
@@ -66,7 +69,26 @@ function useLatestRepo(card: RefObject<HTMLElement | null>) {
 
 const day = new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' });
 
-/** Two chosen topics, then the latest GitHub push and the newest post as quieter lines. */
+/** The moon over the visitor tonight. */
+function TonightsMoon() {
+  const phase = moonPhase(useNow());
+  return (
+    <div className="now-item is-moon">
+      <span className="now-icon">
+        <Moon />
+      </span>
+      <div>
+        <span>Tonight’s moon</span>
+        <p>{moonName(phase)}</p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Two chosen topics and the moon, then the latest GitHub push and the newest post as quieter
+ * lines.
+ */
 export default function NowCard() {
   const card = useRef<HTMLDivElement>(null);
   const repo = useLatestRepo(card);
@@ -97,6 +119,7 @@ export default function NowCard() {
             <p>Numerics & ML systems</p>
           </div>
         </div>
+        <TonightsMoon />
         <ul className="now-recent" aria-label="Recent activity">
           <li>
             <Icon name="github" />

@@ -43,6 +43,15 @@
   padding-top: var(--header-height);
   background: var(--sky);
 }
+/* It is painted with a wide brush, and the light of the hour lies over the paint. */
+.page-sky > .sky-light::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--paint);
+  mask: url('./wash-wide.avif') 50% 46% / max(100%, 1100px) auto no-repeat;
+  opacity: 0.34;
+}
 .journal-hero > div {
   position: relative;
   padding-block: 76px 78px;
@@ -304,8 +313,10 @@
   border-top: 1px solid var(--line);
 }
 .journal-entry-date {
+  position: relative;
+  isolation: isolate;
   align-self: start;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--muted) 72%, var(--heading));
   font-size: var(--text-xs);
   line-height: 1.5;
   letter-spacing: 0.4px;
@@ -322,6 +333,33 @@
   line-height: 1;
   letter-spacing: 0;
   transition: color 0.3s;
+}
+/* The day stands on a dab of paint, in the colour of its category. */
+.journal-entry-date::before {
+  --nth: 0;
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -23px;
+  left: -29px;
+  width: 92px;
+  height: 92px;
+  background: var(--paint) var(--dab, 0%) 0 / 340% 100%;
+  mask: url('./dab.avif') center / contain no-repeat;
+  opacity: 0.42;
+  rotate: calc(var(--nth) * 115deg);
+}
+.journal-shelf:nth-of-type(3n + 2) {
+  --dab: 100%;
+}
+.journal-shelf:nth-of-type(3n) {
+  --dab: 55%;
+}
+.journal-entry:nth-of-type(3n + 2) .journal-entry-date::before {
+  --nth: 1;
+}
+.journal-entry:nth-of-type(3n) .journal-entry-date::before {
+  --nth: 2;
 }
 .journal-entry-marks {
   display: flex;

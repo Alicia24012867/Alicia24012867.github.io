@@ -144,6 +144,21 @@ test('markdown math is rendered after sanitizing, and dollar signs in code stay 
   assert.doesNotMatch(article.html, /ALICIA_MATH_PLACEHOLDER|\$E=mc\^2\$/);
 });
 
+test('brackets and marks that touch a formula stay on its line', () => {
+  const lines = (source) =>
+    compileArticle(source, 'touching.md')
+      .html.split('<span class="formula-line">')
+      .slice(1)
+      .map((part) => part.replace(/<span class="katex">[\s\S]*<\/span><\/span><\/span>/, '…'))
+      .map((part) => part.slice(0, part.indexOf('</span>')));
+  assert.deepEqual(lines('The rate is O($h^3$) / h.'), ['(…)']);
+  assert.deepEqual(lines('Of $x$, here.\n\n均为$h_n$。'), ['…,', '…。']);
+  assert.deepEqual(lines('An $x$ alone, $$y$$ and `$z$.` in code.'), []);
+  assert.deepEqual(lines('Long: $a + b + c + d + e + f + g + h + i$.'), []);
+  // An entity after a formula is left whole.
+  assert.match(compileArticle('$x$&gt; 1', 'entity.md').html, /<\/span>&gt; 1/);
+});
+
 test('mermaid fences become diagrams with escaped source, not executable HTML', () => {
   const article = compileArticle(
     '# Diagram\n\n```mermaid\nflowchart LR\n  A["<script>alert(1)</script>"] --> B\n```\n',

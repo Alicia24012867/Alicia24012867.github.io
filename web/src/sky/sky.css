@@ -42,6 +42,9 @@
   --sky-ink: #305e89;
   --accent-ink: #416281;
 }
+[data-theme='day'] .page-sky {
+  --blue-strong: #1d62a8;
+}
 [data-theme='night'] .over-clouds {
   --muted: #adc3d8;
   --sky-ink: #b4d0e8;

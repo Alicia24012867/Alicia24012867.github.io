@@ -136,7 +136,10 @@ export default function NotesIndex() {
           <div>
             <p className="eyebrow">BROWSE THE WIKI</p>
             <h2>
-              Knowledge index<span className="article-count">{noteIndex.bySlug.size}</span>
+              <span>
+                Knowledge <span className="brushed">index</span>
+              </span>
+              <span className="article-count">{noteIndex.bySlug.size}</span>
             </h2>
           </div>
           <label className="article-search">

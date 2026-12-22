@@ -129,9 +129,15 @@ export function renderMarkdown(body) {
 }
 
 export function restoreMath(html, mathHtml) {
-  // Replace complete generated nodes only, never text in attributes or code.
+  // Replace complete generated nodes only, never text in attributes or code. Brackets and marks
+  // that touch a formula stay on its line, unless it is a long one that may have to be broken.
   return html.replace(
-    /<(span|div) data-math-index="(\d+)">[^<]*<\/\1>/g,
-    (match, _tag, index) => mathHtml[Number(index)] || match,
+    /([([{“‘（《「]*)<(span|div) data-math-index="(\d+)">([^<]*)<\/\2>([)\]},.;:!?”’，。、；：！？）》」]*)/g,
+    (match, before, tag, index, tex, after) => {
+      const formula = mathHtml[Number(index)];
+      if (!formula) return match;
+      if (tag === 'div' || tex.length > 32 || !(before || after)) return before + formula + after;
+      return `<span class="formula-line">${before}${formula}${after}</span>`;
+    },
   );
 }

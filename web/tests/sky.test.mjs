@@ -5,6 +5,7 @@ import {
   hoursOf,
   lightAt,
   litMoon,
+  moonName,
   moonPhase,
   skyAt,
   skyPeriod,
@@ -89,6 +90,26 @@ test('the moon is new at eclipses of the sun and full at its own', () => {
   assert.ok(moonPhase(new Date('2026-08-20T00:00Z')) < 0.3);
   assert.ok(moonPhase(new Date('2026-09-04T12:00Z')) > 0.7);
   assert.ok(moonPhase(new Date('2026-09-04T12:00Z')) < 0.8);
+});
+
+test('the moon is called by its name', () => {
+  for (const [day, name] of [
+    ['2026-12-09T00:52Z', 'New moon'],
+    ['2026-12-13T12:00Z', 'Waxing crescent'],
+    ['2026-12-17T05:43Z', 'First quarter'],
+    ['2026-12-21T12:00Z', 'Waxing gibbous'],
+    ['2026-12-24T01:28Z', 'Full moon'],
+    ['2026-12-27T12:00Z', 'Waning gibbous'],
+    ['2026-12-30T18:59Z', 'Last quarter'],
+    ['2027-01-04T12:00Z', 'Waning crescent'],
+    ['2027-01-07T20:24Z', 'New moon'],
+  ])
+    assert.equal(moonName(moonPhase(new Date(day))), name, day);
+  // At every moment of a round it has one, and they follow one another.
+  const round = Array.from({ length: 2000 }, (_, step) => moonName(step / 2000));
+  const names = round.filter((name, step) => name !== round[step - 1]);
+  assert.equal(names.length, 9);
+  assert.equal(names[0], names[8]);
 });
 
 test('the lit part of the moon has the size its phase says, on the right side', () => {

@@ -16,6 +16,7 @@ export default function Explore() {
         id="explore"
         aria-labelledby="explore-title"
       >
+        <i className="paint" data-arrive="" aria-hidden="true" />
         <div className="page-width">
           <div className="section-heading" data-arrive="">
             <div>
@@ -23,7 +24,8 @@ export default function Explore() {
                 <span /> FOLLOW MY CURIOSITY
               </p>
               <h2 id="explore-title">
-                What I am exploring<span className="heading-dot">.</span>
+                What I am <span className="brushed">exploring</span>
+                <span className="heading-dot">.</span>
               </h2>
             </div>
             <p className="section-description">
