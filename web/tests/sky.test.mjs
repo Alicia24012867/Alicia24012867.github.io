@@ -8,7 +8,9 @@ import {
   moonPhase,
   skyAt,
   skyPeriod,
+  sunAngle,
 } from '../src/sky/hours.ts';
+import { seasonOf } from '../src/sky/seasons.ts';
 
 const minutes = Array.from({ length: 1440 }, (_, minute) => minute / 60);
 
@@ -149,4 +151,41 @@ test('the clock shows the visitor’s own way of telling the time', () => {
     const shown = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
     assert.equal(clockText(hoursOf(date), false).time, shown);
   }
+});
+
+test('the sun comes round to each quarter of its year when it does', () => {
+  for (const [moment, degrees] of [
+    ['2026-03-20T14:46Z', 0],
+    ['2026-06-21T08:25Z', 90],
+    ['2026-09-23T00:05Z', 180],
+    ['2026-12-21T20:50Z', 270],
+    ['2030-12-21T20:09Z', 270],
+  ]) {
+    const away = ((sunAngle(new Date(moment)) - degrees + 540) % 360) - 180;
+    // A degree is about a day.
+    assert.ok(Math.abs(away) < 0.02, `${moment} is off by ${away}`);
+  }
+});
+
+test('seasons go by the date and by the half of the earth the visitor is on', () => {
+  const year = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer'].concat([
+    'summer',
+    'summer',
+    'autumn',
+    'autumn',
+    'autumn',
+    'winter',
+  ]);
+  const months = (zone) => year.map((_, month) => seasonOf(new Date(2026, month, 15), zone));
+  for (const zone of ['Asia/Shanghai', 'Europe/London', 'America/New_York', 'Pacific/Honolulu', ''])
+    assert.deepEqual(months(zone), year, zone);
+  for (const zone of [
+    'Australia/Sydney',
+    'Pacific/Auckland',
+    'America/Sao_Paulo',
+    'America/Argentina/Buenos_Aires',
+    'America/Buenos_Aires',
+    'Africa/Johannesburg',
+  ])
+    assert.deepEqual(months(zone), [...year.slice(6), ...year.slice(0, 6)], zone);
 });

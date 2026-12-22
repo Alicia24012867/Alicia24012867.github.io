@@ -55,6 +55,16 @@ export function skyAt(hours: number) {
   };
 }
 
+/** How far round its year the sun is, in degrees from the equinox of March: right to within a
+ * quarter of an hour. From the Astronomical Almanac's formula of low precision. */
+export function sunAngle(date: Date) {
+  const days = date.getTime() / 86_400_000 - 10_957.5;
+  const anomaly = ((357.528 + 0.9856003 * days) * Math.PI) / 180;
+  const angle =
+    280.46 + 0.9856474 * days + 1.915 * Math.sin(anomaly) + 0.02 * Math.sin(2 * anomaly);
+  return ((angle % 360) + 360) % 360;
+}
+
 /**
  * The phase of the moon: 0 when it is new, a quarter at the first quarter, a half when it is full.
  * From the angle between the sun and the moon with its largest corrections, as in Meeus,

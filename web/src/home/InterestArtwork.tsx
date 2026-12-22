@@ -100,48 +100,50 @@ export default function InterestArtwork({ kind }: { kind: string }) {
           </radialGradient>
         </defs>
         <path
-          className="gulls"
+          className="gulls is-far"
           d="M62 118q7-6 11 0q5-6 12-2M96 136q5-4 8 0q4-4 9-1"
           fill="none"
           strokeWidth="1.4"
           strokeLinecap="round"
         />
         <ellipse cx="180" cy="104" rx="150" ry="78" fill={`url(#${id}glow)`} />
-        {/* Seen from above and aside: the threads run through the chip, a lane to each row of
-            its cores. */}
-        <g transform="matrix(.866 .5 -.866 .5 180 86)">
-          <g className="threads" fill="none" strokeWidth="1.3">
-            {lanes.map((lane) => (
-              <g key={lane}>
-                <path d={`M-280 ${lane}H-40`} stroke={`url(#${id}in)`} />
-                <path d={`M40 ${lane}H280`} stroke={`url(#${id}out)`} />
+        <g className="is-near">
+          {/* Seen from above and aside: the threads run through the chip, a lane to each row of
+              its cores. */}
+          <g transform="matrix(.866 .5 -.866 .5 180 86)">
+            <g className="threads" fill="none" strokeWidth="1.3">
+              {lanes.map((lane) => (
+                <g key={lane}>
+                  <path d={`M-280 ${lane}H-40`} stroke={`url(#${id}in)`} />
+                  <path d={`M40 ${lane}H280`} stroke={`url(#${id}out)`} />
+                </g>
+              ))}
+            </g>
+            <g className="thread-lights" fill="none">
+              {lanes.map((lane, i) => (
+                <path key={lane} d={`M-280 ${lane}H280`} pathLength="1" style={turn((i * 3) % 5)} />
+              ))}
+            </g>
+            <g className="chip">
+              <rect className="chip-foot" x="-34" y="-34" width="96" height="96" rx="13" />
+              <rect className="chip-side" x="-41" y="-41" width="96" height="96" rx="13" />
+              <rect className="chip-top" x="-48" y="-48" width="96" height="96" rx="13" />
+              <g className="cores">
+                {lanes.map((y, row) =>
+                  lanes.map((x, column) => (
+                    <rect
+                      key={`${row}${column}`}
+                      className={`core is-${(row * 2 + column * 3) % 4}`}
+                      x={x - 5.6}
+                      y={y - 5.6}
+                      width="11.2"
+                      height="11.2"
+                      rx="2.6"
+                      style={turn(row + column)}
+                    />
+                  )),
+                )}
               </g>
-            ))}
-          </g>
-          <g className="thread-lights" fill="none">
-            {lanes.map((lane, i) => (
-              <path key={lane} d={`M-280 ${lane}H280`} pathLength="1" style={turn((i * 3) % 5)} />
-            ))}
-          </g>
-          <g className="chip">
-            <rect className="chip-foot" x="-34" y="-34" width="96" height="96" rx="13" />
-            <rect className="chip-side" x="-41" y="-41" width="96" height="96" rx="13" />
-            <rect className="chip-top" x="-48" y="-48" width="96" height="96" rx="13" />
-            <g className="cores">
-              {lanes.map((y, row) =>
-                lanes.map((x, column) => (
-                  <rect
-                    key={`${row}${column}`}
-                    className={`core is-${(row * 2 + column * 3) % 4}`}
-                    x={x - 5.6}
-                    y={y - 5.6}
-                    width="11.2"
-                    height="11.2"
-                    rx="2.6"
-                    style={turn(row + column)}
-                  />
-                )),
-              )}
             </g>
           </g>
         </g>
@@ -175,17 +177,17 @@ export default function InterestArtwork({ kind }: { kind: string }) {
             <stop offset="1" stopColor="#ffd9c0" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <g className="far-stars">
+        <g className="far-stars is-far">
           {far.slice(0, 5).map(([x, y, size]) => (
             <circle key={x} cx={x} cy={y * 0.82} r={size} />
           ))}
         </g>
-        <g className="ranges" strokeWidth="1">
+        <g className="ranges is-half-far" strokeWidth="1">
           {ranges.map((range) => (
             <path key={range} d={range} fill={`url(#${id}far)`} />
           ))}
         </g>
-        <g className="summit">
+        <g className="summit is-near">
           <path className="curve-area" d={summit} fill={`url(#${id}near)`} />
           <path className="curve-axes" d="M176 60V160" strokeDasharray="1.5 6" />
           <path
@@ -217,41 +219,43 @@ export default function InterestArtwork({ kind }: { kind: string }) {
           <stop offset="1" />
         </radialGradient>
       </defs>
-      <g className="far-stars">
+      <g className="far-stars is-far">
         {far.map(([x, y, size]) => (
           <circle key={x} cx={x} cy={y} r={size} />
         ))}
       </g>
-      <g className="network-lines" fill="none">
-        {left.flatMap((from, i) =>
-          middle.map((through, j) => (
+      <g className="is-near">
+        <g className="network-lines" fill="none">
+          {left.flatMap((from, i) =>
+            middle.map((through, j) => (
+              <path
+                key={`${i}${j}`}
+                d={way(from, through, right[i])}
+                pathLength="1"
+                style={turn(j)}
+              />
+            )),
+          )}
+        </g>
+        <g className="network-signals" fill="none">
+          {signals.map(([from, through, to], i) => (
             <path
-              key={`${i}${j}`}
-              d={way(from, through, right[i])}
+              key={i}
+              d={way(left[from], middle[through], right[to])}
               pathLength="1"
-              style={turn(j)}
+              style={turn(i)}
             />
-          )),
-        )}
-      </g>
-      <g className="network-signals" fill="none">
-        {signals.map(([from, through, to], i) => (
-          <path
-            key={i}
-            d={way(left[from], middle[through], right[to])}
-            pathLength="1"
-            style={turn(i)}
-          />
+          ))}
+        </g>
+        {[...left, ...middle, ...right].map(([x, y, size], i) => (
+          <g key={i} transform={`translate(${x} ${y}) scale(${size})`}>
+            <g className={size > 1.2 ? 'network-star is-lit' : 'network-star'} style={turn(i)}>
+              <circle r="19" fill={`url(#${id}star)`} />
+              <path d="M0-11C.9-2.6 2.6-.9 11 0 2.6.9.9 2.6 0 11-.9 2.6-2.6.9-11 0-2.6-.9-.9-2.6 0-11Z" />
+            </g>
+          </g>
         ))}
       </g>
-      {[...left, ...middle, ...right].map(([x, y, size], i) => (
-        <g key={i} transform={`translate(${x} ${y}) scale(${size})`}>
-          <g className={size > 1.2 ? 'network-star is-lit' : 'network-star'} style={turn(i)}>
-            <circle r="19" fill={`url(#${id}star)`} />
-            <path d="M0-11C.9-2.6 2.6-.9 11 0 2.6.9.9 2.6 0 11-.9 2.6-2.6.9-11 0-2.6-.9-.9-2.6 0-11Z" />
-          </g>
-        </g>
-      ))}
     </Window>
   );
 }

@@ -1707,7 +1707,7 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
 .comments-link:hover {
   color: var(--blue-strong);
 }
-/* Reading progress: a line along the header's bottom edge, led by a small glowing star. */
+/* Reading progress: a line along the header's bottom edge, the wake of a small paper boat. */
 .reading-progress {
   position: absolute;
   right: 0;
@@ -1725,22 +1725,32 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   transform: translateX(-100%);
   transition: opacity 0.3s;
 }
-.reading-progress span::after {
-  content: '';
+.reading-boat {
   position: absolute;
-  top: -2px;
   right: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 6px 2px #7cc0f6;
+  bottom: 0;
+  width: 25px;
+  height: 16px;
+  filter: drop-shadow(0 0 4px #fff) drop-shadow(0 1px 2px #2f7fc966);
+  stroke-width: 1.7;
+  transform-origin: 50% 90%;
+  transition:
+    rotate 1s cubic-bezier(0.3, 2.1, 0.5, 1),
+    opacity 0.6s;
+}
+.reading-boat[data-at-sea] {
+  opacity: 0;
 }
 [data-theme='night'] .reading-progress span {
   background: linear-gradient(90deg, #35587d, var(--blue));
 }
-[data-theme='night'] .reading-progress span::after {
-  box-shadow: 0 0 8px 2px #8ebff0b3;
+[data-theme='night'] .reading-boat {
+  filter: drop-shadow(0 0 6px #8ebff0b3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reading-boat {
+    rotate: none !important;
+  }
 }
 /* The way back to the top, once the reader is well into a document; its rim fills with what has
    been read (ReadingProgress.tsx). Small screens have room for it only on the way up. */

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from '../../components/Icon';
+import { PaperBoat } from '../../components/Paper';
 import { readingProgress } from './progress';
 
 /**
- * A thin line along the bottom of the site header that fills as the article is read, and, once
+ * A thin line along the bottom of the site header that fills as the article is read, with a paper
+ * boat at its end that sails over the page as it goes and pitches with the scrolling; and, once
  * the reader is well into it, a round way back to the top whose rim fills with it.
  */
 export default function ReadingProgress({ bodyRef }: { bodyRef: RefObject<HTMLElement | null> }) {
@@ -22,8 +24,20 @@ export default function ReadingProgress({ bodyRef }: { bodyRef: RefObject<HTMLEl
     if (!header || !body || !bar || !button) return;
     let frame = 0;
     let last = window.scrollY;
+    let before = last;
+    let rest: ReturnType<typeof setTimeout> | undefined;
+    const boat = bar.firstElementChild as SVGElement;
     const update = () => {
       frame = 0;
+      // The faster the page goes, the more the boat lies back; then it rocks to rest.
+      const pitch = Math.min(16, Math.max(-16, (before - window.scrollY) * 0.3));
+      before = window.scrollY;
+      boat.style.rotate = `${pitch.toFixed(1)}deg`;
+      clearTimeout(rest);
+      if (pitch) rest = setTimeout(() => (boat.style.rotate = '0deg'), 90);
+      // Where the sea begins it leaves the header, and sails in there (sky/Shore.tsx).
+      const sea = document.querySelector('.sea-boat')?.getBoundingClientRect().top ?? Infinity;
+      boat.toggleAttribute('data-at-sea', sea < innerHeight - 56);
       const { top, height } = body.getBoundingClientRect();
       const progress = readingProgress(
         top,
@@ -59,6 +73,7 @@ export default function ReadingProgress({ bodyRef }: { bodyRef: RefObject<HTMLEl
     addEventListener('resize', schedule);
     return () => {
       cancelAnimationFrame(frame);
+      clearTimeout(rest);
       resize.disconnect();
       removeEventListener('scroll', schedule);
       removeEventListener('resize', schedule);
@@ -79,7 +94,9 @@ export default function ReadingProgress({ bodyRef }: { bodyRef: RefObject<HTMLEl
       <>
         {createPortal(
           <div className="reading-progress" aria-hidden="true">
-            <span ref={line} />
+            <span ref={line}>
+              <PaperBoat className="reading-boat" />
+            </span>
           </div>,
           header,
         )}

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { afterLoad } from '../../afterLoad';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { loadPetals } from './useBlossoms';
 
@@ -9,25 +10,7 @@ export default function PetalSky({ count }: { count: number }) {
   useEffect(() => {
     const sky = canvas.current;
     if (calm || !sky || !count) return;
-    let gone = false;
-    let close: (() => void) | undefined;
-    // After the page has everything it needs, so the petals never compete with it.
-    const open = () =>
-      loadPetals().then(
-        ({ openSky }) => {
-          if (!gone) close = openSky(sky, count);
-        },
-        () => {
-          // Without the code the sky is clear.
-        },
-      );
-    if (document.readyState === 'complete') open();
-    else window.addEventListener('load', open, { once: true });
-    return () => {
-      gone = true;
-      window.removeEventListener('load', open);
-      close?.();
-    };
+    return afterLoad(loadPetals, ({ openSky }) => openSky(sky, count));
   }, [calm, count]);
   return <canvas className="petal-sky" ref={canvas} aria-hidden="true" />;
 }

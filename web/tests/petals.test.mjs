@@ -18,6 +18,7 @@ import {
   tossPetals,
   twinkle,
 } from '../src/components/petals/flight.ts';
+import { petals } from '../src/config/petals.ts';
 
 /** Random numbers that come out the same every time. */
 const seeded = (seed) => () => {
@@ -122,6 +123,41 @@ test('petals come into a sky from upwind or above, cross it and leave', () => {
       const first = skyPetal(width, height, random, true);
       assert.ok(first.x >= 0 && first.x <= width && first.y >= 0 && first.y <= height);
     }
+});
+
+test('leaves, seeds and snow cross a sky and leave it too, each in its own way', () => {
+  const taken = {};
+  for (const kind of ['maple', 'ginkgo', 'seed', 'crystal', 'flake', 'petal']) {
+    let whole = 0;
+    let sank = 0;
+    for (const seed of seeds) {
+      const random = seeded(seed);
+      const thing = skyPetal(1440, 700, random, false, kind);
+      const top = thing.y;
+      let time = 0;
+      while (!leftSky(thing, 1440, 700)) {
+        drift(thing, 1 / 30, breeze(time));
+        time += 1 / 30;
+        assert.ok(time < 400, `a ${kind} does not stay for ever`);
+      }
+      whole += thing.size;
+      sank += (thing.y - top) / time;
+      // What hangs or is round shows its face all the way.
+      if (kind === 'seed' || kind === 'flake') assert.equal(thing.roll, 0);
+      if (kind === 'seed') assert.ok(Math.abs(thing.angle) < 1.2, `it hung at ${thing.angle}`);
+    }
+    taken[kind] = { size: whole / seeds.length, sinks: sank / seeds.length };
+  }
+  assert.ok(taken.flake.size < taken.crystal.size && taken.crystal.size < taken.maple.size);
+  assert.ok(taken.seed.sinks < taken.petal.sinks / 2, 'a seed hardly sinks');
+});
+
+test('every season has petals, and no more in the air than a phone can draw', () => {
+  for (const [season, carries] of Object.entries(petals.seasons)) {
+    assert.ok(carries.petal > 0, season);
+    const all = Object.values(carries).reduce((sum, share) => sum + share, 0);
+    assert.ok(all >= 1 && all <= 2.5, `${season} has ${all} times as many`);
+  }
 });
 
 test('narrow skies hold fewer petals, and 0 leaves a sky clear', () => {

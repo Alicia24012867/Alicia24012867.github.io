@@ -125,9 +125,27 @@ const sun = { x: -0.42, y: -0.55, z: 0.72 };
 // and up from it, lie on the page. There is one at a time, so they are kept here.
 let size = 0;
 let curl = 0;
-const across = { x: 0, y: 0, z: 0 };
-const along = { x: 0, y: 0, z: 0 };
-const up = { x: 0, y: 0, z: 0 };
+export const across = { x: 0, y: 0, z: 0 };
+export const along = { x: 0, y: 0, z: 0 };
+export const up = { x: 0, y: 0, z: 0 };
+/** Takes it as it has rolled, leant up from the page by `lean`, and turned. */
+export function turnTo({ roll, angle }: Petal, lean: number) {
+  const cosRoll = Math.cos(roll);
+  const sinRoll = Math.sin(roll);
+  const cosLean = Math.cos(lean);
+  const sinLean = Math.sin(lean);
+  const cosTurn = Math.cos(angle);
+  const sinTurn = Math.sin(angle);
+  across.x = cosRoll * cosTurn + sinRoll * sinLean * sinTurn;
+  across.y = cosRoll * sinTurn - sinRoll * sinLean * cosTurn;
+  across.z = -sinRoll * cosLean;
+  along.x = -cosLean * sinTurn;
+  along.y = cosLean * cosTurn;
+  along.z = -sinLean;
+  up.x = sinRoll * cosTurn - cosRoll * sinLean * sinTurn;
+  up.y = sinRoll * sinTurn + cosRoll * sinLean * cosTurn;
+  up.z = cosRoll * cosLean;
+}
 const height = (x: number, y: number) => Math.max(0, x) * curl + bow * (0.5 - y) ** 2;
 /** Where a spot on its left or right half, -1 or 1, falls on the page, from its middle. */
 const placeX = (x: number, y: number, side: number) =>
@@ -153,24 +171,9 @@ export function drawPetal(
   const top = petal.y * scale;
   context.setTransform(scale, 0, 0, scale, left, top);
 
-  // Once it has rolled, leant and turned.
-  const cosRoll = Math.cos(petal.roll);
-  const sinRoll = Math.sin(petal.roll);
-  const cosLean = Math.cos(lean);
-  const sinLean = Math.sin(lean);
-  const cosTurn = Math.cos(petal.angle);
-  const sinTurn = Math.sin(petal.angle);
+  turnTo(petal, lean);
   size = petal.size * grown;
   curl = petal.curl;
-  across.x = cosRoll * cosTurn + sinRoll * sinLean * sinTurn;
-  across.y = cosRoll * sinTurn - sinRoll * sinLean * cosTurn;
-  across.z = -sinRoll * cosLean;
-  along.x = -cosLean * sinTurn;
-  along.y = cosLean * cosTurn;
-  along.z = -sinLean;
-  up.x = sinRoll * cosTurn - cosRoll * sinLean * sinTurn;
-  up.y = sinRoll * sinTurn + cosRoll * sinLean * cosTurn;
-  up.z = cosRoll * cosLean;
 
   if (dye.glow) {
     context.globalAlpha = alpha * 0.7;

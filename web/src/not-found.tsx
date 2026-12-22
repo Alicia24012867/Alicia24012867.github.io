@@ -6,6 +6,7 @@ import PetalSky from './components/petals/PetalSky';
 import { petals } from './config/petals';
 import { textLanguage } from './content/language.mjs';
 import { suggestionsFor } from './content/suggest';
+import Flight from './home/Flight';
 import { keepForOffline } from './offline';
 import { showPage } from './pages';
 import Painting from './sky/Painting';
@@ -29,6 +30,7 @@ showPage(import.meta.url, () => {
         <div className="not-found-wash" />
         <SunAndMoon />
         <PetalSky count={petals.inPageSky} />
+        <Flight way="lost" />
         <div className="not-found-inner page-width">
           <div className="not-found-copy">
             <p className="eyebrow">

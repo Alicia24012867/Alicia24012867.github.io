@@ -1,0 +1,39 @@
+/* What is folded of paper: a plane and a boat (components/Paper.tsx). The rose of the letter they
+   belong to is on one corner of each. */
+.folded-paper {
+  --fold: #6ea9dc;
+  --lit-side: #fdfeff;
+  --half-lit-side: #eaf4fe;
+  --shaded-side: #c3dcf5;
+  --inside: #8fbeea;
+  --tip: #f5bdcf;
+  display: block;
+  overflow: visible;
+  stroke: var(--fold);
+  stroke-linejoin: round;
+  stroke-width: 0.9;
+}
+[data-theme='night'] .folded-paper {
+  --fold: #8facea;
+  --lit-side: #edf2ff;
+  --half-lit-side: #ccd9f7;
+  --shaded-side: #a3b8e6;
+  --inside: #5f7dc4;
+  --tip: #dfa3c6;
+}
+.folded-paper .is-lit {
+  fill: var(--lit-side);
+}
+.folded-paper .is-half-lit {
+  fill: var(--half-lit-side);
+}
+.folded-paper .is-in-shade {
+  fill: var(--shaded-side);
+}
+.folded-paper .is-inside {
+  fill: var(--inside);
+}
+.folded-paper .is-tipped {
+  fill: var(--tip);
+  stroke: none;
+}

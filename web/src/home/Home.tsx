@@ -3,6 +3,7 @@ import SiteLayout from '../components/layout/SiteLayout';
 import Hero from './Hero';
 import About from './About';
 import Explore from './Explore';
+import Flight from './Flight';
 import Writing from './Writing';
 import Contact from './Contact';
 import Links from './Links';
@@ -32,11 +33,11 @@ export default function Home() {
       </div>
 
       <About />
-
+      <Flight way="out" />
       <Explore />
-
+      <Flight way="back" />
       <Writing />
-
+      <Flight way="home" />
       <Contact />
 
       <Links />

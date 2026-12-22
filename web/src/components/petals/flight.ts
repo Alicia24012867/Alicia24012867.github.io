@@ -43,6 +43,22 @@ export type Blossom = {
   petals: { petal: Petal; angle: number; at: number }[];
 };
 
+/** What the wind carries in one season or another (config/petals.ts). */
+export type Kind = 'petal' | 'maple' | 'ginkgo' | 'seed' | 'crystal' | 'flake';
+/**
+ * How the others are beside a petal in the sky: their size, how fast they sink, how far they swing
+ * and how much they roll over. Snow comes straighter down, and a seed hangs from its parachute and
+ * hardly sinks at all.
+ */
+const ways: Record<Kind, { size: number; fall: number; reach: number; tumble: number }> = {
+  petal: { size: 1, fall: 1, reach: 1, tumble: 1 },
+  maple: { size: 1.3, fall: 1.1, reach: 1.1, tumble: 0.6 },
+  ginkgo: { size: 1.1, fall: 1.05, reach: 1.1, tumble: 0.7 },
+  seed: { size: 1.35, fall: 0.2, reach: 0.45, tumble: 0 },
+  crystal: { size: 0.85, fall: 0.95, reach: 0.45, tumble: 0.45 },
+  flake: { size: 0.36, fall: 1.15, reach: 0.4, tumble: 0 },
+};
+
 type Random = () => number;
 const circle = Math.PI * 2;
 const between = (random: Random, low: number, high: number) => low + random() * (high - low);
@@ -216,16 +232,29 @@ export const presence = ({ age, life }: Petal, fadeIn = appears) =>
   Math.min(1, age / fadeIn, Math.max(0, (life - age) / fades));
 
 /**
- * A petal for a sky of this size, riding the breeze across it: anywhere in it to begin with,
- * and after that from upwind or above, as often from each as the wind would bring them.
+ * A petal for a sky of this size, or what else the season has, riding the breeze across it:
+ * anywhere in it to begin with, and after that from upwind or above, as often from each as the wind
+ * would bring them.
  */
-export function skyPetal(width: number, height: number, random: Random, anywhere: boolean): Petal {
+export function skyPetal(
+  width: number,
+  height: number,
+  random: Random,
+  anywhere: boolean,
+  kind: Kind = 'petal',
+): Petal {
   // Most are far off; a few pass close by.
   const depth = 0.55 + 1.05 * random() ** 2.2;
-  const petal = loosePetal(0, 0, 17 * depth * Math.min(1, 0.72 + width / 4500), random);
+  const way = ways[kind];
+  const size = 17 * way.size * depth * Math.min(1, 0.72 + width / 4500);
+  const petal = loosePetal(0, 0, size, random);
   petal.depth = depth;
-  petal.fall = between(random, 15, 30) * depth;
-  petal.reach *= 0.55 * depth;
+  petal.fall = between(random, 15, 30) * way.fall * depth;
+  petal.reach *= 0.55 * way.reach * depth;
+  petal.tumble *= way.tumble;
+  if (!way.tumble) petal.roll = 0;
+  // A seed hangs upright.
+  if (kind === 'seed') [petal.angle, petal.spin] = [between(random, -0.2, 0.3), 0];
   petal.life = Infinity;
   if (anywhere) {
     petal.x = random() * width;

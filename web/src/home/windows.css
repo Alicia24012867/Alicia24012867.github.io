@@ -62,10 +62,26 @@
 }
 @media (hover: hover) {
   .interest-card:hover .interest-visual::before {
-    translate: 16px 0;
+    translate: calc(16px - var(--aside, 0) * 8px) 0;
   }
   .interest-card:hover .interest-visual::after {
-    translate: 38px 0;
+    translate: calc(38px - var(--aside, 0) * 18px) 0;
+  }
+}
+/* As through a real window, what is far away goes with the eye, and what is near against it
+   (useTilt.ts). */
+.topic-art :is(.is-far, .is-half-far, .is-near) {
+  transition: translate 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .interest-card:hover .is-far {
+    translate: calc(var(--aside, 0) * 9px) calc(var(--below, 0) * 5px);
+  }
+  .interest-card:hover .is-half-far {
+    translate: calc(var(--aside, 0) * 5px) calc(var(--below, 0) * 2px);
+  }
+  .interest-card:hover .is-near {
+    translate: calc(var(--aside, 0) * -7px) calc(var(--below, 0) * -4px);
   }
 }
 .card-number,

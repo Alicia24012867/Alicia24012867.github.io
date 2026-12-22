@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { PaperBoat } from '../components/Paper';
 import { sky } from '../config/sky';
 import { byHour } from './clock';
 import Moon from './Moon';
@@ -12,7 +13,8 @@ const byMoon = byHour({ '--way': 'moonWay', '--height': 'moonHeight', '--light':
 /**
  * The sea that a page comes down to at its end: that of the homepage's picture (scripts/sea.py),
  * with waves that heave, light that glints on the water, and the sun or the moon low over it when
- * the hour has brought it there. The picture is fetched once the reader is near.
+ * the hour has brought it there. The picture is fetched once the reader is near. A paper boat sails
+ * in as they reach it, and after dark there is a light on its sail.
  */
 export default function Shore() {
   const shore = useRef<HTMLDivElement>(null);
@@ -61,6 +63,18 @@ export default function Shore() {
           </span>
         </>
       )}
+      <span className="sea-boat" data-arrive="" ref={byNight} aria-hidden="true">
+        <span>
+          <PaperBoat className="is-mirrored" />
+          <PaperBoat />
+          <i />
+        </span>
+        <svg className="boat-ripples" viewBox="0 0 80 14">
+          <path d="M11 4q4.5-3 9 0t9 0 9 0 9 0 9 0 9 0" />
+          <path d="M23 9q4-2.4 8 0t8 0 8 0 8 0" />
+          <path d="M3 8.4q3.4-2 6.8 0M68 8.6q3.6-2 7.2 0" />
+        </svg>
+      </span>
       <p className="shore-words" data-arrive="">
         <span>Logic in code.</span> <i aria-hidden="true">✧</i> <span>Poetry in life.</span>
       </p>

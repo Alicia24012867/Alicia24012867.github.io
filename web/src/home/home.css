@@ -1573,10 +1573,20 @@
 .contact-card[data-arrive='here'] .postmark {
   animation: is-stamped 0.35s cubic-bezier(0.3, 1.3, 0.5, 1) 1.25s backwards;
 }
+/* While the paper plane is on its way (flights.ts), the mark waits until it has come down. */
+@media screen {
+  .contact-card[data-mark='waits'] .postmark {
+    opacity: 0;
+    animation: none;
+  }
+}
+.contact-card[data-mark='falls'] .postmark {
+  animation-delay: 0.1s;
+}
 @keyframes is-stamped {
   from {
     opacity: 0;
-    scale: 1.7;
+    scale: var(--falls-from, 1.7);
     rotate: 14deg;
   }
 }
@@ -2617,6 +2627,10 @@
   }
   .contact-address::before {
     inset-inline: 18px;
+  }
+  /* Any larger, and it would reach over the edge of the screen before it falls. */
+  .postmark {
+    --falls-from: 1.5;
   }
   .email-copy {
     font-size: var(--text-sm);

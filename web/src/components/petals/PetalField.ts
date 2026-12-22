@@ -1,5 +1,8 @@
 import { petals as settings } from '../../config/petals';
 import { drawnAt } from '../../pages';
+import { pointer, rest, wake, type Layer } from '../../sky/air';
+import { seasonOf } from '../../sky/seasons';
+import { drawCarried, looksOf } from './carried';
 import {
   breeze,
   draught,
@@ -19,6 +22,7 @@ import {
   twinkle,
   unwinding,
   type Blossom,
+  type Kind,
   type Petal,
 } from './flight';
 import { drawPetal, drawSparkle, drawStamens, dyeOf, type Dye } from './paint';
@@ -29,62 +33,6 @@ import './petals.css';
  * and behind the words in the skies at the top of the pages. Loaded once the page has settled,
  * or by the first click.
  */
-
-/** Something to draw each frame, for as long as it returns true. */
-type Layer = (dt: number, time: number) => boolean;
-const layers = new Set<Layer>();
-let frame = 0;
-let last = 0;
-let time = 0;
-
-// When the reader last moved anything.
-let moved = 0;
-const onMove = (event: Event) => {
-  moved = event.timeStamp;
-};
-for (const type of ['pointermove', 'pointerdown', 'scroll', 'keydown'])
-  window.addEventListener(type, onMove, { passive: true });
-
-function tick(now: number) {
-  frame = 0;
-  const elapsed = now - last;
-  // About 60 frames a second are plenty, however many the screen shows. A page that has been left
-  // alone for a while makes do with half of them in its skies.
-  const alone = now - moved > 12_000 && !layers.has(page);
-  if (elapsed > (alone ? 26 : 9.5)) {
-    last = now;
-    const dt = Math.min(elapsed, 50) / 1000;
-    time += dt;
-    for (const layer of layers) if (!layer(dt, time)) layers.delete(layer);
-    pointer.vx *= Math.exp(-dt / 0.12);
-    pointer.vy *= Math.exp(-dt / 0.12);
-  }
-  if (layers.size) frame = requestAnimationFrame(tick);
-}
-function wake(layer: Layer) {
-  layers.add(layer);
-  if (frame) return;
-  last = performance.now();
-  frame = requestAnimationFrame(tick);
-}
-
-// Where the pointer is on the screen and how fast it moves: the air it drags along.
-const pointer = { x: -1000, y: -1000, vx: 0, vy: 0, at: 0 };
-window.addEventListener(
-  'pointermove',
-  (event) => {
-    if (event.pointerType === 'touch') return;
-    const dt = (event.timeStamp - pointer.at) / 1000;
-    if (dt > 0 && dt < 0.1) {
-      pointer.vx += ((event.clientX - pointer.x) / dt - pointer.vx) * 0.35;
-      pointer.vy += ((event.clientY - pointer.y) / dt - pointer.vy) * 0.35;
-    }
-    pointer.x = event.clientX;
-    pointer.y = event.clientY;
-    pointer.at = event.timeStamp;
-  },
-  { passive: true },
-);
 
 const atNight = () => document.documentElement.dataset.theme === 'night';
 /** The colours of the theme and the time of day (sky/clock.ts), ready to paint with. */
@@ -270,7 +218,7 @@ export function openAt(x: number, y: number, { size = 19, tossed = 4 } = {}) {
   for (const petal of loose.slice(0, Math.max(0, loose.length + flowers.length * 5 - most)))
     petal.life = Math.min(petal.life, petal.age + 0.6);
   scrolled = window.scrollY;
-  wake(page);
+  wake(page, true);
 }
 
 /** Seconds from one stroke of the clock to the next. */
@@ -282,7 +230,7 @@ export function strike(clock: Element, hour: number) {
   cover();
   striking = { clock, left: hour, wait: 0.3 };
   scrolled = window.scrollY;
-  wake(page);
+  wake(page, true);
 }
 function stroke(clock: Element) {
   const { x, y, width, height } = clock.getBoundingClientRect();
@@ -299,12 +247,16 @@ function stroke(clock: Element) {
 
 /* The skies at the top of the pages. */
 
-/** Lets petals drift across `canvas`, behind the words over it, until the returned call. At
- * night a few stars come out there too. */
+type Flying = Petal & { kind: Kind };
+
+/** Lets petals drift across `canvas`, and what else the season has, behind the words over it, until
+ * the returned call. At night a few stars come out there too. */
 export function openSky(canvas: HTMLCanvasElement, count: number) {
   const context = canvas.getContext('2d')!;
   const stars = starsFor(settings.stars, Math.random);
-  let flying: Petal[] = [];
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  const carried = Object.entries(settings.seasons[seasonOf(new Date(), timeZone)]);
+  let flying: Flying[] = [];
   let width = 0;
   let height = 0;
   let seen = false;
@@ -346,25 +298,33 @@ export function openSky(canvas: HTMLCanvasElement, count: number) {
     flying.forEach((petal, index) => {
       drift(petal, dt, wind);
       if (here) draught(petal, here, dt);
-      const dye = palette[petal.tone % palette.length];
       const alpha = shown * presence(petal, 0.8) * Math.min(1, 0.5 + petal.depth * 0.5);
-      drawPetal(context, petal, dye, scale, alpha, nod(petal));
-      if (leftSky(petal, width, height)) flying[index] = bring(false);
+      if (petal.kind === 'petal') {
+        const dye = palette[petal.tone % palette.length];
+        drawPetal(context, petal, dye, scale, alpha, nod(petal));
+      } else {
+        const looks = looksOf(petal.kind, night);
+        drawCarried(context, petal, looks[petal.tone % looks.length], scale, alpha, nod(petal));
+      }
+      if (leftSky(petal, width, height)) flying[index] = bring(petal.kind, false);
     });
     return true;
   };
-  const bring = (anywhere: boolean) => {
-    const petal = skyPetal(width, height, Math.random, anywhere);
-    petal.tone = Math.floor(Math.random() * 1000);
-    return petal;
-  };
+  const bring = (kind: Kind, anywhere: boolean): Flying => ({
+    ...skyPetal(width, height, Math.random, anywhere, kind),
+    tone: Math.floor(Math.random() * 1000),
+    kind,
+  });
 
   const measure = new ResizeObserver(([entry]) => {
     ({ width, height } = entry.contentRect);
-    const wanted = width ? skyCount(count, width) : 0;
-    flying = flying.slice(0, wanted);
-    while (flying.length < wanted) flying.push(bring(true));
-    if (seen && wanted) wake(layer);
+    const wanted = carried.flatMap(([kind, share]) =>
+      Array<Kind>(width ? skyCount(count * share, width) : 0).fill(kind as Kind),
+    );
+    flying = wanted.map((kind, place) =>
+      flying[place]?.kind === kind ? flying[place] : bring(kind, true),
+    );
+    if (seen && wanted.length) wake(layer);
   });
   measure.observe(canvas);
   const watch = new IntersectionObserver(([entry]) => {
@@ -374,7 +334,7 @@ export function openSky(canvas: HTMLCanvasElement, count: number) {
   watch.observe(canvas);
   return () => {
     seen = false;
-    layers.delete(layer);
+    rest(layer);
     measure.disconnect();
     watch.disconnect();
     canvas.width = canvas.height = 0;

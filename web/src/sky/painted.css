@@ -52,15 +52,31 @@
   height: calc(100% - var(--above));
   background: url('./above.webp') var(--framed) / cover no-repeat;
 }
-.painting img {
+.painting :is(img, canvas) {
   position: absolute;
   top: var(--above);
   width: 100%;
   height: calc(100% - var(--above));
+}
+.painting img {
   object-fit: cover;
   object-position: var(--framed);
   /* Down to where her hair begins. */
   mask: linear-gradient(transparent, #0006 1.6%, #000d 3.8%, #000 5.2%);
+}
+/* What the wind moves in it (wind.ts). */
+.painting-wind {
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.painting-wind[data-blows] {
+  opacity: 1;
+}
+/* On paper the picture has another size, and no wind. */
+@media print {
+  .painting-wind {
+    display: none;
+  }
 }
 /* Moonlight takes the day out of the picture, more of it out of the sky than out of her. */
 .moonlight {
@@ -80,7 +96,7 @@
 [data-theme='night'] .moonlight {
   display: block;
 }
-[data-theme='night'] .painting :is(img, .painting-above) {
+[data-theme='night'] .painting :is(img, canvas, .painting-above) {
   filter: saturate(0.76) contrast(1.06);
 }
 /* The light falls on the sky and the sea, and leaves her as she is. Round the words it stays day. */
