@@ -1,32 +1,21 @@
 import { breeze } from '../components/petals/flight';
 import { pointer, rest, wake, type Layer } from './air';
+import type { canopyIn } from './canopy';
+import { chipFor, type Swing } from './chip';
+import { asPainted, high, wide } from './framed';
+import { hold } from './umbrella';
+import { weatherNow } from './weather';
 import windMap from './wind.webp';
 
 /**
  * The wind in the picture of the sky. Her hair and her ribbons wave in it and the clouds drift, while
  * she and the town stay as they are painted: over the picture it is drawn once more, bent a little
- * where the wind goes, by a map of what moves there and how (scripts/wind.py). It is the breeze that
- * the petals ride on, and a pointer that passes her hair stirs it.
+ * where the wind goes. It is the breeze that the petals ride on, and a pointer that passes her hair
+ * stirs it.
  */
-
-/** The size of the picture that its places are told in, that of the picture the map was made on. */
-const wide = 2000;
-const high = 1333;
-
-const corners = `#version 300 es
-void main() {
-  gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0, 1);
-}`;
-const paint = `#version 300 es
-precision highp float;
-uniform sampler2D picture, wind;
-uniform vec2 size;     // of the canvas, in its own pixels
-uniform vec4 seen;     // the part of the picture in it: where that begins, and how large it is
-uniform vec4 hair;     // how far on two waves in her hair are, how strong, and how it leans
-uniform vec4 ribbon;   // the same for the ribbons
-uniform vec4 stir;     // a push by the pointer, and where
+const main = `
+uniform sampler2D picture;
 uniform vec4 clouds;   // how far on they are as they billow, and as they drift
-out vec4 colour;
 
 // The picture between its pixels, as sharp as at them (Catmull-Rom).
 vec3 at(vec2 place) {
@@ -46,22 +35,11 @@ vec3 at(vec2 place) {
 }
 
 void main() {
-  vec2 place = seen.xy + vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / size * seen.zw;
-  vec2 spot = vec2(clamp(place.x / ${wide}., .002, .998) * .5, place.y / ${high}.);
-  vec3 one = texture(wind, spot).rgb, two = texture(wind, spot + vec2(.5, 0)).rgb;
-  vec2 goes = (one.xy - .50196) * 32.13;
-  float loose = length(goes), sky = two.b;
-  float shown = smoothstep(.1, .9, loose + sky * 4.) * smoothstep(.052, .09, place.y / ${high}.);
+  look();
+  float shown = smoothstep(.1, .9, length(goes) + sky * 4.);
+  shown *= smoothstep(.052, .09, place.y / ${high}.);
   if (shown == 0.) discard;
-
-  // The waves run along each lock to its end.
-  float along = atan(two.g - .50196, two.r - .50196);
-  vec2 waves = cos(vec2(along) - vec2(hair.x, ribbon.x));
-  waves += .34 * cos(2. * along - vec2(hair.y, ribbon.y));
-  vec2 swings = waves * vec2(hair.z, ribbon.z) + vec2(hair.w, ribbon.w);
-  place -= goes * mix(swings.x, swings.y, one.b);
-  vec2 off = place - stir.zw;
-  place -= loose / 11. * stir.xy * exp(-dot(off, off) / 36e3);
+  vec2 place = swung();
 
   // The clouds swell and shrink a little, slowly.
   vec2 p = place / 1e3;
@@ -80,89 +58,57 @@ void main() {
   }
 }`;
 
-/** The picture and its map, for the graphics chip. */
-async function fetchPictures(under: HTMLImageElement) {
-  await under.decode();
-  const [picture, map] = await Promise.all(
-    [under.currentSrc, windMap].map(async (file) => (await fetch(file)).blob()),
-  );
-  return Promise.all([
-    createImageBitmap(picture),
-    createImageBitmap(map, { colorSpaceConversion: 'none' }),
-  ]);
-}
-
-/** Lets the wind blow through the picture, until the returned call. */
+/** Lets the wind blow through a picture, until the returned call. */
 export async function blow(under: HTMLImageElement) {
-  const canvas = document.createElement('canvas');
-  canvas.className = 'painting-wind';
-  // Only where a graphics chip draws it: a processor would have too much to do.
-  const gl = canvas.getContext('webgl2', {
-    antialias: false,
-    powerPreference: 'low-power',
-    failIfMajorPerformanceCaveat: true,
-  });
-  if (!gl) return;
-  // Without them, offline for one, the picture stays as it is painted.
-  const pictures = await fetchPictures(under).catch(() => undefined);
-  if (!pictures) return;
+  // Without it, offline for one, the picture stays as it is painted.
+  const decoded = await under.decode().then(
+    () => true,
+    () => false,
+  );
+  const chip =
+    decoded &&
+    (await chipFor('painting-wind', main, {
+      wind: [windMap, { colorSpaceConversion: 'none' }],
+      picture: [under.currentSrc],
+    }));
+  if (!chip) return;
+  const { canvas } = chip;
 
-  const program = gl.createProgram();
-  for (const [kind, source] of [
-    [gl.VERTEX_SHADER, corners],
-    [gl.FRAGMENT_SHADER, paint],
-  ] as const) {
-    const shader = gl.createShader(kind)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-  gl.useProgram(program);
-  pictures.forEach((bitmap, unit) => {
-    gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
-    for (const way of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
-      gl.texParameteri(gl.TEXTURE_2D, way, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    bitmap.close();
-  });
-  const place = (name: string) => gl.getUniformLocation(program, name);
-  gl.uniform1i(place('wind'), 1);
-  const [size, seen, hair, ribbon, stir, clouds] = [
-    'size',
-    'seen',
-    'hair',
-    'ribbon',
-    'stir',
-    'clouds',
-  ].map(place);
+  // Her umbrella is brought for the first drops, and put away after the last.
+  type Canopy = Awaited<ReturnType<typeof canopyIn>>;
+  let canopy: Canopy;
+  let brought = false;
+  let over = false;
+  const bring = async (open: boolean) => {
+    brought = true;
+    const place = under.closest('.painting')!.nextElementSibling as HTMLElement;
+    canopy = await import('./canopy').then(
+      ({ canopyIn }) => canopyIn(place, open),
+      () => undefined,
+    );
+    if (over) canopy?.end();
+  };
+  if (weatherNow().umbrella) await bring(true);
+  // From here on it is up when she has opened it.
+  hold(+!!canopy);
 
-  // How many pixels of the page there are to one of the picture.
+  // How many pixels of the page there are to one of the picture, and where the canvas begins on it.
   let scale = 1;
-  const measure = new ResizeObserver(([entry]) => {
-    const { width, height } = entry.contentRect;
-    if (!width) return;
-    // The picture covers its box from the place that its style names, and so does this.
-    scale = Math.max(width / wide, height / high);
-    const [x, y] = getComputedStyle(under).objectPosition.split(' ').map(parseFloat);
-    // More pixels than the picture has would show no more of it.
-    const density = Math.min(window.devicePixelRatio || 1, Math.max(1, 1 / scale));
-    canvas.width = Math.round(width * density);
-    canvas.height = Math.round(height * density);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.uniform2f(size, canvas.width, canvas.height);
-    const [across, down] = [width / scale, height / scale];
-    gl.uniform4f(seen, ((wide - across) * x) / 100, ((high - down) * y) / 100, across, down);
+  let from = { x: 0, y: 0 };
+  const measure = new ResizeObserver(() => {
+    if (!canvas.clientWidth) return;
+    const { left, top, across, down, ...one } = asPainted(under);
+    scale = one.scale;
+    from = { x: left, y: top };
+    chip.lay([left, top, across, down]);
   });
   measure.observe(canvas);
 
   let inSight = false;
   let waited = 0;
   let begun = 0;
-  // How strong the wind is, from 0 in the calmest air to 1 in a gust, and how far on the waves are.
+  // How strong the wind is, from 0 in the calmest air to 1 in a gust and more in a storm, and how far
+  // on the waves are.
   let strength = 0;
   let hairOn = 0;
   let ribbonOn = 0;
@@ -177,21 +123,20 @@ export async function blow(under: HTMLImageElement) {
     const by = Math.min(waited, 0.05);
     waited = 0;
     begun += by;
-    strength += ((breeze(time) - 12) / 56 - strength) * (1 - Math.exp(-by / 0.5));
+    const spell = weatherNow();
+    const wind = (breeze(time) * (spell.wind ?? 1) - 12) / 56;
+    strength += (Math.min(1.8, Math.max(0, wind)) - strength) * (1 - Math.exp(-by / 0.5));
     hairOn += by * (1.05 + strength * 1.05);
     ribbonOn += by * (3.1 + strength * 3.4);
     // It rises from the picture as it is painted.
     const rises = Math.min(1, begun / 3) ** 2;
     const [waves, leans] = [rises * (0.46 + strength * 0.58), rises * strength * 0.35];
-    gl.uniform4f(hair, hairOn, hairOn * 2.3, waves, leans);
-    gl.uniform4f(ribbon, ribbonOn, ribbonOn * 2.1, waves, leans);
-    gl.uniform4f(clouds, time * 0.3, time * -0.37, time * 0.26, time / 20);
 
     if (Math.abs(pointer.vx) + Math.abs(pointer.vy) > 20) {
       const box = canvas.getBoundingClientRect();
       const near = 1 - Math.exp(-by / 0.09);
-      push.atX += ((pointer.x - box.left) / scale - push.atX) * near;
-      push.atY += ((pointer.y - box.top) / scale - push.atY) * near;
+      push.atX += ((pointer.x - box.left) / scale + from.x - push.atX) * near;
+      push.atY += ((pointer.y - box.top) / scale + from.y - push.atY) * near;
       push.vx += (pointer.vx / scale) * by;
       push.vy += (pointer.vy / scale) * by;
     }
@@ -199,11 +144,20 @@ export async function blow(under: HTMLImageElement) {
     push.vy -= (push.y * 58 + push.vy * 4.6) * by;
     push.x = Math.min(18, Math.max(-18, push.x + push.vx * by));
     push.y = Math.min(18, Math.max(-18, push.y + push.vy * by));
-    gl.uniform4f(stir, push.x, push.y, push.atX, push.atY);
 
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    // There is something to show from the first drawing on.
-    if (begun === by) canvas.dataset.blows = '';
+    const swing: Swing = {
+      hair: [hairOn, hairOn * 2.3, waves, leans],
+      ribbon: [ribbonOn, ribbonOn * 2.1, waves, leans],
+      stir: [push.x, push.y, push.atX, push.atY],
+    };
+    chip.tell('clouds', [time * 0.3, time * -0.37, time * 0.26, time / 20]);
+    chip.draw(swing);
+    if (spell.umbrella && !brought) void bring(false);
+    if (canopy && !canopy.draw(by, time, strength, swing)) {
+      canopy.end();
+      canopy = undefined;
+      brought = false;
+    }
     return true;
   };
   const watch = new IntersectionObserver(([entry]) => {
@@ -215,12 +169,13 @@ export async function blow(under: HTMLImageElement) {
   under.parentElement!.after(canvas);
 
   const end = () => {
+    over = true;
     rest(layer);
     measure.disconnect();
     watch.disconnect();
-    canvas.remove();
-    // Its memory goes at once, not when the browser comes round to it.
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    canopy?.end();
+    hold();
+    chip.end();
   };
   // Whoever takes the graphics chip away leaves the picture as it is painted.
   canvas.addEventListener('webglcontextlost', end, { once: true });

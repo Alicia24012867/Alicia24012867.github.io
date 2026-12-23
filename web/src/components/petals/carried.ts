@@ -149,30 +149,6 @@ function crystal(night: boolean, twigs: [number, number][]): Look {
   return { front, back: front };
 }
 
-/** Snow further off: soft and round, and by day a little blue, for where the sky is as white. */
-function flake(night: boolean): Look {
-  const front = sheet((context) => {
-    const light = context.createRadialGradient(0, 0, 0, 0, 0, 0.62);
-    for (const [at, colour] of night
-      ? ([
-          [0, '#fff'],
-          [0.3, '#edf2ffd9'],
-          [0.62, '#cbd8ff40'],
-          [1, '#cbd8ff00'],
-        ] as const)
-      : ([
-          [0, '#eff7ff'],
-          [0.35, '#dcecfb'],
-          [0.62, '#bddbf69e'],
-          [1, '#b2d5f400'],
-        ] as const))
-      light.addColorStop(at, colour);
-    context.fillStyle = light;
-    context.fillRect(-1, -1, 2, 2);
-  });
-  return { front, back: front };
-}
-
 /** The colours of the leaves: at the stalk, at the tips, and of their veins. */
 const leaves = {
   day: {
@@ -211,7 +187,6 @@ const draw: Record<Others, (night: boolean) => Look[]> = {
       [0.34, 0.13],
     ]),
   ],
-  flake: (night) => [flake(night)],
 };
 /** How each of them looks in a theme, drawn as it is first met. */
 export const looksOf = (kind: Others, night: boolean) =>

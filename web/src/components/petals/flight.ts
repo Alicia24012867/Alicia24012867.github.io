@@ -44,7 +44,7 @@ export type Blossom = {
 };
 
 /** What the wind carries in one season or another (config/petals.ts). */
-export type Kind = 'petal' | 'maple' | 'ginkgo' | 'seed' | 'crystal' | 'flake';
+export type Kind = 'petal' | 'maple' | 'ginkgo' | 'seed' | 'crystal';
 /**
  * How the others are beside a petal in the sky: their size, how fast they sink, how far they swing
  * and how much they roll over. Snow comes straighter down, and a seed hangs from its parachute and
@@ -56,7 +56,6 @@ const ways: Record<Kind, { size: number; fall: number; reach: number; tumble: nu
   ginkgo: { size: 1.1, fall: 1.05, reach: 1.1, tumble: 0.7 },
   seed: { size: 1.35, fall: 0.2, reach: 0.45, tumble: 0 },
   crystal: { size: 0.85, fall: 0.95, reach: 0.45, tumble: 0.45 },
-  flake: { size: 0.36, fall: 1.15, reach: 0.4, tumble: 0 },
 };
 
 type Random = () => number;

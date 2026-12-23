@@ -1,0 +1,422 @@
+/* The weather in the skies (weather.ts): what of it stands still or drifts as a whole. The document
+   says which it is, with three degrees of clouds and of fog. What falls is painted (falling.ts). */
+
+/* Clouds draw over a sky and the light in it, in colours that each sky names: one for the day, and
+   another once it is night. */
+.sky-light > .is-cloudy {
+  background: var(--cloudy-sky);
+  opacity: 0;
+  transition: opacity 5s;
+}
+.is-cloudy > i {
+  position: absolute;
+  inset: 0;
+  background: var(--cloudy-night);
+  opacity: var(--light);
+}
+[data-clouds='1'] .sky-light > .is-cloudy {
+  opacity: 0.3;
+}
+[data-clouds='2'] .sky-light > .is-cloudy {
+  opacity: 0.7;
+}
+[data-clouds='3'] .sky-light > .is-cloudy {
+  opacity: 1;
+}
+.page-sky {
+  --cloudy-sky: linear-gradient(105deg, #eef3f900 6%, #e4ebf4 54%, #ced9e8);
+  --cloudy-night: linear-gradient(105deg, #e3e7f400 6%, #dbe0f1 54%, #c0c8e2);
+}
+[data-theme='night'] .page-sky {
+  --cloudy-sky: linear-gradient(105deg, #131f3a00, #1a2542b3 54%, #232f4e);
+}
+.painted-sky {
+  --cloudy-sky: linear-gradient(0deg, #dfe8f2c4 6%, #bccbdfd4 34%, #9db1ccdb 68%, #8ba2c1e0);
+  --cloudy-night: linear-gradient(0deg, #93a1c8c4 6%, #6f7fadd4 34%, #53639adb 68%, #404f88e0);
+}
+[data-theme='night'] .painted-sky {
+  --cloudy-sky: linear-gradient(0deg, #37446bb8 6%, #27335acc 40%, #18223fdb 72%, #131b34e0);
+}
+.shore {
+  --cloudy-sky: linear-gradient(
+    #dfe8f200 3%,
+    #c0cfe1b8 20%,
+    #a9bcd4d9 50.8%,
+    #7b98bbb3 51.2%,
+    #a3b8d199 72%,
+    #fff0 97%
+  );
+  --cloudy-night: linear-gradient(
+    #93a1c800 3%,
+    #7b8ab8b8 20%,
+    #6474a6d9 50.8%,
+    #465892c7 51.2%,
+    #6f7fb099 72%,
+    #fff0 97%
+  );
+}
+[data-theme='night'] .shore {
+  --cloudy-sky: linear-gradient(
+    #1b254400 3%,
+    #1f2a4ab8 22%,
+    #2c3960d9 50.8%,
+    #18244cb3 51.2%,
+    #2a386399 72%,
+    #0000 97%
+  );
+}
+.dial-window {
+  --cloudy-sky: linear-gradient(#8ea5c3d9, #c6d3e2d9 72%);
+  --cloudy-night: linear-gradient(#2b3765e0, #5a6aa2e0 72%);
+}
+[data-theme='night'] .dial-window {
+  --cloudy-sky: linear-gradient(#232e50e0, #4a5a86e0 72%);
+}
+[data-theme='night'] .is-cloudy > i {
+  display: none;
+}
+/* The sun, the moon and the stars are behind them, and lose their edge there. The lights of the town
+   are not. */
+:is(.sun-way, .moon-way, .low-sun, .low-moon) > *,
+.stars {
+  transition:
+    opacity 5s,
+    filter 5s;
+}
+[data-clouds='1'] :is(.sun-way, .moon-way, .low-sun, .low-moon) > * {
+  opacity: 0.86;
+}
+:root:is([data-clouds='2'], [data-fog='2']) :is(.sun-way, .moon-way, .low-sun, .low-moon) > * {
+  opacity: 0.4;
+  filter: blur(3px);
+}
+:root:is([data-clouds='3'], [data-fog='3']) :is(.sun-way, .moon-way, .low-sun, .low-moon) > * {
+  opacity: 0.12;
+  filter: blur(6px);
+}
+:is([data-clouds='2'], [data-fog='2']) .stars {
+  filter: opacity(0.36);
+}
+:is([data-clouds='3'], [data-fog='3']) .stars {
+  filter: opacity(0.08);
+}
+.bright-stars {
+  transition:
+    opacity 4s,
+    display 4s allow-discrete;
+}
+:root:is([data-clouds='2'], [data-clouds='3'], [data-fog='2'], [data-fog='3']) .bright-stars {
+  display: none;
+  opacity: 0;
+}
+@starting-style {
+  .bright-stars {
+    opacity: 0;
+  }
+}
+
+/* A rainbow stands across the sky, behind the girl in the picture. The sun is then behind the reader. */
+[data-sight='rainbow'] :is(.sun-way, .low-sun) > * {
+  opacity: 0;
+}
+.sky-light > .is-rainbow {
+  --bow: 50% 124%;
+  --far: 52vw;
+  --wide: 5.4vw;
+  background: radial-gradient(
+    circle at var(--bow),
+    #0000 var(--far),
+    #a88cf55e calc(var(--far) + var(--wide) * 0.16),
+    #7fb0ff66 calc(var(--far) + var(--wide) * 0.3),
+    #7fe3cb66 calc(var(--far) + var(--wide) * 0.44),
+    #f6f08e70 calc(var(--far) + var(--wide) * 0.58),
+    #ffc07d70 calc(var(--far) + var(--wide) * 0.72),
+    #ff93a666 calc(var(--far) + var(--wide) * 0.85),
+    #ff93a600 calc(var(--far) + var(--wide))
+  );
+  opacity: 0;
+  transition: opacity 6s;
+}
+[data-sight='rainbow'] .sky-light > .is-rainbow {
+  opacity: 1;
+}
+[data-theme='night'] .sky-light > .is-rainbow {
+  filter: opacity(0.6);
+}
+.painted-sky .sky-light > .is-rainbow {
+  --bow: calc(var(--left) + 1000 * var(--one)) calc(var(--top) + 1312 * var(--one));
+  --far: calc(1040 * var(--one));
+  --wide: calc(108 * var(--one));
+}
+.shore .sky-light > .is-rainbow {
+  --bow: 34% 51%;
+  --far: calc(196 * var(--u));
+  --wide: calc(30 * var(--u));
+  /* It ends at the horizon. */
+  mask: linear-gradient(#0003, #000 34%, #000 50.8%, #0000 51.2%);
+}
+.dial-window .sky-light > .is-rainbow {
+  --bow: 50% 78%;
+  --far: calc(var(--dial) * 0.24);
+  --wide: calc(var(--dial) * 0.13);
+}
+@media (max-width: 800px) {
+  .page-sky .sky-light > .is-rainbow {
+    --bow: 42% 96%;
+    --far: 96vw;
+    --wide: 11vw;
+  }
+}
+
+/* Fog drifts over all that is painted, thickest over the sea and the town. */
+.sky-fog {
+  --mist: #f7fafd;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 6s,
+    visibility 6s;
+}
+[data-theme='night'] .sky-fog {
+  --mist: #263558;
+}
+[data-fog] .sky-fog {
+  --thick: 0.55;
+  visibility: visible;
+  opacity: var(--thick);
+}
+[data-fog='2'] .sky-fog {
+  --thick: 0.82;
+}
+[data-fog='3'] .sky-fog {
+  --thick: 1;
+}
+/* After dark the night is seen through it. */
+[data-theme='day'][data-fog] .sky-fog {
+  opacity: calc(var(--thick) * (1 - 0.44 * var(--light)));
+}
+.sky-fog > i {
+  position: absolute;
+  inset: 0 -70% 0 0;
+  background:
+    radial-gradient(30% 22% at 22% 84%, var(--mist), #0000),
+    radial-gradient(34% 26% at 58% 72%, var(--mist), #0000),
+    radial-gradient(28% 20% at 86% 90%, var(--mist), #0000),
+    radial-gradient(26% 15% at 40% 48%, var(--mist), #0000);
+  animation: fog-drifts 46s ease-in-out infinite alternate;
+}
+.sky-fog > i + i {
+  inset: 0 0 0 -70%;
+  background:
+    radial-gradient(32% 24% at 30% 92%, var(--mist), #0000),
+    radial-gradient(30% 20% at 66% 60%, var(--mist), #0000),
+    radial-gradient(30% 16% at 12% 40%, var(--mist), #0000),
+    linear-gradient(#0000 28%, color-mix(in srgb, var(--mist) 62%, #0000) 88%);
+  animation: fog-drifts-back 58s ease-in-out infinite alternate;
+}
+/* Unseen, it would still have every style worked out anew sixty times a second. */
+:root:not([data-fog]) .sky-fog > i {
+  animation-play-state: paused;
+}
+@keyframes fog-drifts {
+  to {
+    transform: translateX(-32%);
+  }
+}
+@keyframes fog-drifts-back {
+  to {
+    transform: translateX(32%);
+  }
+}
+
+/* What falls on the sea at the end of a page (Rainfall.tsx). */
+.rainfall {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* The weather in a little ball of glass (WeatherGlass.tsx): 52 px across, or as large as --glass. */
+.weather-glass {
+  --cloud: #fff;
+  --cloud-edge: #8db4da;
+  position: relative;
+  isolation: isolate;
+  flex-shrink: 0;
+  width: var(--glass, 54px);
+  height: var(--glass, 54px);
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(#6facea, #b5d8f8 90%);
+  transition: background-color 1s;
+}
+[data-clouds='2'] .weather-glass {
+  --cloud: #f1f5fa;
+  --cloud-edge: #7d9abb;
+  background: linear-gradient(#86a3c5, #afc4db 90%);
+}
+[data-clouds='3'] .weather-glass {
+  --cloud: #dfe7f1;
+  --cloud-edge: #6d89ab;
+  background: linear-gradient(#6d89ab, #9fb4cc 90%);
+}
+[data-theme='night'] .weather-glass {
+  --cloud: #c5d3f2;
+  --cloud-edge: #6f86bd;
+  background: linear-gradient(#1b2a62, #4a63a8 90%);
+}
+[data-theme='night']:is([data-clouds='2'], [data-clouds='3']) .weather-glass {
+  --cloud: #9fafd2;
+  --cloud-edge: #56699a;
+  background: linear-gradient(#1a2447, #475786 90%);
+}
+/* The light on the glass, over all that is in it. */
+.weather-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(38% 24% at 32% 17%, #ffffffc4, #fff0 74%),
+    radial-gradient(circle at 50% 42%, #fff0 58%, #ffffff57 84%, #ffffffa6);
+  box-shadow: inset 0 0 0 1px #ffffffc2;
+}
+[data-theme='night'] .weather-glass::after {
+  opacity: 0.5;
+}
+.weather-glass > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.glass-cloud {
+  fill: var(--cloud);
+  stroke: var(--cloud-edge);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.glass-sun {
+  fill: #fff7d6;
+  filter: drop-shadow(0 0 4px #ffeeb0);
+}
+.glass-moon {
+  display: none;
+  fill: #fffbea;
+}
+:is([data-theme='night'], [data-sky='night']) .glass-moon {
+  display: inline;
+}
+:is([data-theme='night'], [data-sky='night']) .glass-sun {
+  display: none;
+}
+.glass-bow {
+  fill: none;
+  stroke-width: 2.7;
+}
+.glass-lines {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.is-fog .glass-lines {
+  stroke-width: 2.6;
+}
+[data-theme='night'] .glass-lines {
+  stroke: #dbe6ff;
+}
+.glass-flash {
+  fill: #ffe48a;
+  stroke: #e0b545;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+.glass-silk {
+  fill: #7fecc0a6;
+}
+.glass-silk > :first-child {
+  fill: #a893f59e;
+}
+.glass-spark {
+  fill: #fff6cf;
+}
+.is-glitter .glass-spark {
+  fill: #fff;
+}
+.glass-petal {
+  fill: #ffd3e2;
+  stroke: #e58fb0;
+  stroke-width: 0.8;
+}
+.glass-leaf {
+  fill: #ffcf96;
+  stroke: #cf7f45;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+.glass-seed {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+/* Drops and flakes in rows of a light, a moderate or a heavy weather, out from behind the cloud. */
+.weather-glass > i {
+  position: absolute;
+  inset: 44% 0 0;
+  overflow: hidden;
+}
+.weather-glass > i::before {
+  --row: calc(var(--glass, 54px) / 2);
+  content: '';
+  position: absolute;
+  inset: calc(var(--row) * -1) 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 26'%3E%3Cpath d='M21 3l-1.5 5.8M34 16l-1.5 5.8' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")
+    0 0 / 100% var(--row);
+  animation: glass-falls 0.62s linear infinite;
+}
+.weather-glass > [data-degree='2']::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 26'%3E%3Cpath d='M17 2l-1.6 6.4M31 6l-1.6 6.4M23 15l-1.6 6.4M38 17l-1.6 6.4' stroke='%23fff' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.weather-glass > [data-degree='3']::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 26'%3E%3Cpath d='M13 2l-1.8 7.4M25 5l-1.8 7.4M36 1l-1.8 7.4M44 8l-1.4 5.8M18 15l-1.8 7.4M31 15l-1.8 7.4M41 18l-1.4 5.8' stroke='%23fff' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  animation-duration: 0.46s;
+}
+.weather-glass > .glass-snow::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 26'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='20' cy='6' r='1.9'/%3E%3Ccircle cx='33' cy='19' r='1.7'/%3E%3C/g%3E%3C/svg%3E");
+  animation-duration: 2.6s;
+}
+.weather-glass > .glass-snow[data-degree='2']::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 26'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='15' cy='5' r='1.9'/%3E%3Ccircle cx='30' cy='8' r='2.1'/%3E%3Ccircle cx='22' cy='18' r='1.7'/%3E%3Ccircle cx='38' cy='19' r='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+.weather-glass > .glass-snow[data-degree='3']::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 26'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='10' cy='5' r='2'/%3E%3Ccircle cx='23' cy='3' r='1.6'/%3E%3Ccircle cx='34' cy='7' r='2.2'/%3E%3Ccircle cx='43' cy='2' r='1.7'/%3E%3Ccircle cx='16' cy='17' r='2.1'/%3E%3Ccircle cx='28' cy='19' r='1.9'/%3E%3Ccircle cx='39' cy='18' r='2.1'/%3E%3C/g%3E%3C/svg%3E");
+  animation-duration: 2s;
+}
+@keyframes glass-falls {
+  to {
+    transform: translateY(var(--row));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .weather-glass > i::before {
+    animation: none;
+  }
+}
+
+/* On paper it is always clear. */
+@media print {
+  .petal-sky,
+  .sky-fog,
+  .rainfall,
+  .sky-light > :is(.is-cloudy, .is-rainbow) {
+    visibility: hidden;
+  }
+}

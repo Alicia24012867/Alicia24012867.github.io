@@ -112,25 +112,43 @@ test('a full moon is told of in the evening and at night, for a night or two eac
   assert.equal(skyMood(new Date(2027, 0, 22, 21)).line, fullMoon.line);
 });
 
-test('the clock tells of the night on which most of a shower falls', () => {
-  const { label, line } = skyMood(new Date(2027, 7, 12, 22));
-  assert.deepEqual([label, line], [shootingStars.label, 'Perseids tonight. Look up!']);
+test('under clouds the clock has other words, which do not send anyone to look for stars', () => {
+  for (const [period, hour] of [
+    ['day', 12],
+    ['evening', 18],
+    ['night', 22],
+  ])
+    for (let day = 1; day < 9; day++) {
+      const { line } = moodOf(new Date(2026, 9, day, hour), true);
+      assert.ok(moods[period].covered.includes(line), line);
+    }
+  // A full moon, the night of the Perseids, and a holiday, which is one in any weather.
+  const [moon, stars, holiday] = [
+    new Date(2027, 0, 22, 21),
+    new Date(2027, 7, 12, 22),
+    new Date(2026, 11, 24, 22),
+  ];
+  assert.equal(skyMood(moon, true).line, fullMoon.covered);
+  assert.equal(skyMood(stars).line, 'Perseids tonight. Look up!');
+  assert.equal(skyMood(stars, true).line, 'Perseids, if clouds allow.');
+  assert.equal(skyMood(holiday, true).line, skyMood(holiday).line);
 });
 
 test('mood lines fit the card', () => {
-  for (const [period, { label, lines }] of Object.entries(moods)) {
+  const fits = (line) =>
+    assert.ok(line === line.trim() && line.length > 0 && line.length <= 32, line);
+  for (const [period, { label, lines, covered }] of Object.entries(moods)) {
     assert.equal(label, label.toUpperCase(), period);
-    assert.ok(lines.length > 0, period);
-    assert.equal(new Set(lines).size, lines.length, `${period} repeats a line`);
-    for (const line of lines) {
-      assert.equal(line, line.trim());
-      assert.ok(line.length > 0 && line.length <= 32, `${period}: ${line}`);
+    for (const those of [lines, covered]) {
+      assert.ok(those.length > 0, period);
+      assert.equal(new Set(those).size, those.length, `${period} repeats a line`);
+      those.forEach(fits);
     }
   }
   const { label, lines, sun } = daysOfNote;
-  const showing = showers.map(({ name }) => shootingStars.line.replace('…', name));
-  for (const line of [...Object.keys(lines), ...Object.values(sun), ...showing, fullMoon.line])
-    assert.ok(line === line.trim() && line.length > 0 && line.length <= 32, line);
+  [...Object.keys(lines), ...Object.values(sun), fullMoon.line, fullMoon.covered].forEach(fits);
+  for (const { name } of showers)
+    for (const line of [shootingStars.line, shootingStars.covered]) fits(line.replace('…', name));
   for (const each of [label, fullMoon.label, shootingStars.label]) assert.ok(each.length <= 14);
   // A day that is written wrongly would never come.
   for (const [line, days] of Object.entries(lines))

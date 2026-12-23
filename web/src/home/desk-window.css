@@ -1,0 +1,85 @@
+/* The weather outside the window over the desk (DeskWindow.tsx). */
+.desk-window {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  aspect-ratio: 1672 / 446;
+  container-type: inline-size;
+}
+[data-near] > .desk-window > .sky-light {
+  mask: url('./desk-window.webp') 0 0 / 100% 100%;
+}
+.desk-window > .sky-light > .is-rainbow {
+  --bow: 62% 74%;
+  --far: 14.5cqw;
+  --wide: 2.4cqw;
+  /* It stands behind the hills. */
+  mask: linear-gradient(#000 30%, #0000 47%);
+}
+.desk-scene > .sky-light > .is-rainbow {
+  display: none;
+}
+.desk-window .sky-fog > i {
+  animation: none;
+}
+
+/* Under clouds the painting is there once more, without its sunshine: a little in the room, and all
+   but gone outside. It lies under the light of the hour. */
+.desk-overcast {
+  --painting: url('./desk-day.webp');
+  --veil: linear-gradient(#7f9cc6b3, #aec4e299 28%, #c3d3e600 56%);
+  --grey: saturate(0.52) brightness(0.9) contrast(0.84);
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  opacity: 0;
+  transition: opacity 5s;
+}
+[data-theme='night'] .desk-overcast {
+  --painting: url('./desk-night.webp');
+  --veil: linear-gradient(#1a2c6ad9, #2a3f80b3 30%, #2a3f8000 56%);
+  --grey: saturate(0.8) brightness(0.68) contrast(0.9);
+}
+[data-clouds='1'] .desk-overcast {
+  opacity: 0.3;
+}
+[data-clouds='2'] .desk-overcast {
+  opacity: 0.7;
+}
+[data-clouds='3'] .desk-overcast {
+  opacity: 1;
+}
+/* It neither rains nor snows from a blue sky. */
+:root:is([data-weather='lightRain'], [data-weather='lightSnow']) .desk-overcast {
+  opacity: 0.82;
+}
+:root:is([data-weather='rain'], [data-weather='snow']) .desk-overcast {
+  opacity: 0.94;
+}
+.desk-overcast::before,
+.desk-overcast::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+[data-near] > .desk-overcast::before {
+  background: var(--painting) 0 0 / 100%;
+  filter: saturate(0.8) brightness(0.93) contrast(0.88);
+}
+[data-near] > .desk-overcast::after {
+  bottom: auto;
+  aspect-ratio: 1672 / 446;
+  background:
+    var(--veil),
+    var(--painting) 0 0 / 100%;
+  filter: var(--grey);
+  mask: url('./desk-window.webp') 0 0 / 100% 100%;
+}
+[data-theme='night'] [data-near] > .desk-overcast::before {
+  content: none;
+}
+@media print {
+  .desk-overcast {
+    display: none;
+  }
+}

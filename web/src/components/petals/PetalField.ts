@@ -1,7 +1,11 @@
 import { petals as settings } from '../../config/petals';
 import { drawnAt } from '../../pages';
 import { pointer, rest, wake, type Layer } from '../../sky/air';
+import type { falling, Air } from '../../sky/falling';
 import { seasonOf } from '../../sky/seasons';
+import type { sights } from '../../sky/sights';
+import { isUp, umbrellaOver } from '../../sky/umbrella';
+import { weatherNow, type Spell } from '../../sky/weather';
 import { drawCarried, looksOf } from './carried';
 import {
   breeze,
@@ -247,7 +251,21 @@ function stroke(clock: Element) {
 
 /* The skies at the top of the pages. */
 
-type Flying = Petal & { kind: Kind };
+type Flying = Petal & { kind: Kind; leaves?: boolean };
+
+/** What the wind carries in weather of one kind or another: that alone comes in greater numbers. */
+const carriedIn: Partial<Record<Spell['kind'], Kind[]>> = {
+  petals: ['petal'],
+  leaves: ['maple', 'ginkgo'],
+  seeds: ['seed'],
+};
+/** How many of a kind there are in this weather, beside the season's own. Rain and thick fog leave
+ * few in the air, and crystals of snow come with the snow. */
+function plenty(kind: Kind, { kind: weather, carries = 1, rain = 0, snow = 0, fog = 0 }: Spell) {
+  if (kind === 'crystal') return snow && 0.6 + 1.6 * snow;
+  const more = weather === 'wind' || carriedIn[weather]?.includes(kind) ? carries : 1;
+  return more * (1 - 0.65 * Math.max(rain, snow * 0.7, fog * 0.6));
+}
 
 /** Lets petals drift across `canvas`, and what else the season has, behind the words over it, until
  * the returned call. At night a few stars come out there too. */
@@ -255,8 +273,19 @@ export function openSky(canvas: HTMLCanvasElement, count: number) {
   const context = canvas.getContext('2d')!;
   const stars = starsFor(settings.stars, Math.random);
   const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-  const carried = Object.entries(settings.seasons[seasonOf(new Date(), timeZone)]);
+  const carried = Object.entries(settings.seasons[seasonOf(new Date(), timeZone)]) as [
+    Kind,
+    number,
+  ][];
   let flying: Flying[] = [];
+  let weather: Spell | undefined;
+  // What falls, and what else there is to see: their code is fetched for the first weather that
+  // wants it.
+  let falls: { fall: ReturnType<typeof falling>; sight: ReturnType<typeof sights> } | undefined;
+  let umbrella: Air['umbrella'];
+  let looked = 0;
+  let force = weatherNow().wind ?? 1;
+  let clear = 1;
   let width = 0;
   let height = 0;
   let seen = false;
@@ -272,12 +301,18 @@ export function openSky(canvas: HTMLCanvasElement, count: number) {
     context.globalAlpha = 1;
     context.clearRect(0, 0, canvas.width, canvas.height);
     shown = Math.min(1, shown + dt / 1.6);
+    const spell = weatherNow();
+    if (spell !== weather) change(spell);
+    // The stars go behind the clouds, and the wind gets up or drops, over a few seconds.
+    const slowly = 1 - Math.exp(-dt / 1.5);
+    clear += (1 - Math.max(spell.clouds ?? 0, spell.fog ?? 0) - clear) * slowly;
+    force += ((spell.wind ?? 1) - force) * slowly;
     const night = atNight();
     const palette = colours(night);
     dark = Math.min(1, Math.max(0, dark + (night ? dt : -dt) / 1.6));
     if (dark)
       stars.forEach((star, index) => {
-        const alpha = shown * dark * twinkle(star, now);
+        const alpha = shown * dark * clear * twinkle(star, now);
         const x = star.x * width;
         const y = star.y * height;
         // Every sixth is one of the site's own four-pointed ones.
@@ -290,7 +325,15 @@ export function openSky(canvas: HTMLCanvasElement, count: number) {
         context.arc(x, y, star.size, 0, Math.PI * 2);
         context.fill();
       });
-    const wind = breeze(now);
+    const wind = breeze(now) * force;
+    if (falls) {
+      // The picture goes a little way with the page as that is scrolled.
+      if (isUp() && now > looked + 0.2) [umbrella, looked] = [umbrellaOver(canvas), now];
+      if (!isUp()) umbrella = undefined;
+      const air = { paint: context, scale, width, height, wind, night, umbrella };
+      falls.sight.draw(air, spell, dt, now);
+      falls.fall.draw(air, spell, dt, now);
+    }
     // The pointer, seen from this sky; at rest it moves nothing.
     const stirred = Math.abs(pointer.vx) + Math.abs(pointer.vy) > 20;
     const box = stirred ? canvas.getBoundingClientRect() : undefined;
@@ -306,8 +349,9 @@ export function openSky(canvas: HTMLCanvasElement, count: number) {
         const looks = looksOf(petal.kind, night);
         drawCarried(context, petal, looks[petal.tone % looks.length], scale, alpha, nod(petal));
       }
-      if (leftSky(petal, width, height)) flying[index] = bring(petal.kind, false);
+      if (leftSky(petal, width, height) && !petal.leaves) flying[index] = bring(petal.kind, false);
     });
+    flying = flying.filter((petal) => !petal.leaves || !leftSky(petal, width, height));
     return true;
   };
   const bring = (kind: Kind, anywhere: boolean): Flying => ({
@@ -316,15 +360,36 @@ export function openSky(canvas: HTMLCanvasElement, count: number) {
     kind,
   });
 
+  /** Brings in what the weather has more of, from upwind, and lets go of what it has less of. */
+  const stock = (anywhere: boolean) => {
+    for (const [kind, share] of carried) {
+      const wanted = width ? skyCount(count * share * plenty(kind, weatherNow()), width) : 0;
+      const there = flying.filter((petal) => petal.kind === kind);
+      there.forEach((petal, place) => (petal.leaves = place >= wanted));
+      for (let more = there.length; more < wanted; more++) {
+        const petal = bring(kind, anywhere);
+        // Not all of them at once.
+        if (!anywhere) petal.x -= Math.random() * width * 0.18;
+        flying.push(petal);
+      }
+    }
+  };
+  function change(spell: Spell) {
+    weather = spell;
+    stock(false);
+    if (falls || !(spell.rain || spell.snow || spell.sight)) return;
+    Promise.all([import('../../sky/falling'), import('../../sky/sights')]).then(
+      ([{ falling }, { sights }]) => (falls ??= { fall: falling(), sight: sights() }),
+      // Offline the sky only has its clouds.
+      () => {},
+    );
+  }
+
   const measure = new ResizeObserver(([entry]) => {
     ({ width, height } = entry.contentRect);
-    const wanted = carried.flatMap(([kind, share]) =>
-      Array<Kind>(width ? skyCount(count * share, width) : 0).fill(kind as Kind),
-    );
-    flying = wanted.map((kind, place) =>
-      flying[place]?.kind === kind ? flying[place] : bring(kind, true),
-    );
-    if (seen && wanted.length) wake(layer);
+    looked = 0;
+    stock(true);
+    if (seen && width) wake(layer);
   });
   measure.observe(canvas);
   const watch = new IntersectionObserver(([entry]) => {

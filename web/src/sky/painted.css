@@ -1,11 +1,14 @@
 /* The picture of the sky, on the homepage and on the page for wrong addresses (Painting.tsx): the
    light of the hour on it, and what is in it at that hour. --above is the sky over the picture,
-   behind the header, --framed the part of the picture a window shows, --picture its height, --words
+   behind the header, --sideways and --down the part of the picture that a window shows, by parts of
+   what it does not, --picture its height, --words
    how far the words over it reach, and --figure the outline of the girl: laid over a layer as the
    picture is over the sky, it keeps the layer off her, or nearly. */
 .painted-sky {
   --figure: url('./figure.webp');
-  --framed: center top;
+  --sideways: 0.5;
+  --down: 0;
+  --framed: calc(var(--sideways) * 100%) calc(var(--down) * 100%);
   --above: var(--header-height);
   --picture: calc(100% - var(--above));
   --words: 430px;
@@ -31,6 +34,7 @@
 }
 /* The picture settles as the page opens, with the light on it and all in its sky. */
 .painting,
+.umbrella,
 .painted-sky > .sky-light,
 .sun-and-moon {
   position: absolute;
@@ -64,17 +68,19 @@
   /* Down to where her hair begins. */
   mask: linear-gradient(transparent, #0006 1.6%, #000d 3.8%, #000 5.2%);
 }
-/* What the wind moves in it (wind.ts). */
-.painting-wind {
+/* What the wind moves in it (wind.ts), and the umbrella that she holds in it (canopy.ts). */
+.painting-wind,
+.umbrella-held {
   opacity: 0;
   transition: opacity 0.8s;
 }
-.painting-wind[data-blows] {
+:is(.painting-wind, .umbrella-held)[data-blows] {
   opacity: 1;
 }
 /* On paper the picture has another size, and no wind. */
 @media print {
-  .painting-wind {
+  .painting-wind,
+  .umbrella {
     display: none;
   }
 }
@@ -88,10 +94,17 @@
 }
 .moonlight.is-on-the-sky {
   padding-top: var(--above);
-  background: linear-gradient(#56689f, #7587bd 52%, #a2b2de);
+  container-type: size;
+  background: none;
   mask:
     var(--figure) var(--framed) / cover no-repeat content-box,
     linear-gradient(#000 0 0) 0 0 / 100% var(--above) no-repeat;
+}
+.moonlight.is-on-the-sky::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#56689f, #7587bd 52%, #a2b2de);
 }
 [data-theme='night'] .moonlight {
   display: block;
@@ -101,6 +114,7 @@
 }
 /* The light falls on the sky and the sea, and leaves her as she is. Round the words it stays day. */
 .painted-sky > .sky-light {
+  container-type: size;
   padding-top: var(--above);
   mask:
     radial-gradient(
@@ -114,6 +128,71 @@
       intersect,
     var(--figure) var(--framed) / cover no-repeat content-box,
     linear-gradient(#000 0 0) 0 0 / 100% var(--above) no-repeat;
+}
+/* What has its place in the picture, but lies over it: --one is as long as a pixel of the picture, and
+   --left and --top are where that begins. */
+.umbrella > *,
+.painted-sky > .sky-light > i,
+.moonlight.is-on-the-sky::before {
+  --one: max(100cqw / 2000, 100cqh / 1333);
+  --left: calc((100cqw - 2000 * var(--one)) * var(--sideways));
+  --top: calc(var(--above) + (100cqh - 1333 * var(--one)) * var(--down));
+}
+/* Her umbrella (umbrella.ts) is over the clouds and the night, which leave it as white as her dress. */
+.umbrella {
+  z-index: -2;
+  container-type: size;
+  padding-top: var(--above);
+  overflow: hidden;
+  pointer-events: none;
+}
+.umbrella > * {
+  position: absolute;
+  top: calc(var(--top) - 128 * var(--one));
+  left: calc(var(--left) + 1216 * var(--one));
+  width: calc(816 * var(--one));
+  height: calc(720 * var(--one));
+}
+/* It is seen like this until the wind has hold of it, and where there is none. */
+.umbrella > i {
+  --cloth: #fff;
+  background:
+    linear-gradient(var(--cloth) 0 0),
+    url('./umbrella.webp') 0 0 / 100% 100%;
+  background-blend-mode: multiply;
+  /* She is before it. */
+  mask:
+    url('./umbrella.webp') 0 0 / 100% 100%,
+    url('./umbrella-her.webp') 0 0 / 100% 100%;
+  mask-composite: subtract;
+}
+[data-sky='night'] .umbrella > i {
+  --cloth: #b8bed9;
+}
+[data-theme='night'] .umbrella > i {
+  --cloth: #99aad5;
+}
+/* Right behind her there is neither light nor night while it is up: she has a soft edge of them, that
+   would show against the white. */
+[data-umbrella] .painted-sky > .sky-light > i,
+[data-umbrella] .moonlight.is-on-the-sky::before {
+  mask:
+    linear-gradient(#000 0 0) 0 0 / 100% 100%,
+    url('./umbrella-behind.webp') calc(var(--left) + 1216 * var(--one))
+      calc(var(--top) - 128 * var(--one)) / calc(816 * var(--one)) calc(720 * var(--one)) no-repeat;
+  mask-composite: exclude;
+}
+/* The words of the header are over it. */
+[data-umbrella][data-theme='night'] .painted-sky {
+  --haze: linear-gradient(
+    #111d3ae0,
+    #111d3ab8 calc(var(--above) * 0.75),
+    #111d3a00 calc(var(--above) * 2)
+  );
+}
+.painting:has([data-blows]) + .umbrella > i {
+  visibility: hidden;
+  transition: visibility 0s 0.9s;
 }
 /* The sun and the moon cross the open sky she looks into, on their way behind her. */
 .sun-and-moon {
@@ -216,7 +295,7 @@
 }
 @media (max-width: 800px) {
   .painted-sky {
-    --framed: 59% top;
+    --sideways: 0.59;
   }
 }
 @media (max-width: 760px) {
@@ -226,7 +305,7 @@
 }
 @media (max-width: 600px) {
   .painted-sky {
-    --framed: 66% top;
+    --sideways: 0.66;
     --picture: 470px;
   }
   /* The picture ends above the foot of the sky, and melts into it. */

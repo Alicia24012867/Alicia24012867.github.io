@@ -8,6 +8,7 @@ import { albumUrl } from '../config/album';
 import { profile } from '../config/profile';
 import { sky } from '../config/sky';
 import { SkyLight } from '../sky/Sky';
+import DeskWindow from './DeskWindow';
 import './desk.css';
 
 type ObjectOnDesk = {
@@ -147,6 +148,7 @@ export default function Desk() {
           data-labels={labels}
         >
           {sky.light && <SkyLight />}
+          <DeskWindow />
           {objects.map((item) => (
             <DeskObject key={item.object} item={item} />
           ))}

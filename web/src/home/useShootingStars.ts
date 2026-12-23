@@ -1,6 +1,7 @@
 import { useCallback, useEffect, type RefObject } from 'react';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { showerOf } from '../sky/showers';
+import { weatherNow } from '../sky/weather';
 import { starFlight, starKeyframes } from './shootingStar';
 
 /**
@@ -44,8 +45,9 @@ export function useShootingStars(
       const { theme, sky } = document.documentElement.dataset;
       if (!onScreen || document.hidden || (theme !== 'night' && sky !== 'night')) return;
       timer = window.setTimeout(() => {
-        // None is to be seen beside fireworks and lanterns.
-        if (!element.querySelector('.festive')) launch();
+        // None is to be seen through clouds or fog, nor beside fireworks and lanterns.
+        const { clouds = 0, fog = 0 } = weatherNow();
+        if (Math.max(clouds, fog) < 0.4 && !element.querySelector('.festive')) launch();
         schedule((5000 + Math.random() * 7000) / (1 + (showerOf(new Date())?.strength ?? 0)));
       }, delay);
     };

@@ -5,7 +5,8 @@ import DrawnLine from '../lines/DrawnLine';
 import { byHour } from './clock';
 import Festival from './Festival';
 import Moon from './Moon';
-import { SkyLight } from './Sky';
+import Rainfall from './Rainfall';
+import { Fog, SkyLight } from './Sky';
 import './shore.css';
 
 const byNight = byHour({ '--light': 'night' });
@@ -76,7 +77,9 @@ export default function Shore({ reading }: { reading: boolean }) {
             </span>
           </>
         )}
+        <Fog />
         <Festival place="sea" />
+        <Rainfall horizon={297 / 582} />
         <span className="water" aria-hidden="true" onClick={(event) => void throwStone(event)} />
         <span className="sea-boat" data-arrive="" ref={byNight} aria-hidden="true">
           <span>

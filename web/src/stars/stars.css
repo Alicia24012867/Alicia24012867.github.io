@@ -19,8 +19,10 @@
   --gold-ink: #ffe2a0;
   --halo: 0 0 1px #17265f, 0 0 3px #17265f, 0 0 5px #17265f, 0 0 9px #17265f, 0 0 16px #17265f;
 }
-/* The sun and the moon are in the chart, and the words over the sea are its stars. */
-.star-site :is(.low-sky, .shore-words) {
+/* The sun and the moon are in the chart, and the words over the sea are its stars. Here it is always
+   clear: a map of the sky is of no use behind clouds. */
+.star-site
+  :is(.low-sky, .shore-words, .is-cloudy, .is-rainbow, .sky-fog, .rainfall, .header-weather) {
   display: none;
 }
 .star-sky {

@@ -337,6 +337,9 @@
     line-height: 1.4;
     text-align: right;
   }
+  .header-weather {
+    display: block;
+  }
 }
 /* On narrow tablets the homepage's own clock is away. */
 @media (max-width: 760px) {

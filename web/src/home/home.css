@@ -13,7 +13,7 @@
    its sky. */
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .hero > :is(.painting, .sky-light, .sun-and-moon) {
+    .hero > :is(.painting, .umbrella, .sky-light, .sun-and-moon) {
       animation:
         sky-settles 2.6s cubic-bezier(0.2, 0.6, 0.2, 1) backwards,
         sky-sinks linear both;
@@ -221,7 +221,7 @@
   letter-spacing: 2px;
   line-height: 1.8;
   margin-top: 21px;
-  color: #3c5f82;
+  color: #395c7f;
 }
 /* Where one line is too long, it breaks after the comma. */
 .hero-subtitle span {
@@ -303,11 +303,12 @@
 .sky-note {
   position: absolute;
   right: 6px;
-  bottom: 98px;
-  display: flex;
+  bottom: 92px;
+  display: grid;
+  grid-template-columns: auto auto;
   align-items: center;
-  padding: 13px 22px 13px 14px;
-  gap: 14px;
+  padding: 12px 17px 9px 14px;
+  gap: 9px 15px;
   background: rgb(255 255 255 / calc(76% + var(--light) * 10%));
   backdrop-filter: blur(12px);
   border: 1px solid #ffffffc9;
@@ -324,7 +325,14 @@
     translate: 0 34px;
   }
 }
-.sky-note-clock {
+.sky-note-clock,
+.sky-note-weather {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sky-note-clock > div {
   display: grid;
   gap: 5px;
   justify-items: start;
@@ -341,38 +349,76 @@
   letter-spacing: 0.8px;
   color: #48657f;
 }
-.sky-note-mood {
-  padding-left: 17px;
+.sky-note-weather {
+  --glass: 48px;
+  gap: 11px;
+  padding-left: 15px;
   border-left: 1px dashed #b9d3e8;
 }
+.sky-note-weather > div {
+  /* As wide as its longest line, so that the card keeps its size in every weather. */
+  min-width: 206px;
+  animation: is-said 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.sky-note-weather strong {
+  display: block;
+  color: #2e6fa8;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.25;
+}
 .sky-note-label {
-  font-size: 11px;
+  font-size: 10px;
+  line-height: 1.4;
   letter-spacing: 1.6px;
+  text-transform: uppercase;
   color: var(--sky-ink);
+}
+.sky-note-weather > div > .sky-note-label {
+  display: block;
 }
 .sky-note p {
   font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.2px;
   color: #48657f;
-  letter-spacing: 1px;
-  margin-top: 4px;
 }
-/* A press anywhere on the card lets a day go by (sky/clock.ts). */
-.sky-note-pass {
+.sky-note-mood {
+  grid-column: 1 / -1;
+  padding-top: 8px;
+  border-top: 1px dashed #b9d3e8;
+}
+.sky-note-mood > span {
+  margin-right: 8px;
+}
+/* A press on the time lets a day go by (sky/clock.ts), and one on the weather brings another. */
+.sky-note button {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
+  inset: -8px -10px;
+  border-radius: calc(var(--radius-lg) - 6px);
   background: none;
-  transition: box-shadow 0.35s;
+  transition:
+    background 0.35s,
+    box-shadow 0.35s;
 }
-.sky-note-pass:hover {
-  box-shadow:
-    inset 0 0 0 1px #8dbbe38c,
-    0 12px 34px #3f74a336;
+.sky-note-weather > button {
+  inset: -8px -16px -8px 6px;
 }
-.sky-note .sky-dial {
+.sky-note button:hover {
+  background: #ffffff66;
+  box-shadow: inset 0 0 0 1px #8dbbe359;
+}
+:is(.sky-note-clock, .sky-note-weather) > :not(button) {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.sky-note :is(.sky-dial, .weather-glass) {
   transition: scale 0.6s cubic-bezier(0.3, 1.8, 0.5, 1);
 }
-.sky-note:has(.sky-note-pass:hover) .sky-dial {
+:is(.sky-note-clock, .sky-note-weather):has(button:hover) > :is(.sky-dial, .weather-glass) {
   scale: 1.07;
 }
 /* Beside her hair: the picture grows with a wide window, so the words move out with it. */
@@ -384,6 +430,9 @@
   font-size: 11px;
   color: #1d4570;
   letter-spacing: 3px;
+  transition:
+    color 0.5s,
+    opacity 0.7s;
 }
 /* Deeper towards the evening, and pale once night has come up behind them. */
 [data-theme='day'] .hero-side-note {
@@ -393,7 +442,10 @@
     color-mix(in srgb, #1d4570, #0f2848 calc(var(--dusk-light, 0) * 100%)),
     #fff calc(var(--dark) * 100%)
   );
-  transition: color 0.5s;
+}
+/* They are not to be seen in a fog, nor on her umbrella, which is white all over. */
+:is([data-umbrella], [data-fog='2'], [data-fog='3']) .hero-side-note {
+  opacity: 0;
 }
 /* The night dims the clouds there, and a little more where the words are. */
 .hero-side-note::before {
@@ -1997,11 +2049,15 @@
   background: #1a2c52c4;
   border-color: #8ea6dc4d;
 }
-[data-theme='night'] .sky-note .clock-time {
+[data-theme='night'] .sky-note :is(.clock-time, strong) {
   color: #b5d6f5;
 }
-[data-theme='night'] .sky-note-mood {
+[data-theme='night'] :is(.sky-note-weather, .sky-note-mood) {
   border-color: #5a72a0;
+}
+[data-theme='night'] .sky-note button:hover {
+  background: #8ea6dc1f;
+  box-shadow: inset 0 0 0 1px #8ea6dc4d;
 }
 [data-theme='night'] .hero .button-ghost {
   border-color: #6a83b8;
@@ -2233,24 +2289,19 @@
   }
 }
 @media (max-width: 1000px) {
-  /* Narrower, the clock says its line under the time. */
+  /* Narrower, the weather is under the time. */
   .sky-note {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 10px 13px;
-    padding: 13px 19px 12px 14px;
+    grid-template-columns: auto;
+    gap: 11px;
+    padding: 13px 19px 10px 14px;
   }
-  .sky-note-mood {
-    grid-column: 1 / -1;
-    padding: 9px 0 0;
+  .sky-note-weather {
+    padding: 11px 0 0;
     border-top: 1px dashed #b9d3e8;
     border-left: 0;
   }
-  .sky-note-label {
-    display: none;
-  }
-  .sky-note p {
-    margin: 0;
+  .sky-note-weather > button {
+    inset: 4px -10px -7px;
   }
 }
 @media (max-width: 800px) {
@@ -2430,7 +2481,7 @@
 }
 @media (max-width: 600px) {
   .hero.painted-sky {
-    --framed: 66% 16%;
+    --down: 0.16;
     --picture: 485px;
     --tall: 700px;
   }
@@ -2533,12 +2584,41 @@
   .sky-note .clock-time {
     font-size: 28px;
   }
+  .sky-note-clock {
+    gap: 11px;
+  }
+  .sky-note-weather {
+    --glass: 42px;
+    gap: 10px;
+    padding-top: 10px;
+  }
+  .sky-note-weather > div {
+    min-width: 0;
+  }
+  .sky-note-weather strong {
+    font-size: 17px;
+  }
+  /* Where there is something to say of the day, it is said in place of the weather's line. */
+  .sky-note-weather > div > .sky-note-label,
+  .sky-note-mood > .sky-note-label,
+  .sky-note-mood.is-ordinary,
+  .sky-note:has(.sky-note-mood:not(.is-ordinary)) .sky-note-weather p {
+    display: none;
+  }
+  .sky-note:has(.sky-note-mood:not(.is-ordinary)) {
+    gap: 7px;
+  }
+  .sky-note:has(.sky-note-mood:not(.is-ordinary)) .sky-note-weather {
+    --glass: 30px;
+    padding-top: 8px;
+  }
   .sky-note-mood {
     padding-top: 7px;
   }
   .sky-note p {
-    line-height: 1.6;
-    letter-spacing: 0.6px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    letter-spacing: 0.2px;
     text-wrap: balance;
   }
   /* The wind chime hangs from the clouds here, and shows well enough that there is more below. */

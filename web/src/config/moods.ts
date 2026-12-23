@@ -1,7 +1,7 @@
 // Beside the time, the homepage's clock says a mood for the visitor's part of the day:
 // day from 6:00, evening from 17:00 and night from 20:00. Each shows one of its lines,
-// and the choice changes every day. Keep lines to 32 characters or fewer so the
-// card keeps its size.
+// and the choice changes every day. While clouds or fog hide the sky (weather.ts), it is one of
+// those `covered`. Keep lines to 32 characters or fewer so the card keeps its size.
 export const moods = {
   day: {
     label: "TODAY'S MOOD",
@@ -16,6 +16,12 @@ export const moods = {
       'A gull above the rooftops.',
       'Sun on the open notebook.',
       'The window is wide open.',
+    ],
+    covered: [
+      'Grey outside, warm tea inside.',
+      'Behind the clouds, still blue.',
+      'Soft light and slow, good work.',
+      'One small question at a time.',
     ],
   },
   evening: {
@@ -32,6 +38,7 @@ export const moods = {
       'A gold edge to everything.',
       'The day folds into blue.',
     ],
+    covered: ['Lamps on early, and no hurry.', 'Dusk came in a soft grey coat.'],
   },
   night: {
     label: "TONIGHT'S MOOD",
@@ -46,6 +53,11 @@ export const moods = {
       'Orion over the rooftops.',
       'A bookmark for tomorrow.',
       'Starlight on the windowsill.',
+    ],
+    covered: [
+      'The stars are resting tonight.',
+      'No moon, so I keep a lamp on.',
+      'Soft night, one more idea.',
     ],
   },
 };
@@ -84,7 +96,15 @@ export const daysOfNote = {
 };
 
 /** The nights on which most shooting stars fall (showers.ts). */
-export const shootingStars = { label: "TONIGHT'S SKY", line: '… tonight. Look up!' };
+export const shootingStars = {
+  label: "TONIGHT'S SKY",
+  line: '… tonight. Look up!',
+  covered: '…, if clouds allow.',
+};
 
 /** The evenings and nights on which the moon is full. */
-export const fullMoon = { label: "TONIGHT'S MOON", line: 'A full moon tonight. Look up!' };
+export const fullMoon = {
+  label: "TONIGHT'S MOON",
+  line: 'A full moon tonight. Look up!',
+  covered: 'A full moon, somewhere up there.',
+};

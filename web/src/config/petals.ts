@@ -13,13 +13,13 @@ export const petals = {
   /** Over the title of a post or a note, where there is something to read. */
   inReadingSky: 6,
   /** What each season where the visitor lives carries on the wind, by parts of the numbers above:
-   * petals, and between them the seeds of dandelions, leaves of maples and ginkgos, or snow, some
-   * of it in crystals large enough to see. The first are drawn furthest back. */
+   * petals, and between them the seeds of dandelions, or leaves of maples and ginkgos. Crystals of
+   * snow come with the snow (weather.ts). The first are drawn furthest back. */
   seasons: {
     spring: { petal: 1 },
     summer: { petal: 0.75, seed: 0.35 },
     autumn: { petal: 0.45, ginkgo: 0.2, maple: 0.35 },
-    winter: { flake: 1.6, petal: 0.5, crystal: 0.3 },
+    winter: { petal: 0.75, crystal: 0.3 },
   },
   /** Faint stars that come out in each of those skies at night. */
   stars: 26,

@@ -127,7 +127,7 @@ test('petals come into a sky from upwind or above, cross it and leave', () => {
 
 test('leaves, seeds and snow cross a sky and leave it too, each in its own way', () => {
   const taken = {};
-  for (const kind of ['maple', 'ginkgo', 'seed', 'crystal', 'flake', 'petal']) {
+  for (const kind of ['maple', 'ginkgo', 'seed', 'crystal', 'petal']) {
     let whole = 0;
     let sank = 0;
     for (const seed of seeds) {
@@ -142,13 +142,14 @@ test('leaves, seeds and snow cross a sky and leave it too, each in its own way',
       }
       whole += thing.size;
       sank += (thing.y - top) / time;
-      // What hangs or is round shows its face all the way.
-      if (kind === 'seed' || kind === 'flake') assert.equal(thing.roll, 0);
-      if (kind === 'seed') assert.ok(Math.abs(thing.angle) < 1.2, `it hung at ${thing.angle}`);
+      // What hangs shows its face all the way.
+      if (kind !== 'seed') continue;
+      assert.equal(thing.roll, 0);
+      assert.ok(Math.abs(thing.angle) < 1.2, `it hung at ${thing.angle}`);
     }
     taken[kind] = { size: whole / seeds.length, sinks: sank / seeds.length };
   }
-  assert.ok(taken.flake.size < taken.crystal.size && taken.crystal.size < taken.maple.size);
+  assert.ok(taken.crystal.size < taken.maple.size);
   assert.ok(taken.seed.sinks < taken.petal.sinks / 2, 'a seed hardly sinks');
 });
 

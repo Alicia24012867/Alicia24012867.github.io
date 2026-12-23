@@ -1,0 +1,93 @@
+import { chipFor, type Swing } from './chip';
+import { skyTime } from './clock';
+import { lightAt } from './hours';
+import { box, hold, lean, middle } from './umbrella';
+import her from './umbrella-her.webp';
+import umbrella from './umbrella.webp';
+import { weatherNow } from './weather';
+import windMap from './wind.webp';
+
+/**
+ * The umbrella in the picture of the sky, as she opens and folds it: over the clouds and the night,
+ * which leave it white, and behind her hair as that waves in the wind.
+ */
+const main = `
+uniform sampler2D umbrella, her;
+uniform vec3 light;    // that falls on it
+uniform vec2 shade;    // how far it is open, and how it sways
+
+const vec2 up = vec2(${lean.x}, ${lean.y}), aside = vec2(${-lean.y}, ${lean.x});
+const vec2 middle = vec2(${middle.x}, ${middle.y});
+const vec4 box = vec4(${box.x}, ${box.y}, ${box.width}, ${box.height});
+
+void main() {
+  look();
+  // It sways round the hand that holds it, and opens from its shaft: folded, it lies along that.
+  vec2 hand = middle - up * 420.;
+  float s = sin(shade.y), c = cos(shade.y);
+  vec2 from = hand + mat2(c, -s, s, c) * (place - hand) - middle;
+  float far = dot(from, up), wide = dot(from, aside) / mix(.06, 1., shade.x);
+  far /= far > 0. ? max(shade.x, .01) : mix(.8, 1., shade.x);
+  colour = texture(umbrella, (middle + up * far + aside * wide - box.xy) / box.zw);
+  // She is before it, wherever her hair is now.
+  colour *= smoothstep(0., .16, shade.x) * (1. - texture(her, (swung() - box.xy) / box.zw).a);
+  colour.rgb *= light;
+}`;
+
+/** What is left of white in the lights of a day, and under the moon. */
+const hues = {
+  dawn: [0.98, 0.95, 0.99],
+  gold: [1, 0.975, 0.94],
+  dusk: [0.86, 0.84, 0.945],
+  night: [0.72, 0.745, 0.85],
+};
+const moonlit = [0.6, 0.665, 0.835];
+function lightNow() {
+  if (document.documentElement.dataset.theme === 'night') return moonlit;
+  const strong = lightAt(skyTime().hours);
+  return [0, 1, 2].map((part) =>
+    Object.entries(hues).reduce(
+      (left, [name, hue]) => left * (1 - strong[name as keyof typeof hues] * (1 - hue[part]!)),
+      1,
+    ),
+  );
+}
+
+/** Brings her umbrella into its place beside the picture, folded, or `open` where it was up. */
+export async function canopyIn(place: HTMLElement, open: boolean) {
+  const chip = await chipFor('umbrella-held', main, {
+    wind: [windMap, { colorSpaceConversion: 'none' }],
+    umbrella: [umbrella, { premultiplyAlpha: 'premultiply' }],
+    her: [her, { premultiplyAlpha: 'premultiply' }],
+  });
+  if (!chip) return;
+  place.append(chip.canvas);
+  const measure = new ResizeObserver(() => {
+    if (chip.canvas.clientWidth) chip.lay([box.x, box.y, box.width, box.height]);
+  });
+  measure.observe(chip.canvas);
+  let [far, speed, wait] = [+open, 0, 0];
+  return {
+    /** Draws it, unless it is folded and gone. */
+    draw(by: number, time: number, strength: number, swing: Swing) {
+      const wanted = !!weatherNow().umbrella;
+      const up = far > 0.5;
+      // She waits for the first drops before she puts it up, and until they are over to fold it.
+      wait = wanted === up ? 0 : wait + by;
+      const goal = +(wait > 1.8 ? wanted : up);
+      speed += ((goal - far) * 62 - speed * 10.5) * by;
+      far = Math.max(0, far + speed * by);
+      hold(far);
+      if (!wanted && far < 0.01) return false;
+      const sways = 0.008 * Math.sin(time * 0.9) + 0.01 * strength * Math.sin(time * 1.7);
+      chip.tell('shade', [far, sways]);
+      chip.tell('light', lightNow());
+      chip.draw(swing);
+      return true;
+    },
+    end() {
+      measure.disconnect();
+      chip.end();
+    },
+  };
+}
