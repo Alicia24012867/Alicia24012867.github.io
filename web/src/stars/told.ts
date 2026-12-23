@@ -205,10 +205,12 @@ export function bestSeen(at: Vector, date: Date, over: Place) {
 }
 
 const month = new Intl.DateTimeFormat('en', { month: 'long' });
-/** The month in whose evenings something stands highest. */
+/** The month in whose evenings something stands highest, at half past nine by the sun there. */
 export function eveningsOf(at: Vector, date: Date, over: Place) {
+  const halfPastNine = (21.5 - over.east / 15) * 60 * minute;
   const evenings = Array.from({ length: 12 }, (_, i) => {
-    const evening = new Date(date.getFullYear(), date.getMonth() + i, 15, 21, 30);
+    const day = Date.UTC(date.getFullYear(), date.getMonth() + i, 15);
+    const evening = new Date(day + halfPastNine);
     return { evening, height: heightAt(at, evening, over) };
   });
   return month.format(evenings.reduce((a, b) => (b.height > a.height ? b : a)).evening);
