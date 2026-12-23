@@ -83,3 +83,79 @@
     display: none;
   }
 }
+
+.desk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
+}
+:root:not([data-misted]) :is(.trace-heart, .wipe-glass) {
+  display: none;
+}
+/* Leave the main pane free for drawing. The observatory keeps its own target by the chime. */
+[data-misted] .desk-object.is-sky {
+  width: 10%;
+  height: 12%;
+  left: 79%;
+  top: 2%;
+}
+:root:not([data-misted], [data-wet]) .mist-glass {
+  display: none;
+}
+.mist-glass,
+.wipe-glass {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 1672 / 446;
+  pointer-events: none;
+}
+.wipe-glass {
+  pointer-events: auto;
+  clip-path: polygon(26% 0, 93% 0, 93% 59%, 85% 59%, 83% 100%, 39% 100%, 38% 83%, 26% 87%);
+  cursor: crosshair;
+  touch-action: none;
+}
+/* Most of the haze belongs on the glass, so a stroke opens a view of the sea. */
+:root[data-fog] .desk-window .sky-fog {
+  opacity: calc(0.3 * var(--thick));
+}
+
+.mist-glass {
+  mask: url('./desk-window.webp') 0 0 / 100% 100%;
+}
+.desk-traces {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  pointer-events: none;
+}
+.desk-snow {
+  opacity: min(1, calc(2.5 * var(--snow-depth, 0)));
+  transition: opacity 1s linear;
+}
+.snow-roofs {
+  fill: none;
+  stroke: #faffff;
+  stroke-width: calc(5px * var(--snow-depth, 0));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke-width 1s linear;
+}
+.sill-snow {
+  transform-origin: 50% 270px;
+  transform: scaleY(var(--snow-depth, 0));
+  transition: transform 1s linear;
+}
+:root:is([data-theme='night'], [data-sky='night']) .desk-snow {
+  filter: brightness(0.74) sepia(0.15) hue-rotate(175deg);
+}
+
+@media print {
+  .trace-heart,
+  .mist-glass,
+  .wipe-glass,
+  .desk-traces {
+    display: none;
+  }
+}

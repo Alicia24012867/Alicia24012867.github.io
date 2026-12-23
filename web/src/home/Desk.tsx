@@ -101,6 +101,7 @@ function DeskObject({ item }: { item: ObjectOnDesk }) {
 }
 
 export default function Desk() {
+  const heart = useRef<HTMLButtonElement>(null);
   const scene = useRef<HTMLDivElement>(null);
   const [labels, setLabels] = useState(false);
   // The framed scene reserves its space, but its paintings wait until the desk is nearby.
@@ -130,14 +131,25 @@ export default function Desk() {
             <span className="heading-dot">.</span>
           </h2>
         </div>
-        <button
-          className="desk-labels"
-          type="button"
-          aria-pressed={labels}
-          onClick={() => setLabels(!labels)}
-        >
-          <Icon name="sparkles" /> {labels ? 'Hide labels' : 'Show labels'}
-        </button>
+        <div className="desk-actions">
+          <button
+            ref={heart}
+            type="button"
+            className="desk-labels trace-heart"
+            data-no-blossoms=""
+            title="Draw a heart, or drag on the misted window to draw your own"
+          >
+            <Icon name="heart" /> Trace a heart
+          </button>
+          <button
+            className="desk-labels"
+            type="button"
+            aria-pressed={labels}
+            onClick={() => setLabels(!labels)}
+          >
+            <Icon name="sparkles" /> {labels ? 'Hide labels' : 'Show labels'}
+          </button>
+        </div>
       </div>
       <div className="desk-frame" data-arrive="">
         <div
@@ -148,7 +160,7 @@ export default function Desk() {
           data-labels={labels}
         >
           {sky.light && <SkyLight />}
-          <DeskWindow />
+          <DeskWindow heart={heart} />
           {objects.map((item) => (
             <DeskObject key={item.object} item={item} />
           ))}

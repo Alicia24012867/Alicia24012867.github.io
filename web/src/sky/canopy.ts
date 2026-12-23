@@ -4,7 +4,7 @@ import { lightAt } from './hours';
 import { box, hold, lean, middle } from './umbrella';
 import her from './umbrella-her.webp';
 import umbrella from './umbrella.webp';
-import { weatherNow } from './weather';
+import { tracesNow, weatherNow } from './weather';
 import windMap from './wind.webp';
 
 /**
@@ -14,7 +14,7 @@ import windMap from './wind.webp';
 const main = `
 uniform sampler2D umbrella, her;
 uniform vec3 light;    // that falls on it
-uniform vec2 shade;    // how far it is open, and how it sways
+uniform vec3 shade;    // how far it is open, how it sways and the depth of snow
 
 const vec2 up = vec2(${lean.x}, ${lean.y}), aside = vec2(${-lean.y}, ${lean.x});
 const vec2 middle = vec2(${middle.x}, ${middle.y});
@@ -28,7 +28,22 @@ void main() {
   vec2 from = hand + mat2(c, -s, s, c) * (place - hand) - middle;
   float far = dot(from, up), wide = dot(from, aside) / mix(.06, 1., shade.x);
   far /= far > 0. ? max(shade.x, .01) : mix(.8, 1., shade.x);
-  colour = texture(umbrella, (middle + up * far + aside * wide - box.xy) / box.zw);
+  vec2 cloth = middle + up * far + aside * wide - box.xy;
+  colour = texture(umbrella, cloth / box.zw);
+  // The upper three ribs in the painted umbrella, before it sways. Snow slips off the steep side.
+  if (shade.z > 0. && cloth.x > 48. && cloth.x < 745.) {
+    float x = cloth.x;
+    float t = x < 266. ? (x-41.)/225. : x < 583. ? (x-266.)/317. : (x-583.)/188.;
+    float edge = x < 266. ? mix(162.,52.,t) + 36.*t*(1.-t)
+               : x < 583. ? mix(52.,148.,t) - 26.*t*(1.-t)
+               : mix(148.,388.,t) - 22.*t*(1.-t);
+    float depth = shade.z * smoothstep(48.,114.,x) * (1.-smoothstep(537.,745.,x));
+    float drift = depth * (16. + 2.5*sin(x*.085) + 1.6*cos(x*.19));
+    float y = cloth.y - edge;
+    float cap = smoothstep(-drift-1., -drift+1., y) * (1.-smoothstep(drift, drift+2., y));
+    vec3 snow = mix(vec3(1.), vec3(.64,.77,.94), smoothstep(-1., drift+1., y));
+    colour = mix(colour, vec4(snow, 1.), cap * min(1., depth*5.));
+  }
   // She is before it, wherever her hair is now.
   colour *= smoothstep(0., .16, shade.x) * (1. - texture(her, (swung() - box.xy) / box.zw).a);
   colour.rgb *= light;
@@ -80,7 +95,7 @@ export async function canopyIn(place: HTMLElement, open: boolean) {
       hold(far);
       if (!wanted && far < 0.01) return false;
       const sways = 0.008 * Math.sin(time * 0.9) + 0.01 * strength * Math.sin(time * 1.7);
-      chip.tell('shade', [far, sways]);
+      chip.tell('shade', [far, sways, tracesNow().snow]);
       chip.tell('light', lightNow());
       chip.draw(swing);
       return true;

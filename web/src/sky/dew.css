@@ -1,0 +1,32 @@
+.dew {
+  opacity: var(--dew, 0);
+  transition: opacity 1.6s;
+}
+:root:is([data-theme='night'], [data-sky='night']) .dew {
+  opacity: 0;
+}
+.dew > path {
+  opacity: 0;
+  transform-origin: -1px -1px;
+}
+[data-dew] .dew > path {
+  animation: dew-glint 5.4s ease-in-out calc(-0.73s * var(--place, 1)) infinite;
+}
+.dew:nth-child(2n) > path {
+  animation-delay: -2.4s;
+}
+.dew:nth-child(3n) > path {
+  animation-delay: -4.1s;
+}
+@keyframes dew-glint {
+  0%,
+  26%,
+  100% {
+    opacity: 0;
+    scale: 0.25;
+  }
+  12% {
+    opacity: 1;
+    scale: 1.15;
+  }
+}

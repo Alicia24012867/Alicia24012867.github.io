@@ -337,3 +337,25 @@
     display: none;
   }
 }
+
+/* A snowy edge for the still version of the umbrella. */
+.umbrella > i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, #fff 11%, #bad0ef 21%, #eff7ff 30%);
+  clip-path: polygon(
+    5% 22%,
+    33% 6%,
+    71% 19%,
+    93% 52%,
+    70% 23%,
+    57% 19%,
+    48% 17%,
+    33% 11%,
+    21% 17%,
+    10% 22%
+  );
+  opacity: var(--snow-depth, 0);
+  transition: opacity 1s linear;
+}

@@ -502,3 +502,79 @@
     display: none;
   }
 }
+
+/* The pools at the tide line mirror a strip of the painted sky, even after the storm passes. */
+.shore-pools {
+  position: absolute;
+  inset: auto 0 0;
+  height: 13%;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 0 #effaffdb) drop-shadow(0 -1px 1px #3265a05c);
+  opacity: min(0.92, calc(1.5 * var(--pool-depth, 0)));
+  transition: opacity 1s linear;
+}
+.shore-pools > i {
+  position: absolute;
+  bottom: 12%;
+  left: 24%;
+  width: 21%;
+  height: 42%;
+  mask: url('./pool.svg') 0 0 / 100% 100%;
+  box-shadow:
+    0 -1px 2px #4275a961,
+    inset 0 2px 2px #fff9,
+    inset 0 -2px 2px #578ac670;
+  transform: scale(var(--pool-depth, 0), calc(-1 * var(--pool-depth, 0)));
+  transition: transform 1s linear;
+}
+[data-sea] .shore-pools > i {
+  background:
+    linear-gradient(transparent, #689ed529 85%, #4687ca59),
+    var(--sea) center 32% / 120% 410%;
+}
+.shore-pools > i:nth-child(2) {
+  left: 46%;
+  bottom: 23%;
+  width: 5%;
+  height: 13%;
+}
+.shore-pools > i:last-child {
+  left: 56%;
+  bottom: 37%;
+  width: 14%;
+  height: 27%;
+  scale: -1 1;
+  --delay: -1.3s;
+}
+:root:is([data-weather='heavyRain'], [data-weather='thunderstorm']) .shore-pools > i::before {
+  content: '';
+  position: absolute;
+  inset: 22% 31%;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  animation: pool-ring 2.6s ease-out var(--delay, 0s) infinite;
+}
+
+@keyframes pool-ring {
+  from {
+    scale: 0.08;
+    opacity: 1;
+  }
+  70%,
+  to {
+    scale: 1.3;
+    opacity: 0;
+  }
+}
+@media (max-width: 680px) {
+  .shore-pools > i:first-child {
+    left: 9%;
+    width: 35%;
+    height: 29%;
+  }
+  .shore-pools > i:last-child {
+    left: 53%;
+    width: 20%;
+    height: 17%;
+  }
+}

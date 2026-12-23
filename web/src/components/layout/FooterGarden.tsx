@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
+import Dew from '../../sky/Dew';
 import { hasTree, wished } from '../../sky/festivals';
 import './footer-garden.css';
 
@@ -30,6 +31,7 @@ function Bloom({
       ))}
       <path d={round.map((way) => `M0 0L${spoke(way + 36)}`).join('')} />
       <circle className="flower-heart" r="1.1" />
+      <Dew x={1} y={-7} size={0.86} />
     </g>
   );
 }

@@ -80,6 +80,11 @@ export default function Shore({ reading }: { reading: boolean }) {
         <Fog />
         <Festival place="sea" />
         <Rainfall horizon={297 / 582} />
+        <span className="shore-pools" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
         <span className="water" aria-hidden="true" onClick={(event) => void throwStone(event)} />
         <span className="sea-boat" data-arrive="" ref={byNight} aria-hidden="true">
           <span>
