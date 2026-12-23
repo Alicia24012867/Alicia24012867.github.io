@@ -29,7 +29,7 @@
   width: clamp(64px, 6.8vw, 96px);
   aspect-ratio: 1;
   background: url('./shelf.webp') left center / 300% 100% no-repeat;
-  border-radius: 50%;
+  filter: drop-shadow(0 7px 8px #2047752b);
   transition: transform 0.35s;
 }
 .desk-shelf a:hover .shelf-paint,
@@ -311,10 +311,7 @@
 }
 
 [data-theme='night'] .shelf-paint {
-  background-color: #fff9ed;
-  box-shadow:
-    inset 0 0 0 2px #b3905759,
-    0 3px 10px #03081744;
+  filter: brightness(0.9) drop-shadow(0 7px 10px #03081780);
 }
 .collected img[hidden] {
   display: none;

@@ -24,6 +24,13 @@ function Timer({ advance, period }: { advance: () => void; period: number }) {
   return null;
 }
 
+/** Stars over the bay by night, each a point with a round pen. */
+const stars = Array.from({ length: 34 }, (_, i) => {
+  const x = (i * 263 + 40) % 712,
+    y = 8 + ((i * 47) % 78);
+  return `M${x} ${y}h0`;
+}).join('');
+
 function Ocean({ visible }: { visible: boolean }) {
   const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [running, setRunning] = useState(!calm);
@@ -65,21 +72,26 @@ function Ocean({ visible }: { visible: boolean }) {
         }}
       >
         <defs>
+          {/* The colours of the day and of the night are in lab.css. */}
           <linearGradient id="sea-air" x2="0" y2="100%">
-            <stop stopColor="#89bfe9" />
-            <stop offset=".53" stopColor="#fff0d5" />
+            <stop />
+            <stop offset=".53" />
           </linearGradient>
           <linearGradient id="sea-depth" x2="0" y2="100%">
-            <stop stopColor="#60dedc" />
-            <stop offset="1" stopColor="#155998" />
+            <stop />
+            <stop offset="1" />
           </linearGradient>
         </defs>
         <rect width="720" height="270" fill="url(#sea-air)" />
-        <circle cx="585" cy="92" r="42" fill="#fffbee" />
-        <path d="M0 70 Q49 124 90 106 T190 137 Q232 95 295 139 L720 145V270H0Z" fill="#6797c077" />
-        <path d="M475 145 Q574 125 608 106T720 60V220H475Z" fill="#4873a158" />
+        <path className="sea-stars" d={stars} />
+        <circle className="sea-sun" cx="585" cy="92" />
+        <path
+          className="sea-far"
+          d="M0 70 Q49 124 90 106 T190 137 Q232 95 295 139 L720 145V270H0Z"
+        />
+        <path className="sea-near" d="M475 145 Q574 125 608 106T720 60V220H475Z" />
         <path d={'M0 270 L' + surface + 'L720 270Z'} fill="url(#sea-depth)" opacity=".94" />
-        <polyline points={surface} fill="none" stroke="#fcffff" strokeWidth="3" />
+        <polyline className="sea-foam" points={surface} />
         {[45, 90, 135].map((i) => (
           <g key={i} transform={'translate(' + i * 4 + ',' + (150 - 30 * water.height[i]) + ')'}>
             <path d="M0 0V-34" stroke="#424e68" strokeWidth="2" />

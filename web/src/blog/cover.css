@@ -28,16 +28,37 @@
     linear-gradient(#f4faffb0, transparent 25%, transparent 85%, #143b5b57),
     radial-gradient(ellipse 40% 29% at 50% 33%, #ffffff75, transparent);
 }
+/* By night it is another painting: the lamps are lit, and the moon is tonight's, over its way on
+   the water (coverScene.ts). */
 [data-theme='night'] .album-cover {
-  background: #203762;
+  background: linear-gradient(#0a1336, #121f55 40%, #1a2a66);
   color: #f8f4eb;
   --heading: #fffaf0;
 }
 [data-theme='night'] .album-cover::before {
-  background: linear-gradient(#101b3aee, #26335c99 49%, #62477d42 59%, #11244691);
+  background:
+    linear-gradient(#0a1336d9, transparent 21%, transparent 86%, #0a133673),
+    radial-gradient(ellipse 38% 27% at 50% 33%, #0c18438c, transparent);
 }
 [data-theme='night'] .summer-scene {
-  filter: saturate(0.74) brightness(0.77);
+  background-image: url('./summer-night.webp');
+}
+.cover-moon {
+  position: absolute;
+  z-index: -1;
+  top: 18.7%;
+  left: calc(min(0px, 80% - 100.8svh) + max(100%, 126svh) * 0.183);
+  width: clamp(48px, 7svh, 72px);
+  translate: -50% -50%;
+}
+.cover-moon::before {
+  content: '';
+  position: absolute;
+  inset: -430%;
+  background: radial-gradient(closest-side, #b4c6ff70, #97aef336 24%, #8ea6f018 52%, transparent);
+}
+[data-theme='day'] .cover-moon {
+  display: none;
 }
 .cover-title {
   position: absolute;
@@ -46,6 +67,9 @@
   text-align: center;
   width: 100%;
   text-shadow: 0 2px 22px #eefaff88;
+}
+[data-theme='night'] .cover-title {
+  text-shadow: 0 2px 26px #0a1336d9;
 }
 .cover-title p {
   display: flex;
@@ -99,12 +123,22 @@
   box-shadow: 0 6px 23px #17356b20;
   transition: translate 0.3s;
 }
+[data-theme='night'] .album-cover nav > * {
+  color: #eef3ff;
+  background: #14235ab3;
+  border-color: #a9bdf05c;
+}
 .cover-open {
   padding: 13px 27px;
   background: #235580;
   color: #fff;
   border-color: #265286;
   animation: cover-arrival 0.8s 0.36s backwards;
+}
+[data-theme='night'] .cover-open {
+  background: #2d5fa6;
+  border-color: #86aef0a6;
+  box-shadow: 0 8px 34px #0a133680;
 }
 .cover-open:hover,
 .album-cover nav > *:hover {
@@ -134,6 +168,10 @@
     width: max(100%, 94svh);
     left: min(0px, 75% - 70.5svh);
     mask-image: linear-gradient(transparent, black 25%);
+  }
+  .cover-moon {
+    top: 52%;
+    left: calc(min(0px, 75% - 70.5svh) + max(100%, 94svh) * 0.496);
   }
   .cover-title {
     top: 34%;

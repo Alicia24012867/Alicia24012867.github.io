@@ -4,7 +4,7 @@ The three illustrations under the desk link to `/#laboratory`, `/#journal` and `
 
 ## Living cover
 
-Visit `/blog/moments/#album`. The painting stays still while a canvas draws the boat, reflection, gulls, petals and sunlight. The scene pauses offscreen or when requested, and honours reduced motion. New photos in the Moments post automatically join the album. The photo links use the date heading and image alt text to find the photograph. Keep that pair unique and stable so saved links continue to work after reordering.
+Visit `/blog/moments/#album`. The painting stays still while a canvas draws the boat, reflection, gulls, petals and sunlight ([coverScene.ts](../web/src/blog/coverScene.ts)). In the night theme it is another painting of the same place, [summer-night.webp](../web/src/blog/summer-night.webp): the lighthouse turns its beam, the boat carries a lantern, and the moon over the water has tonight’s real phase. The scene pauses offscreen or when requested, and honours reduced motion. New photos in the Moments post automatically join the album. The photo links use the date heading and image alt text to find the photograph. Keep that pair unique and stable so saved links continue to work after reordering.
 
 ## Experiments
 
@@ -20,7 +20,10 @@ Edit the sample correspondence in [letters.ts](../web/src/config/letters.ts). Ea
 
 ## Artwork
 
-Built-in ImageGen created both illustrations. Sharp encoded them as WebP.
+Built-in ImageGen created both illustrations. Sharp encoded them as WebP. Two things were done to them by script afterwards:
+
+- [night.py](../web/scripts/night.py) makes the night painting of the coast from the day painting. After changing the coast, look over the moon, the lamp and the horizon at the top of the script, run `python3 scripts/night.py` in `web/`, and keep the same places in `cover.css` and `coverScene.ts`.
+- The desk illustrations were cut out again, without the pale haze and the white edges around them, so that they lie on the night theme as well as on the day one.
 
 ### [Summer coast](../web/src/blog/summer.webp)
 

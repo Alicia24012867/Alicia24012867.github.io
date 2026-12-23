@@ -7,6 +7,69 @@
 .lab-sea {
   cursor: crosshair;
 }
+/* A bright day over the bay; by night there are stars, and the round light is the moon. */
+#sea-air stop {
+  stop-color: #89bfe9;
+}
+#sea-air stop + stop {
+  stop-color: #fff0d5;
+}
+#sea-depth stop {
+  stop-color: #60dedc;
+}
+#sea-depth stop + stop {
+  stop-color: #155998;
+}
+.sea-sun {
+  r: 42px;
+  fill: #fffbee;
+}
+.sea-far {
+  fill: #6797c077;
+}
+.sea-near {
+  fill: #4873a158;
+}
+.sea-foam {
+  fill: none;
+  stroke: #fcffff;
+  stroke-width: 3;
+}
+.sea-stars {
+  display: none;
+  stroke: #e6ecff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+[data-theme='night'] .sea-stars {
+  display: inline;
+}
+[data-theme='night'] #sea-air stop {
+  stop-color: #111c4c;
+}
+[data-theme='night'] #sea-air stop + stop {
+  stop-color: #6a5f9c;
+}
+[data-theme='night'] #sea-depth stop {
+  stop-color: #3c8fc0;
+}
+[data-theme='night'] #sea-depth stop + stop {
+  stop-color: #0c2459;
+}
+[data-theme='night'] .sea-sun {
+  r: 27px;
+  fill: #fff8e4;
+  filter: drop-shadow(0 0 14px #cfdcffb3);
+}
+[data-theme='night'] .sea-far {
+  fill: #2c396fb8;
+}
+[data-theme='night'] .sea-near {
+  fill: #1d2857b3;
+}
+[data-theme='night'] .sea-foam {
+  stroke: #d6e5ff;
+}
 .lab-particles {
   background: radial-gradient(ellipse at bottom, #183a6b, #0a1335);
   padding: 10px;
