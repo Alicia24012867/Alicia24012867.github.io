@@ -2,7 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const entries = ['index.html', 'blog/index.html', 'notes/index.html', '404.html'];
+const entries = [
+  'index.html',
+  'blog/index.html',
+  'notes/index.html',
+  'observatory/index.html',
+  '404.html',
+];
 const read = (file, encoding) => readFileSync(new URL('../' + file, import.meta.url), encoding);
 
 test('every page names the site icon and the home screen icon', () => {

@@ -18,6 +18,13 @@ type ObjectOnDesk = {
 
 const objects: ObjectOnDesk[] = [
   {
+    object: 'sky',
+    icon: 'sparkles',
+    label: 'Observatory',
+    name: 'Through the window · Visit the observatory',
+    href: '/observatory/',
+  },
+  {
     object: 'lamp',
     icon: 'moon',
     label: 'Theme',

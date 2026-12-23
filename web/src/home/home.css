@@ -258,6 +258,20 @@
   margin-top: 28px;
   letter-spacing: 0.6px;
 }
+.hero-status a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sky-ink);
+  font-size: var(--text-sm);
+  min-height: 40px;
+}
+.hero-status a .icon {
+  width: 16px;
+}
+.hero-status a:hover {
+  text-decoration: underline;
+}
 .status-dot {
   width: 6px;
   height: 6px;
@@ -285,10 +299,6 @@
     opacity: 0;
     scale: 3.4;
   }
-}
-.status-separator {
-  color: #b8ccd9;
-  margin-inline: 4px;
 }
 .sky-note {
   position: absolute;
@@ -2758,10 +2768,6 @@
   .postmark {
     top: 0;
     width: 134px;
-  }
-  .hero-status .small-japanese,
-  .hero-status .status-separator {
-    display: none;
   }
 }
 @media (max-width: 340px) {

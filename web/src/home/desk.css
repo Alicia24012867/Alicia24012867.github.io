@@ -67,6 +67,12 @@
   outline: none;
 }
 /* The whole object is a target. Both paintings share these proportions. */
+.desk-object.is-sky {
+  left: 45%;
+  top: 4%;
+  width: 30%;
+  height: 30%;
+}
 .desk-object.is-lamp {
   left: 2%;
   top: 27%;

@@ -7,8 +7,9 @@ import { xml, declaration } from './xml.mjs';
  * Catalogs already exclude drafts/private files and resolve authored or Git dates. Locked
  * documents stay out: their pages hold only a password form.
  */
-export function renderSitemap(collections, siteUrl) {
+export function renderSitemap(collections, siteUrl, extraPages = []) {
   const urls = new Map([[new URL('/', siteUrl).href, '']]);
+  for (const route of extraPages) urls.set(new URL(route, siteUrl).href, '');
   for (const { basePath, articles } of collections) {
     urls.set(new URL(basePath, siteUrl).href, '');
     for (const article of articles)
@@ -24,7 +25,7 @@ export const renderRobots = (siteUrl) =>
   `User-agent: *\nAllow: /\n\nSitemap: ${new URL('/sitemap.xml', siteUrl).href}\n`;
 
 /** Reuse each content plugin's cached catalog in builds and local development. */
-export function sitemapPlugin(collections, siteUrl) {
+export function sitemapPlugin(collections, siteUrl, extraPages = []) {
   let previous = [];
   let sitemap;
   const robots = renderRobots(siteUrl);
@@ -37,6 +38,7 @@ export function sitemapPlugin(collections, siteUrl) {
           articles: catalog.articles,
         })),
         siteUrl,
+        extraPages,
       );
       previous = catalogs;
     }

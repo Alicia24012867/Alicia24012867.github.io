@@ -218,13 +218,15 @@ export const sharePageHtml = (shell, article, { siteUrl, basePath, card, lockedU
  * defaults; each clone rewrites them for one article. `lockedReader` is the module that
  * opens locked documents.
  */
-export function sharePlugin(collections, { siteUrl, lockedReader }) {
+export function sharePlugin(
+  collections,
+  { siteUrl, lockedReader, extraPages = /** @type {string[]} */ ([]) },
+) {
   const site = new URL(siteUrl);
   const routes = new Map(
-    ['/', ...cardCollections.map((collection) => collection.basePath)].map((route) => [
-      route,
-      route === '/' ? site.href : new URL(route, site).href,
-    ]),
+    ['/', ...extraPages, ...cardCollections.map((collection) => collection.basePath)].map(
+      (route) => [route, route === '/' ? site.href : new URL(route, site).href],
+    ),
   );
   let publicRoot = 'public';
   let root;

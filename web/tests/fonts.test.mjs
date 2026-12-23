@@ -4,7 +4,13 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { markOf } from '../src/lines/draw.ts';
 import { kai } from '../src/lines/kai.ts';
 
-const entries = ['index.html', 'blog/index.html', 'notes/index.html', '404.html'];
+const entries = [
+  'index.html',
+  'blog/index.html',
+  'notes/index.html',
+  'observatory/index.html',
+  '404.html',
+];
 const read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const fontsCss = read('src/styles/fonts.css');
 const faces = [...fontsCss.matchAll(/@font-face\s*\{([^}]*)\}/g)].map(([, body]) => ({

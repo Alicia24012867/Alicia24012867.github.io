@@ -89,12 +89,9 @@ export default function Hero() {
             </a>
           </div>
           <div className="hero-status">
-            <span className="status-dot" />
-            <span>Stay curious. Keep exploring.</span>
-            <span className="status-separator">/</span>
-            <span className="small-japanese" lang="en">
-              One step at a time.
-            </span>
+            <a href="/observatory/">
+              <Icon name="sparkles" /> Visit the observatory <Icon name="arrow" />
+            </a>
           </div>
         </div>
         <SkyNote />

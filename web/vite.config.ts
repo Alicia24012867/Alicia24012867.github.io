@@ -36,6 +36,7 @@ const notes = articlesPlugin({
 });
 // Every page, and locked documents in plain form, for the blog API: written to dist-private/.
 const privateDocuments = privatePlugin([blog.api, notes.api]);
+const extraPages = ['/observatory/'];
 
 // This repository is deployed as a GitHub User Page at the domain root.
 export default defineConfig(({ mode }) => ({
@@ -46,9 +47,10 @@ export default defineConfig(({ mode }) => ({
     notes,
     sharePlugin([blog.api, notes.api], {
       siteUrl: blogFeed.siteUrl,
+      extraPages,
       lockedReader: 'src/content/locked/LockedArticle.tsx',
     }),
-    sitemapPlugin([blog.api, notes.api], blogFeed.siteUrl),
+    sitemapPlugin([blog.api, notes.api], blogFeed.siteUrl, extraPages),
     privateDocuments,
     // The dev server answers /api itself, or passes it to the backend that BLOG_API names.
     mockApiPlugin(privateDocuments.api),
@@ -68,6 +70,7 @@ export default defineConfig(({ mode }) => ({
         home: resolve(import.meta.dirname, 'index.html'),
         blog: resolve(import.meta.dirname, 'blog/index.html'),
         notes: resolve(import.meta.dirname, 'notes/index.html'),
+        observatory: resolve(import.meta.dirname, 'observatory/index.html'),
         notFound: resolve(import.meta.dirname, '404.html'),
         // The blog's own admin page, once anything uses the blog API.
         ...(featuresOn(loadEnv(mode, import.meta.dirname, 'VITE_').VITE_FEATURES).size && {

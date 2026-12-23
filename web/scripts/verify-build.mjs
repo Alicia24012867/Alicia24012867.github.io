@@ -12,7 +12,13 @@ import { jpegSize } from './share/jpeg.mjs';
 
 const report = process.argv.includes('--report');
 const root = path.resolve(process.argv.slice(2).find((arg) => arg !== '--report') || 'dist');
-const pages = ['index.html', 'blog/index.html', 'notes/index.html', '404.html'];
+const pages = [
+  'index.html',
+  'blog/index.html',
+  'notes/index.html',
+  'observatory/index.html',
+  '404.html',
+];
 const sizes = {};
 const manifest = JSON.parse(fs.readFileSync(path.join(root, '.vite/manifest.json'), 'utf8'));
 const deferred =
@@ -148,7 +154,12 @@ for (const pathname of sharePages) {
   assert.deepEqual(early, [own], pathname + ' must fetch its own document early, and no other');
   assertCard(html.match(/<meta property="og:image" content="([^"]+)"\s*\/?>/)?.[1], pathname);
 }
-for (const page of ['index.html', 'blog/index.html', 'notes/index.html']) {
+for (const page of [
+  'index.html',
+  'blog/index.html',
+  'notes/index.html',
+  'observatory/index.html',
+]) {
   const html = entries.get(page);
   assert.match(html, /<link rel="canonical" href="[^"]+"\s*\/?>/, page + ' has no canonical link');
   assertCard(html.match(/<meta property="og:image" content="([^"]+)"\s*\/?>/)?.[1], page);
