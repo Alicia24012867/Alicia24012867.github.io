@@ -17,6 +17,7 @@ const pages = [
   { id: 'home', label: 'Home', href: '/#home', icon: 'cloud' },
   { id: 'blog', label: 'Blog', href: '/blog/', icon: 'pen' },
   { id: 'notes', label: 'Notes', href: '/notes/', icon: 'book' },
+  { id: 'sky', label: 'Sky', href: '/sky/', icon: 'sparkles' },
 ] as const satisfies { id: string; label: string; href: string; icon: IconName }[];
 export type SiteSection = (typeof pages)[number]['id'] | 'not-found';
 const sections = [
@@ -144,8 +145,8 @@ export default function SiteHeader({ section }: { section: SiteSection }) {
             </span>
             <span className="brand-note">A little personal universe</span>
           </a>
-          {/* The homepage has a clock of its own in the sky it opens with. */}
-          <HeaderClock hidden={section === 'home' && active === 'home'} />
+          {/* The homepage and the page of the stars have clocks of their own in their skies. */}
+          <HeaderClock hidden={(section === 'home' && active === 'home') || section === 'sky'} />
           <nav
             id="site-navigation"
             className={`site-navigation${menuShown ? ' is-open' : ''}${menuShown && !menuOpen ? ' is-leaving' : ''}`}

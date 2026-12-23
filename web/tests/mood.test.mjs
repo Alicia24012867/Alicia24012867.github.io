@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { daysOfNote, fullMoon, moods } from '../src/config/moods.ts';
+import { daysOfNote, fullMoon, moods, shootingStars } from '../src/config/moods.ts';
+import { showers } from '../src/config/showers.ts';
 import { lineOfDay, moodOf, skyMood } from '../src/home/skyMood.ts';
 import { skyPeriod } from '../src/sky/hours.ts';
 
@@ -111,6 +112,11 @@ test('a full moon is told of in the evening and at night, for a night or two eac
   assert.equal(skyMood(new Date(2027, 0, 22, 21)).line, fullMoon.line);
 });
 
+test('the clock tells of the night on which most of a shower falls', () => {
+  const { label, line } = skyMood(new Date(2027, 7, 12, 22));
+  assert.deepEqual([label, line], [shootingStars.label, 'Perseids tonight. Look up!']);
+});
+
 test('mood lines fit the card', () => {
   for (const [period, { label, lines }] of Object.entries(moods)) {
     assert.equal(label, label.toUpperCase(), period);
@@ -122,9 +128,10 @@ test('mood lines fit the card', () => {
     }
   }
   const { label, lines, sun } = daysOfNote;
-  for (const line of [...Object.keys(lines), ...Object.values(sun), fullMoon.line])
+  const showing = showers.map(({ name }) => shootingStars.line.replace('…', name));
+  for (const line of [...Object.keys(lines), ...Object.values(sun), ...showing, fullMoon.line])
     assert.ok(line === line.trim() && line.length > 0 && line.length <= 32, line);
-  assert.ok(label.length <= 14 && fullMoon.label.length <= 14);
+  for (const each of [label, fullMoon.label, shootingStars.label]) assert.ok(each.length <= 14);
   // A day that is written wrongly would never come.
   for (const [line, days] of Object.entries(lines))
     for (const day of days.split(' ')) {

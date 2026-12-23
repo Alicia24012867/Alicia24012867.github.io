@@ -76,6 +76,9 @@ showPage(import.meta.url, () => {
                 Notes <Icon name="arrow" />
               </a>
             </nav>
+            <p className="not-found-stars">
+              Lost? Travellers have always gone <a href="/sky/">by the stars</a>.
+            </p>
           </div>
         </div>
       </Sky>

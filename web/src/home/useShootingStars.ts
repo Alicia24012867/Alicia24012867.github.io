@@ -1,5 +1,6 @@
 import { useCallback, useEffect, type RefObject } from 'react';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { showerOf } from '../sky/showers';
 import { starFlight, starKeyframes } from './shootingStar';
 
 /**
@@ -36,14 +37,16 @@ export function useShootingStars(
     if (calm || !element) return;
     let timer = 0;
     let onScreen = false;
-    // Soon after night falls or the sky comes back into view, then every 5 to 12 seconds.
+    // Soon after night falls or the sky comes back into view, then every 5 to 12 seconds, and up
+    // to twice as often in the nights when many fall.
     const schedule = (delay = 1500 + Math.random() * 1500) => {
       window.clearTimeout(timer);
       const { theme, sky } = document.documentElement.dataset;
       if (!onScreen || document.hidden || (theme !== 'night' && sky !== 'night')) return;
       timer = window.setTimeout(() => {
-        launch();
-        schedule(5000 + Math.random() * 7000);
+        // None is to be seen beside fireworks and lanterns.
+        if (!element.querySelector('.festive')) launch();
+        schedule((5000 + Math.random() * 7000) / (1 + (showerOf(new Date())?.strength ?? 0)));
       }, delay);
     };
     const reschedule = () => schedule();

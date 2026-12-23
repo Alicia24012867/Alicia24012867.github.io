@@ -1,0 +1,600 @@
+/* The page of the stars (StarPage.tsx): a sky that comes down to the sea at the page's end. The
+   chart reaches from the top of the page to the horizon of the picture there, at row 297 of its
+   582, and lies over the upper half of it. */
+@font-face {
+  font-family: 'Star Names';
+  src: url('/fonts/fandol-kai/stars.woff2') format('woff2');
+  font-display: block;
+}
+.star-site {
+  --horizon: max(560px, 100svh - 134px);
+  --above: #f3f8ff;
+  --gold-ink: #8f6212;
+  /* Words in the haze over the sea carry a little of the clear sky with them. */
+  --halo: 0 0 2px #eef5ff, 0 0 7px #eef5ff, 0 0 14px #eef5ff;
+  overflow-x: clip;
+}
+[data-theme='night'] .star-site {
+  --above: #13234f;
+  --gold-ink: #ffe2a0;
+  --halo: 0 0 1px #17265f, 0 0 3px #17265f, 0 0 5px #17265f, 0 0 9px #17265f, 0 0 16px #17265f;
+}
+/* The sun and the moon are in the chart, and the words over the sea are its stars. */
+.star-site :is(.low-sky, .shore-words) {
+  display: none;
+}
+.star-sky {
+  position: relative;
+  z-index: 1;
+  height: calc(var(--horizon) - 297 / 582 * var(--shore-tall));
+  background: linear-gradient(#dceafb, var(--above));
+}
+[data-theme='night'] .star-sky {
+  background: linear-gradient(#070e28, #0c1838 45%, var(--above));
+}
+.star-dome {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--horizon);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.star-dome[data-near] {
+  cursor: pointer;
+}
+.star-dome[data-held] {
+  cursor: grabbing;
+}
+.star-dome > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* What stands in the sky is put in its place by view.ts, from the upper left corner. */
+.star-dome [data-at] {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+[data-at][data-away] {
+  visibility: hidden;
+}
+
+.star-words {
+  position: absolute;
+  top: calc(var(--header-height) + 24px);
+  left: max(var(--gutter), (100% - 1240px) / 2);
+  width: min(400px, 100% - 2 * var(--gutter));
+  color: var(--muted);
+  font-size: var(--text-base);
+  line-height: 1.75;
+  cursor: auto;
+  pointer-events: none;
+}
+[data-theme='day'] .star-words {
+  --muted: #4c627a;
+}
+[data-theme='night'] .star-words {
+  --muted: #b3c6e4;
+}
+.star-words h1 {
+  margin: 10px 0 12px;
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: clamp(44px, 5vw, 68px);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.star-words h1 > span {
+  color: #88b8df;
+}
+.star-aside a {
+  color: var(--sky-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.star-aside a:hover {
+  text-decoration-color: currentColor;
+}
+.star-words > p:not(.eyebrow) {
+  margin: 0 0 10px;
+}
+.star-up {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding-top: 8px;
+}
+.star-up > span {
+  margin-right: 4px;
+  font-size: var(--text-sm);
+}
+.star-up > button {
+  padding: 3px 13px 4px;
+  border: 1px solid var(--control-border);
+  border-radius: 99px;
+  background: var(--ghost-bg);
+  color: var(--accent-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-style: italic;
+  pointer-events: auto;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.star-up > button:hover {
+  background: var(--ghost-hover);
+  color: var(--blue-strong);
+}
+
+/* Over each petal lies the link to what is written there. */
+.star-writings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.star-writings a {
+  width: 52px;
+  height: 52px;
+  margin: -26px;
+  border-radius: 50%;
+}
+@media (max-width: 800px) {
+  .star-writings a {
+    width: 36px;
+    height: 36px;
+    margin: -18px;
+  }
+}
+
+.star-sun,
+.star-moon {
+  pointer-events: none;
+}
+.star-moon {
+  width: 38px;
+  height: 38px;
+  margin: -19px;
+  filter: drop-shadow(0 0 7px #f2f3ffb3) drop-shadow(0 0 22px #dfe6ff80);
+}
+[data-theme='day'] .star-moon {
+  filter: drop-shadow(0 0 1px #6f86c4) drop-shadow(0 2px 8px #6f86c459);
+}
+[data-theme='day'] .star-moon .moon-shade {
+  fill: #7f95cf59;
+}
+.star-sun {
+  width: 220px;
+  height: 220px;
+  margin: -110px;
+  background: radial-gradient(
+    circle,
+    #fffef6 9%,
+    #ffe9ae 11%,
+    #ffdf9a7a 17%,
+    #ffd38a3d 32%,
+    #ffcf8a00 62%
+  );
+}
+
+/* What is told of a star stands beside it. */
+.star-note {
+  z-index: 1;
+  width: max-content;
+  max-width: min(292px, 100% - 24px);
+  padding: 14px 18px 15px;
+  border: 1px solid color-mix(in srgb, var(--control-border) 70%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  line-height: 1.65;
+  cursor: auto;
+  user-select: text;
+  -webkit-user-select: text;
+  animation: star-is-told 0.34s ease-out;
+}
+@keyframes star-is-told {
+  from {
+    opacity: 0;
+  }
+}
+.star-note p {
+  margin: 6px 0 0;
+}
+.star-note strong,
+.star-note.is-written > a {
+  display: block;
+  padding-right: 26px;
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.star-note.is-written > a {
+  padding-right: 0;
+  font-size: 18px;
+}
+.star-note strong > span {
+  margin-left: 6px;
+  color: var(--gold-ink);
+  font-family: 'Star Names', 'Kaiti SC', KaiTi, serif;
+  font-size: 17px;
+  font-style: normal;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.star-note .star-facts {
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.star-note .star-tale {
+  color: var(--sky-ink);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.5;
+}
+.star-note > button {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+}
+.star-note > button .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* The bearings stand on the horizon. */
+.star-compass > button {
+  min-width: 34px;
+  height: 30px;
+  margin: -34px 0 0 -17px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-style: italic;
+  font-weight: 600;
+  text-shadow: var(--halo);
+}
+.star-compass > button::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: calc(50% - 0.5px);
+  height: 9px;
+  border-left: 1px solid;
+  opacity: 0.6;
+}
+.star-compass > .is-between {
+  font-size: 13px;
+  font-weight: 500;
+}
+[data-theme='night'] .star-compass > button {
+  color: #fff;
+}
+.star-compass > button:hover {
+  color: var(--blue-strong);
+}
+
+/* On the sea below: the hour, and the birthday star. */
+.star-tools {
+  position: absolute;
+  top: calc(var(--horizon) + 32px);
+  right: var(--gutter);
+  left: var(--gutter);
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  /* Between them is water, for stones to skip on. */
+  pointer-events: none;
+}
+.star-hours,
+.star-birthday {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 58px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--control-border) 70%, transparent);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  box-shadow: var(--shadow-float);
+}
+.star-tools button {
+  border: 0;
+  background: none;
+  color: var(--accent-ink);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.star-tools button:enabled:hover {
+  color: var(--blue-strong);
+}
+.star-play,
+.star-birthday > button {
+  display: grid;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  place-items: center;
+  border-radius: 50%;
+}
+.star-tools .star-play,
+.star-tools .star-birthday > button {
+  background: var(--light-blue);
+}
+.star-tools .star-play:disabled {
+  opacity: 0.5;
+}
+.star-hours > label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.star-hours .clock-time {
+  min-width: 74px;
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-style: italic;
+  text-align: center;
+  white-space: nowrap;
+}
+.star-hours .clock-time small {
+  margin-left: 3px;
+  font-size: 11px;
+}
+/* The day to come, in its colours. */
+.star-hours input {
+  appearance: none;
+  width: 210px;
+  height: 44px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+}
+.star-hours input::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 99px;
+  background: var(--day);
+  box-shadow: inset 0 0 0 1px #1c3d6626;
+}
+.star-hours input::-moz-range-track {
+  height: 10px;
+  border-radius: 99px;
+  background: var(--day);
+}
+.star-hours input::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffdf2 34%, #ffe6ad 37%, #ffe6ad 60%, #fff 63%);
+  box-shadow: 0 1px 6px #1c3d6680;
+}
+.star-hours input::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffdf2 34%, #ffe6ad 37%, #ffe6ad 60%, #fff 63%);
+  box-shadow: 0 1px 6px #1c3d6680;
+}
+.star-now {
+  min-width: 116px;
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.star-now:disabled {
+  color: var(--muted);
+}
+.star-birthday > label {
+  padding-left: 16px;
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-style: italic;
+  white-space: nowrap;
+}
+.star-birthday > input {
+  width: 118px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--control-border);
+  border-radius: 99px;
+  background: var(--page);
+  color: var(--heading);
+}
+.star-birthday > input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.star-birthday > small {
+  order: -1;
+  max-width: 158px;
+  padding-left: 16px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+.star-birthday > label {
+  order: -2;
+}
+/* The boat sails clear of them. */
+.star-site .sea-boat {
+  left: 6%;
+}
+@media (max-width: 1080px) {
+  .star-birthday > small {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  .star-tools {
+    gap: 10px;
+  }
+  .star-hours input {
+    width: 130px;
+  }
+  .star-now {
+    min-width: 96px;
+    padding: 0 8px;
+  }
+}
+@media (max-width: 800px) {
+  .star-site {
+    --horizon: max(480px, 100svh - 168px);
+  }
+  .star-words {
+    position: static;
+    width: auto;
+    padding: calc(var(--header-height) + 12px) var(--gutter) 0;
+    font-size: var(--text-sm);
+    line-height: 1.7;
+  }
+  .star-words h1 {
+    margin: 4px 0 6px;
+  }
+  .star-words > p:not(.eyebrow, .star-up) {
+    max-width: 340px;
+  }
+  .star-words > .star-aside {
+    display: none;
+  }
+  /* Once the visitor looks round, they make room for the sky. */
+  .star-words > :not(.star-up) {
+    transition: opacity 0.5s;
+  }
+  [data-roamed] .star-words > :not(.star-up) {
+    opacity: 0;
+  }
+  /* A row to push along, in the haze over the sea. */
+  .star-words > .star-up {
+    position: absolute;
+    right: 0;
+    bottom: 40px;
+    left: 0;
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: 4px var(--gutter);
+    overflow-x: auto;
+    pointer-events: auto;
+    scrollbar-width: none;
+  }
+  .star-up > * {
+    flex-shrink: 0;
+  }
+  .star-up > span {
+    color: var(--heading);
+    text-shadow: var(--halo);
+  }
+  .star-up > button {
+    background: color-mix(in srgb, var(--surface) 86%, transparent);
+  }
+  .star-site .sea-boat {
+    top: calc(297 / 582 * var(--shore-tall) + 152px);
+    left: 12%;
+  }
+  .star-tools {
+    top: calc(var(--horizon) + 24px);
+    right: 14px;
+    left: 14px;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .star-hours > label,
+  .star-hours input,
+  .star-birthday > input {
+    flex: 1;
+    min-width: 0;
+  }
+  .star-now {
+    min-width: 0;
+  }
+  /* Smaller words make Safari on phones come closer. */
+  .star-birthday > input {
+    font-size: 1rem;
+  }
+}
+
+/* On paper the page is a chart in ink, with its place and time under it. */
+.star-caption {
+  display: none;
+}
+@media print {
+  .star-sky,
+  .star-dome {
+    position: static;
+    height: auto;
+    background: none;
+  }
+  .star-sky {
+    padding-top: calc(var(--header-height) + 10px);
+  }
+  .star-dome > canvas {
+    position: static;
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 68vh;
+    margin: 0 auto;
+  }
+  .star-dome > canvas + canvas,
+  .star-dome [data-at],
+  .star-words > :not(h1),
+  .star-tools {
+    display: none;
+  }
+  .star-words {
+    position: static;
+    width: auto;
+    text-align: center;
+  }
+  .star-words h1 {
+    color: #17324f;
+  }
+  .star-caption {
+    display: block;
+    margin: 14px 0 0;
+    color: #42618a;
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-style: italic;
+    text-align: center;
+  }
+}

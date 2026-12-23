@@ -190,7 +190,7 @@ function SkyCard({
 }
 
 function ObservatoryHeader() {
-  const now = useNow();
+  const moon = moonName(moonPhase(useNow()));
   return (
     <header className="observatory-header">
       <a href="/#home" className="brand" aria-label="Back to Alicia’s homepage">
@@ -200,8 +200,10 @@ function ObservatoryHeader() {
         </span>
       </a>
       <div className="sky-tonight">
-        <Moon />
-        <span>{moonName(moonPhase(now))}</span>
+        <a href="/sky/" aria-label={`${moon} tonight. Look up at the real sky`}>
+          <Moon />
+          <span>{moon}</span>
+        </a>
         <MusicButton />
       </div>
     </header>

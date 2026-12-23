@@ -100,6 +100,24 @@
   gap: 12px;
   margin-top: 30px;
 }
+.not-found-stars {
+  margin-top: 22px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.not-found-stars a {
+  color: var(--accent-ink);
+  font-family: var(--font-display);
+  font-size: 1.12em;
+  font-style: italic;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 4px;
+}
+.not-found-stars a:hover {
+  color: var(--blue-strong);
+  text-decoration-color: currentColor;
+}
 /* Documents a wrong address probably meant, from their slugs and titles. */
 .not-found-suggestions {
   margin-top: 26px;

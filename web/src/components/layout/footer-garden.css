@@ -19,20 +19,27 @@
   --sky: #2f5580;
   --lilac: #4b4a86;
 }
-.footer-garden > svg {
+.plant {
+  position: relative;
   width: calc(40px * var(--size));
   height: calc(64px * var(--size));
   margin-left: calc(1px * var(--gap));
+  transform-origin: 50% 100%;
+  transition: rotate 1.1s cubic-bezier(0.3, 2.4, 0.5, 1);
+  /* The breeze reaches each a moment after the one before it. */
+  animation: sways-in-the-breeze 3.4s ease-in-out calc(var(--place) * 0.26s) infinite alternate;
+}
+.plant svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: visible;
   fill: none;
   stroke: var(--stem);
   stroke-width: 0.95;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transform-origin: 50% 100%;
-  transition: rotate 1.1s cubic-bezier(0.3, 2.4, 0.5, 1);
-  /* The breeze reaches each a moment after the one before it. */
-  animation: sways-in-the-breeze 3.4s ease-in-out calc(var(--place) * 0.26s) infinite alternate;
 }
 .footer-garden .is-leaf {
   fill: var(--leaf);
@@ -49,6 +56,42 @@
 .footer-garden .flower-heart {
   fill: var(--stem);
   stroke: none;
+}
+/* The fir at Christmas, and its lights, which glow in turns. */
+.footer-garden .is-fir {
+  fill: #d5ebe3;
+  stroke: #84b3a6;
+}
+.footer-garden .fir-star {
+  fill: #ffdf8e;
+  stroke: #e0b04d;
+  stroke-width: 0.7;
+}
+[data-theme='night'] .footer-garden .is-fir {
+  fill: #2a5560;
+  stroke: #5f9a98;
+}
+.fir-lights {
+  position: absolute;
+  inset: 0;
+  animation: fir-glows 3s ease-in-out calc(var(--set) * -1.5s) infinite;
+}
+.fir-lights > svg {
+  stroke: none;
+}
+.is-rose-light {
+  fill: #f58aae;
+}
+.is-gold-light {
+  fill: #ffc95c;
+}
+.is-sky-light {
+  fill: #78aef5;
+}
+@keyframes fir-glows {
+  50% {
+    opacity: 0.25;
+  }
 }
 /* What moves a drawing without end is its transform: Chrome leaves that to the graphics processor,
    and redraws the page for a rotate, translate or scale. */
@@ -73,13 +116,13 @@
 .footer-garden[data-arrive='here'] {
   animation: none;
 }
-.footer-garden[data-arrive='here'] > svg {
+.footer-garden[data-arrive='here'] > .plant {
   animation:
     grows 1.1s cubic-bezier(0.2, 0.9, 0.3, 1.15) calc(var(--place) * 0.09s) backwards,
     sways-in-the-breeze 3.4s ease-in-out calc(var(--place) * 0.26s) infinite alternate;
 }
 @media (hover: hover) {
-  .footer-garden > svg:hover {
+  .plant:hover {
     rotate: 9deg;
   }
 }
@@ -248,10 +291,12 @@
     --unit: 0.68px;
     right: 0;
   }
-  .footer-garden > svg {
+  .plant {
     width: calc(27px * var(--size));
     height: calc(43px * var(--size));
     margin-left: calc(0.67px * var(--gap));
+  }
+  .plant svg {
     stroke-width: 1.2;
   }
 }

@@ -17,12 +17,13 @@ const pages = [
   'blog/index.html',
   'notes/index.html',
   'observatory/index.html',
+  'sky/index.html',
   '404.html',
 ];
 const sizes = {};
 const manifest = JSON.parse(fs.readFileSync(path.join(root, '.vite/manifest.json'), 'utf8'));
 const deferred =
-  /virtual:|ArticleReader|NoteReader|ArticleBody|ArticleComments|ListenButton|ListenPlayer|ShareButton|TextButton|SearchResults|MusicPlayer|LockedArticle|PetalField|giscus|renderMermaid|katex|content\/figures\//i;
+  /virtual:|ArticleReader|NoteReader|ArticleBody|ArticleComments|ListenButton|ListenPlayer|ShareButton|TextButton|SearchResults|MusicPlayer|LockedArticle|PetalField|sound\/tones|sky\/(?:stones|festive|fireworks|lanterns)\.|giscus|renderMermaid|katex|content\/figures\//i;
 // Entry pages share most chunks: read and compress each file once for the whole report.
 const fileSizes = new Map();
 function fileSize(file) {
@@ -154,12 +155,7 @@ for (const pathname of sharePages) {
   assert.deepEqual(early, [own], pathname + ' must fetch its own document early, and no other');
   assertCard(html.match(/<meta property="og:image" content="([^"]+)"\s*\/?>/)?.[1], pathname);
 }
-for (const page of [
-  'index.html',
-  'blog/index.html',
-  'notes/index.html',
-  'observatory/index.html',
-]) {
+for (const page of pages.filter((page) => page !== '404.html')) {
   const html = entries.get(page);
   assert.match(html, /<link rel="canonical" href="[^"]+"\s*\/?>/, page + ' has no canonical link');
   assertCard(html.match(/<meta property="og:image" content="([^"]+)"\s*\/?>/)?.[1], page);

@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import { hasTree, wished } from '../../sky/festivals';
 import './footer-garden.css';
 
 const round = [0, 72, 144, 216, 288];
@@ -110,13 +111,28 @@ const plants = {
       ))}
     </>
   ),
+  fir: (
+    <>
+      <path d="M20 64V56" />
+      <path
+        className="is-fir"
+        d="M20 10C18 17 15 22 11.4 26C13.6 26.4 15 26.2 16.6 25.6C14.4 32 10.8 37 6.6 41C9.4 41.6 12 41.2 14.2 40.2C11.6 46.6 7.6 52 2.8 56.4C14 59 26 59 37.2 56.4C32.4 52 28.4 46.6 25.8 40.2C28 41.2 30.6 41.6 33.4 41C29.2 37 25.6 32 23.4 25.6C25 26.2 26.4 26.4 28.6 26C25 22 22 17 20 10Z"
+      />
+      <path d="M13.6 31.6C17 34.4 22.6 34.2 25.6 31M9.6 47.6C15.4 51.4 25 51 30.6 46.6" />
+      <path
+        className="fir-star"
+        d="M20 3.6L21.3 7.5L25.3 7.6L22.1 10L23.2 13.9L20 11.6L16.8 13.9L17.9 10L14.7 7.6L18.7 7.5Z"
+      />
+    </>
+  ),
   grass: (
     <path d="M20 64C19 54 15.4 46.4 9.4 41.6M20 64C20.6 52 24.4 44.4 30.6 39.4M20 64C20 56 19.4 50 17.4 45" />
   ),
 } satisfies Record<string, ReactNode>;
 
 /** From left to right: the plant, its size, and how close it stands to the one before. */
-const row: [keyof typeof plants, number, number][] = [
+type Plant = [keyof typeof plants, number, number];
+const row: Plant[] = [
   ['grass', 0.8, 0],
   ['pair', 0.86, -13],
   ['tall', 1, -12],
@@ -126,6 +142,25 @@ const row: [keyof typeof plants, number, number][] = [
   ['grass', 1, -14],
   ['tall', 0.72, -21],
 ];
+
+/** The lights on the fir, in two sets that glow in turns. Each is a drawing of its own that fades as
+ * a whole, since Chrome redraws a drawing for whatever changes in it. */
+const firLights = [
+  [
+    [15.4, 32.6, 'rose'],
+    [24.6, 31.8, 'sky'],
+    [11.8, 48.8, 'gold'],
+    [23.4, 50.6, 'rose'],
+  ],
+  [
+    [20.4, 33.8, 'gold'],
+    [17.4, 50.8, 'sky'],
+    [28.8, 48, 'gold'],
+  ],
+] as const;
+
+/** In the days round Christmas a little fir stands among them. */
+const rowAtChristmas = row.map((plant, place): Plant => (place === 4 ? ['fir', 1.22, -17] : plant));
 
 /** Where the fireflies hover, from the garden's upper left corner. */
 const fireflies = [
@@ -142,19 +177,30 @@ const wings = 'M0 0C1-5 5-8 8-6.6C9.4-4.6 7-.6 0 .6ZM0 .4C5 .4 7.4 2.6 6 5C4.4 7
 /**
  * Flowers on the sand by the sea, which grow as the reader comes to the end of a page and sway as
  * the breeze goes through them. Who visits them goes by the reader's clock: a butterfly by day, and
- * fireflies from the evening on.
+ * fireflies from the evening on. Round Christmas there is a little fir with lights.
  */
 export default function FooterGarden() {
+  const [tree] = useState(() => hasTree(new Date()) || wished() === 'tree');
   return (
     <span className="footer-garden" data-arrive="" aria-hidden="true">
-      {row.map(([plant, size, gap], place) => (
-        <svg
+      {(tree ? rowAtChristmas : row).map(([plant, size, gap], place) => (
+        <span
           key={place}
-          viewBox="0 0 40 64"
+          className="plant"
           style={{ '--place': place, '--size': size, '--gap': gap } as CSSProperties}
         >
-          {plants[plant]}
-        </svg>
+          <svg viewBox="0 0 40 64">{plants[plant]}</svg>
+          {plant === 'fir' &&
+            firLights.map((lights, set) => (
+              <i key={set} className="fir-lights" style={{ '--set': set } as CSSProperties}>
+                <svg viewBox="0 0 40 64">
+                  {lights.map(([x, y, hue]) => (
+                    <circle key={x} className={`is-${hue}-light`} cx={x} cy={y} r="1.9" />
+                  ))}
+                </svg>
+              </i>
+            ))}
+        </span>
       ))}
       <span className="garden-guests">
         <span className="butterfly">

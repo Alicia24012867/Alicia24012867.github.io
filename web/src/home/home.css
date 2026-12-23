@@ -896,6 +896,12 @@
     radial-gradient(circle at 74% 17%, #ffffff73 0.5px, transparent 1px),
     linear-gradient(160deg, #1d2c63, #46549f);
 }
+.is-moon p {
+  transition: color 0.2s;
+}
+.is-moon:hover p {
+  color: var(--blue-strong);
+}
 .is-moon .moon {
   width: 19px;
   height: 19px;

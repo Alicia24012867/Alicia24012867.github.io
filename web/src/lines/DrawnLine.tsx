@@ -1,5 +1,6 @@
 import Save from '../study/Save';
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { ringChime } from '../sound/sounds';
 import Chime from './Chime';
 import type { Line, Place } from './draw';
 import './drawn-line.css';
@@ -119,6 +120,7 @@ export default function DrawnLine({ place }: { place: Place }) {
   const another = async () => {
     if (!line || busy.current) return;
     busy.current = true;
+    ringChime();
     const coming = draw();
     if (!isCalm()) {
       chime.current?.animate({ rotate: swing }, { duration: 2600, easing: 'ease-in-out' });

@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import { PaperBoat } from '../components/Paper';
 import { sky } from '../config/sky';
 import DrawnLine from '../lines/DrawnLine';
 import { byHour } from './clock';
+import Festival from './Festival';
 import Moon from './Moon';
 import { SkyLight } from './Sky';
 import './shore.css';
@@ -10,6 +11,14 @@ import './shore.css';
 const byNight = byHour({ '--light': 'night' });
 const bySun = byHour({ '--way': 'sunWay', '--height': 'sunHeight' });
 const byMoon = byHour({ '--way': 'moonWay', '--height': 'moonHeight', '--light': 'night' });
+
+/** A press on the water sends a stone skipping over it. */
+async function throwStone({ currentTarget, clientX, clientY }: MouseEvent<HTMLElement>) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const { left, top } = currentTarget.getBoundingClientRect();
+  const stones = await import('./stones').catch(() => undefined);
+  stones?.skipStone(currentTarget, clientX - left, clientY - top);
+}
 
 /**
  * The sea that a page comes down to at its end: that of the homepage's picture (scripts/sea.py),
@@ -67,6 +76,8 @@ export default function Shore({ reading }: { reading: boolean }) {
             </span>
           </>
         )}
+        <Festival place="sea" />
+        <span className="water" aria-hidden="true" onClick={(event) => void throwStone(event)} />
         <span className="sea-boat" data-arrive="" ref={byNight} aria-hidden="true">
           <span>
             <PaperBoat className="is-mirrored" />

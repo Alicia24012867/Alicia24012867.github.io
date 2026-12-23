@@ -3,6 +3,7 @@ import Icon from '../Icon';
 import FooterGarden from './FooterGarden';
 import SiteHeader, { type SiteSection } from './SiteHeader';
 import Shore from '../../sky/Shore';
+import Shell from '../../sound/Shell';
 import { useBlossoms } from '../petals/useBlossoms';
 import { useArrivals } from '../../hooks/useArrivals';
 import { feedFormats } from '../../config/feeds.mjs';
@@ -14,6 +15,7 @@ const siteClasses: Record<SiteSection, string | undefined> = {
   home: undefined,
   blog: 'blog-site',
   notes: 'blog-site notes-site',
+  sky: 'star-site',
   'not-found': 'not-found-site',
 };
 
@@ -38,11 +40,16 @@ export default function SiteLayout({
       </a>
       <SiteHeader section={section} />
       <main id="main">{children}</main>
-      {features.subscriptions && section !== 'not-found' && <Subscribe />}
+      {features.subscriptions && section !== 'not-found' && section !== 'sky' && <Subscribe />}
       {/* On the missing page the picture reaches down to the footer. */}
       {section !== 'not-found' && <Shore reading={reading} />}
       <footer className="site-footer page-width">
-        {section !== 'not-found' && <FooterGarden />}
+        {section !== 'not-found' && (
+          <>
+            <Shell />
+            <FooterGarden />
+          </>
+        )}
         <div>
           <a className="footer-brand" href={homeUrl}>
             <Icon name="cloud" />

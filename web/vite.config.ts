@@ -36,7 +36,7 @@ const notes = articlesPlugin({
 });
 // Every page, and locked documents in plain form, for the blog API: written to dist-private/.
 const privateDocuments = privatePlugin([blog.api, notes.api]);
-const extraPages = ['/observatory/'];
+const extraPages = ['/observatory/', '/sky/'];
 
 // This repository is deployed as a GitHub User Page at the domain root.
 export default defineConfig(({ mode }) => ({
@@ -71,6 +71,7 @@ export default defineConfig(({ mode }) => ({
         blog: resolve(import.meta.dirname, 'blog/index.html'),
         notes: resolve(import.meta.dirname, 'notes/index.html'),
         observatory: resolve(import.meta.dirname, 'observatory/index.html'),
+        sky: resolve(import.meta.dirname, 'sky/index.html'),
         notFound: resolve(import.meta.dirname, '404.html'),
         // The blog's own admin page, once anything uses the blog API.
         ...(featuresOn(loadEnv(mode, import.meta.dirname, 'VITE_').VITE_FEATURES).size && {

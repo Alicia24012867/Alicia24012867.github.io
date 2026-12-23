@@ -245,6 +245,16 @@
   letter-spacing: 0.06em;
 }
 
+/* What stands in the sky on a festive night (Festival.tsx). */
+.festive {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 /* The header's clock, beside the name (HeaderClock.tsx). */
 .header-clock {
   display: flex;
@@ -279,7 +289,7 @@
   translate: 0 8px;
 }
 /* The note beside the name leaves its place to it. */
-@media (max-width: 1280px) {
+@media (max-width: 1320px) {
   .header-inner .brand-note {
     display: none;
   }

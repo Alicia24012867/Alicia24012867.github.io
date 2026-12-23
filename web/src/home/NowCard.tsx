@@ -69,11 +69,11 @@ function useLatestRepo(card: RefObject<HTMLElement | null>) {
 
 const day = new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' });
 
-/** The moon over the visitor tonight. */
+/** The moon over the visitor tonight, and the way to the rest of their sky. */
 function TonightsMoon() {
   const phase = moonPhase(useNow());
   return (
-    <div className="now-item is-moon">
+    <a className="now-item is-moon" href="/sky/" title="Look up at your sky">
       <span className="now-icon">
         <Moon />
       </span>
@@ -81,7 +81,7 @@ function TonightsMoon() {
         <span>Tonight’s moon</span>
         <p>{moonName(phase)}</p>
       </div>
-    </div>
+    </a>
   );
 }
 

@@ -30,7 +30,7 @@ export default function SkyNote() {
           type="button"
           aria-label="Watch a day go by"
           title="Watch a day go by"
-          onClick={passDay}
+          onClick={() => passDay()}
         />
       )}
     </div>

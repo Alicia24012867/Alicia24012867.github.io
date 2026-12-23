@@ -10,7 +10,9 @@ import { hoursOf, skyAt, skyPeriod } from './hours';
 const root = document.documentElement;
 let now = new Date();
 let hours = hoursOf(now);
-/** The frame that moves a passing day on, while there is one. */
+/** The hour that is looked at in place of this one, as the page of the stars does. */
+let looked: number | undefined;
+/** The frame that moves the hours on, while they run. */
 let running = 0;
 let timer = 0;
 
@@ -47,7 +49,7 @@ function paintAll() {
 function look() {
   const before = now;
   now = new Date();
-  if (!running) hours = hoursOf(now);
+  if (!running) hours = looked ?? hoursOf(now);
   // For styles and petals that keep to a part of the day.
   root.dataset.sky = skyPeriod(now);
   window.clearTimeout(timer);
@@ -82,7 +84,8 @@ const onSight = () => {
   if (!document.hidden) look();
 };
 
-function follow(follower: () => void) {
+/** Tells a follower of each new minute, and of each frame in which the hours run. */
+export function follow(follower: () => void) {
   followers.add(follower);
   if (followers.size === 1) {
     look();
@@ -98,6 +101,8 @@ function follow(follower: () => void) {
   };
 }
 
+/** The time that the sky was last looked at, and the hour that it shows. */
+export const skyTime = () => ({ now, hours });
 /** The visitor's local time, new with each minute. */
 export const useNow = () => useSyncExternalStore(follow, () => now);
 /** The minute of the day in the sky, that of the clock. While a day goes by, every tenth is told. */
@@ -106,26 +111,43 @@ export const useSkyMinute = () =>
     running ? Math.floor(hours * 6) * 10 : Math.round(hours * 60),
   );
 
-/** Lets a whole day go by in the sky, from this hour round to it again. */
-export function passDay() {
-  if (running || calm()) return;
+/** Runs the hours on by so many, or back. They start and end unhurried. */
+function run(by: number, seconds: number) {
   const from = hours;
   const began = performance.now();
   const step = (time: number) => {
-    const part = Math.max(0, time - began) / (settings.dayLasts * 1000);
+    const part = Math.max(0, time - began) / (seconds * 1000);
     if (part >= 1) {
       running = 0;
       delete root.dataset.dayPasses;
       return look();
     }
     running = requestAnimationFrame(step);
-    // It starts and ends unhurried.
     const gone = part - (0.55 * Math.sin(part * 2 * Math.PI)) / (2 * Math.PI);
-    hours = (from + gone * 24) % 24;
+    hours = (from + gone * by + 24) % 24;
     paintAll();
     tell();
   };
+  cancelAnimationFrame(running);
   root.dataset.dayPasses = '';
   running = requestAnimationFrame(step);
   tell();
+}
+/** Lets a whole day go by in the sky, from this hour round to it again. */
+export function passDay(seconds = settings.dayLasts) {
+  if (!running && !calm()) run(24, seconds);
+}
+/** Shows the sky as it is at another hour, and keeps it there; or at this one again. */
+export function showHour(hour?: number) {
+  cancelAnimationFrame(running);
+  running = 0;
+  delete root.dataset.dayPasses;
+  looked = hour;
+  look();
+}
+/** Lets the hours run by so many to one that is kept, or back to this one. */
+export function runTo(by: number, hour?: number) {
+  if (calm() || Math.abs(by) < 0.02) return showHour(hour);
+  looked = hour;
+  run(by, 1.6 + Math.abs(by) * 0.11);
 }

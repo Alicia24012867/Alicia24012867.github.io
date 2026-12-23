@@ -5,8 +5,9 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 /** The petals' own code, apart from the page's: it is wanted only once the page has settled. */
 export const loadPetals = () => import('./PetalField');
 
-/** Where a press writes, picks or slides something rather than touching the page. */
-const fields = 'input, textarea, select, [contenteditable], [data-no-blossoms]';
+/** Where a press writes, picks or slides something rather than touching the page; and the water,
+ * over which it throws a stone. */
+const fields = 'input, textarea, select, [contenteditable], [data-no-blossoms], .water';
 /** How far, in pixels, and how long, in milliseconds, a finger may stay for a press. */
 const still = 8;
 const brief = 500;

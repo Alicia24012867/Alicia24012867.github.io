@@ -1,6 +1,8 @@
-import { daysOfNote, fullMoon, moods } from '../config/moods.ts';
+import { daysOfNote, fullMoon, moods, shootingStars } from '../config/moods.ts';
+import { showers } from '../config/showers.ts';
 import { moonPhase, skyPeriod, sunAngle } from '../sky/hours.ts';
 import { isSouth } from '../sky/seasons.ts';
+import { showerOf } from '../sky/showers.ts';
 
 /** The line of a day that has one of its own, by the local calendar. */
 export function lineOfDay(date: Date, timeZone?: string) {
@@ -46,6 +48,12 @@ export function skyMood(date: Date) {
     last = { day: today, line: lineOfDay(date, timeZone) };
   }
   if (last.line) return { ...mood, label: daysOfNote.label, line: last.line };
+  // The one night on which most of a shower's shooting stars fall.
+  const shower = mood.period === 'day' ? undefined : showerOf(date);
+  if (shower?.strength === 1) {
+    const { name } = showers[shower.shower]!;
+    return { ...mood, label: shootingStars.label, line: shootingStars.line.replace('…', name) };
+  }
   // Full to the eye for the better part of a day either way.
   const full = mood.period !== 'day' && Math.abs(moonPhase(date) - 0.5) < 0.028;
   return full ? { ...mood, ...fullMoon } : mood;

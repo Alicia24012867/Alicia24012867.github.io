@@ -9,6 +9,7 @@ const entries = [
   'blog/index.html',
   'notes/index.html',
   'observatory/index.html',
+  'sky/index.html',
   '404.html',
 ];
 const read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
@@ -51,7 +52,8 @@ test('each font slice has one face, one file, and swaps in once loaded', () => {
 
 test('the script face of the Chinese lines has a small file for each, and none left over', () => {
   const folder = new URL('../public/fonts/fandol-kai/', import.meta.url);
-  const files = readdirSync(folder).filter((file) => file.endsWith('.woff2'));
+  // The names of the stars share one, which only the page of the stars asks for.
+  const files = readdirSync(folder).filter((file) => /^(?!stars).*\.woff2$/.test(file));
   assert.deepEqual(files.sort(), [...kai].map((mark) => mark + '.woff2').sort());
   for (const file of files)
     assert.ok(readFileSync(new URL(file, folder)).length < 16_000, file + ' is not small');

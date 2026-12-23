@@ -5,6 +5,7 @@ import { petals } from '../config/petals';
 import { profile } from '../config/profile';
 import { sky as settings } from '../config/sky';
 import { byHour } from '../sky/clock';
+import Festival from '../sky/Festival';
 import Painting from '../sky/Painting';
 import Sky from '../sky/Sky';
 import SunAndMoon from '../sky/SunAndMoon';
@@ -26,6 +27,8 @@ export default function Hero() {
     const target = event.target;
     if (!(target instanceof Element) || !sky.current) return;
     if (!target.matches('.hero, .hero-inner, .painting *, .hero-wash')) return;
+    // On a festive night something else goes up there (sky/festive.ts).
+    if (event.currentTarget.querySelector('.festive')) return;
     const box = sky.current.getBoundingClientRect();
     launch({ x: event.clientX - box.left, y: event.clientY - box.top });
   };
@@ -41,6 +44,7 @@ export default function Hero() {
       <Painting alt="An illustrated girl with silver-lilac hair and a star hairpin looking toward a blue sky above the sea" />
       <div className="hero-wash" />
       <SunAndMoon />
+      <Festival place="home" />
       <div className="shooting-sky" ref={sky} aria-hidden="true" />
       <PetalSky count={petals.inHomeSky} />
       <div className="hero-inner page-width">

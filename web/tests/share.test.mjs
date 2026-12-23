@@ -28,6 +28,7 @@ import {
   requireCard,
   requireSiteCard,
   siteCard,
+  skyCard,
 } from '../scripts/share/spec.mjs';
 import { repoRoot, webRoot } from '../scripts/content/paths.mjs';
 
@@ -419,4 +420,19 @@ test('every published document ships a current 1200x630 share card', () => {
   }
   const home = requireSiteCard({ publicRoot });
   assert.deepEqual(jpegSize(readFileSync(home.file)), { width: 1200, height: 630 });
+  const stars = readFileSync(path.join(publicRoot, skyCard.relative));
+  assert.deepEqual(jpegSize(stars), { width: 1200, height: 630 });
+});
+
+test('the star page shows its own card, and the other whole pages the card of the site', () => {
+  const plugin = sharePlugin([], { siteUrl, extraPages: ['/observatory/', '/sky/'] });
+  plugin.configResolved({ root: webRoot, base: '/' });
+  const imageOf = (page) => {
+    const { tags } = plugin.transformIndexHtml.handler('<head></head>', { path: page });
+    return tags.find(({ attrs }) => attrs.property === 'og:image').attrs.content;
+  };
+  assert.equal(imageOf('/sky/index.html'), new URL(skyCard.url, siteUrl).href);
+  const home = new URL(siteCard({ publicRoot: path.join(webRoot, 'public') }).url, siteUrl).href;
+  for (const page of ['', 'blog/', 'notes/', 'observatory/'])
+    assert.equal(imageOf(`/${page}index.html`), home);
 });

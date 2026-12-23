@@ -7,6 +7,7 @@ const entries = [
   'blog/index.html',
   'notes/index.html',
   'observatory/index.html',
+  'sky/index.html',
   '404.html',
 ];
 const read = (file, encoding) => readFileSync(new URL('../' + file, import.meta.url), encoding);

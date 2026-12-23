@@ -83,5 +83,8 @@ export const daysOfNote = {
   },
 };
 
+/** The nights on which most shooting stars fall (showers.ts). */
+export const shootingStars = { label: "TONIGHT'S SKY", line: '… tonight. Look up!' };
+
 /** The evenings and nights on which the moon is full. */
 export const fullMoon = { label: "TONIGHT'S MOON", line: 'A full moon tonight. Look up!' };

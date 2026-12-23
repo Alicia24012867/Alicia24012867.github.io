@@ -21,6 +21,7 @@ import {
   SHARE_DIRECTORY,
   siteCard,
   SKY_IMAGE,
+  skyCard,
   skyDigest,
 } from './spec.mjs';
 
@@ -76,6 +77,7 @@ function pruneStale(keep) {
 }
 
 const { cards, site } = collectCards();
+const stars = path.join(publicRoot, skyCard.relative);
 const missing = [...cards, site].filter((card) => !fs.existsSync(card.file));
 
 if (check) {
@@ -84,7 +86,11 @@ if (check) {
     for (const card of missing) console.error('  - ' + card.relative);
     process.exit(1);
   }
-  console.log('分享图齐全：' + cards.length + ' 篇文章 + 首页');
+  if (!fs.existsSync(stars)) {
+    console.error('缺少星图页的分享图 ' + skyCard.relative + '，请运行 npm run share:sky');
+    process.exit(1);
+  }
+  console.log('分享图齐全：' + cards.length + ' 篇文章 + 首页 + 星图页');
   process.exit(0);
 }
 
@@ -112,7 +118,7 @@ if (render.status !== 0) {
   throw new Error('分享图渲染失败，请检查上面的 Python 错误信息');
 }
 const rendered = new Map(JSON.parse(render.stdout).cards.map((card) => [card.output, card.bytes]));
-const keep = new Set(request.jobs.map((job) => job.output));
+const keep = new Set([...request.jobs.map((job) => job.output), stars]);
 const removed = pruneStale(keep);
 console.log('Pillow ' + probe.stdout.trim() + ' · ' + cards.length + ' 篇文章 + 首页');
 for (const card of [...cards, site]) {

@@ -3,9 +3,12 @@
    light on the water is. Its horizon is at row 297. On wide screens the picture keeps to the right
    edge, where its town is; phones have the part round the light. It goes on for --beyond at both
    sides, for the waves to move in. */
+:root {
+  --shore-tall: max(560px, 32.34vw + 9px);
+}
 .shore {
   --beyond: 12px;
-  --tall: max(560px, 32.34vw + 9px);
+  --tall: var(--shore-tall);
   --u: calc(var(--tall) / 582);
   --shine-at: calc(752 * var(--u) - var(--beyond));
   /* What the sun or the moon lays on the water. */
@@ -59,7 +62,7 @@
   isolation: isolate;
   overflow: hidden;
   background: linear-gradient(
-    var(--page) 10%,
+    var(--above, var(--page)) 10%,
     #d9ebfd 51%,
     #6aaaf0 51.2%,
     #a9d7f4 82%,
@@ -91,7 +94,7 @@
   );
   --night-sky: none;
   background: linear-gradient(
-    var(--page) 10%,
+    var(--above, var(--page)) 10%,
     #55679f 51%,
     #22366f 51.2%,
     #3d5187 82%,
@@ -103,7 +106,8 @@
     overflow: clip;
   }
 }
-/* The page goes over into its sky, and its sand into the page. */
+/* The page goes over into its sky, and its sand into the page. Where the page above has a colour of
+   its own, it says so in --above. */
 .shore::after {
   content: '';
   position: absolute;
@@ -111,9 +115,9 @@
   z-index: -1;
   background:
     linear-gradient(
-      var(--page),
-      color-mix(in srgb, var(--page) 86%, transparent) 9%,
-      color-mix(in srgb, var(--page) 46%, transparent) 19%,
+      var(--above, var(--page)),
+      color-mix(in srgb, var(--above, var(--page)) 86%, transparent) 9%,
+      color-mix(in srgb, var(--above, var(--page)) 46%, transparent) 19%,
       transparent 33%
     ),
     linear-gradient(
@@ -300,6 +304,20 @@
   display: none;
 }
 
+/* The water to throw stones on (stones.ts), from the horizon to the surf. */
+.water {
+  position: absolute;
+  inset: calc(300 * var(--u)) 0 14%;
+  cursor: pointer;
+}
+.stones {
+  position: absolute;
+  top: -90px;
+  left: 0;
+  width: 100%;
+  height: calc(100% + 130px);
+  pointer-events: none;
+}
 /* A paper boat (components/Paper.tsx), with its picture in the water under it. */
 .sea-boat {
   --after-dark: var(--light);
@@ -437,18 +455,20 @@
   padding-top: 12px;
 }
 @media (max-width: 1150px) {
-  .shore {
-    --tall: 500px;
+  :root {
+    --shore-tall: 500px;
   }
 }
 @media (max-width: 800px) {
-  .shore {
-    --tall: 440px;
+  :root {
+    --shore-tall: 440px;
   }
 }
 @media (max-width: 600px) {
+  :root {
+    --shore-tall: 420px;
+  }
   .shore {
-    --tall: 420px;
     --shine-at: 50%;
     --sea: url('./sea-small.webp');
     --sea-side: 50%;

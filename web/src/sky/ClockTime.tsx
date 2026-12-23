@@ -3,7 +3,8 @@ import { useSkyMinute } from './clock';
 import { clockText } from './hours';
 
 /** Whether the visitor's system tells the time in two halves of twelve hours. */
-const twelve = !!new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12;
+export const twelve = !!new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions()
+  .hour12;
 
 /** The time in figures, of which only those that change move. While a day goes by, they run. */
 export default function ClockTime() {

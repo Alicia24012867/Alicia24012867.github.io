@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { makeStars, randomStar, topicFor } from '../src/observatory/catalog.ts';
 import { renderSitemap } from '../scripts/content/sitemap.mjs';
 
@@ -45,4 +46,11 @@ test('the sitemap lists the observatory once without a fabricated update date', 
   const xml = renderSitemap([], 'https://example.com/', ['/observatory/', '/observatory/']);
   assert.equal(xml.split('<loc>https://example.com/observatory/</loc>').length, 2);
   assert.doesNotMatch(xml, /lastmod/);
+});
+
+test('the drawing over the notes keeps its place after a visit to the star map', async () => {
+  const read = (file) => readFile(new URL(`../src/${file}`, import.meta.url), 'utf8');
+  // Pages swapped in place keep the styles of those before, and both have a constellation.
+  assert.match(await read('notes/Constellation.tsx'), /className="constellation"/);
+  assert.doesNotMatch(await read('observatory/observatory.css'), /(?:^|[,}])\s*\.constellation/m);
 });

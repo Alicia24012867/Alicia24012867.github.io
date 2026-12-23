@@ -5,10 +5,7 @@
 // Each sample opens a fresh browser, scrolls through the page, collects garbage and
 // dumps the page's renderer. Comments are blocked, widget included: giscus runs in
 // its own process with third-party data, and the page stays the only renderer drawing.
-import { spawn } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import { chromePath as ownChrome, openBrowser } from './chrome.mjs';
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => {
@@ -17,91 +14,9 @@ const option = (name, fallback) => {
 };
 const runs = Number(option('--runs', 5));
 const pages = option('--pages', '/,/blog/,/notes/,/blog/moments/').split(',');
-const chromePath =
-  option('--chrome', process.env.CHROME_PATH) ||
-  (process.platform === 'darwin'
-    ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-    : 'google-chrome');
+const chromePath = option('--chrome', ownChrome);
 const base = args[0] || 'http://127.0.0.1:4173';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-async function openBrowser() {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'alicia-memory-'));
-  const chrome = spawn(
-    chromePath,
-    [
-      '--headless=new',
-      '--remote-debugging-port=0',
-      `--user-data-dir=${profile}`,
-      '--no-first-run',
-      '--no-default-browser-check',
-      '--disable-extensions',
-      '--disable-background-networking',
-      '--disable-component-update',
-      '--disable-sync',
-      '--mute-audio',
-      '--window-size=1280,900',
-    ],
-    { stdio: ['ignore', 'ignore', 'pipe'] },
-  );
-  // Chrome prints its DevTools endpoint on stderr once it is ready.
-  const endpoint = await new Promise((resolve, reject) => {
-    let output = '';
-    const timer = setTimeout(() => reject(new Error('Chrome did not start')), 20000);
-    chrome.once('error', reject);
-    chrome.stderr.on('data', (chunk) => {
-      output += chunk;
-      const match = output.match(/DevTools listening on (ws:\/\/\S+)/);
-      if (match) {
-        clearTimeout(timer);
-        resolve(match[1]);
-      }
-    });
-  });
-  const socket = new WebSocket(endpoint);
-  await new Promise((resolve, reject) => {
-    socket.addEventListener('open', resolve, { once: true });
-    socket.addEventListener('error', reject, { once: true });
-  });
-  let nextId = 1;
-  const pending = new Map();
-  const listeners = new Set();
-  socket.addEventListener('message', ({ data }) => {
-    const message = JSON.parse(data);
-    const request = pending.get(message.id);
-    if (request) {
-      pending.delete(message.id);
-      if (message.error) request.reject(new Error(message.error.message));
-      else request.resolve(message.result);
-    } else for (const listener of listeners) listener(message);
-  });
-  const send = (method, params = {}, sessionId) =>
-    new Promise((resolve, reject) => {
-      const id = nextId++;
-      pending.set(id, { resolve, reject });
-      socket.send(JSON.stringify({ id, method, params, sessionId }));
-    });
-  const next = (method, timeout = 30000) =>
-    new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        listeners.delete(listener);
-        reject(new Error('Timed out waiting for ' + method));
-      }, timeout);
-      const listener = (message) => {
-        if (message.method !== method) return;
-        clearTimeout(timer);
-        listeners.delete(listener);
-        resolve(message.params);
-      };
-      listeners.add(listener);
-    });
-  const close = () => {
-    socket.close();
-    chrome.kill('SIGKILL');
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-  };
-  return { send, next, listeners, close };
-}
 
 const scroll = `(async () => {
   for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight * 0.8) {
@@ -122,7 +37,7 @@ const pageFacts = `JSON.stringify({
 })`;
 
 async function sample(pathname) {
-  const browser = await openBrowser();
+  const browser = await openBrowser({ chromePath, size: '1280,900' });
   try {
     const { send, next, listeners } = browser;
     const { targetInfos } = await send('Target.getTargets');

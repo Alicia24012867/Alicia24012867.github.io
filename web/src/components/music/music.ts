@@ -248,12 +248,14 @@ export const music = {
 
 /** Rests the music while the page reads aloud; the function returned brings it back. */
 export function holdMusic() {
-  held = true;
-  player?.hold(true);
-  return () => {
-    held = false;
-    player?.hold(false);
+  const hold = (on: boolean) => {
+    held = on;
+    player?.hold(on);
+    // The sea in the shell goes far away for the voice, music or none (sound/sounds.ts).
+    listeners.forEach((listener) => listener());
   };
+  hold(true);
+  return () => hold(false);
 }
 
 if (playable.length) {

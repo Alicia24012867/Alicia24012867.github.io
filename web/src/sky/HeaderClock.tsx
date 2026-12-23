@@ -15,7 +15,7 @@ export default function HeaderClock({ hidden = false, dated = false }) {
       className={`header-clock${dated ? ' is-dated' : ''}${hidden ? ' is-away' : ''}`}
       title={`${date}, your local time`}
       // A little extra for the curious, like the stars in the homepage's sky.
-      onClick={passDay}
+      onClick={() => passDay()}
     >
       <SkyDial />
       <ClockTime />

@@ -65,12 +65,12 @@
 .icon-button.site-menu-toggle {
   display: none;
 }
-@media (min-width: 801px) and (max-width: 1060px) {
+@media (min-width: 801px) and (max-width: 1080px) {
   .site-navigation {
-    gap: 12px;
+    gap: 11px;
   }
   .site-sections a:first-child {
-    padding-left: 12px;
+    padding-left: 11px;
   }
 }
 @media (max-width: 800px) {
@@ -130,14 +130,14 @@
   }
   .site-pages {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
   }
   .site-navigation .site-pages a {
     display: grid;
     justify-items: center;
     gap: 7px;
-    padding: 17px 8px 15px;
+    padding: 17px 4px 15px;
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
     background: var(--section);
@@ -191,8 +191,11 @@
   .site-pages a:nth-child(3) {
     --turn: 2;
   }
-  .site-sections a {
+  .site-pages a:nth-child(4) {
     --turn: 3;
+  }
+  .site-sections a {
+    --turn: 4;
   }
 }
 @keyframes menu-dims {
