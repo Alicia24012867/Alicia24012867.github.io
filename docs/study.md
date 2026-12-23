@@ -1,0 +1,31 @@
+# The desk and the album
+
+The three illustrations under the desk link to `/#laboratory`, `/#journal` and `/#letters`. Each opens a keyboard-accessible dialog and loads the corresponding code on demand. Escape returns to the desk.
+
+## Living cover
+
+Visit `/blog/moments/#album`. The painting stays still while a canvas draws the boat, reflection, gulls, petals and sunlight. The scene pauses offscreen or when requested, and honours reduced motion. New photos in the Moments post automatically join the album. The photo links use the date heading and image alt text to find the photograph. Keep that pair unique and stable so saved links continue to work after reordering.
+
+## Experiments
+
+Ocean waves uses a one-dimensional finite difference solver with a sinusoidal boundary and a damping zone. GPU particles illustrates an idealised schedule of 32-thread warps. The sketch classifier trains locally on two examples plus labelled visitor drawings. It uses 144 input values, eight hidden neurons and one output. Closing the laboratory discards this training session.
+
+## Journal
+
+The heart beside a phrase, public article, note or album photograph toggles a bookmark. The footer and desk both lead to the journal. Entries live in this browser’s local storage under `alicia-pressed-flowers-v1`. They are not synced across devices and will disappear if site data is cleared.
+
+## Letters
+
+Edit the sample correspondence in [letters.ts](../web/src/config/letters.ts). Each entry includes a title, a written date, an opening date and a list of paragraphs. Use YYYY-MM-DD dates. The display changes at midnight in the visitor’s time zone. The static bundle contains the full texts, including future letters. Use only material intended for public release.
+
+## Artwork
+
+Built-in ImageGen created both illustrations. Sharp encoded them as WebP.
+
+### [Summer coast](../web/src/blog/summer.webp)
+
+Wide 16:9 original full-bleed cinematic Japanese watercolor anime background painting for the animated opening scene of a seaside memory album. Looking out over a luminous turquoise sea from a hillside garden of airy white cosmos flowers. On the far RIGHT, near x=83%, a lovely slender white lighthouse with a muted red cap on a rocky headland, with little cream cottage and dark blue pines. On the bottom left and lower right, close-up white cosmos, delicate blush pink blossoms, lavender, wild grasses framing the sea; thin wispy stems, wonderfully detailed. Sky fills upper 64 percent, very pale sunlit pearl blue with giant billowing white cumulus clouds tinged pink and gold at the far sides only. The sun is just offscreen on the left, casting a brilliant sparkling road across the waves. Distant hazy islands, pale apricot just above horizon. Central half of composition is airy and open from top to bottom for an album title and a moving sailboat added later. Horizon exactly at 64% height. Bright, dreamy, emotional and nostalgic like the last day of a summer holiday, painterly traditional gouache and watercolor with fine ink detail, soft bloom, luminous pastel cyan blue, marine blues, hints of lemon and peach. No text, absolutely no lettering or borders, no frame, no boats or birds or petals in the air (these will be animated separately), no people, no logos, no book, no UI.
+
+### [Desk illustrations](../web/src/study/shelf.webp)
+
+A horizontal sprite sheet of THREE exquisite, separate, equally sized handpainted watercolor spot illustrations on a transparent background. Very wide landscape 3:1 canvas partitioned into three invisible equal squares. Each object completely contained in its own third, centered vertically and horizontally with plenty of transparent padding on all sides, no overlap between illustrations. LEFT THIRD: a miniature glass round laboratory flask half full of luminous turquoise ocean waves with a tiny white sailboat inside, little gold sparkles and bubbles rising out. MIDDLE THIRD: a closed dusty lavender journal angled slightly on a diagonal, with gold filigree border and actual pressed pink cosmos, blue forget-me-not flowers and delicate green sprigs tied together with thin ribbon lying on top, cream page edges. RIGHT THIRD: charming powder blue curved US-style roadside mailbox on a short wooden post with little raised coral flag and open door, two ivory handwritten envelopes with a red wax seal peeking out, climbing white flowers and greenery winding around its post. Delicate Japanese watercolor illustration, fine ink linework, pastel periwinkle shadows, airy, romantic seaside stationery aesthetic. Rich detail, similar visual weight, readable at small size. NO text, no legible writing, no numbers, no labels, no background, no frame, no drop shadow, no dividers.

@@ -1,3 +1,4 @@
+import Save from '../study/Save';
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import Chime from './Chime';
 import type { Line, Place } from './draw';
@@ -161,6 +162,15 @@ export default function DrawnLine({ place }: { place: Place }) {
           </span>
         )}
       </figcaption>
+      {line && (
+        <Save
+          item={{
+            kind: 'Line',
+            title: line.verses.join(' '),
+            detail: [line.english, line.by, line.from].filter(Boolean).join(' · '),
+          }}
+        />
+      )}
       <span className="visually-hidden" role="status">
         {spoken}
       </span>

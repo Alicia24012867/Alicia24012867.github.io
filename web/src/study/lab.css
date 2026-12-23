@@ -1,0 +1,104 @@
+.lab-view {
+  display: block;
+  width: 100%;
+  margin-block: 18px;
+  border-radius: 14px;
+}
+.lab-sea {
+  cursor: crosshair;
+}
+.lab-particles {
+  background: radial-gradient(ellipse at bottom, #183a6b, #0a1335);
+  padding: 10px;
+  width: min(100%, 590px);
+  margin-inline: auto;
+}
+.lab-sliders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 14px 28px;
+}
+.lab-sliders label {
+  display: grid;
+  gap: 6px;
+}
+.lab-sliders input {
+  accent-color: var(--button-bg);
+  cursor: pointer;
+  width: 100%;
+  min-width: 0;
+  min-height: 26px;
+}
+.lab-controls button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.lab-detail {
+  font-size: var(--text-sm);
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 12px;
+}
+.sketch-area {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 18px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+.sketch-area svg {
+  width: 242px;
+  display: block;
+  margin: auto;
+  touch-action: none;
+  cursor: crosshair;
+  border: 1px solid #aac1d3;
+  border-radius: 10px;
+  background:
+    radial-gradient(#779fbe66 1px, transparent 1px) 0 0/20px 20px,
+    #fffcf3;
+}
+.sketch-area .lab-controls {
+  justify-content: center;
+  margin: 12px 0;
+}
+.sketch-area p {
+  text-align: center;
+}
+.prediction {
+  height: 7px;
+  border-radius: 6px;
+  background: #62aecb;
+  overflow: hidden;
+  margin-top: 10px;
+}
+.prediction i {
+  display: block;
+  height: 100%;
+  margin-left: auto;
+  background: #d793aa;
+}
+.score-key {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-top: 4px;
+}
+@media (max-width: 600px) {
+  .lab-sliders {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .room-laboratory .room-options button {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  .sketch-area {
+    gap: 0;
+  }
+  .sketch-area svg {
+    width: 190px;
+  }
+}

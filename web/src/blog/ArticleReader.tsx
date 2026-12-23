@@ -1,5 +1,6 @@
+import Save from '../study/Save';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { albumSlug } from '../config/album';
+import { albumSlug, isAlbumHash } from '../config/album';
 import { blogIndex } from './catalog';
 import ArticleBody from '../content/reader/ArticleBody';
 import type { LinkPreviewSource } from '../content/reader/LinkPreview';
@@ -23,12 +24,12 @@ import ReadingEnd from './ReadingEnd';
 const MemoryAlbum = lazy(() => import('./MemoryAlbum'));
 
 function useAlbumView(available: boolean) {
-  const [open, setOpen] = useState(() => location.hash === '#album');
+  const [open, setOpen] = useState(() => isAlbumHash(location.hash));
   useEffect(() => {
     if (!available) return;
     const update = () => {
       // The site-wide skip link moves focus within the current view.
-      if (location.hash !== '#main') setOpen(location.hash === '#album');
+      if (location.hash !== '#main') setOpen(isAlbumHash(location.hash));
     };
     window.addEventListener('hashchange', update);
     return () => window.removeEventListener('hashchange', update);
@@ -85,6 +86,15 @@ export default function ArticleReader({ article }: { article: Article }) {
                     <Icon name="image" />
                     Open album
                   </a>
+                )}
+                {!article.locked && (
+                  <Save
+                    item={{
+                      kind: 'Post',
+                      title: article.title,
+                      href: articleUrl('blog', article.slug),
+                    }}
+                  />
                 )}
                 <ListenButton />
                 <ShareButton article={article} />

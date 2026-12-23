@@ -1,3 +1,4 @@
+import Study from '../study/Study';
 import { useEffect, useRef, useState } from 'react';
 import Icon, { type IconName } from '../components/Icon';
 import { switchTheme } from '../components/ThemeToggle';
@@ -151,6 +152,7 @@ export default function Desk() {
           ))}
         </div>
       </div>
+      <Study />{' '}
     </section>
   );
 }

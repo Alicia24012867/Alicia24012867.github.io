@@ -1,3 +1,7 @@
+import AlbumCover from './AlbumCover';
+import { albumPath } from '../config/album';
+import { markOf } from '../lines/draw';
+import Save from '../study/Save';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import Icon from '../components/Icon';
 import PhotoViewer from '../content/reader/PhotoViewer';
@@ -104,7 +108,23 @@ function Spread({ print, index, active }: { print: Print; index: number; active:
 
 export default function MemoryAlbum({ article, backUrl }: { article: Article; backUrl: string }) {
   const prints = useMemo(() => printsIn(article.html), [article.html]);
-  const [index, setIndex] = useState(0);
+  const hashes = useMemo(
+    () => prints.map((print) => '#album/' + markOf(print.date + '|' + print.alt)),
+    [prints],
+  );
+  const fromAddress = () => hashes.indexOf(location.hash);
+  const [index, setIndex] = useState(fromAddress);
+  useEffect(() => {
+    const change = () => {
+      if (location.hash.startsWith('#album')) setIndex(fromAddress());
+    };
+    window.addEventListener('hashchange', change);
+    return () => window.removeEventListener('hashchange', change);
+  }, [hashes]);
+  function show(to: number) {
+    history.replaceState(history.state, '', to < 0 ? '#album' : hashes[to]);
+    setIndex(to);
+  }
   const book = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -129,7 +149,7 @@ export default function MemoryAlbum({ article, backUrl }: { article: Article; ba
         requestAnimationFrame(() => takeFocus(root.querySelector('figure:not([hidden]) a')));
       }
     }
-    setIndex(to);
+    show(to);
   }
 
   useEffect(() => {
@@ -156,9 +176,37 @@ export default function MemoryAlbum({ article, backUrl }: { article: Article; ba
     if (step) turn(index + step);
   };
 
+  const save = current && (
+    <Save
+      item={{
+        kind: 'Photo',
+        title: current.caption || current.alt,
+        detail: current.date,
+        href: albumPath + hashes[index],
+        image: new URL(current.src, location.href).pathname,
+      }}
+    />
+  );
+  if (count && index < 0)
+    return (
+      <AlbumCover
+        title={article.title}
+        count={count}
+        backUrl={backUrl}
+        open={() => {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          show(0);
+          requestAnimationFrame(() =>
+            takeFocus(book.current?.querySelector('figure:not([hidden]) a'), {
+              preventScroll: true,
+            }),
+          );
+        }}
+      />
+    );
   return (
     <div className="memory-album" id="album">
-      <Sky className="page-sky over-clouds">
+      <Sky id={hashes[index]?.slice(1)} className="page-sky over-clouds">
         <header className="journal-width album-header">
           <a className="journal-back" href={backUrl}>
             <Icon name="arrow" /> Back to blog
@@ -234,7 +282,21 @@ export default function MemoryAlbum({ article, backUrl }: { article: Article; ba
               <span>Next</span> <Icon name="arrow" />
             </button>
           </nav>
-          <PhotoViewer bodyRef={book} slug={article.slug} onStep={setIndex} />
+          <div className="album-extras" data-no-blossoms="">
+            <button
+              onClick={() => {
+                show(-1);
+                window.scrollTo({ top: 0, behavior: 'instant' });
+                requestAnimationFrame(() =>
+                  takeFocus(document.querySelector('.cover-open'), { preventScroll: true }),
+                );
+              }}
+            >
+              Back to cover
+            </button>
+            {save}
+          </div>
+          <PhotoViewer bodyRef={book} slug={article.slug} onStep={show} action={save} />
         </section>
       ) : (
         <p className="journal-empty">

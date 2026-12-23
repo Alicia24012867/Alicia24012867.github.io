@@ -6,7 +6,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 export const loadPetals = () => import('./PetalField');
 
 /** Where a press writes, picks or slides something rather than touching the page. */
-const fields = 'input, textarea, select, [contenteditable]';
+const fields = 'input, textarea, select, [contenteditable], [data-no-blossoms]';
 /** How far, in pixels, and how long, in milliseconds, a finger may stay for a press. */
 const still = 8;
 const brief = 500;

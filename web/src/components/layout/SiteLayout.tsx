@@ -58,6 +58,9 @@ export default function SiteLayout({
           </p>
         )}
         <nav className="footer-links" aria-label="Subscribe and navigate">
+          <a href="/#journal">
+            <Icon name="heart" /> My journal
+          </a>
           {feedFormats.map(({ path, label, type }) => (
             <a key={path} href={path} type={type} aria-label={`Subscribe to Blog via ${label}`}>
               {label}

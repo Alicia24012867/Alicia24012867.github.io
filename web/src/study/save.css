@@ -1,0 +1,91 @@
+.save-flower {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+.save-flower button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: var(--text-sm);
+  background: none;
+  color: var(--accent-ink);
+  border-radius: 20px;
+}
+.save-flower button:hover {
+  background: var(--light-blue);
+}
+.save-flower button[aria-pressed='true'] .icon {
+  fill: #eb9dac;
+  color: #b45572;
+}
+.save-flower .icon {
+  width: 17px;
+  height: 17px;
+}
+.save-flower small {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: 190px;
+  background: var(--surface);
+  color: var(--heading);
+  padding: 10px;
+  border-radius: 8px;
+  box-shadow: var(--shadow-float);
+  z-index: 6;
+}
+.drawn-line .save-flower button span {
+  display: none;
+}
+.drawn-line .save-flower {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+.drawn-line .save-flower small {
+  left: 0;
+}
+.is-whisper .save-flower {
+  position: relative;
+  top: auto;
+  left: auto;
+}
+.is-whisper .save-flower small {
+  left: auto;
+}
+.is-whisper .save-flower button {
+  min-height: 28px;
+}
+@media (max-width: 600px) {
+  .drawn-line:not(.is-whisper) .save-flower {
+    left: calc(50% + 35px);
+    top: 38px;
+  }
+  .drawn-line:not(.is-whisper) .save-flower small {
+    left: auto;
+  }
+}
+
+.photo-stage .save-flower {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+}
+.photo-stage .save-flower button {
+  height: 44px;
+  background: #ffffff14;
+  color: #eef6ff;
+  padding-inline: 17px;
+}
+.photo-stage .save-flower small {
+  left: 0;
+}
+@media print {
+  .save-flower {
+    display: none;
+  }
+}

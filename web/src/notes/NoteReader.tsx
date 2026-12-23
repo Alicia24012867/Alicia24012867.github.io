@@ -1,3 +1,4 @@
+import Save from '../study/Save';
 import Icon from '../components/Icon';
 import ArticleHeader from '../content/ArticleHeader';
 import ReadingPage from '../content/ReadingPage';
@@ -42,6 +43,11 @@ export default function NoteReader({ article: note }: { article: Article }) {
             collection="notes"
             actions={
               <>
+                {!note.locked && (
+                  <Save
+                    item={{ kind: 'Note', title: note.title, href: articleUrl('notes', note.slug) }}
+                  />
+                )}
                 <ListenButton />
                 <ShareButton article={note} />
                 <TextButton />

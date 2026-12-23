@@ -1,4 +1,11 @@
-import { useEffect, useRef, type CSSProperties, type PointerEvent, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import Icon from '../../components/Icon';
 import { takeFocus } from '../../focus';
 import { fetchAhead, useShownSrc } from '../locked/files';
@@ -25,10 +32,12 @@ export default function PhotoViewer({
   bodyRef,
   slug,
   onStep,
+  action,
 }: {
   bodyRef: RefObject<HTMLElement | null>;
   slug: string;
   /** Keep the album behind the viewer open to the print being viewed. */
+  action?: ReactNode;
   onStep?: (index: number) => void;
 }) {
   const { view, show, close } = usePhotoViewer(bodyRef, slug);
@@ -123,6 +132,7 @@ export default function PhotoViewer({
           onPointerUp={endSwipe}
           onPointerCancel={() => (swipe.current = null)}
         >
+          {action}
           <button className="icon-button photo-close" aria-label="Close photo" onClick={shut}>
             <Icon name="close" />
           </button>

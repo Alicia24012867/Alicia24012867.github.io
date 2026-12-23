@@ -62,7 +62,7 @@ export default function Explore() {
             ))}
           </div>
           <p className="explore-footnote" data-arrive="">
-            <span>✧</span> More to discover. The next chapter is on its way.
+            <span>✧</span> <a href="#laboratory">Try the experiments in the Little Laboratory →</a>
           </p>
         </div>
       </section>
