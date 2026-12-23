@@ -5,6 +5,7 @@ import About from './About';
 import Explore from './Explore';
 import Flight from './Flight';
 import Writing from './Writing';
+import Desk from './Desk';
 import Contact from './Contact';
 import Links from './Links';
 import DrawnLine from '../lines/DrawnLine';
@@ -41,6 +42,7 @@ export default function Home() {
       <Explore />
       <Flight way="back" />
       <Writing />
+      <Desk />
       <Flight way="home" />
       <Contact />
 

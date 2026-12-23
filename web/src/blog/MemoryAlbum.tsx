@@ -106,9 +106,18 @@ export default function MemoryAlbum({ article, backUrl }: { article: Article; ba
   const prints = useMemo(() => printsIn(article.html), [article.html]);
   const [index, setIndex] = useState(0);
   const book = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const count = prints.length;
   const current = prints[index];
+
+  useEffect(() => {
+    const row = strip.current;
+    const selected = row?.children[index];
+    if (!row || !(selected instanceof HTMLElement)) return;
+    row.scrollLeft = selected.offsetLeft - (row.clientWidth - selected.offsetWidth) / 2;
+    if (row.contains(document.activeElement)) takeFocus(selected, { preventScroll: true });
+  }, [index]);
 
   function turn(to: number) {
     if (to < 0 || to >= count || to === index) return;
@@ -125,12 +134,16 @@ export default function MemoryAlbum({ article, backUrl }: { article: Article; ba
 
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
       if (event.altKey || event.metaKey || event.ctrlKey || event.defaultPrevented) return;
       const target = event.target;
       if (!(target instanceof Element) || target.closest('dialog')) return;
       if (target !== document.body && !target.closest('.album-pages')) return;
-      turn(index + (event.key === 'ArrowLeft' ? -1 : 1));
+      if (event.key === 'Home' || event.key === 'End') {
+        if (!target.closest('.album-controls')) return;
+        event.preventDefault();
+        turn(event.key === 'Home' ? 0 : count - 1);
+      } else turn(index + (event.key === 'ArrowLeft' ? -1 : 1));
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -184,6 +197,7 @@ export default function MemoryAlbum({ article, backUrl }: { article: Article; ba
               <Spread key={i} print={print} index={i} active={i === index} />
             ))}
             <PressedFlowers />
+            <i key={index} className="album-leaf" aria-hidden="true" />
           </div>
           <nav className="album-controls" aria-label="Turn album pages">
             <button
@@ -192,14 +206,24 @@ export default function MemoryAlbum({ article, backUrl }: { article: Article; ba
               disabled={!index}
               onClick={() => turn(index - 1)}
             >
-              <Icon name="arrow" className="back-arrow" /> Previous
+              <Icon name="arrow" className="back-arrow" /> <span>Previous</span>
             </button>
-            <span role="status" aria-atomic="true">
-              <span className="visually-hidden">Page </span>
-              {number(index + 1)} <i>/</i> {number(count)}
-              <span className="visually-hidden">
-                . {current.date}. {current.caption}
-              </span>
+            <div className="album-strip" ref={strip}>
+              {prints.map((print, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-current={i === index ? 'page' : undefined}
+                  aria-label={`Page ${i + 1}, ${print.date}. ${print.caption}`}
+                  tabIndex={i === index ? 0 : -1}
+                  onClick={() => turn(i)}
+                >
+                  <img src={print.src} srcSet={print.srcSet} sizes="56px" loading="lazy" alt="" />
+                </button>
+              ))}
+            </div>
+            <span className="visually-hidden" role="status" aria-atomic="true">
+              Page {index + 1} of {count}. {current.date}. {current.caption}
             </span>
             <button
               type="button"
@@ -207,7 +231,7 @@ export default function MemoryAlbum({ article, backUrl }: { article: Article; ba
               disabled={index === count - 1}
               onClick={() => turn(index + 1)}
             >
-              Next <Icon name="arrow" />
+              <span>Next</span> <Icon name="arrow" />
             </button>
           </nav>
           <PhotoViewer bodyRef={book} slug={article.slug} onStep={setIndex} />

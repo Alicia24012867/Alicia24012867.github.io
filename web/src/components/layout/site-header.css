@@ -65,6 +65,14 @@
 .icon-button.site-menu-toggle {
   display: none;
 }
+@media (min-width: 801px) and (max-width: 1060px) {
+  .site-navigation {
+    gap: 12px;
+  }
+  .site-sections a:first-child {
+    padding-left: 12px;
+  }
+}
 @media (max-width: 800px) {
   .icon-button.site-menu-toggle {
     display: grid;
@@ -160,6 +168,12 @@
     flex: 1;
     padding: 16px 4px;
     text-align: center;
+  }
+  @media (max-width: 370px) {
+    .site-navigation .site-sections a {
+      font-size: var(--text-sm);
+      padding-inline: 2px;
+    }
   }
   .site-sections a:first-child::before {
     display: none;

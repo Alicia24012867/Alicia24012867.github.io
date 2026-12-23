@@ -5,12 +5,30 @@ import { recolourClockStrip } from '../clockStrip';
 import { afterPassage, spreadFrom } from '../passage';
 
 const themeKey = 'alicia-sky-theme';
+const switchEvent = 'alicia-switch-theme';
+
+/** The header and the lamp share a theme. The light spreads from whichever was pressed. */
+export function switchTheme(from: HTMLElement) {
+  window.dispatchEvent(new CustomEvent(switchEvent, { detail: from }));
+}
 
 export default function ThemeToggle() {
   const [theme, setTheme] = useState(() =>
     document.documentElement.dataset.theme === 'night' ? 'night' : 'day',
   );
   const [turned, setTurned] = useState(false);
+
+  useEffect(() => {
+    const toggle = (event: Event) =>
+      spreadFrom((event as CustomEvent<HTMLElement>).detail, () =>
+        flushSync(() => {
+          setTheme((shown) => (shown === 'day' ? 'night' : 'day'));
+          setTurned(true);
+        }),
+      );
+    window.addEventListener(switchEvent, toggle);
+    return () => window.removeEventListener(switchEvent, toggle);
+  }, []);
 
   useEffect(() => {
     // The theme may have changed elsewhere since this page set it: in another tab, or while
@@ -62,14 +80,7 @@ export default function ThemeToggle() {
   return (
     <button
       className={`icon-button theme-toggle${turned ? ' is-turned' : ''}`}
-      onClick={(event) =>
-        spreadFrom(event.currentTarget, () =>
-          flushSync(() => {
-            setTheme((shown) => (shown === 'day' ? 'night' : 'day'));
-            setTurned(true);
-          }),
-        )
-      }
+      onClick={(event) => switchTheme(event.currentTarget)}
       aria-label={label}
       title={label}
     >

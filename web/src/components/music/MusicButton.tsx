@@ -18,6 +18,11 @@ import './music.css';
 const hoverOpen = 450;
 const hoverClose = 350;
 const margin = 16;
+const panelEvent = 'alicia-open-music';
+
+export function openMusicPanel(from: HTMLElement) {
+  window.dispatchEvent(new CustomEvent(panelEvent, { detail: from }));
+}
 
 const orders: Record<MusicMode, { name: string; icon: 'repeat' | 'repeatOne' | 'shuffle' }> = {
   all: { name: 'Repeat all', icon: 'repeat' },
@@ -210,6 +215,7 @@ export default function MusicButton() {
   const timer = useRef(0);
   // Whether the panel opened from the keyboard, and so takes the keyboard in.
   const keyboard = useRef(false);
+  const opener = useRef<HTMLElement | null>(null);
 
   const wait = (then: () => void, delay: number) => {
     window.clearTimeout(timer.current);
@@ -217,10 +223,21 @@ export default function MusicButton() {
   };
   const close = (refocus = false) => {
     window.clearTimeout(timer.current);
-    if (refocus) button.current?.focus();
+    if (refocus) (opener.current ?? button.current)?.focus({ preventScroll: true });
+    opener.current = null;
     setOpen(undefined);
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => {
+    const reveal = (event: Event) => {
+      window.clearTimeout(timer.current);
+      opener.current = (event as CustomEvent<HTMLElement>).detail;
+      keyboard.current = true;
+      setOpen('press');
+    };
+    window.addEventListener(panelEvent, reveal);
+    return () => window.removeEventListener(panelEvent, reveal);
+  }, []);
 
   useEffect(() => {
     if (!open) return;

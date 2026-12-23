@@ -22,6 +22,7 @@ export type SiteSection = (typeof pages)[number]['id'] | 'not-found';
 const sections = [
   { id: 'about', label: 'About' },
   { id: 'explore', label: 'Explore' },
+  { id: 'desk', label: 'Desk' },
   { id: 'contact', label: 'Contact' },
   ...(visibleLinks([...homepageLinks, ...friendLinks]).length
     ? [{ id: 'links', label: 'Links' }]
