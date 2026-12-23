@@ -24,9 +24,12 @@ function standIn(image: HTMLImageElement) {
 export default function PhotoViewer({
   bodyRef,
   slug,
+  onStep,
 }: {
   bodyRef: RefObject<HTMLElement | null>;
   slug: string;
+  /** Keep the album behind the viewer open to the print being viewed. */
+  onStep?: (index: number) => void;
 }) {
   const { view, show, close } = usePhotoViewer(bodyRef, slug);
   const ref = useRef<HTMLDialogElement>(null);
@@ -73,7 +76,9 @@ export default function PhotoViewer({
   const step = (by: number) => {
     if (!view || count < 2 || !by) return;
     way.current = by > 0 ? 'next' : 'previous';
-    show(wrapIndex(view.index + by, count));
+    const index = wrapIndex(view.index + by, count);
+    show(index);
+    onStep?.(index);
   };
   // Closed once: the dialog says so again as it goes.
   const shut = () => {

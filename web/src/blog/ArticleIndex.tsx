@@ -1,5 +1,6 @@
 import { memo, useDeferredValue, useMemo } from 'react';
 import { articleSections, blogIndex } from './catalog';
+import { albumSlug } from '../config/album';
 import OpenBook from './OpenBook';
 import ArticleTags from '../content/ArticleTags';
 import Icon from '../components/Icon';
@@ -52,6 +53,15 @@ function JournalEntry({
       <div className="journal-entry-content">
         <div className="journal-entry-marks">
           {article.pin && <span className="article-pin">Pinned</span>}
+          {article.slug === albumSlug && !article.locked && (
+            <a
+              className="album-link"
+              href={articleUrl('blog', article.slug, query, sort) + '#album'}
+            >
+              <Icon name="image" />
+              Open album
+            </a>
+          )}
           {article.locked && (
             <span className="article-lock">
               <Icon name="lock" />

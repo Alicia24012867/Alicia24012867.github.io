@@ -709,19 +709,21 @@
   height: 14px;
   color: #83a6c5;
 }
-.profile-card-footer {
-  display: flex;
-  justify-content: center;
+.profile-card-footer a {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-size: 11px;
-  letter-spacing: 1.4px;
-  color: var(--muted);
-  margin-top: 23px;
+  gap: 8px;
+  font-size: var(--text-sm);
+  color: var(--blue-strong);
+  margin-top: 10px;
+  min-height: 44px;
 }
-.profile-card-footer span {
-  color: #f0a9c2;
-  font-size: 14px;
+.profile-card-footer .icon {
+  width: 16px;
+  height: 16px;
+}
+.profile-card-footer a:hover {
+  text-decoration: underline;
 }
 .about-hello {
   display: flex;

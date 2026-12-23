@@ -2,6 +2,7 @@ import Icon from '../components/Icon';
 import { profile } from '../config/profile';
 import SummerSky from '../sky/SummerSky';
 import NowCard from './NowCard';
+import { albumUrl } from '../config/album';
 
 export default function About() {
   return (
@@ -53,9 +54,13 @@ export default function About() {
                 Growing at my own pace
               </p>
             </div>
-            <span className="profile-card-footer">
-              MORE THAN A README <span>✦</span>
-            </span>
+            <div className="profile-card-footer">
+              <a href={albumUrl}>
+                <Icon name="image" />
+                Memory album
+                <Icon name="arrow" />
+              </a>
+            </div>
           </aside>
           <div className="about-copy" data-arrive="">
             <span className="about-hello">

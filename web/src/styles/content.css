@@ -367,6 +367,23 @@
   align-items: center;
   gap: 6px 12px;
 }
+.album-link {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  color: var(--blue-strong);
+  font-size: var(--text-sm);
+}
+.album-link .icon {
+  width: 16px;
+  height: 16px;
+}
+.album-link:hover {
+  text-decoration: underline;
+}
 /* The large date says it already. */
 @media (min-width: 601px) {
   .journal-entry-marks .article-date:first-child {

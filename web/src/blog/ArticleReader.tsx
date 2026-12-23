@@ -1,3 +1,5 @@
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { albumSlug } from '../config/album';
 import { blogIndex } from './catalog';
 import ArticleBody from '../content/reader/ArticleBody';
 import type { LinkPreviewSource } from '../content/reader/LinkPreview';
@@ -18,6 +20,22 @@ import { tied } from '../content/title';
 import { sortFromSearch } from '../content/sort';
 import ReadingEnd from './ReadingEnd';
 
+const MemoryAlbum = lazy(() => import('./MemoryAlbum'));
+
+function useAlbumView(available: boolean) {
+  const [open, setOpen] = useState(() => location.hash === '#album');
+  useEffect(() => {
+    if (!available) return;
+    const update = () => {
+      // The site-wide skip link moves focus within the current view.
+      if (location.hash !== '#main') setOpen(location.hash === '#album');
+    };
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, [available]);
+  return available && open;
+}
+
 const previews: LinkPreviewSource = {
   collection: 'blog',
   find: (slug) => blogIndex.bySlug.get(slug),
@@ -28,6 +46,8 @@ const previews: LinkPreviewSource = {
 };
 
 export default function ArticleReader({ article }: { article: Article }) {
+  const album = article.slug === albumSlug && !article.locked;
+  const open = useAlbumView(album);
   const query = queryFromSearch(window.location.search);
   const sort = sortFromSearch(window.location.search);
   const backUrl = listingUrl('blog', query, sort);
@@ -37,6 +57,13 @@ export default function ArticleReader({ article }: { article: Article }) {
   const newer = index > 0 ? inSection[index - 1] : undefined;
   const older = index >= 0 && index < inSection.length - 1 ? inSection[index + 1] : undefined;
   const eyebrow = `BLOG / ${(section.english || section.label).toUpperCase()}`;
+
+  if (open)
+    return (
+      <Suspense fallback={<ReadingPage loading heading={article.title} />}>
+        <MemoryAlbum article={article} backUrl={backUrl} />
+      </Suspense>
+    );
 
   return (
     <ReadingPage
@@ -53,6 +80,12 @@ export default function ArticleReader({ article }: { article: Article }) {
             showDetails
             actions={
               <>
+                {album && (
+                  <a className="album-link" href="#album">
+                    <Icon name="image" />
+                    Open album
+                  </a>
+                )}
                 <ListenButton />
                 <ShareButton article={article} />
                 <TextButton />
