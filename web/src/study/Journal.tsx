@@ -1,6 +1,7 @@
 import { albumUrl } from '../config/album';
 import { useState } from 'react';
 import Save, { useCollection } from './Save';
+import StampPage from './StampPage';
 import { identity, type Keepsake } from './collection';
 import { markOf } from '../lines/draw';
 import { textLanguage } from '../content/language.mjs';
@@ -50,14 +51,14 @@ export default function Journal() {
       </p>
       {items.length > 0 && (
         <div className="room-options">
-          {['All', 'Line', 'Photo', 'Post', 'Note'].map((key) => (
+          {['All', 'Line', 'Photo', 'Post', 'Note', 'Stamp'].map((key) => (
             <button key={key} aria-pressed={key === kind} onClick={() => setKind(key)}>
               {key === 'All' ? 'All' : key + 's'}
             </button>
           ))}
         </div>
       )}
-      {!shown.length && (
+      {!shown.length && kind !== 'Stamp' && (
         <div className="journal-start">
           <i className="shelf-paint shelf-journal" aria-hidden="true" />
           <h3>{items.length ? 'Nothing here yet' : 'A blank first page'}</h3>
@@ -99,6 +100,7 @@ export default function Journal() {
           );
         })}
       </ul>
+      {(kind === 'All' || kind === 'Stamp') && <StampPage />}
     </>
   );
 }

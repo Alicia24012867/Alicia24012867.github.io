@@ -2,6 +2,7 @@ import { memo, useDeferredValue, useMemo } from 'react';
 import type { ArticleSummary } from '../content/types';
 import { useNoteSearch } from './useNoteSearch';
 import Icon from '../components/Icon';
+import Stamp from '../stamps/Stamp';
 import PetalSky from '../components/petals/PetalSky';
 import { petals } from '../config/petals';
 import Sky from '../sky/Sky';
@@ -10,7 +11,7 @@ import ArticleTags from '../content/ArticleTags';
 import ArticleMeta from '../content/ArticleMeta';
 import Marked from '../content/Marked';
 import { excerptOf } from '../content/search';
-import { articleUrl } from '../content/urls';
+import { articlePath, articleUrl } from '../content/urls';
 import { textLanguage } from '../content/language.mjs';
 import { useListingQuery } from '../hooks/useListingQuery';
 import { noteIndex, noteTopics } from './catalog';
@@ -68,13 +69,7 @@ function NoteEntry({
         <ArticleMeta article={note} compact />
         <ArticleTags article={note} onTag={onTag} />
       </div>
-      <a
-        className="journal-read"
-        href={articleUrl('notes', note.slug, query)}
-        aria-label={`Read: ${note.title}`}
-      >
-        <Icon name="arrow" />
-      </a>
+      <Stamp path={articlePath('notes', note.slug)} of={note} />
     </article>
   );
 }

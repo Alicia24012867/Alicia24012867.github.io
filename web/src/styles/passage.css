@@ -75,6 +75,18 @@
 [data-passage='page']::view-transition-old(title):only-child {
   animation: page-leaves 0.16s ease-in both;
 }
+/* So does its stamp, over everything. */
+[data-passage='page'] [data-carried-stamp] {
+  view-transition-name: stamp;
+}
+[data-passage='page']::view-transition-group(stamp) {
+  z-index: 1;
+  animation-duration: 0.62s;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+[data-passage='page']::view-transition-old(stamp):only-child {
+  animation: page-leaves 0.16s ease-in both;
+}
 @keyframes page-leaves {
   to {
     opacity: 0;

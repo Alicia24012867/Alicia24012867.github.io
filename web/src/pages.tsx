@@ -209,10 +209,24 @@ function titleOf(path: string) {
   return box && box.bottom > 0 && box.top < window.innerHeight ? title : undefined;
 }
 
-/** Marks the title that moves to its place on the next page (styles/passage.css), if any does. */
+/** The stamp of the document at `path` that is on the screen: in a list, or by its title. */
+const stampOf = (path: string) => {
+  // Nothing goes from behind a dialog.
+  const seen = document.querySelector('dialog[open]') ?? document;
+  return [...seen.querySelectorAll<HTMLElement>('[data-stamp]')].find((stamp) => {
+    const { top, bottom } = stamp.getBoundingClientRect();
+    return stamp.dataset.stamp === path && bottom > 0 && top < window.innerHeight;
+  });
+};
+
+/** Marks the title that moves to its place on the next page (styles/passage.css), if any does,
+ * and the stamp beside it. */
 function carry(path?: string) {
-  document.querySelector('[data-carried]')?.removeAttribute('data-carried');
-  if (path) titleOf(path)?.setAttribute('data-carried', '');
+  for (const mark of ['data-carried', 'data-carried-stamp'])
+    document.querySelector(`[${mark}]`)?.removeAttribute(mark);
+  if (!path) return;
+  titleOf(path)?.setAttribute('data-carried', '');
+  stampOf(path)?.setAttribute('data-carried-stamp', '');
 }
 
 let turn = 0;
@@ -236,8 +250,8 @@ async function swap(url: URL, push: boolean, top = 0, shown = false) {
     if (!entry) throw new Error(`No page drawn by ${url.href}`);
     if (mine !== turn) return;
 
-    // Between a list and a document in it, either way, the document's title goes along.
-    const carried = [url.pathname, drawn].find(titleOf);
+    // Between a list and a document in it, either way, the document's title and stamp go along.
+    const carried = [url.pathname, drawn].find((path) => titleOf(path) ?? stampOf(path));
     carry(carried);
     const change = async () => {
       // Another page may have been asked for just before this one is drawn.

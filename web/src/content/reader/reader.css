@@ -1539,9 +1539,12 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   isolation: isolate;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 5px;
   min-width: 0;
-  padding: 17px 20px 16px;
+  min-height: 104px;
+  /* The stamp of the post is at the far end. */
+  padding: 17px 96px 16px 20px;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -1572,7 +1575,7 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
 .article-pager a:hover::before {
   opacity: 1;
 }
-.article-pager span {
+.pager-way {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1580,15 +1583,15 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   font-size: var(--text-xs);
   letter-spacing: 0.8px;
 }
-.article-pager .icon {
+.pager-way .icon {
   width: 14px;
   height: 14px;
   transition: translate 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
-.article-pager a:hover .icon {
+.article-pager a:hover .pager-way .icon {
   translate: 4px 0;
 }
-.article-pager a:hover .back-arrow {
+.article-pager a:hover .pager-way .back-arrow {
   translate: -4px 0;
 }
 .article-pager strong {
@@ -1596,6 +1599,7 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
 }
 .article-pager .pager-newer {
   align-items: flex-end;
+  padding: 17px 20px 16px 96px;
   text-align: right;
 }
 .reading-end {

@@ -303,7 +303,7 @@
 }
 .journal-entry {
   display: grid;
-  grid-template-columns: 82px minmax(0, 1fr) 45px;
+  grid-template-columns: 82px minmax(0, 1fr) auto;
   align-items: center;
   gap: 24px;
   padding: 32px 0;
@@ -413,39 +413,18 @@
   .journal-entry:hover .journal-entry-date strong {
     color: var(--blue);
   }
-  :is(.journal-entry, .note-entry):hover .journal-read .icon {
-    animation: sets-off 0.55s cubic-bezier(0.5, 0, 0.2, 1);
-  }
 }
 /* The whole row leads to the post: the link of its title lies over everything in it but the
-   tags and the arrow. */
+   tags. */
 :is(.journal-entry, .note-entry) h3 a::after {
   content: '';
   position: absolute;
   z-index: 1;
   inset: 1px calc(var(--gutter) * -0.7);
 }
-:is(.journal-entry, .note-entry) :is(.article-tags > button, .journal-read) {
+:is(.journal-entry, .note-entry) .article-tags > button {
   position: relative;
   z-index: 2;
-}
-@keyframes sets-off {
-  45% {
-    opacity: 1;
-    translate: 24px 0;
-  }
-  46% {
-    opacity: 0;
-    translate: 24px 0;
-  }
-  47% {
-    opacity: 0;
-    translate: -24px 0;
-  }
-  48% {
-    opacity: 1;
-    translate: -24px 0;
-  }
 }
 /* Every item carries its own leading dot; the container is shifted left by one
    separator width and clipped there, so a wrapped line never starts with "·". */
@@ -549,30 +528,6 @@
   padding-left: 7px;
   font-size: var(--text-xs);
   letter-spacing: 0.5px;
-}
-.journal-read {
-  display: grid;
-  place-items: center;
-  justify-self: end;
-  width: 41px;
-  height: 41px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  color: var(--accent-ink);
-  overflow: hidden;
-  transition:
-    background 0.2s,
-    border-color 0.2s,
-    transform 0.2s;
-}
-.journal-read .icon {
-  height: 17px;
-  width: 17px;
-}
-.journal-read:hover {
-  background: var(--light-blue);
-  border-color: var(--control-border);
-  transform: translateX(3px);
 }
 .journal-list-bottom {
   display: flex;
@@ -680,7 +635,7 @@
 }
 .note-entry {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 24px;
   padding: 25px 0;
@@ -839,16 +794,30 @@
     padding-block: 8px;
   }
   .journal-entry {
-    grid-template-columns: minmax(0, 1fr) 30px;
-    gap: 13px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 18px;
     padding-block: 26px;
+  }
+  /* The stamp is beside the title and what is under it, and the rest has the whole width. */
+  .journal-entry-content {
+    display: contents;
+  }
+  .journal-entry :is(.journal-entry-marks, .article-tags) {
+    grid-column: 1 / -1;
+  }
+  .journal-entry :is(h3, .journal-entry-content > p) {
+    grid-column: 1;
+  }
+  .journal-entry .post-stamp {
+    grid-row: 2 / span 2;
+    grid-column: 2;
+    margin-top: 12px;
   }
   .journal-entry-date {
     display: none;
   }
   .note-entry {
-    grid-template-columns: minmax(0, 1fr) 30px;
-    gap: 13px;
+    gap: 18px;
   }
   .journal-toolbar {
     gap: 12px 10px;
@@ -893,14 +862,6 @@
   .article-tags > button {
     font-size: var(--text-xs);
     padding: 4px 11px;
-  }
-  .journal-read {
-    width: 30px;
-    height: 30px;
-  }
-  .journal-read .icon {
-    width: 14px;
-    height: 14px;
   }
   .journal-list-bottom {
     font-size: var(--text-xs);

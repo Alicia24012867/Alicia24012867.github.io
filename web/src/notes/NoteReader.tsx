@@ -11,7 +11,7 @@ import ArticleComments from '../content/reader/ArticleComments';
 import { features } from '../config/features';
 import PageStats from '../stats/PageStats';
 import { noteSections } from '../config/sections.mjs';
-import { articleUrl, listingUrl, queryFromSearch } from '../content/urls';
+import { articlePath, articleUrl, listingUrl, queryFromSearch } from '../content/urls';
 import { textLanguage } from '../content/language.mjs';
 import type { Article, ArticleSummary } from '../content/types';
 import { noteIndex } from './catalog';
@@ -58,7 +58,13 @@ export default function NoteReader({ article: note }: { article: Article }) {
         </>
       }
     >
-      <ArticleBody article={note} eyebrow={eyebrow} label="Note content" previews={previews} />
+      <ArticleBody
+        article={note}
+        path={articlePath('notes', note.slug)}
+        eyebrow={eyebrow}
+        label="Note content"
+        previews={previews}
+      />
       <section className="note-backlinks" aria-labelledby="backlinks-title">
         <p className="eyebrow">LINKED REFERENCES</p>
         <h2 id="backlinks-title">Notes linking here</h2>

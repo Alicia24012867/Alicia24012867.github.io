@@ -8,6 +8,7 @@ import FootnotePreview from './FootnotePreview';
 import LinkPreview, { type LinkPreviewSource } from './LinkPreview';
 import ListenPlayer from './ListenPlayer';
 import HandwrittenSignature from '../../components/signature/HandwrittenSignature';
+import EndStamp from '../../stamps/EndStamp';
 import PhotoViewer from './PhotoViewer';
 import QuoteLinks from './QuoteLinks';
 import ReadingProgress from './ReadingProgress';
@@ -15,11 +16,14 @@ import { useArticleReader } from './useArticleReader';
 
 export default function ArticleBody({
   article,
+  path,
   eyebrow,
   label = 'Article content',
   previews,
 }: {
   article: Article;
+  /** Its address, by which its stamp is known. */
+  path: string;
   /** The small capitals the header opens with, repeated on pictures of quoted passages. */
   eyebrow: string;
   label?: string;
@@ -42,7 +46,10 @@ export default function ArticleBody({
           aria-label={label}
           dangerouslySetInnerHTML={markup}
         />
-        <HandwrittenSignature />
+        <div className="reading-foot">
+          <EndStamp path={path} of={article} />
+          <HandwrittenSignature />
+        </div>
       </div>
       <ArticleToc headings={article.headings} bodyRef={bodyRef} minutes={article.readingMinutes} />
       <ArticleFigures key={article.slug} bodyRef={bodyRef} />

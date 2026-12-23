@@ -12,7 +12,7 @@ Ocean waves uses a one-dimensional finite difference solver with a sinusoidal bo
 
 ## Journal
 
-The heart beside a phrase, public article, note or album photograph toggles a bookmark. The footer and desk both lead to the journal. Entries live in this browser’s local storage under `alicia-pressed-flowers-v1`. They are not synced across devices and will disappear if site data is cleared.
+The heart beside a phrase, public article, note or album photograph toggles a bookmark. The footer and desk both lead to the journal. Its last page, Stamps, keeps the postmarked stamps of the texts read to their end (see the [README](../README.md#配置与视觉规范)). Entries live in this browser’s local storage under `alicia-pressed-flowers-v1`, and the postmarks under `alicia-read`. They are not synced across devices and will disappear if site data is cleared.
 
 ## Letters
 

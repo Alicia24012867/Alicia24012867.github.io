@@ -3,6 +3,7 @@ import notes from 'virtual:notes/recent';
 import Icon from '../components/Icon';
 import { textLanguage } from '../content/language.mjs';
 import { tied } from '../content/title';
+import Stamp from '../stamps/Stamp';
 import { postDay } from './activity';
 
 /** How many of the newest posts and notes to list; each collection offers up to three. */
@@ -15,7 +16,7 @@ const recent = [
   .sort((a, b) => b.date.slice(0, 10).localeCompare(a.date.slice(0, 10)))
   .slice(0, shown);
 
-/** The newest posts and notes, each a flower on one branch. */
+/** The newest posts and notes, each a flower on one branch, with its stamp. */
 export default function Writing() {
   if (!recent.length) return null;
   const now = new Date();
@@ -72,7 +73,7 @@ export default function Writing() {
                 {description}
               </p>
             )}
-            <Icon name="arrow" />
+            <Stamp path={path} of={{ locked, readingMinutes }} />
           </li>
         ))}
       </ol>

@@ -15,10 +15,11 @@ import ReadingPage from '../content/ReadingPage';
 import Icon from '../components/Icon';
 import type { Article } from '../content/types';
 import { blogSections } from '../config/sections.mjs';
-import { articleUrl, listingUrl, queryFromSearch } from '../content/urls';
+import { articlePath, articleUrl, listingUrl, queryFromSearch } from '../content/urls';
 import { textLanguage } from '../content/language.mjs';
 import { tied } from '../content/title';
 import { sortFromSearch } from '../content/sort';
+import Stamp from '../stamps/Stamp';
 import ReadingEnd from './ReadingEnd';
 
 const MemoryAlbum = lazy(() => import('./MemoryAlbum'));
@@ -106,12 +107,18 @@ export default function ArticleReader({ article }: { article: Article }) {
         </>
       }
     >
-      <ArticleBody article={article} eyebrow={eyebrow} previews={previews} />
+      <ArticleBody
+        article={article}
+        path={articlePath('blog', article.slug)}
+        eyebrow={eyebrow}
+        previews={previews}
+      />
       {(older || newer) && (
         <nav className="article-pager" aria-label={`More posts in ${section.label}`}>
           {older && (
             <a href={articleUrl('blog', older.slug, query, sort)}>
-              <span>
+              <Stamp path={articlePath('blog', older.slug)} of={older} />
+              <span className="pager-way">
                 <Icon name="arrow" className="back-arrow" />
                 Previous post
               </span>
@@ -122,7 +129,8 @@ export default function ArticleReader({ article }: { article: Article }) {
           )}
           {newer && (
             <a className="pager-newer" href={articleUrl('blog', newer.slug, query, sort)}>
-              <span>
+              <Stamp path={articlePath('blog', newer.slug)} of={newer} />
+              <span className="pager-way">
                 Next post
                 <Icon name="arrow" />
               </span>

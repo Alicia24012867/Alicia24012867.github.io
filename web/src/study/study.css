@@ -183,6 +183,63 @@
 .journal-start h3 {
   margin-bottom: 12px;
 }
+/* The stamps of what was read, and straight places with a broken line round them for the rest. */
+.stamp-page {
+  margin-top: 26px;
+  padding-top: 26px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.stamp-page > p {
+  margin-top: 6px;
+  color: var(--muted);
+}
+.stamp-page ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 28px 20px;
+  margin: 28px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.stamp-page li {
+  width: 122px;
+}
+.stamp-page a {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  color: var(--heading);
+  font: italic 16px/1.45 var(--font-display);
+  text-wrap: balance;
+}
+.stamp-page a > span:last-child {
+  position: relative;
+}
+.stamp-page a:hover > span:last-child {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.stamp-page li:nth-child(even):not(.is-waiting) .post-stamp {
+  --tilt: -2.5deg;
+}
+.stamp-page .is-waiting .post-stamp {
+  --tilt: 0deg;
+  outline: 1px dashed var(--control-border);
+  outline-offset: 5px;
+}
+.stamp-page .is-waiting .post-stamp-lies {
+  opacity: 0.4;
+  filter: grayscale(0.6);
+  transition:
+    opacity 0.4s,
+    filter 0.4s;
+}
+.stamp-page .is-waiting a:is(:hover, :focus-visible) .post-stamp-lies {
+  opacity: 0.8;
+  filter: none;
+}
 .collected .save-flower button[aria-pressed] .icon {
   fill: none;
   color: var(--muted);
@@ -240,6 +297,16 @@
   }
   .journal-flower {
     width: 40px;
+  }
+  .stamp-page ul {
+    gap: 24px 14px;
+  }
+  /* Three in a row, or two on the smallest screens. */
+  .stamp-page li {
+    width: max(84px, (100% - 28px) / 3);
+  }
+  .stamp-page a {
+    font-size: 15px;
   }
 }
 

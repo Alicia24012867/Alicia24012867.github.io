@@ -8,10 +8,11 @@ import PetalSky from '../components/petals/PetalSky';
 import { petals } from '../config/petals';
 import Sky from '../sky/Sky';
 import DrawnLine from '../lines/DrawnLine';
+import Stamp from '../stamps/Stamp';
 import type { ArticleSummary } from '../content/types';
 import ArticleMeta from '../content/ArticleMeta';
 import Marked from '../content/Marked';
-import { articleUrl } from '../content/urls';
+import { articlePath, articleUrl } from '../content/urls';
 import { textLanguage } from '../content/language.mjs';
 import { useListingQuery } from '../hooks/useListingQuery';
 import {
@@ -86,13 +87,7 @@ function JournalEntry({
         )}
         <ArticleTags article={article} onTag={onTag} />
       </div>
-      <a
-        className="journal-read"
-        href={articleUrl('blog', article.slug, query, sort)}
-        aria-label={`Read: ${article.title}`}
-      >
-        <Icon name="arrow" />
-      </a>
+      <Stamp path={articlePath('blog', article.slug)} of={article} />
     </article>
   );
 }

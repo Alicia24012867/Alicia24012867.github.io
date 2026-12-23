@@ -1224,9 +1224,11 @@
 .writing-list li {
   position: relative;
   isolation: isolate;
-  padding: 0 66px 40px 48px;
+  min-height: 154px;
+  padding: 0 142px 40px 48px;
 }
 .writing-list li:last-child {
+  min-height: 114px;
   padding-bottom: 0;
 }
 .writing-list li:nth-child(2) {
@@ -1327,21 +1329,6 @@
   font-size: var(--text-base);
   line-height: 1.8;
 }
-.writing-list li > .icon {
-  position: absolute;
-  top: 27px;
-  right: 6px;
-  width: 41px;
-  height: 41px;
-  padding: 11px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  color: var(--accent-ink);
-  transition:
-    background 0.25s,
-    border-color 0.25s,
-    translate 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
-}
 @media (hover: hover) {
   .writing-list li:hover::before {
     rotate: 72deg;
@@ -1350,11 +1337,6 @@
     color: var(--blue-strong);
     background-position-x: 0;
     background-size: 100% 1px;
-  }
-  .writing-list li:hover > .icon {
-    background: var(--light-blue);
-    border-color: var(--control-border);
-    translate: 4px 0;
   }
 }
 /* The last words before the sea, in the middle of the page: any number of links fits. */
@@ -1648,25 +1630,11 @@
   background: var(--flower);
   mask: url('../styles/flower.svg') center / contain no-repeat;
 }
-.postmark {
-  position: absolute;
+/* Its look, and how it falls, are in stamps/stamps.css. */
+.postage .postmark {
   top: 8px;
   right: 14px;
   width: 156px;
-  color: #3d6fa6;
-  opacity: 0.62;
-  overflow: visible;
-  rotate: -7deg;
-}
-.postmark text {
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-}
-.postmark .postmark-ring {
-  font-size: 7.4px;
-  letter-spacing: 0;
 }
 /* Once the card is there the stamp is put on it, and then the mark over it. */
 .contact-card[data-arrive='here'] .stamp {
@@ -1684,13 +1652,6 @@
 }
 .contact-card[data-mark='falls'] .postmark {
   animation-delay: 0.1s;
-}
-@keyframes is-stamped {
-  from {
-    opacity: 0;
-    scale: var(--falls-from, 1.7);
-    rotate: 14deg;
-  }
 }
 .copy-status {
   grid-column: 1 / -1;
@@ -2178,10 +2139,6 @@
   inset: 0;
   background: #5a72c4;
   mix-blend-mode: multiply;
-}
-[data-theme='night'] .postmark {
-  color: #a9cbee;
-  opacity: 0.6;
 }
 
 @keyframes drift {
@@ -2688,10 +2645,8 @@
     gap: 30px;
   }
   .writing-list li {
-    padding: 0 0 32px 38px;
-  }
-  .writing-list li > .icon {
-    display: none;
+    min-height: 128px;
+    padding: 0 94px 32px 38px;
   }
   .writing-list h3 {
     font-size: 20px;
@@ -2776,7 +2731,7 @@
     inset-inline: 18px;
   }
   /* Any larger, and it would reach over the edge of the screen before it falls. */
-  .postmark {
+  .postage .postmark {
     --falls-from: 1.5;
   }
   .stamp {
