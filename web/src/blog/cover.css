@@ -78,7 +78,7 @@
   gap: 14px;
   text-transform: uppercase;
   letter-spacing: 0.27em;
-  font-size: clamp(10px, 1vw, 13px);
+  font-size: clamp(12px, 1vw, 13px);
   font-weight: 500;
 }
 .cover-title p::before,

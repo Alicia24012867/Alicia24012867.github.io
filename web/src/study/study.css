@@ -18,8 +18,8 @@
 .letter-paper time {
   display: block;
   text-transform: uppercase;
-  letter-spacing: 0.18em;
-  font: 500 10px/1.8 var(--font-body, sans-serif);
+  letter-spacing: 0.12em;
+  font: 500 12px/1.8 var(--font-body, sans-serif);
   color: var(--accent-ink);
   margin-bottom: 4px;
 }
@@ -262,7 +262,7 @@
     font-size: 16px;
   }
   .desk-shelf small {
-    font-size: 9px;
+    letter-spacing: 0.08em;
   }
   .room-sheet {
     padding: 18px 16px 24px;

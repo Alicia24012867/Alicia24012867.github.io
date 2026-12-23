@@ -228,3 +228,9 @@
     display: none;
   }
 }
+/* On paper there is nothing to press. */
+@media print {
+  .desk-section {
+    display: none;
+  }
+}

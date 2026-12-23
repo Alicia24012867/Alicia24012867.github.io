@@ -344,9 +344,9 @@
   line-height: 1;
 }
 .sky-note-date {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
-  letter-spacing: 0.8px;
+  letter-spacing: 0.4px;
   color: #48657f;
 }
 .sky-note-weather {
@@ -370,9 +370,9 @@
   line-height: 1.25;
 }
 .sky-note-label {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.4;
-  letter-spacing: 1.6px;
+  letter-spacing: 0.8px;
   text-transform: uppercase;
   color: var(--sky-ink);
 }
@@ -427,9 +427,9 @@
   right: min(-34px, 590px - 43.3vw);
   top: 47px;
   writing-mode: vertical-rl;
-  font-size: 11px;
+  font-size: 12px;
   color: #1d4570;
-  letter-spacing: 3px;
+  letter-spacing: 2.6px;
   transition:
     color 0.5s,
     opacity 0.7s;
@@ -475,8 +475,8 @@
   color: color-mix(in srgb, var(--sky-ink), var(--heading) 35%);
 }
 .scroll-cue span {
-  font-size: 11px;
-  letter-spacing: 2px;
+  font-size: 12px;
+  letter-spacing: 1.6px;
 }
 .scroll-cue .icon {
   height: 17px;
@@ -492,41 +492,79 @@
   position: absolute;
   right: max(48px, calc((100vw - 1180px) / 2));
   bottom: 27px;
-  font-size: 11px;
-  letter-spacing: 2px;
+  font-size: 12px;
+  letter-spacing: 1.6px;
   color: #365a7c;
 }
-/* Three small promises, on the clouds the hero ends in. */
-.introduction-strip .page-width {
+/* Three ways on, on the clouds the hero ends in (Ways.tsx). */
+.ways-on {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 38px;
-  min-height: 112px;
+  gap: 40px;
+  padding-block: 26px 34px;
 }
-.introduction-strip span {
-  display: inline-flex;
+.ways-on a {
+  display: flex;
   align-items: center;
-  gap: 11px;
-  color: var(--accent-ink);
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-style: italic;
+  gap: 17px;
+}
+.way-view {
+  flex: none;
+  width: 74px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 8px 20px #2047751f;
+  transition:
+    box-shadow 0.4s,
+    translate 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.way-view img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.way-words {
+  color: var(--heading);
+  font: italic 19px/1.4 var(--font-display);
+  letter-spacing: 0.2px;
+}
+.way-words small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font: 400 var(--text-xs) / 1.6 var(--font-body);
   letter-spacing: 0.3px;
+  transition: color 0.3s;
 }
-.introduction-strip .icon {
-  width: 17px;
-  height: 17px;
-  color: #6f9fc9;
-}
-.introduction-strip i {
+.ways-on i {
   font-size: 17px;
   font-style: normal;
   color: #f0a9c2;
   animation: twinkle 4.4s ease-in-out infinite;
 }
-.introduction-strip i:nth-of-type(2) {
+.ways-on i:nth-of-type(2) {
   animation-delay: -2.2s;
+}
+@media (hover: hover) {
+  .ways-on a:hover .way-view {
+    box-shadow:
+      0 0 0 1px var(--blue),
+      0 12px 26px #2047752e;
+    translate: 0 -3px;
+  }
+  .ways-on a:hover img {
+    scale: 1.12;
+  }
+  .ways-on a:hover small {
+    color: var(--blue-strong);
+  }
 }
 .section-space {
   padding-block: 104px;
@@ -718,9 +756,9 @@
   left: calc(100% - 25px);
   color: var(--sky-ink);
   background: white;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.8px;
+  letter-spacing: 0.3px;
   line-height: 1.6;
   padding: 3px 9px;
   border: 1px solid #dbeaf6;
@@ -2064,7 +2102,13 @@
 [data-theme='night'] .profile-card:hover .avatar-halo::before {
   opacity: 0.65;
 }
-[data-theme='night'] :is(.now-icon, .now-recent .icon, .introduction-strip .icon) {
+[data-theme='night'] .way-view {
+  border-color: #24365c;
+}
+[data-theme='night'] .way-view img {
+  filter: brightness(0.86);
+}
+[data-theme='night'] :is(.now-icon, .now-recent .icon) {
   color: #8ab6dd;
 }
 [data-theme='night'] .interest-card {
@@ -2238,8 +2282,8 @@
     min-height: 43px;
     align-content: start;
   }
-  .introduction-strip .page-width {
-    gap: 27px;
+  .ways-on {
+    gap: 26px;
   }
   .hero-side-note {
     right: -18px;
@@ -2329,13 +2373,17 @@
   .hero-side-note {
     right: -10px;
   }
-  .introduction-strip .page-width {
-    gap: 24px;
-    min-height: 88px;
+  .ways-on {
+    gap: 14px;
   }
-  .introduction-strip span {
+  .ways-on a {
+    gap: 11px;
+  }
+  .way-view {
+    width: 60px;
+  }
+  .way-words {
     font-size: 16px;
-    gap: 8px;
   }
   .section-space {
     padding-block: 78px;
@@ -2573,33 +2621,38 @@
     padding-top: 7px;
   }
   .sky-note p {
-    font-size: 11.5px;
+    font-size: 12px;
     line-height: 1.45;
-    letter-spacing: 0.2px;
+    letter-spacing: 0;
     text-wrap: balance;
   }
   /* The wind chime hangs from the clouds here, and shows well enough that there is more below. */
   .scroll-cue {
     display: none;
   }
-  /* Three even columns, icon above label, instead of three squeezed rows. */
-  .introduction-strip .page-width {
+  /* Three even columns, the words under their window. */
+  .ways-on {
     display: grid;
-    grid-template-columns: repeat(3, auto);
-    justify-content: space-between;
-    gap: 10px;
-    min-height: 0;
-    padding-block: 24px 10px;
+    grid-template-columns: repeat(3, 1fr);
+    align-items: start;
+    gap: 8px;
+    padding-block: 18px 6px;
   }
-  .introduction-strip span {
+  .ways-on a {
     flex-direction: column;
+    gap: 10px;
     text-align: center;
-    font-size: 15px;
-    gap: 7px;
-    letter-spacing: 0;
-    line-height: 1.4;
   }
-  .introduction-strip i {
+  .way-view {
+    width: 68px;
+  }
+  .way-words {
+    font-size: 15px;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  .ways-on i,
+  .way-words small {
     display: none;
   }
   .section-space {
@@ -2676,9 +2729,22 @@
   .section-description {
     display: none;
   }
+  /* The topics lie side by side, the edge of the next one in sight. */
   .interest-grid {
-    grid-template-columns: 1fr;
-    gap: 22px;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(84%, 330px);
+    gap: 14px;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 4px var(--gutter) 18px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--gutter);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .interest-card {
+    scroll-snap-align: start;
   }
   .interest-content {
     padding: 24px 24px 0;
