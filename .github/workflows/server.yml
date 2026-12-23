@@ -11,7 +11,6 @@ on:
       - docs/api/**
       - web/scripts/api/**
       - web/scripts/content/private.mjs
-      - auth/scripts/contract-issuer.ts
       - .github/workflows/server.yml
   pull_request:
     branches: [main]
@@ -20,7 +19,6 @@ on:
       - docs/api/**
       - web/scripts/api/**
       - web/scripts/content/private.mjs
-      - auth/scripts/contract-issuer.ts
       - .github/workflows/server.yml
   workflow_dispatch:
 
@@ -81,6 +79,14 @@ jobs:
           # Layers that didn't change, such as the compiled dependencies, come from the last build.
           cache-from: type=gha,scope=blog-api
           cache-to: type=gha,scope=blog-api,mode=max
+      - name: Check out the sign-in service for the tests
+        if: env.HAS_SERVER == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The branch that auth.nymphilia.com runs.
+          repository: Alicia24012867/auth
+          path: auth
+          persist-credentials: false
       - name: Set up Node.js
         if: env.HAS_SERVER == 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7

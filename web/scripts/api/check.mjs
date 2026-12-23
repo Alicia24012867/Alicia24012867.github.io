@@ -15,7 +15,7 @@ import { readContract } from './contract.mjs';
  *   npm run api:check -- http://localhost:8080 --only comments  # one feature
  *
  * A real backend signs readers in through the contract tests' sign-in service
- * (auth/scripts/contract-issuer.ts, at --issuer), runs with docs/api/fixtures/private as its
+ * (scripts/api/issuer.mjs, at --issuer), runs with docs/api/fixtures/private as its
  * private bundle, and starts with an empty database: the checks leave comments and the like
  * behind. The stand-in API (scripts/api/mock.mjs) signs in its own way and needs none of this.
  */

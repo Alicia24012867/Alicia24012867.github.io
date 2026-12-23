@@ -1,13 +1,5 @@
 {
   "singleQuote": true,
   "printWidth": 100,
-  "trailingComma": "all",
-  "overrides": [
-    {
-      "files": "auth/**",
-      "options": {
-        "embeddedLanguageFormatting": "off"
-      }
-    }
-  ]
+  "trailingComma": "all"
 }

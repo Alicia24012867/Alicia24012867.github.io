@@ -74,7 +74,14 @@ npm run api:check -- http://localhost:8080 --only auth,private
 
 ### 用测试用登录服务检查你的后端
 
-真正的后端要经 OIDC 登录，接口测试不能替它点登录页。测试用登录服务就是在本机运行的 `auth/`，用一个临时数据库：
+真正的后端要经 OIDC 登录，接口测试不能替它点登录页。测试用登录服务就是在本机运行的 auth.nymphilia.com，用一个临时数据库。它的代码在自己的仓库 [Alicia24012867/auth](https://github.com/Alicia24012867/auth) 里，需要 Node.js 24。第一次用之前，在博客仓库的根目录把它克隆到旁边：
+
+```bash
+git clone https://github.com/Alicia24012867/auth.git ../auth
+npm ci --prefix ../auth
+```
+
+克隆在别处时，用环境变量 `AUTH_DIR` 指明位置。测试用登录服务启动时已经准备好：
 
 - 登记了应用 `blog`，客户端密钥是 `contract-test-secret`，只允许跳回 `--site` 给的地址；
 - 有 5 位已经“记住了设备”的读者，所以登录时不会停在任何页面：
@@ -112,7 +119,7 @@ npm run api:check -- http://localhost:8080
 
 测试用登录服务停止后，它的数据库也随之删除。每次检查前，最好也给后端一个新的空数据目录（上面的 `mktemp -d` 就是）。
 
-CI 每次推送都这样检查一遍：`server/` 的镜像、测试用登录服务和示例私有目录，全部在 Actions 里运行（见 `.github/workflows/server.yml`）。
+CI 每次推送都这样检查一遍：`server/` 的镜像、测试用登录服务和示例私有目录，全部在 Actions 里运行（见 `.github/workflows/server.yml`）。登录服务取它仓库里 `main` 的版本。
 
 ## 后端的配置
 

@@ -2,7 +2,7 @@
 
 React、TypeScript、Vite 多页面个人网站：主页 `/`、Blog `/blog/`、知识库 `/notes/`、星图 `/sky/`、天文台 `/observatory/`，以及独立的 404 页面。文本使用 UTF-8。
 
-网站前端在 `web/`，文章与笔记在 `content/`，撰写说明与记录在 `docs/`。登录服务 auth.nymphilia.com 在 `auth/`（见 [auth/README.md](auth/README.md)），服务器上的配置和脚本在 `deploy/`（见 [deploy/README.md](deploy/README.md)）。本文提到的代码路径（`src/`、`public/`、`scripts/`、`tests/`、`dist/`）都在 `web/` 下。
+网站前端在 `web/`，文章与笔记在 `content/`，撰写说明与记录在 `docs/`。服务器上的配置和脚本在 `deploy/`（见 [deploy/README.md](deploy/README.md)）。登录服务 auth.nymphilia.com 有自己的仓库 [Alicia24012867/auth](https://github.com/Alicia24012867/auth)。本文提到的代码路径（`src/`、`public/`、`scripts/`、`tests/`、`dist/`）都在 `web/` 下。
 
 ## 开发与验证
 
@@ -67,7 +67,6 @@ web/                 网站前端：Vite 项目，有自己的 package.json
     verify-build.mjs 构建依赖边界检查与包体积报告
     benchmark-*.mjs  编译、搜索、排序、分享页与内存基准
   tests/             独立回归样例
-auth/                登录服务 auth.nymphilia.com：Node 24 + SQLite，有自己的 package.json
 deploy/              服务器上的脚本、Caddy 配置和容器配置
 content/
   blog/              文章和附件
@@ -113,7 +112,7 @@ docs/                撰写说明与性能记录
   - 哪一天读完了哪一篇，只记在访客自己的浏览器里（`alicia-read`，最多 500 篇），不上传。花卉日志的 Stamps 一页收着盖过戳的邮票，还没读的留着空位。系统开启减少动态效果时，邮戳直接在那里；打印时不印邮票。
 - 首页那句话下面有三个小圆窗（`Ways.tsx`），通往研究方向、天文台和记忆相册，图案取自三枚邮票。手机上，三个研究方向排成一行，左右滑动着看。
 - 首页 Written along the way（`Writing`）把文章与笔记合在一起，列出最新三篇，同样在构建时确定；加密的只显示标题、日期、分区和 Locked。Contact 是一张明信片（`Contact`、`Postage`）：右侧写着邮箱，点一下即复制；邮票用首页的天空，邮戳上是访客当天的日期。
-- `src/styles/global.css`：全站字体、字号、圆角、页面边距与明暗主题变量。`--sky` 是列表页与阅读页顶部、搜索框和明信片共用的天空，`--veil` 是弹层后面的一层薄暮，`--header-height` 是顶栏的高度；各处的小花（最新文章、目录、分隔线、唱片）是同一个 `src/styles/flower.svg`。夜间主题的底色与卡片是同一组深蓝；引用不到这些变量的地方另抄了一份颜色，改动时要一起改：`auth/public/style.css`、`public/offline.html`、`public/giscus/night.css`，以及画引文图片的 `quoteCard.ts` 和画图表的 `renderMermaid.ts`。标题换行时各行长短相近，也不会以短横线开头；正文每段的末行不会只剩一个词。正文采用 Noto Sans SC 和系统回退；品牌、标题、导航栏和文章目录保留花体；代码使用等宽字体，公式保留专用字体。
+- `src/styles/global.css`：全站字体、字号、圆角、页面边距与明暗主题变量。`--sky` 是列表页与阅读页顶部、搜索框和明信片共用的天空，`--veil` 是弹层后面的一层薄暮，`--header-height` 是顶栏的高度；各处的小花（最新文章、目录、分隔线、唱片）是同一个 `src/styles/flower.svg`。夜间主题的底色与卡片是同一组深蓝；引用不到这些变量的地方另抄了一份颜色，改动时要一起改：`public/offline.html`、`public/giscus/night.css`，以及画引文图片的 `quoteCard.ts` 和画图表的 `renderMermaid.ts`。标题换行时各行长短相近，也不会以短横线开头；正文每段的末行不会只剩一个词。正文采用 Noto Sans SC 和系统回退；品牌、标题、导航栏和文章目录保留花体；代码使用等宽字体，公式保留专用字体。
 - 字体由站点自己提供，不再连接 Google 字体服务（该服务在中国大陆无法访问，曾让页面空白等待）。`npm run fonts:fetch`（`scripts/fonts.mjs`）从 Google Fonts 取回与原来完全相同的字体文件（Noto Sans SC 400–700，Playfair Display 斜体 400–600，按字符范围切片）放进 `public/fonts/`，并生成全站样式引入的 `src/styles/fonts.css`；每页只下载正文用到的切片，六个 HTML 入口预加载两种字体的拉丁字符切片。Google 的 Noto Sans SC 只有全角的弯引号 ‘ ’ “ ”，英文里每个撇号后都会空出一大块，所以该命令另用 `scripts/proportional_quotes.py` 从同一字体的日文版 Noto Sans JP 取来西文宽度的引号，做成 `public/fonts/noto-sans-sc/quotes.woff2`（需要装有 fontTools 和 brotli 的 Python 3，可用 `FONTS_PYTHON` 指定解释器）；`global.css` 只在中文以外的文字里、只对这一字体启用它们，中文仍用全角引号，代码里的中文标点也不变。引号的宽度跟着两旁的文字走：构建时（`scripts/content/html.mjs` 的 `markQuotes`）把英文文章里挨着中文的引号标为全角，中文文章里挨着英文的标为西文宽度；搜索框按输入的文字切换语言。新用的字重需落在区间内，修改字体或字重后重新运行该命令；Mermaid 读取全局字体变量。全站布局由 `SiteLayout` 复用，导航支持首页锚点、窄屏菜单、键盘和 Escape 关闭；窄屏菜单里三个页面是一排卡片，首页各区块在下面一行，点菜单外的暗处也会关闭。
 - 语句库里的中文诗句用开源的 Fandol 楷体。整套字体有几 MB，所以 `npm run fonts:lines`（`scripts/kai.py`）给每一句裁出一个只含所需字的小字体，约 10 KB，放进 `public/fonts/fandol-kai/`，页面抽到哪一句才下载哪一个。改过中文句子后运行一次；没有运行时，新句子先用访客系统里的楷体，不影响部署。星图里星星和流星雨的中文名合用一个 `stars.woff2`（69 KB，点开第一颗星时才下载），由同一条命令裁出。该命令需要 TeX Live（字体在其中，也可用 `FANDOL_KAI` 指定文件）和装有 fontTools 与 brotli 的 Python 3。字体的许可（GPL 3 加字体例外）与说明在同一文件夹里。
 - iPhone 与 iPad 上的 Safari 有几处单独处理（`src/platform.ts` 判断）：切换主题后让时钟后面的一条跟着变色（`src/clockStrip.ts`）；看照片和引文图片时，屏幕上下也是夜色；选中文字后，分享引文的浮条停在屏幕下方或顶栏下面，避开系统自己的菜单；搜索框关闭后，页面回到原来的位置。原因见 [性能与验证](docs/performance.md#iphone-上的-safari)。

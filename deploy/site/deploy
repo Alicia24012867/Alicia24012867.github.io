@@ -1,14 +1,18 @@
 #!/bin/sh
-# The deploy key's only command. ~/.ssh/authorized_keys holds the key as
+# The only command of the deploy keys. ~/.ssh/authorized_keys holds each of them as
 #
-#   restrict,command="/srv/site/bin/deploy" ssh-ed25519 AAAA…
+#   restrict,command="/srv/site/bin/deploy" ssh-ed25519 AAAA…         this repository's key
+#   restrict,command="/srv/site/bin/deploy auth" ssh-ed25519 AAAA…    the sign-in service's key
 #
 # so what CI asks for arrives in SSH_ORIGINAL_COMMAND, and only two requests go through:
 #
 #   receive <commit>             a build of the site, as a tar (bin/receive)
 #   image <service> <commit>     an image of auth or blog-api, from docker save | gzip (bin/image)
+#
+# A key with a service after the command hands over that service's images and nothing else.
 set -eu
 bin=/srv/site/bin
+only=${1:-}
 
 set -f
 # shellcheck disable=SC2086
@@ -17,13 +21,17 @@ set +f
 
 case ${1:-} in
   # bin/receive reads SSH_ORIGINAL_COMMAND itself.
-  receive) exec "$bin/receive" ;;
+  receive) [ -n "$only" ] || exec "$bin/receive" ;;
   image)
-    if [ "$#" -eq 3 ]; then
+    if [ "$#" -eq 3 ] && [ "$2" = "${only:-$2}" ]; then
       unset SSH_ORIGINAL_COMMAND
       exec "$bin/image" "$2" "$3"
     fi
     ;;
 esac
-echo "deploy: usage: receive <commit> | image <service> <commit>" >&2
+if [ -n "$only" ]; then
+  echo "deploy: usage: image $only <commit>" >&2
+else
+  echo "deploy: usage: receive <commit> | image <service> <commit>" >&2
+fi
 exit 1
