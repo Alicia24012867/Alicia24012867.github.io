@@ -12,6 +12,8 @@ name: site
 services:
   blog-api:
     image: nymphilia/blog-api:live
+    # Only what was handed over runs here, never an image of the same name from Docker Hub.
+    pull_policy: never
     container_name: blog-api
     restart: unless-stopped
     # alicia, who owns the data and the private documents.
