@@ -10,6 +10,7 @@ import { privatePlugin } from './scripts/content/private.mjs';
 import { notFoundPlugin } from './scripts/not-found.mjs';
 import { musicPlugin } from './scripts/music.mjs';
 import { hoverForPointers } from './scripts/hover.mjs';
+import { openingPlugin } from './scripts/opening.mjs';
 import { sitemapPlugin } from './scripts/content/sitemap.mjs';
 import { sharePlugin } from './scripts/content/share.mjs';
 
@@ -55,6 +56,7 @@ export default defineConfig(({ mode }) => ({
     // The dev server answers /api itself, or passes it to the backend that BLOG_API names.
     mockApiPlugin(privateDocuments.api),
     musicPlugin(),
+    openingPlugin(),
   ],
   base: '/',
   appType: 'mpa',

@@ -4,11 +4,12 @@ import type { SearchOption } from '../components/layout/SiteSearch';
 import { blogSections, noteSections } from '../config/sections.mjs';
 import { blogIndex } from '../blog/catalog';
 import { loadSearchIndex, noteIndex } from '../notes/catalog';
+import { SmallStamp } from '../stamps/Stamp';
 import { textLanguage } from './language.mjs';
 import Marked from './Marked';
 import { byFit, excerptOf, matchesIn, searchTerm } from './search';
 import type { ArticleSummary } from './types';
-import { articleUrl, listingUrl, type Collection } from './urls';
+import { articlePath, articleUrl, listingUrl, type Collection } from './urls';
 
 type Index = typeof noteIndex;
 
@@ -18,8 +19,8 @@ const shown = 6;
 const offered = 5;
 
 const kinds = {
-  blog: { label: 'Posts', one: 'post', many: 'posts', icon: 'pen', sections: blogSections },
-  notes: { label: 'Notes', one: 'note', many: 'notes', icon: 'book', sections: noteSections },
+  blog: { label: 'Posts', one: 'post', many: 'posts', sections: blogSections },
+  notes: { label: 'Notes', one: 'note', many: 'notes', sections: noteSections },
 } as const;
 const howMany = (collection: Collection, count: number) =>
   `${count} ${count === 1 ? kinds[collection].one : kinds[collection].many}`;
@@ -80,7 +81,7 @@ function Result({
   active: boolean;
   onPoint: () => void;
 }) {
-  const { sections, icon, one } = kinds[collection];
+  const { sections, one } = kinds[collection];
   const section = sections.byId(entry.section);
   // Notes are in the order of their names, but among the newest of all by their dates.
   const dated = collection === 'blog' || !query;
@@ -97,9 +98,7 @@ function Result({
       onMouseMove={() => !active && onPoint()}
     >
       <a href={articleUrl(collection, entry.slug, query)} tabIndex={-1}>
-        <span className="site-search-kind">
-          <Icon name={entry.locked ? 'lock' : icon} />
-        </span>
+        <SmallStamp path={articlePath(collection, entry.slug)} locked={!!entry.locked} />
         <span className="site-search-text">
           <span className="site-search-line">
             <span className="site-search-title" lang={textLanguage(entry.title)}>

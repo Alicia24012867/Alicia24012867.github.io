@@ -28,9 +28,14 @@
   flex: none;
   width: clamp(64px, 6.8vw, 96px);
   aspect-ratio: 1;
-  background: url('./shelf.webp') left center / 300% 100% no-repeat;
+  background: left center / 300% 100% no-repeat;
   filter: drop-shadow(0 7px 8px #2047752b);
   transition: transform 0.35s;
+}
+/* One painting for all three, which waits with the desk's until they are nearby. */
+[data-near] > .desk-shelf .shelf-paint,
+.room-sheet .shelf-paint {
+  background-image: url('./shelf.webp');
 }
 .desk-shelf a:hover .shelf-paint,
 .desk-shelf a:focus-visible .shelf-paint {
@@ -44,6 +49,16 @@
 }
 .shelf-letters {
   background-position: right;
+}
+/* The room of the contact card: a small card with the sky on it. */
+.room-sheet > header .shelf-postcard {
+  width: 66px;
+  aspect-ratio: 3 / 2;
+  margin: 4px 4px 4px 0;
+  border: 4px solid #fffefb;
+  border-radius: 3px;
+  background: url('../stamps/pictures/gulls-small.webp') center / cover;
+  rotate: -5deg;
 }
 .study-panel {
   position: fixed;

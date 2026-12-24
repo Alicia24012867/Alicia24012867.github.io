@@ -12,6 +12,10 @@
 // Keep the a bowl and returning diagonal separate to avoid a stray upper dot.
 // A's downstroke and l's ascent share one outline and mask so the join never
 // acquires a fresh round cap or jumps ahead when crossing the letter boundary.
+
+/** Where each letter begins, by its number; the crossbar and the dots go with theirs. */
+export const positions = [0, 847, 1081, 1307, 1619, 1845, 1081, 1619];
+
 export const strokes = [
   {
     letter: 0,

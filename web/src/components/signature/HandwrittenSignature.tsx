@@ -1,17 +1,17 @@
 import { memo, useEffect, useId, useRef } from 'react';
-import { strokes } from './signature-strokes';
+import { positions, strokes } from './signature-strokes';
 import { strokeKeyframes } from './signature-motion';
 import './signature.css';
-
-// Each physical stroke owns its outline and mask. Shared crossing ink
-// keeps the pen continuous without revealing a later stroke's branches.
-const positions = [0, 847, 1081, 1307, 1619, 1845, 1081, 1619];
 
 const writtenAt = strokes[strokes.length - 1].end;
 const hold = 2;
 const duration = writtenAt * 2 + hold + 0.5;
 let keyframes: Keyframe[][] | undefined;
 
+/**
+ * Each physical stroke owns its outline and mask. Shared crossing ink keeps the pen continuous
+ * without revealing a later stroke's branches.
+ */
 function HandwrittenSignature() {
   const id = useId();
   const svgRef = useRef<SVGSVGElement>(null);

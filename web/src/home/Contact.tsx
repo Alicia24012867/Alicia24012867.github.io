@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon';
 import { profile } from '../config/profile';
+import Room, { useRoom } from '../study/Room';
 import Guestbook from './Guestbook';
 import Postage from './Postage';
 
+const rooms = [{ id: 'postcard', Content: lazy(() => import('../postcard/Postcard')) }];
+
 export default function Contact() {
+  const [room, leave] = useRoom(rooms);
   const [copyStatus, setCopyStatus] = useState('');
   const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(copyTimer.current), []);
@@ -32,11 +36,22 @@ export default function Contact() {
           <p className="eyebrow">LET'S SAY HELLO</p>
           <h2 id="contact-title">Let our worlds meet.</h2>
           <p>Have a question about code, learning, or an interesting idea? Say hello.</p>
-          <a className="button button-primary" href={`mailto:${profile.email}`}>
-            <Icon name="mail" />
-            Send an email
-            <Icon name="arrow" />
-          </a>
+          <div className="contact-ways">
+            <a className="button button-primary" href={`mailto:${profile.email}`}>
+              <Icon name="mail" />
+              Send an email
+              <Icon name="arrow" />
+            </a>
+            <a
+              className="button button-ghost"
+              href="#postcard"
+              id="postcard"
+              aria-haspopup="dialog"
+            >
+              <Icon name="pen" />
+              Write a postcard
+            </a>
+          </div>
         </div>
         <div className="contact-address">
           <Postage />
@@ -56,6 +71,11 @@ export default function Contact() {
         </div>
       </div>
       <Guestbook />
+      {room && (
+        <Room id={room.id} title="A Postcard to Alicia" close={() => leave('#contact')}>
+          <room.Content />
+        </Room>
+      )}
     </section>
   );
 }

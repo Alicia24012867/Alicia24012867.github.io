@@ -1,14 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { qrCode } from '../src/content/reader/qr.ts';
-import {
-  breakUnits,
-  cardCode,
-  ellipsize,
-  fitLine,
-  fitText,
-  wrapLines,
-} from '../src/content/reader/quoteCard.ts';
+import { cardCode } from '../src/content/reader/quoteCard.ts';
+import { breakUnits, ellipsize, fitLine, fitText, wrapLines } from '../src/lettering.ts';
 
 // Chinese characters and punctuation twice as wide as the rest, as the card's fonts set them.
 const width = (text) => [...text].reduce((sum, char) => sum + (/[⺀-￯]/.test(char) ? 2 : 1), 0);

@@ -1,6 +1,6 @@
 # The desk and the album
 
-The three illustrations under the desk link to `/#laboratory`, `/#journal` and `/#letters`. Each opens a keyboard-accessible dialog and loads the corresponding code on demand. Escape returns to the desk.
+The three illustrations under the desk link to `/#laboratory`, `/#journal` and `/#letters`. Each opens a keyboard-accessible dialog and loads the corresponding code on demand. Escape returns to the desk. [Room.tsx](../web/src/study/Room.tsx) is the dialog that all of them share, with the postcards of the contact card too: `useRoom` opens the room named in the address, and `Room` says so when its code cannot be fetched.
 
 ## Living cover
 
@@ -17,6 +17,14 @@ The heart beside a phrase, public article, note or album photograph toggles a bo
 ## Letters
 
 Edit the sample correspondence in [letters.ts](../web/src/config/letters.ts). Each entry includes a title, a written date, an opening date and a list of paragraphs. Use YYYY-MM-DD dates. The display changes at midnight in the visitor’s time zone. The static bundle contains the full texts, including future letters. Use only material intended for public release.
+
+## Postcards
+
+Visit `/#postcard`, or press Write a postcard on the contact card. A visitor picks a stamp, and the front of the card shows the painting it was cut from. The words appear on the back under a pen as they are typed. Stamp it brings the postmark down, and then the card can be emailed, saved or shared.
+
+- [postcards.ts](../web/src/config/postcards.ts) lists the cards: a stamp, and the line under the picture. The lines of the address are there as well. To add a card, name a stamp from `config/stamps.ts` there, and give its painting and the point that must stay in the picture in [paintings.ts](../web/src/postcard/paintings.ts).
+- [draw.ts](../web/src/postcard/draw.ts) draws both sides on canvases of 1500×1000, so the card on the page and the saved picture are the same drawing. The words take the largest of nine sizes at which they fit.
+- The draft stays in the tab, in session storage under `alicia-postcard`. Email it opens the visitor’s own mail program with the words in the message. Nothing is sent to the site, and nobody but the visitor sees the card until they send it.
 
 ## Artwork
 

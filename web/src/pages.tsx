@@ -1,4 +1,4 @@
-import { StrictMode, type ReactNode } from 'react';
+import { StrictMode, useLayoutEffect, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import { pass } from './passage';
@@ -10,6 +10,13 @@ import { pass } from './passage';
  * draws it. The back and forward buttons step through the swapped pages, back to their places.
  */
 
+declare global {
+  interface Window {
+    /** Fulfilled once the page has its styles, which come in beside its opening. */
+    styled?: Promise<unknown>;
+  }
+}
+
 /** Sent just before the page is swapped, as `pagehide` would be on leaving it. */
 export const pageLeave = 'alicia-page-leave';
 
@@ -20,7 +27,27 @@ let swapping = false;
 
 function draw(page: () => ReactNode) {
   root = createRoot(document.getElementById('root')!);
-  root.render(<StrictMode>{page()}</StrictMode>);
+  root.render(
+    <StrictMode>
+      {page()}
+      <Drawn />
+    </StrictMode>,
+  );
+}
+
+/**
+ * Clears the opening, the sky that stood in for the page (scripts/opening.mjs), once the page is
+ * there: slowly, unless it was hardly seen.
+ */
+function Drawn() {
+  useLayoutEffect(() => {
+    const opening = document.querySelector('.opening');
+    if (!opening) return;
+    if (performance.now() < 500) return opening.remove();
+    opening.classList.add('is-over');
+    window.setTimeout(() => opening.remove(), 600);
+  }, []);
+  return null;
 }
 
 /** Draws this page: each entry calls it with its own address, `import.meta.url`. */
@@ -28,7 +55,8 @@ export function showPage(entry: string, page: () => ReactNode) {
   pages.set(entry, page);
   if (swapping) return;
   if (!root) listen();
-  draw(page);
+  if (window.styled) void window.styled.then(() => draw(page));
+  else draw(page);
 }
 
 const scrollKey = 'alicia-scroll';
@@ -67,6 +95,12 @@ function fetchPage(address: string) {
   return page;
 }
 
+/** The styles of a page not shown yet, which it would put on by itself (scripts/opening.mjs). */
+const stylesOf = (next: Document, base: string) =>
+  [...next.querySelectorAll<HTMLLinkElement>('link[data-style]')].map(
+    (link) => new URL(link.getAttribute('href')!, base).href,
+  );
+
 const entriesOf = (next: Document, base: string) =>
   [...next.querySelectorAll<HTMLScriptElement>('script[type="module"][src]')].map(
     (script) => new URL(script.getAttribute('src')!, base).href,
@@ -86,10 +120,7 @@ function prepare(address: string) {
           rel: 'modulepreload',
           href: new URL(l.getAttribute('href')!, page.url).href,
         })),
-        ...[...next.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((l) => ({
-          rel: 'preload',
-          href: new URL(l.getAttribute('href')!, page.url).href,
-        })),
+        ...stylesOf(next, page.url).map((href) => ({ rel: 'preload', href })),
       ];
       const known = new Set(
         [...document.querySelectorAll<HTMLLinkElement>('link[href]')].map((l) => l.href),
@@ -116,12 +147,11 @@ function addStyles(next: Document, base: string) {
     [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((l) => l.href),
   );
   const loading: Promise<unknown>[] = [];
-  for (const link of next.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')) {
-    const href = new URL(link.getAttribute('href')!, base).href;
+  for (const href of stylesOf(next, base)) {
     if (here.has(href)) continue;
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    if (link.crossOrigin !== null) style.crossOrigin = link.crossOrigin;
+    style.crossOrigin = '';
     style.href = href;
     loading.push(
       new Promise((done) => {
@@ -142,7 +172,7 @@ function swapHead(next: Document) {
     )
       document.head.append(link.cloneNode(true));
   // The page's own settings from the reader's storage, such as the text of documents.
-  for (const script of next.head.querySelectorAll('script:not([src]):not([type])')) {
+  for (const script of next.head.querySelectorAll('script:not([src], [type], [data-opening])')) {
     const run = document.createElement('script');
     run.textContent = script.textContent;
     document.head.append(run);
@@ -269,7 +299,9 @@ async function swap(url: URL, push: boolean, top = 0, shown = false) {
       swapHead(next);
       document.body.replaceChildren(
         ...[...next.body.childNodes]
-          .filter((node) => !(node instanceof Element && node.matches('script, noscript')))
+          .filter(
+            (node) => !(node instanceof Element && node.matches('script, noscript, .opening')),
+          )
           .map((node) => document.importNode(node, true)),
         // What outlasts a page, such as petals still in the air.
         ...document.querySelectorAll('body > [data-lasting]'),

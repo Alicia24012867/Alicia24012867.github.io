@@ -87,11 +87,15 @@ for (const file of [
   'icon-maskable-512.png',
 ])
   assert.ok(fs.existsSync(path.join(root, file)), 'Missing offline file: ' + file);
-for (const [page, html] of entries)
+for (const [page, html] of entries) {
   assert.ok(
     html.includes('<link rel="manifest" href="/manifest.webmanifest"'),
     `${page} has no manifest`,
   );
+  // A visitor sees the opening while the styles are on their way: none may hold it up.
+  assert.ok(html.includes('<div class="opening"'), `${page} has no opening`);
+  assert.doesNotMatch(html, /<link rel="stylesheet"(?![^>]*media="print")/, page);
+}
 const robots = fs.readFileSync(path.join(root, 'robots.txt'), 'utf8');
 assert.ok(robots.includes(`Sitemap: ${new URL('/sitemap.xml', blogFeed.siteUrl).href}`));
 const notFound = entries.get('404.html');

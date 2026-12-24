@@ -111,7 +111,7 @@ export default function Desk() {
     const watch = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
-        place.dataset.near = '';
+        for (const part of [place, place.closest('section')!]) part.dataset.near = '';
         watch.disconnect();
       },
       { rootMargin: '850px 0px' },

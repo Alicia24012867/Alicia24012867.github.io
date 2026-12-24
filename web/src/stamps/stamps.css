@@ -90,6 +90,26 @@
   width: 0.95em;
   height: 0.95em;
 }
+/* Too small to be read, one has a picture and nothing under it. */
+.post-stamp.is-small {
+  --w: 38px;
+  --tilt: 2deg;
+}
+.is-small .post-stamp-paper {
+  height: 11.25em;
+}
+.is-small .post-stamp-paper > .icon {
+  position: absolute;
+  right: 1.1em;
+  bottom: 1.2em;
+  width: 3.6em;
+  height: 3.6em;
+  padding: 0.7em;
+  border-radius: 50%;
+  background: #fffefb;
+  color: #3a6a94;
+  stroke-width: 2.4;
+}
 .post-stamp .postmark {
   bottom: 1em;
   left: -4.4em;

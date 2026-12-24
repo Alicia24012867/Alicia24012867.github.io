@@ -135,29 +135,13 @@ dialog.site-search.is-leaving::backdrop {
 .site-search-option[aria-selected='true'] a {
   background: var(--light-blue);
 }
-/* What it is: a post, a note, or one behind a lock. */
-.site-search-kind {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--section);
-  color: var(--accent-ink);
-  transition:
-    color 0.2s,
-    border-color 0.2s;
+/* Its stamp turns a little under the choice, and flies to its place on the page it opens. */
+.site-search-option:nth-child(odd) .post-stamp {
+  --tilt: -2.5deg;
 }
-.site-search-kind .icon {
-  width: 17px;
-  height: 17px;
-}
-.site-search-option[aria-selected='true'] .site-search-kind {
-  border-color: var(--control-border);
-  background: var(--surface);
-  color: var(--blue-strong);
+.site-search-option[aria-selected='true'] .post-stamp {
+  rotate: calc(var(--tilt) * -1.4);
+  scale: 1.06;
 }
 .site-search-text {
   flex: 1;
@@ -336,10 +320,6 @@ dialog.site-search.is-leaving::backdrop {
   .site-search-option a {
     gap: 12px;
     padding-inline: 10px;
-  }
-  .site-search-kind {
-    width: 34px;
-    height: 34px;
   }
   /* Titles have the line to themselves and wrap rather than lose their ends. */
   .site-search-line {

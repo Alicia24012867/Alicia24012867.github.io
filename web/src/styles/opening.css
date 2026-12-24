@@ -1,0 +1,148 @@
+/* The sky a visitor sees at once, and the name being written into it, while the page is on its
+   way. scripts/opening.mjs writes this into every page, before the styles of the site come. */
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding-bottom: 9vh;
+  color: #203b58;
+  background:
+    linear-gradient(transparent 38%, #fff 92%),
+    radial-gradient(52% 120% at 94% 0%, #fdedf4, transparent),
+    linear-gradient(115deg, #f4faff, #e6f2ff 65%, #dcecfd);
+  pointer-events: none;
+}
+/* The observatory names no theme: it is always night there. */
+:root:not([data-theme='day']) .opening {
+  color: #dceafa;
+  background:
+    linear-gradient(transparent 38%, #111e33 92%),
+    radial-gradient(52% 120% at 94% 0%, #382f66, transparent),
+    linear-gradient(115deg, #15264b, #1d3866);
+}
+/* The pen writes on while the page comes through. */
+.opening.is-over {
+  opacity: 0;
+  transition: opacity 0.45s;
+}
+.opening-name {
+  width: min(58vw, 190px + 7vw);
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 27;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Each stroke waits for its turn, in the order of the signature under the posts. */
+.opening-name path {
+  visibility: hidden;
+  stroke-dasharray: 1 2;
+  animation: opening-pen calc(var(--for) * 0.24s) cubic-bezier(0.35, 0.15, 0.65, 0.85)
+    calc(0.25s + var(--at) * 0.24s) forwards;
+}
+@keyframes opening-pen {
+  from {
+    visibility: visible;
+    stroke-dashoffset: 1;
+  }
+  to {
+    visibility: visible;
+    stroke-dashoffset: 0;
+  }
+}
+.opening canvas {
+  position: absolute;
+}
+/* On a slow line petals fall from it, one after another. */
+.opening-petal {
+  width: 15px;
+  margin: -8px 0 0 min(38vw, 125px + 4.6vw);
+  fill: #f0a3bf;
+  opacity: 0;
+  animation: opening-fall 3.6s linear 2s infinite;
+}
+:root:not([data-theme='day']) .opening-petal {
+  fill: #cdbff8;
+}
+@keyframes opening-fall {
+  0% {
+    opacity: 0;
+    transform: rotate(-30deg);
+  }
+  12% {
+    opacity: 0.9;
+  }
+  30% {
+    transform: translate(-26px, 34px) rotate(38deg) scaleX(0.6);
+  }
+  55% {
+    transform: translate(6px, 70px) rotate(-12deg);
+  }
+  78% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-30px, 128px) rotate(70deg) scaleX(0.7);
+  }
+}
+.opening p {
+  position: absolute;
+  top: 62%;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  font:
+    italic 15px/1.6 'Playfair Display',
+    Georgia,
+    serif;
+  text-align: center;
+  opacity: 0;
+  animation: opening-word 1.2s 9s forwards;
+}
+@keyframes opening-word {
+  to {
+    opacity: 0.7;
+  }
+}
+/* Without scripts no page will come: its words for that stand under the name. */
+noscript {
+  position: fixed;
+  inset: 60% 12vw auto;
+  z-index: 101;
+  color: #dceafa;
+  font:
+    16px/1.8 Georgia,
+    serif;
+  text-align: center;
+}
+noscript a {
+  color: inherit;
+}
+@media (scripting: none) {
+  .opening p {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening-name path {
+    visibility: visible;
+    stroke-dasharray: none;
+    animation: none;
+  }
+  .opening-petal {
+    display: none;
+  }
+  .opening.is-over {
+    transition: none;
+  }
+}
+@media print {
+  .opening {
+    display: none;
+  }
+}

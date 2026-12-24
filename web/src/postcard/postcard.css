@@ -1,0 +1,250 @@
+/* The room is wider than the others of the desk, for the card beside the words. */
+.study-panel.room-postcard {
+  width: min(1120px, 100% - 32px);
+}
+/* The pen may reach over the edge of the card, and no further than the sheet. */
+.room-postcard .room-sheet {
+  overflow-x: clip;
+}
+.postcard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 44px;
+  padding-top: 8px;
+}
+.postcard-stage {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+.postcard-card {
+  width: 100%;
+  perspective: 1600px;
+}
+.postcard-turns {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.75s cubic-bezier(0.45, 0.05, 0.25, 1);
+}
+[data-turned] > .postcard-turns {
+  transform: rotateY(180deg);
+}
+.postcard-turns > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 1.75% / 2.6%;
+  backface-visibility: hidden;
+  box-shadow:
+    0 1px 2px #20477524,
+    0 16px 38px #2047752e;
+}
+.postcard-back {
+  transform: rotateY(180deg);
+}
+.postcard-back canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+[data-theme='night'] .postcard-turns > * {
+  box-shadow: 0 16px 40px #00000070;
+}
+[data-theme='night'] .postcard-turns canvas {
+  filter: brightness(0.9) saturate(0.95);
+}
+/* The pen stands where the next letter goes, and is laid aside when nothing is being written. */
+.postcard-hand {
+  position: absolute;
+  top: calc(var(--y, 0.2) * 100%);
+  left: calc(var(--x, 0.1) * 100%);
+  width: 21%;
+  opacity: 0;
+  translate: 60px 40px;
+  transition:
+    top 0.16s ease-out,
+    left 0.12s ease-out,
+    opacity 0.3s,
+    translate 0.5s cubic-bezier(0.3, 1.2, 0.5, 1);
+  pointer-events: none;
+}
+.postcard-hand[data-writes] {
+  opacity: 1;
+  translate: 0 0;
+  transition-delay: 0s, 0s, 0.45s, 0.45s;
+}
+.postcard-pen {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(5px 7px 4px #20477540);
+  transform: translateY(-100%);
+}
+.postcard-turn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: none;
+  color: var(--accent-ink);
+  font-size: var(--text-sm);
+}
+.postcard-turn:hover {
+  background: var(--light-blue);
+}
+.postcard-turn .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.postcard-form {
+  display: grid;
+  gap: 20px;
+}
+.postcard-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.postcard-form legend,
+.postcard-field > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--accent-ink);
+  font-size: var(--text-sm);
+}
+.postcard-stamps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 4px;
+  container-type: inline-size;
+}
+.postcard-stamps label .post-stamp {
+  --w: min(62px, 16cqi);
+  --tilt: 0deg;
+  margin-inline: auto;
+  cursor: pointer;
+}
+.postcard-stamps label:hover .post-stamp {
+  translate: 0 -3px;
+}
+.postcard-stamps label :checked + .post-stamp {
+  rotate: -4deg;
+  translate: 0 -5px;
+}
+.postcard-stamps :checked + .post-stamp .post-stamp-lies {
+  filter: drop-shadow(0 0 0.5px var(--blue-strong)) drop-shadow(0 0 1.5px var(--blue-strong))
+    drop-shadow(0 7px 11px #20477540);
+}
+.postcard-stamps :focus-visible + .post-stamp {
+  outline: 2px solid var(--blue-strong);
+  outline-offset: 5px;
+  border-radius: 4px;
+}
+.postcard-field {
+  display: block;
+}
+.postcard-field :is(textarea, input) {
+  display: block;
+  width: 100%;
+  padding: 12px 15px;
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.7;
+  resize: none;
+}
+.postcard-field ::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+.postcard-form small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.7;
+}
+.postcard-form [role='alert'] {
+  display: block;
+  margin-top: 6px;
+  color: var(--blue-strong);
+}
+.postcard-send {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.postcard-send > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.postcard-send .button {
+  padding-inline: 16px;
+}
+.postcard-send p {
+  color: var(--heading);
+  font: italic 400 21px/1.5 var(--font-display);
+}
+.postcard-send [aria-disabled='true'] {
+  opacity: 0.6;
+}
+
+/* One under the other. On a phone held sideways they keep beside each other, if there is room. */
+@media (max-width: 600px), (max-width: 860px) and (min-height: 521px) {
+  .postcard {
+    display: block;
+  }
+  .postcard-stage {
+    display: contents;
+  }
+  .postcard-card {
+    max-width: min(560px, 70dvh);
+    margin-inline: auto;
+  }
+  .postcard-turn {
+    display: flex;
+    margin: 10px auto 12px;
+  }
+  .postcard-stamps,
+  .postcard-send > div {
+    gap: 8px;
+  }
+  .postcard-send > div {
+    width: 100%;
+  }
+  .postcard-send > div .button {
+    flex: 1 1 auto;
+    gap: 8px;
+    padding-inline: 10px;
+  }
+}
+/* The card stays in sight, and the words go by under it. */
+@media (max-width: 860px) and (min-height: 521px) {
+  .postcard-card {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .postcard-turns,
+  .postcard-hand,
+  .postcard-stamps label .post-stamp {
+    transition: none;
+  }
+}

@@ -2247,6 +2247,30 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   .reading-tools {
     margin-top: 16px;
   }
+  /* What can be done with the document shares one line, four and four alike. */
+  .reading-actions {
+    width: 100%;
+    max-width: 440px;
+    gap: 8px clamp(4px, 2vw, 8px);
+  }
+  .reading-actions > :is(.save-flower, .article-listen, .article-share, .article-text) {
+    flex: 1 1 calc(25% - 8px);
+    min-width: 0;
+  }
+  .reading-actions > .album-link {
+    flex: 1 0 100%;
+  }
+  .reading-actions > span button {
+    justify-content: center;
+    gap: clamp(4px, 1.5vw, 7px);
+    width: 100%;
+    padding-inline: 0;
+  }
+  /* The first of them stands at the edge of the screen, and what it says does not go past it. */
+  .reading-actions .save-flower small {
+    right: auto;
+    left: 0;
+  }
   .reading-end {
     margin-top: 40px;
   }

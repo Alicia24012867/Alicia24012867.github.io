@@ -13,7 +13,7 @@ const entries = [
   '404.html',
 ];
 const read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
-const fontsCss = read('src/styles/fonts.css');
+const fontsCss = read('src/styles/fonts.css') + read('src/styles/slices.css');
 const faces = [...fontsCss.matchAll(/@font-face\s*\{([^}]*)\}/g)].map(([, body]) => ({
   family: body.match(/font-family:\s*'([^']+)'/)?.[1],
   weight: body.match(/font-weight:\s*([^;]+);/)?.[1],
@@ -27,8 +27,11 @@ test('pages load their fonts from the site, never from a font service', () => {
     assert.doesNotMatch(read(entry), /fonts\.(googleapis|gstatic)\.com/, entry);
   }
   assert.doesNotMatch(fontsCss, /https?:/);
-  // Every page shares the global stylesheet, which brings the fonts with it.
+  // Every page shares the global stylesheet, which brings the fonts with it, but for the rules of
+  // the Chinese slices: they come in last (scripts/opening.mjs), and would hold up every page.
   assert.match(read('src/styles/global.css'), /^@import '\.\/fonts\.css';/);
+  assert.doesNotMatch(read('src/styles/fonts.css'), /noto-sans-sc\/\d/);
+  assert.doesNotMatch(read('src/styles/slices.css'), /url\('(?!\/fonts\/noto-sans-sc\/\d+\.woff2)/);
 });
 
 test('each font slice has one face, one file, and swaps in once loaded', () => {

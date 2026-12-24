@@ -36,6 +36,7 @@ web/                 网站前端：Vite 项目，有自己的 package.json
     sound/           风铃、海浪、石子和焰火的声音，都在浏览器里现场合成，以及沙滩上的贝壳
     lines/           每次打开页面时随机出现的一句话，和旁边的风铃
     stamps/          每篇文章和笔记的邮票，以及读到最后盖上的邮戳
+    postcard/        Contact 里可以写、可以寄的明信片，点开才下载
     config/          个人资料、外链、研究方向、语句库、邮票、花瓣、天空、天气、节日、星星的故事、流星雨和分区预设，以及静态分享地址规则
     content/         内容路由、标题区、元信息、标签、搜索和 URL 工具
       reader/        正文增强、独立目录状态、阅读进度、继续阅读、朗读、分享、引文图片、代码复制、章节链接、图表渲染、图片查看器、脚注与链接预览
@@ -43,6 +44,7 @@ web/                 网站前端：Vite 项目，有自己的 package.json
       locked/        加密文章的密码表单、解密与附件
     hooks/           URL 查询状态、页面元信息、滚动到时的浮现与评论组件懒加载
     styles/          字体、主题、共享样式、水彩与动效、404 样式
+    lettering.ts     在画布上排中英文的换行与缩略，引文图片和明信片共用
     pages.tsx        站内换页
     passage.ts       切换主题与换页时的过渡
     not-found.tsx    独立 404 入口
@@ -52,6 +54,7 @@ web/                 网站前端：Vite 项目，有自己的 package.json
     content/         内容发现、编译、清洗、校验和 Vite 插件；paths.mjs 指明 content/ 的位置
     share/           分享图渲染脚本、摘要规则与生成命令
     music.mjs        背景音乐的曲目发现与 Vite 插件
+    opening.mjs      构建时给每页写进打开时先看到的天空与签名，并让样式表不再挡住画面
     sky_figure.py    从首页主图生成人物轮廓，让天光避开她（换主图时才用）
     wind.py          描出首页主图里风吹得动的地方：头发、丝带和云（换主图时才用）
     sky_above.py     从首页主图画出顶栏后面的天空（换主图时才用）
@@ -103,17 +106,22 @@ docs/                撰写说明与性能记录
 - 夜间主题下，或访客当地已入夜（20:00 至 6:00）时，首页的天空在可见时每隔 5–12 秒划过一颗流星；点击名字旁的 ✦ 或天空空白处，任何主题都会放出一颗。流星在文字后方飞过，最多同时四颗；多云、有雾和有焰火、灯笼的夜里不会自己出现，首页滚出屏幕或标签页隐藏时暂停，系统开启减少动态效果时不出现。
 - `src/config/petals.ts`：花瓣的开关、数量与配色。点击或轻点页面时，指针处绽开一朵五瓣小花，花瓣随后一片片松开，随海风飘落；首页、Blog、Notes 与 404 顶部的天空里也有几片花瓣飘过，鼠标划过会带起一点风。夜间花瓣换成偏紫的颜色并带微光，天空左上方亮起淡星。`onClick` 决定点击是否开花；`inHomeSky` 与 `inPageSky` 是宽屏天空里同时飘着的片数，窄屏按宽度减少，填 0 则没有；`inReadingSky` 是文章标题上方的片数；`seasons` 是四季里风带来的东西：春天是花瓣，夏天有蒲公英，秋天有枫叶和银杏，冬天有几片看得清的雪花（下雪归天气管），每一种都写着占上面片数的几成，花瓣雨、落叶和大风的天气里会更多；季节按访客的日期和时区判断，南半球相反（`src/sky/seasons.ts`）。鼠标点出来的花一年四季都是花瓣；`atTheEnd` 决定读完文章时文末是否开一朵花；`stars` 是每片夜空的淡星数；`day` 与 `night` 是两种主题的花瓣颜色，`evening` 是浅色主题在访客当地傍晚（17:00–20:00）用的晚霞色，写两次的颜色出现得更多。
 - 花瓣画在不接收点击的画布上，不挡按钮、链接和选字；拖选文字、滑动翻页、长按、右键、点击输入框和用键盘操作时不开花。画布外面有一层比窗口高一半的容器，因为 iPhone 的 Safari 会拿盖满屏幕的元素给工具栏后面上色，超出窗口的则略过。代码单独成块（`PetalField`），页面加载完成后或第一次点击时才下载；空中没有花瓣、天空滚出屏幕或标签页隐藏时不再绘制。系统开启减少动态效果时不出现，也不下载这段代码；打印时不显示。花瓣的运动在 `src/components/petals/flight.ts`，有独立测试；画法在 `paint.ts`，随季节的那些在 `carried.ts`。
+- 打开网站时先看到天空：脚本和样式还在路上，页面里就已经是当前主题的天空、一片飘落的花瓣，和一笔一笔写下的 Alicia；页面画好后它淡出，连接快时几乎看不到。超过 9 秒会多一句 Still on its way…；不运行脚本的访客看到天空、名字和一段说明。它由 `scripts/opening.mjs` 在构建时写进每个入口（`/admin/` 除外），样子在 `src/styles/opening.css`，笔画与手写签名是同一份（`signature-strokes.ts`）。为了让它立刻出现，各页的样式表先预载、再由同一段脚本放进页面，页面等它们都到了才画（`src/pages.tsx` 的 `showPage`）；开发服务器上没有这一层。
 - 各页共用的动效在 `src/styles/motion.css`：打开页面时标题区的文字逐行浮现；下方的卡片与列表条目滚动到时再浮现（给元素加上 `data-arrive=""` 即可，`src/hooks/useArrivals.ts`）。Blog 与 Notes 天空的下缘有两层缓缓飘过的云（`src/styles/clouds.svg`），页脚的沙滩上有一丛随风摇动的花草（`FooterGarden`），访客当地的白天有一只蝴蝶，傍晚起换成几只萤火虫，首页的研究方向卡片随鼠标轻轻倾斜。会随鼠标亮起的卡片和列表条目整块都可以点：其中链接或按钮的 `::after` 铺满整块，标签和箭头在它上面，仍各管各的。触摸屏会把悬停的样子留在最后点过的地方，所以构建时 `scripts/hover.mjs` 把所有含 `:hover` 的规则留给能悬停的指针，点按时另有一层淡蓝。搜索框、手机菜单、音乐面板和阅读页的小卡片从所属的按钮处展开，收起时也有一小段动画：关闭后它们多留约 0.15 秒（`src/hooks/useLingering.ts`），这时已不接收点击和键盘。不停循环的动画滚出屏幕后会暂停（`src/hooks/useResting.ts` 自动找到它们，不必登记）。系统开启减少动态效果时这些全部静止，内容直接显示。
 - 首页 Right now 卡片在两项近况下方显示最近推送的 GitHub 公开仓库和最新一篇 Blog 文章。仓库跳过 fork、归档和主页 README 仓库，本站仓库显示为 This website；数据在卡片接近视口时由浏览器向 GitHub 请求。未登录的 GitHub 接口每个网络地址每小时只允许 60 次，所以每位访客半小时内最多请求一次，并在本地保存上次结果；请求失败时显示上次结果，没有结果时显示 GitHub 主页链接。最新文章在构建时确定，发布新文章后随部署更新。窗口宽度不超过 1150px 时卡片移到介绍下方。两项近况下面还有一行今晚的月亮：画着当天的月相，写着它的名字（`src/sky/hours.ts` 的 `moonName`）；601–1150px 宽的窗口里卡片是横的，不显示这一行。
 - 插图都是内联的 SVG，颜色取自主题，不另外下载。首页的三个研究方向各是一扇窗（`InterestArtwork.tsx`、`windows.css`）：线程从中穿过的芯片、由正态曲线画成的群山、连成星座的神经网络，滚动到时各演一遍，鼠标停上去再动起来；鼠标在上面移动时，远处的星星和海鸥随目光走，近处的芯片、山峰和云往反方向让开一点，像隔着一扇真的窗（`useTilt.ts`）；点开后，弹窗里是同一扇窗。个人卡片的封面是主图里的一段天空；留言簿上方是海浪送来的瓶中信（`Bottle.tsx`）。Blog 与 Notes 的天空里各有一幅：书页化作花瓣的书（`OpenBook.tsx`）和由知识卡片连成的星座（`Constellation.tsx`），样式在 `src/styles/doodle.css`，窗口不超过 760px 时不显示。
 - 页面底下垫着水彩（`src/styles/paint.css`），全站用的是同一支笔：首页 About 的一侧是天空的蓝，另一侧是清晨的粉；三个研究方向后面横着一道从蓝到粉的长幅，夜里换成夜色；列表页和阅读页顶部的天空也是刷出来的。列表里每个日期下有一小团颜料，每个分区一种颜色；文章的二级标题下有一笔，引用的文字写在一片向右淡去的水彩上。大标题里还有一个词下面扫过一笔，写法是 `<span className="brushed">词</span>`。水彩在读者滚动到时从中间晕开，那一笔在标题出现后才落下；系统开启减少动态效果时它们直接在那里，打印时不印。这些形状是五张小图（合计 46 KB），由 `npm run paint`（`scripts/watercolour.py`）画成：把一个多边形的边反复变形，薄薄地叠几十层，就有了湿画纸上的边缘和水痕。图里只记颜料的浓淡，颜色由 `paint.css` 的 `--paint` 与 `--stroke` 给，所以日夜共用一套图。相同的种子总是画出相同的图，想换个形状就改脚本末尾的种子再运行；需要装有 numpy、scipy 和 Pillow 的 Python 3，以及 `avifenc`。
-- 每篇文章和笔记都有一枚自己的邮票（`src/stamps/`），贴在首页、Blog 与 Notes 的列表、标题旁，以及文末的上一篇、下一篇上；左下角是一朵小花，右下角是阅读所需的分钟数，加密的画一把锁。从列表点开一篇，它的邮票会一路飞到标题旁。读到最后一行并停留片刻，邮票就盖上当天的邮戳，以后在每一处都看得到。
+- 每篇文章和笔记都有一枚自己的邮票（`src/stamps/`），贴在首页、Blog 与 Notes 的列表、标题旁，以及文末的上一篇、下一篇上；左下角是一朵小花，右下角是阅读所需的分钟数，加密的画一把锁。从列表或搜索框点开一篇，它的邮票会一路飞到标题旁。读到最后一行并停留片刻，邮票就盖上当天的邮戳，以后在每一处都看得到。
   - 图案有 14 枚，都从站里已有的画裁出。`src/config/stamps.ts` 的 `chosen` 可以给某一篇指定一枚，写成 `'/blog/路径/': '图案名'`；没有指定的按地址自动分到一枚，以后也不会变，所以发布新文章不必做什么。想加一枚图案，在 `scripts/stamps.py` 的 `CUTS` 里写下从哪张画的哪一处裁，在 `web/` 里运行 `python3 scripts/stamps.py`（需要 Pillow），再把名字加进 `pictures`。
   - 哪一天读完了哪一篇，只记在访客自己的浏览器里（`alicia-read`，最多 500 篇），不上传。花卉日志的 Stamps 一页收着盖过戳的邮票，还没读的留着空位。系统开启减少动态效果时，邮戳直接在那里；打印时不印邮票。
 - 首页那句话下面有三个小圆窗（`Ways.tsx`），通往研究方向、天文台和记忆相册，图案取自三枚邮票。手机上，三个研究方向排成一行，左右滑动着看。
 - 首页 Written along the way（`Writing`）把文章与笔记合在一起，列出最新三篇，同样在构建时确定；加密的只显示标题、日期、分区和 Locked。Contact 是一张明信片（`Contact`、`Postage`）：右侧写着邮箱，点一下即复制；邮票用首页的天空，邮戳上是访客当天的日期。
+- Contact 的 Write a postcard（地址 `/#postcard`，`src/postcard/`）让访客写一张明信片：选一枚邮票，正面就是它裁自的那幅画；一开始写字，卡片就翻到背面，钢笔跟着字走；盖上当天的邮戳后，可以用访客自己的邮件程序寄出（正文就是写下的话），也可以存成图片或分享。
+  - 有哪几张卡片、画下面的那行字和背面的地址都在 `src/config/postcards.ts`，每张用哪幅画、取哪一处在 `src/postcard/paintings.ts`。邮票的图案名来自 `src/config/stamps.ts`。
+  - 两面都画在画布上（`draw.ts`），字写得越多越小，最多 320 个字；中文用毛笔字体，比西文略大。存下的图片把两面放在一片天空里，1500×2060，约 400–600 KB。
+  - 写的内容只留在当前标签页（`alicia-postcard`），关掉就没有了；网站不上传，也收不到，寄不寄由访客决定。
 - `src/styles/global.css`：全站字体、字号、圆角、页面边距与明暗主题变量。`--sky` 是列表页与阅读页顶部、搜索框和明信片共用的天空，`--veil` 是弹层后面的一层薄暮，`--header-height` 是顶栏的高度；各处的小花（最新文章、目录、分隔线、唱片）是同一个 `src/styles/flower.svg`。夜间主题的底色与卡片是同一组深蓝；引用不到这些变量的地方另抄了一份颜色，改动时要一起改：`public/offline.html`、`public/giscus/night.css`，以及画引文图片的 `quoteCard.ts` 和画图表的 `renderMermaid.ts`。标题换行时各行长短相近，也不会以短横线开头；正文每段的末行不会只剩一个词。正文采用 Noto Sans SC 和系统回退；品牌、标题、导航栏和文章目录保留花体；代码使用等宽字体，公式保留专用字体。
-- 字体由站点自己提供，不再连接 Google 字体服务（该服务在中国大陆无法访问，曾让页面空白等待）。`npm run fonts:fetch`（`scripts/fonts.mjs`）从 Google Fonts 取回与原来完全相同的字体文件（Noto Sans SC 400–700，Playfair Display 斜体 400–600，按字符范围切片）放进 `public/fonts/`，并生成全站样式引入的 `src/styles/fonts.css`；每页只下载正文用到的切片，六个 HTML 入口预加载两种字体的拉丁字符切片。Google 的 Noto Sans SC 只有全角的弯引号 ‘ ’ “ ”，英文里每个撇号后都会空出一大块，所以该命令另用 `scripts/proportional_quotes.py` 从同一字体的日文版 Noto Sans JP 取来西文宽度的引号，做成 `public/fonts/noto-sans-sc/quotes.woff2`（需要装有 fontTools 和 brotli 的 Python 3，可用 `FONTS_PYTHON` 指定解释器）；`global.css` 只在中文以外的文字里、只对这一字体启用它们，中文仍用全角引号，代码里的中文标点也不变。引号的宽度跟着两旁的文字走：构建时（`scripts/content/html.mjs` 的 `markQuotes`）把英文文章里挨着中文的引号标为全角，中文文章里挨着英文的标为西文宽度；搜索框按输入的文字切换语言。新用的字重需落在区间内，修改字体或字重后重新运行该命令；Mermaid 读取全局字体变量。全站布局由 `SiteLayout` 复用，导航支持首页锚点、窄屏菜单、键盘和 Escape 关闭；窄屏菜单里三个页面是一排卡片，首页各区块在下面一行，点菜单外的暗处也会关闭。
+- 字体由站点自己提供，不再连接 Google 字体服务（该服务在中国大陆无法访问，曾让页面空白等待）。`npm run fonts:fetch`（`scripts/fonts.mjs`）从 Google Fonts 取回与原来完全相同的字体文件（Noto Sans SC 400–700，Playfair Display 斜体 400–600，按字符范围切片）放进 `public/fonts/`，并生成全站样式引入的 `src/styles/fonts.css`，和 97 个中文切片的 `src/styles/slices.css`（单独一个文件，最后才下载，不耽误页面出现）；每页只下载正文用到的切片，六个 HTML 入口预加载两种字体的拉丁字符切片。Google 的 Noto Sans SC 只有全角的弯引号 ‘ ’ “ ”，英文里每个撇号后都会空出一大块，所以该命令另用 `scripts/proportional_quotes.py` 从同一字体的日文版 Noto Sans JP 取来西文宽度的引号，做成 `public/fonts/noto-sans-sc/quotes.woff2`（需要装有 fontTools 和 brotli 的 Python 3，可用 `FONTS_PYTHON` 指定解释器）；`global.css` 只在中文以外的文字里、只对这一字体启用它们，中文仍用全角引号，代码里的中文标点也不变。引号的宽度跟着两旁的文字走：构建时（`scripts/content/html.mjs` 的 `markQuotes`）把英文文章里挨着中文的引号标为全角，中文文章里挨着英文的标为西文宽度；搜索框按输入的文字切换语言。新用的字重需落在区间内，修改字体或字重后重新运行该命令；Mermaid 读取全局字体变量。全站布局由 `SiteLayout` 复用，导航支持首页锚点、窄屏菜单、键盘和 Escape 关闭；窄屏菜单里三个页面是一排卡片，首页各区块在下面一行，点菜单外的暗处也会关闭。
 - 语句库里的中文诗句用开源的 Fandol 楷体。整套字体有几 MB，所以 `npm run fonts:lines`（`scripts/kai.py`）给每一句裁出一个只含所需字的小字体，约 10 KB，放进 `public/fonts/fandol-kai/`，页面抽到哪一句才下载哪一个。改过中文句子后运行一次；没有运行时，新句子先用访客系统里的楷体，不影响部署。星图里星星和流星雨的中文名合用一个 `stars.woff2`（69 KB，点开第一颗星时才下载），由同一条命令裁出。该命令需要 TeX Live（字体在其中，也可用 `FANDOL_KAI` 指定文件）和装有 fontTools 与 brotli 的 Python 3。字体的许可（GPL 3 加字体例外）与说明在同一文件夹里。
 - iPhone 与 iPad 上的 Safari 有几处单独处理（`src/platform.ts` 判断）：切换主题后让时钟后面的一条跟着变色（`src/clockStrip.ts`）；看照片和引文图片时，屏幕上下也是夜色；选中文字后，分享引文的浮条停在屏幕下方或顶栏下面，避开系统自己的菜单；搜索框关闭后，页面回到原来的位置。原因见 [性能与验证](docs/performance.md#iphone-上的-safari)。
 - 首页和文章可共用 `public/images/` 中的资源；蓝天主图为 `summer-sky.webp`（2000×1333），页面优先使用同一幅画的 `summer-sky.avif`（体积不到一半，`src/sky/SummerSky.tsx`），不支持 AVIF 的浏览器、文章、分享图和下面的脚本使用 WebP；窗口宽 1600px 以上时首页的天空随之加高，露出更多画面；手机上图片的下缘渐隐进天色里。天光、太阳和月亮按画中人物的轮廓（`src/sky/figure.webp`）避开她。换主图时，先把它转成 PNG，用 `avifenc -q 58 -s 2 -y 420 -d 10 --ignore-icc 主图.png public/images/summer-sky.avif` 另存一份 AVIF，重新生成[分享图](docs/sharing.md#分享图)并重启开发服务器；然后在 `scripts/sky_figure.py` 里重新描一圈轮廓和被风吹开的几缕头发，再在 `web/` 中运行 `python3 scripts/sky_figure.py public/images/summer-sky.webp src/sky/figure.webp look.jpg`（需要 Pillow、numpy 和 scipy），用 `look.jpg` 检查；风吹得动的地方描在 `scripts/wind.py` 里，每次重新生成轮廓后都要接着运行 `python3 scripts/wind.py src/sky/figure.webp src/sky/wind.webp public/images/summer-sky.webp look.jpg`，再照新的位置重画白伞（见上文）；`src/sky/stars.svg` 的星星也要避开人物、海面和文字，太阳与月亮的路线在 `src/sky/painted.css` 的 `.sun-and-moon`。顶栏后面的天空和每页结尾的海也出自这幅画，换图后同样重新生成：`python3 scripts/sky_above.py public/images/summer-sky.webp src/sky/above.webp` 与 `python3 scripts/sea.py public/images/summer-sky.webp src/sky`（主图的尺寸和画里各处的位置写在 `sea.py` 开头，海平线与水面上的光在哪里，还写在 `src/sky/shore.css`）；小城的灯是照着画描在 `src/sky/town.svg` 里的。

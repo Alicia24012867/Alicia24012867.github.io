@@ -1542,7 +1542,10 @@
   font-size: var(--text-base);
   line-height: 1.9;
 }
-.contact-copy .button {
+.contact-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-top: 24px;
 }
 .contact-copy .button .icon {
