@@ -69,7 +69,7 @@
 .star-words {
   position: absolute;
   top: calc(var(--header-height) + 24px);
-  left: max(var(--gutter), (100% - 1240px) / 2);
+  left: max(var(--gutter), (100% - var(--widest)) / 2);
   width: min(400px, 100% - 2 * var(--gutter));
   color: var(--muted);
   font-size: var(--text-base);
@@ -89,7 +89,7 @@
   font-family: var(--font-display);
   font-size: clamp(44px, 5vw, 68px);
   font-style: italic;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.15;
 }
 .star-words h1 > span {

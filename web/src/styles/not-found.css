@@ -89,7 +89,8 @@
 .not-found-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  align-items: center;
+  gap: 12px 26px;
   margin-top: 30px;
 }
 .not-found-stars {
@@ -145,8 +146,6 @@
 .not-found-suggestions small {
   color: var(--muted);
   font-size: var(--text-xs);
-  letter-spacing: 1px;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 .not-found-suggestions .icon {
@@ -220,11 +219,7 @@
     margin-top: 16px;
   }
   .not-found-links {
-    gap: 10px;
+    gap: 10px 22px;
     margin-top: 24px;
-  }
-  .not-found-links .button {
-    gap: 8px;
-    padding-inline: 14px;
   }
 }

@@ -1,6 +1,6 @@
 /* The scene is as large as leaves it whole on the screen. */
 .desk-place {
-  max-width: clamp(760px, 172svh - 300px, 1180px);
+  max-width: clamp(760px, 172svh - 300px, var(--widest));
   padding-block: 40px 96px;
 }
 .desk-actions {

@@ -208,7 +208,7 @@ export function drawWriting(
   context.fillStyle = ground;
   context.fill();
 
-  // The rose and blue of an airmail letter round it, as on the card it was opened from.
+  // The rose and blue of an airmail letter round it.
   context.save();
   const edge = new Path2D();
   edge.roundRect(0, 0, width, height, 26);

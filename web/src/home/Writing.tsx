@@ -1,25 +1,20 @@
 import posts from 'virtual:articles/recent';
 import Icon from '../components/Icon';
-import { textLanguage } from '../content/language.mjs';
-import { tied } from '../content/title';
+import Part from '../components/layout/Part';
 import { wikiUrl } from '../config/sites.mjs';
-import Stamp from '../stamps/Stamp';
 import { postDay } from '../content/day';
+import Entry from '../content/Entry';
+import Stamp from '../stamps/Stamp';
 
 /** The newest posts, each with its stamp. */
 export default function Writing() {
   if (!posts.length) return null;
   const now = new Date();
   return (
-    <section
-      className="writing-section section-space journal-width"
+    <Part
       id="writing"
-      aria-labelledby="writing-title"
-    >
-      <div className="writing-intro">
-        <h2 className="part-title" id="writing-title">
-          Written along the way
-        </h2>
+      title="Written along the way"
+      about={
         <div className="writing-more">
           <a className="more-link" href="/blog/">
             All posts <Icon name="arrow" />
@@ -28,32 +23,26 @@ export default function Writing() {
             Wiki <Icon name="arrow" />
           </a>
         </div>
-      </div>
-      <ol className="writing-list">
+      }
+    >
+      <ol className="entries">
         {posts.map(({ title, date, path, locked, description, readingMinutes }) => (
-          <li key={path} data-arrive="">
-            <div>
-              <p className="writing-when">
-                <time dateTime={date}>{postDay(date, now)}</time>
-                {locked && (
-                  <span>
-                    <Icon name="lock" /> Locked
-                  </span>
-                )}
-              </p>
-              <h3 lang={textLanguage(title)}>
-                <a href={path}>{tied(title)}</a>
-              </h3>
-              {description && (
-                <p className="writing-about" lang={textLanguage(description)}>
-                  {description}
-                </p>
-              )}
-            </div>
-            <Stamp path={path} of={{ locked, readingMinutes }} />
-          </li>
+          <Entry
+            key={path}
+            href={path}
+            title={title}
+            about={description}
+            stamp={<Stamp path={path} of={{ locked, readingMinutes }} />}
+          >
+            <time dateTime={date}>{postDay(date, now)}</time>
+            {locked && (
+              <span>
+                <Icon name="lock" /> Locked
+              </span>
+            )}
+          </Entry>
         ))}
       </ol>
-    </section>
+    </Part>
   );
 }

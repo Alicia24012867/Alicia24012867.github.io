@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import latestPost from 'virtual:articles/latest';
+import Part from '../components/layout/Part';
 import { profile } from '../config/profile';
 import { albumUrl } from '../config/album';
 import { postDay } from '../content/day';
@@ -67,14 +68,11 @@ function useLatestRepo(card: RefObject<HTMLElement | null>) {
 
 /** What Alicia is at just now: two chosen topics, the latest push to GitHub and the newest post. */
 export default function RightNow() {
-  const list = useRef<HTMLElement>(null);
+  const list = useRef<HTMLDListElement>(null);
   const repo = useLatestRepo(list);
   return (
-    <aside className="right-now" ref={list} aria-labelledby="now-title">
-      <h2 className="part-title" id="now-title">
-        Right now
-      </h2>
-      <dl>
+    <Part id="now" title="Right now">
+      <dl className="right-now" ref={list}>
         <div>
           <dt>Exploring</dt>
           <dd>GPU parallelism</dd>
@@ -118,6 +116,6 @@ export default function RightNow() {
           </dd>
         </div>
       </dl>
-    </aside>
+    </Part>
   );
 }

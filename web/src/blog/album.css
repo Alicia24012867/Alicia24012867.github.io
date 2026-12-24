@@ -32,7 +32,6 @@
   color: var(--accent-ink);
 }
 .album-header .eyebrow {
-  justify-content: center;
   margin-bottom: 4px;
 }
 .album-header h1 {

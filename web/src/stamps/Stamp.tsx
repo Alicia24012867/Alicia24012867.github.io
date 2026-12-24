@@ -9,7 +9,7 @@ import './stamps.css';
 
 /** A day as it is kept, in words: December 23, 2026. */
 const inWords = new Intl.DateTimeFormat('en', { dateStyle: 'long' });
-export const readOn = (day: string) => inWords.format(new Date(`${day}T12:00`));
+const readOn = (day: string) => inWords.format(new Date(`${day}T12:00`));
 
 /** The paper of a stamp with its picture, and what else is on it. Without `alt` it says nothing. */
 function Paper({

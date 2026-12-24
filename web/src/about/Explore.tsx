@@ -8,10 +8,13 @@ import InterestDialog from './InterestDialog';
 export default function Explore() {
   const [interest, setInterest] = useState<Interest | null>(null);
   return (
-    <section className="explore journal-width" id="explore" aria-labelledby="explore-title">
-      <h2 className="part-title" id="explore-title">
-        What I am exploring
-      </h2>
+    <section className="explore page-width" id="explore" aria-labelledby="explore-title">
+      <header>
+        <h2 id="explore-title">What I am exploring</h2>
+        <a className="more-link" href="/desk/#laboratory">
+          Try it in the Little Laboratory <Icon name="arrow" />
+        </a>
+      </header>
       <div className="interest-grid">
         {interests.map((item) => (
           <article className="interest-card" key={item.id} data-arrive="">
@@ -29,11 +32,6 @@ export default function Explore() {
           </article>
         ))}
       </div>
-      <p className="explore-more">
-        <a className="more-link" href="/desk/#laboratory">
-          Try the experiments in the Little Laboratory <Icon name="arrow" />
-        </a>
-      </p>
       <InterestDialog interest={interest} close={() => setInterest(null)} />
     </section>
   );

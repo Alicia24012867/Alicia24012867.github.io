@@ -1,9 +1,7 @@
 .collected small,
 .letter-paper time {
   display: block;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font: 500 12px/1.8 var(--font-body, sans-serif);
+  font: 400 12px/1.8 var(--font-body, sans-serif);
   color: var(--accent-ink);
   margin-bottom: 4px;
 }
@@ -45,7 +43,6 @@
 .room-sheet h3 {
   font: italic 400 clamp(28px, 3vw, 38px) / 1.3 var(--font-display);
   color: var(--heading);
-  letter-spacing: 0;
 }
 .room-sheet h3 {
   font-size: 26px;
@@ -261,7 +258,7 @@
 .shelf-letters {
   background-position: right;
 }
-/* The room of the contact card: a small card with the sky on it. */
+/* The room of the postcards: a small card with the sky on it. */
 .room-sheet > header .shelf-postcard {
   width: 66px;
   aspect-ratio: 3 / 2;

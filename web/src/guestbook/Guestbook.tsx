@@ -22,7 +22,7 @@ function SiteGuestbook() {
   const { value: Thread, failed, offline } = useNearLoad(container, loadThread);
 
   return (
-    <section ref={container} className="guestbook journal-width" aria-label="Notes from visitors">
+    <section ref={container} className="guestbook page-width" aria-label="Notes from visitors">
       <div className="guestbook-widget">
         {Thread ? (
           <Thread
@@ -60,7 +60,7 @@ function GiscusGuestbook() {
   const { Widget, ready, failed, offline, theme } = useCommentWidget(container, backlink);
 
   return (
-    <section ref={container} className="guestbook journal-width" aria-label="Notes from visitors">
+    <section ref={container} className="guestbook page-width" aria-label="Notes from visitors">
       <div className="guestbook-widget">
         {Widget && (
           <Widget

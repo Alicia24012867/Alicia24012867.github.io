@@ -49,9 +49,9 @@ export default function ArticleBody({
         />
         <div className="reading-foot">
           <EndStamp path={articlePath(collection, article.slug)} of={article} />
+          <ArticleTags article={article} collection={collection} />
           <HandwrittenSignature />
         </div>
-        <ArticleTags article={article} collection={collection} />
       </div>
       <ArticleToc headings={article.headings} bodyRef={bodyRef} minutes={article.readingMinutes} />
       <ArticleFigures key={article.slug} bodyRef={bodyRef} />

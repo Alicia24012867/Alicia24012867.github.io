@@ -61,10 +61,7 @@ export default function AdminApp() {
         </p>
       ) : !user ? (
         <div className="admin-gate">
-          <p className="eyebrow">
-            <span aria-hidden="true" />
-            ADMIN
-          </p>
+          <p className="eyebrow">Admin</p>
           <h1>Sign in to manage the blog</h1>
           <a className="button button-primary" href={signInUrl('/admin/')}>
             <Icon name="key" />

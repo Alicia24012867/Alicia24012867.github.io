@@ -7,9 +7,10 @@ import './shore.css';
 /**
  * The sea that a page comes down to at its end: that of the homepage's picture (scripts/sea.py),
  * with waves that heave, in the light of the hour. The picture is fetched once the reader is near.
- * After an article the words over the sea are a line drawn from the library, to close it with.
+ * On the homepage it is whole, with the words of the site in its clouds. Other pages have less of
+ * its sky, and an article closes with a line drawn from the library above it.
  */
-export default function Shore({ reading }: { reading: boolean }) {
+export default function Shore({ whole, reading }: { whole: boolean; reading: boolean }) {
   const shore = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const place = shore.current;
@@ -34,7 +35,7 @@ export default function Shore({ reading }: { reading: boolean }) {
   return (
     <>
       {reading && <DrawnLine place="afterword" />}
-      <div className="shore" ref={shore}>
+      <div className={whole ? 'shore' : 'shore is-low'} ref={shore}>
         <span className="sea-view" aria-hidden="true">
           <i className="sea" />
           <i className="sea is-wave" />
@@ -42,7 +43,7 @@ export default function Shore({ reading }: { reading: boolean }) {
         </span>
         {sky.light && <SkyLight />}
         <Fog />
-        {!reading && (
+        {whole && (
           <p className="shore-words" data-arrive="">
             <span>Logic in code.</span> <span>Poetry in life.</span>
           </p>

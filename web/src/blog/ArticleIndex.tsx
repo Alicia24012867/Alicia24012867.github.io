@@ -1,14 +1,14 @@
 import { memo, useDeferredValue, useMemo } from 'react';
 import { articleSections, blogIndex } from './catalog';
-import { albumSlug } from '../config/album';
 import OpenBook from './OpenBook';
 import ArticleTags from '../content/ArticleTags';
 import Icon from '../components/Icon';
 import PageHead from '../components/layout/PageHead';
+import Part from '../components/layout/Part';
 import Stamp from '../stamps/Stamp';
 import type { ArticleSummary } from '../content/types';
-import ArticleMeta from '../content/ArticleMeta';
-import Marked from '../content/Marked';
+import { postDay } from '../content/day';
+import Entry from '../content/Entry';
 import { articlePath, articleUrl } from '../content/urls';
 import { textLanguage } from '../content/language.mjs';
 import { useListingQuery } from '../hooks/useListingQuery';
@@ -22,76 +22,6 @@ import {
 /** Up to how many posts the list is without tools. */
 const shortList = 8;
 
-const monthOf = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-
-/** The day a post was written, set large beside it as in a journal. */
-function EntryDate({ date }: { date: string }) {
-  const day = date.slice(0, 10);
-  return (
-    <p className="journal-entry-date">
-      <span className="visually-hidden">Posted on </span>
-      <time dateTime={date} title={date}>
-        <strong>{Number(day.slice(8))}</strong> <span>{monthOf.format(Date.parse(day))}</span>
-      </time>
-    </p>
-  );
-}
-
-function JournalEntry({
-  article,
-  onTag,
-  query,
-  sort,
-}: {
-  article: ArticleSummary;
-  onTag: (tag: string) => void;
-  query: string;
-  sort: ArticleSort;
-}) {
-  return (
-    <article className="journal-entry" data-arrive="">
-      <EntryDate date={article.date} />
-      <div className="journal-entry-content">
-        <div className="journal-entry-marks">
-          {article.pin && <span className="article-pin">Pinned</span>}
-          {article.slug === albumSlug && !article.locked && (
-            <a
-              className="album-link"
-              href={articleUrl('blog', article.slug, query, sort) + '#album'}
-            >
-              <Icon name="image" />
-              Open album
-            </a>
-          )}
-          {article.locked && (
-            <span className="article-lock">
-              <Icon name="lock" />
-              Locked
-            </span>
-          )}
-          {/* A locked post's length is sealed with it. */}
-          <ArticleMeta article={article} readingTime={!article.locked} compact />
-        </div>
-        <h3 className="article-title">
-          <a
-            href={articleUrl('blog', article.slug, query, sort)}
-            lang={textLanguage(article.title)}
-          >
-            <Marked text={article.title} query={query} />
-          </a>
-        </h3>
-        {article.description && (
-          <p lang={textLanguage(article.description)}>
-            <Marked text={article.description} query={query} />
-          </p>
-        )}
-        <ArticleTags article={article} onTag={onTag} />
-      </div>
-      <Stamp path={articlePath('blog', article.slug)} of={article} />
-    </article>
-  );
-}
-
 const JournalEntries = memo(function JournalEntries({
   entries,
   onTag,
@@ -103,9 +33,31 @@ const JournalEntries = memo(function JournalEntries({
   query: string;
   sort: ArticleSort;
 }) {
-  return entries.map((article) => (
-    <JournalEntry article={article} key={article.slug} onTag={onTag} query={query} sort={sort} />
-  ));
+  const now = new Date();
+  return (
+    <ol className="entries">
+      {entries.map((article) => (
+        <Entry
+          key={article.slug}
+          href={articleUrl('blog', article.slug, query, sort)}
+          title={article.title}
+          about={article.description}
+          query={query}
+          // Among them may be the word that was searched for.
+          more={query && <ArticleTags article={article} onTag={onTag} />}
+          stamp={<Stamp path={articlePath('blog', article.slug)} of={article} />}
+        >
+          <time dateTime={article.date}>{postDay(article.date, now)}</time>
+          {article.pin && <span>Pinned</span>}
+          {article.locked && (
+            <span>
+              <Icon name="lock" /> Locked
+            </span>
+          )}
+        </Entry>
+      ))}
+    </ol>
+  );
 });
 
 export default function ArticleIndex() {
@@ -129,9 +81,9 @@ export default function ArticleIndex() {
       <PageHead kind="Blog" title="Stories of discovery" drawing={<OpenBook />}>
         Ideas from code, moments of understanding, and everyday memories worth keeping.
       </PageHead>
-      <div className="journal-width journal-list-section">
+      <div className="journal-list-section">
         {tools && (
-          <div className="journal-toolbar">
+          <div className="journal-toolbar page-width">
             {shelves.length > 1 && (
               <nav className="journal-section-nav" aria-label="Blog categories">
                 {shelves.map(({ section }) => (
@@ -185,25 +137,19 @@ export default function ArticleIndex() {
             </div>
           ) : (
             shelves.map(({ section, entries }) => (
-              <section
-                className="journal-shelf"
-                id={section.anchorId}
+              <Part
                 key={section.id}
-                aria-labelledby={`shelf-${section.anchorId}`}
+                id={section.anchorId}
+                title={section.label}
+                about={section.description && <p>{section.description}</p>}
               >
-                <div className="journal-shelf-heading">
-                  <h2 className="part-title" id={`shelf-${section.anchorId}`}>
-                    {section.label}
-                  </h2>
-                  {section.description && <p>{section.description}</p>}
-                </div>
                 <JournalEntries
                   entries={entries}
                   onTag={setQuery}
                   query={deferredQuery}
                   sort={sort}
                 />
-              </section>
+              </Part>
             ))
           )}
         </div>

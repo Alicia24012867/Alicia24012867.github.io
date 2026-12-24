@@ -20,9 +20,9 @@ export default function ReadingPage({
   return (
     <div className={`reading-page${loading ? ' reading-loading' : ''}`} aria-busy={loading}>
       <Sky className={`page-sky over-clouds reading-sky${children ? '' : ' is-alone'}`}>
-        <div className="journal-width">{heading}</div>
+        <div className="page-width">{heading}</div>
       </Sky>
-      {children && <div className="journal-width">{children}</div>}
+      {children && <div className="page-width">{children}</div>}
     </div>
   );
 }

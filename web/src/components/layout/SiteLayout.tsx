@@ -38,7 +38,7 @@ export default function SiteLayout({
       <main id="main">{children}</main>
       {features.subscriptions && section !== 'not-found' && section !== 'sky' && <Subscribe />}
       {/* On the missing page the picture reaches down to the footer. */}
-      {section !== 'not-found' && <Shore reading={reading} />}
+      {section !== 'not-found' && <Shore whole={section === 'home'} reading={reading} />}
       <footer className="site-footer page-width">
         <div>
           <a className="footer-brand" href="/">

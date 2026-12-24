@@ -1,0 +1,92 @@
+/* What is written, one under another: a title, a sentence, the day. Space keeps them apart. */
+.entries {
+  display: grid;
+  gap: 44px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 32px;
+}
+.entry h3 {
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  transition: color 0.2s;
+}
+/* The whole entry leads to it. */
+.entry h3 a::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -14px 0;
+}
+.entry:hover h3 {
+  color: var(--blue-strong);
+}
+.entry p {
+  max-width: 620px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--text-base);
+  line-height: 1.85;
+  text-wrap: pretty;
+}
+.entry .article-meta {
+  margin-top: 6px;
+}
+.entry .article-meta .icon {
+  width: 12px;
+  height: 12px;
+}
+/* Every item carries its own leading dot; the container is shifted left by one
+   separator width and clipped there, so a wrapped line never starts with "·". */
+.article-meta {
+  --meta-gap: 10px;
+  --meta-sep: calc(var(--meta-gap) * 2 + 0.3em);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 4px;
+  margin-inline-start: calc(var(--meta-sep) * -1);
+  clip-path: inset(-8px -8px -8px var(--meta-sep));
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.8;
+}
+.article-meta > * {
+  position: relative;
+  padding-inline-start: var(--meta-sep);
+}
+.article-meta > *::before {
+  content: '·';
+  position: absolute;
+  left: 0;
+  width: var(--meta-sep);
+  text-align: center;
+  color: #abc1d3;
+}
+@media (max-width: 600px) {
+  .article-meta {
+    --meta-gap: 7px;
+    font-size: var(--text-xs);
+  }
+  .entries {
+    gap: 36px;
+  }
+  .entry {
+    gap: 20px;
+  }
+  .entry h3 {
+    font-size: 21px;
+  }
+}

@@ -45,18 +45,12 @@ export default function Hero() {
           <p className="hero-subtitle">
             <span>Between code and blue skies,</span> <span>following my curiosity.</span>
           </p>
-          <p className="hero-description">{profile.intro}</p>
           <div className="hero-buttons">
             <a className="button button-primary" href="/about/">
               Meet Alicia
               <Icon name="arrow" />
             </a>
-            <a
-              className="button button-ghost"
-              href={profile.github}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a className="more-link" href={profile.github} target="_blank" rel="noreferrer">
               <Icon name="github" />
               My GitHub
             </a>

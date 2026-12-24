@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Icon from '../components/Icon';
+import Part from '../components/layout/Part';
 import { friendLinks, visibleLinks } from '../config/links';
 import { linkAddress, linkIcon, type LinkIcon } from './linkIcon';
 
@@ -37,11 +38,8 @@ function SiteIcon({ icon }: { icon: LinkIcon }) {
 export default function Friends() {
   if (!friends.length) return null;
   return (
-    <section className="friends journal-width" id="friends" aria-labelledby="friends-title">
-      <h2 className="part-title" id="friends-title">
-        Friends
-      </h2>
-      <ul>
+    <Part id="friends" title="Friends">
+      <ul className="friends">
         {friends.map((friend) => (
           <li key={friend.url}>
             <a href={friend.url.trim()} target="_blank" rel="noopener noreferrer">
@@ -54,6 +52,6 @@ export default function Friends() {
           </li>
         ))}
       </ul>
-    </section>
+    </Part>
   );
 }

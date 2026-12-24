@@ -145,10 +145,7 @@
 .article-body h2 {
   position: relative;
   font-size: calc(25px * var(--reading-scale, 1));
-  letter-spacing: 0.4px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
-  margin: 48px 0 20px;
+  margin: 54px 0 16px;
 }
 /* A section or a footnote lights up for a moment as a link leads to it. */
 @keyframes is-found {
@@ -1112,8 +1109,6 @@
 .link-preview-meta {
   color: var(--muted);
   font-size: var(--text-xs);
-  letter-spacing: 1px;
-  text-transform: uppercase;
 }
 .link-preview .link-preview-title {
   margin-top: 2px;
@@ -1414,50 +1409,23 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 32px;
   max-width: 700px;
-  margin: 48px 0 0;
+  margin: 60px 0 0;
 }
+/* The stamp of the post is at the outer end. */
 .article-pager a {
   position: relative;
-  isolation: isolate;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 5px;
+  gap: 3px;
   min-width: 0;
-  min-height: 104px;
-  /* The stamp of the post is at the far end. */
-  padding: 17px 96px 16px 20px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--section);
-  transition:
-    border-color 0.25s,
-    box-shadow 0.35s,
-    translate 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+  min-height: 78px;
+  padding-left: 76px;
 }
-/* A patch of the sky comes out from the side it leads to. */
-.article-pager a::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(100deg, var(--mist), transparent 62%);
-  opacity: 0;
-  transition: opacity 0.35s;
-}
-.article-pager .pager-newer::before {
-  background: linear-gradient(260deg, var(--mist), transparent 62%);
-}
-.article-pager a:hover {
-  border-color: var(--control-border);
-  box-shadow: 0 12px 28px #20477517;
-  translate: 0 -3px;
-}
-.article-pager a:hover::before {
-  opacity: 1;
+.article-pager a:hover strong {
+  color: var(--blue-strong);
 }
 .pager-way {
   display: flex;
@@ -1465,7 +1433,6 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   gap: 8px;
   color: var(--muted);
   font-size: var(--text-xs);
-  letter-spacing: 0.8px;
 }
 .pager-way .icon {
   width: 14px;
@@ -1483,25 +1450,20 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
 }
 .article-pager .pager-newer {
   align-items: flex-end;
-  padding: 17px 20px 16px 96px;
+  padding: 0 76px 0 0;
   text-align: right;
 }
 .article-comments {
   max-width: 700px;
-  margin: 48px 0 0;
-  padding-top: 30px;
-  border-top: 1px solid var(--line);
+  margin: 72px 0 0;
   scroll-margin-top: 14px;
   /* Never a scroll anchor: comments that grow once the reader is past their top keep the end
      of the page still, while text above them in view still holds its place. */
   overflow-anchor: none;
 }
+/* As large as the titles in the text above. */
 .comments-heading h2 {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: 27px;
-  font-weight: 400;
-  letter-spacing: 0;
+  font-size: 25px;
 }
 .comments-heading > p:last-child {
   margin-top: 8px;
@@ -2069,9 +2031,6 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   translate: 0 var(--at);
 }
 /* What it is about, under its last line. */
-.reading-content > .article-tags {
-  margin-top: 24px;
-}
 /* What can be done with the text: a row of quiet buttons under its title. */
 .reading-actions {
   margin-top: 16px;

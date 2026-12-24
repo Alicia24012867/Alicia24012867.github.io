@@ -45,7 +45,7 @@
 }
 
 /* The first page: what it is, and a search through all of it. */
-.wiki .page-head > .journal-width {
+.wiki .page-head > .page-width {
   padding-block: 58px 96px;
 }
 .wiki .page-head h1 {
@@ -81,52 +81,16 @@
   }
 }
 
-/* Its contents: a topic at the left, and beside it all there is on it. */
+/* Its contents, topic by topic. */
 .wiki-contents {
-  padding-block: 34px 90px;
+  padding-block: 16px 60px;
 }
 .wiki-found {
-  margin-bottom: 8px;
+  padding-top: 22px;
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.wiki-topic {
-  display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
-  gap: 64px;
-  padding-block: 40px;
-  scroll-margin-top: var(--header-height);
-}
-.wiki-topic + .wiki-topic {
-  border-top: 1px solid var(--line);
-}
-.wiki-topic > header p {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.wiki-topic > ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.wiki-entry + .wiki-entry {
-  margin-top: 36px;
-}
-.wiki-entry h3 {
-  font-size: 23px;
-  line-height: 1.5;
-}
-.wiki-entry h3 a:hover {
-  color: var(--blue-strong);
-}
-.wiki-entry > p {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: var(--text-base);
-  line-height: 1.85;
-}
-.wiki-entry .search-excerpt {
+.entry .search-excerpt {
   display: -webkit-box;
   overflow: hidden;
   font-size: var(--text-sm);
@@ -135,10 +99,6 @@
   -webkit-line-clamp: 2;
   text-wrap: wrap;
 }
-.wiki-entry .article-meta {
-  margin-top: 10px;
-}
-
 /* A note: where it belongs, and its contents to the left of the text. */
 .wiki-path {
   display: flex;
@@ -180,8 +140,7 @@
   margin-top: 0;
 }
 .wiki-others h2 {
-  font-size: var(--text-base);
-  letter-spacing: 0.2px;
+  font-size: 19px;
 }
 .wiki-others ul {
   margin: 6px 0 0;
@@ -201,13 +160,9 @@
   .wiki .reading-layout {
     grid-template-columns: 180px minmax(0, 1fr);
   }
-  .wiki-topic {
-    grid-template-columns: 190px minmax(0, 1fr);
-    gap: 40px;
-  }
 }
 @media (max-width: 760px) {
-  .wiki .page-head > .journal-width {
+  .wiki .page-head > .page-width {
     grid-template-columns: minmax(0, 1fr);
     padding-block: 34px 66px;
   }
@@ -223,11 +178,6 @@
     display: grid;
   }
   .wiki-contents {
-    padding-block: 10px 60px;
-  }
-  .wiki-topic {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-    padding-block: 30px;
+    padding-block: 6px 40px;
   }
 }

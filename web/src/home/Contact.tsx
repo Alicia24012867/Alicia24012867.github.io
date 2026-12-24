@@ -1,5 +1,6 @@
 import { lazy, useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon';
+import Part from '../components/layout/Part';
 import { profile } from '../config/profile';
 import Room, { useRoom } from '../study/Room';
 import Postage from './Postage';
@@ -25,55 +26,37 @@ export default function Contact() {
 
   const copied = copyStatus.startsWith('Email copied');
   return (
-    <section
-      className="contact-section section-space journal-width"
-      id="contact"
-      aria-labelledby="contact-title"
-    >
-      <div className="contact-card" data-arrive="">
-        <div className="contact-copy">
-          <h2 className="part-title" id="contact-title">
-            Let our worlds meet
-          </h2>
-          <p>Have a question about code, learning, or an interesting idea? Say hello.</p>
-          <div className="contact-ways">
-            <a className="button button-primary" href={`mailto:${profile.email}`}>
-              <Icon name="mail" />
-              Send an email
-            </a>
-            <a
-              className="button button-ghost"
-              href="#postcard"
-              id="postcard"
-              aria-haspopup="dialog"
-            >
-              <Icon name="pen" />
-              Write a postcard
-            </a>
+    <>
+      <Part id="contact" title="Let our worlds meet" className="contact">
+        <div className="mail" data-arrive="">
+          <div>
+            <p>Have a question about code, learning, or an interesting idea? Say hello.</p>
+            <p className="mail-address">
+              <a href={`mailto:${profile.email}`}>{profile.email}</a>
+              <button className="icon-button" onClick={copyEmail} aria-label="Copy email address">
+                <Icon name={copied ? 'check' : 'copy'} />
+              </button>
+            </p>
+            <p className="mail-ways">
+              <a className="more-link" href="#postcard" id="postcard" aria-haspopup="dialog">
+                Write a postcard <Icon name="arrow" />
+              </a>
+              <a className="more-link" href="/guestbook/">
+                Leave a note in the guestbook <Icon name="arrow" />
+              </a>
+            </p>
+            <p className="copy-status" role="status">
+              {copyStatus}
+            </p>
           </div>
-          <a className="more-link" href="/guestbook/">
-            Or leave a note in the guestbook <Icon name="arrow" />
-          </a>
-        </div>
-        <div className="contact-address">
           <Postage />
-          <p>
-            <small>To</small> {profile.fullName}
-          </p>
-          <button className="email-copy" onClick={copyEmail} aria-label="Copy email address">
-            <span>{profile.email}</span>
-            <Icon name={copied ? 'check' : 'copy'} />
-          </button>
-          <p className="copy-status" role="status">
-            {copyStatus}
-          </p>
         </div>
-      </div>
+      </Part>
       {room && (
         <Room id={room.id} title="A Postcard to Alicia" close={() => leave('#contact')}>
           <room.Content />
         </Room>
       )}
-    </section>
+    </>
   );
 }

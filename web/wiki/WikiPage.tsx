@@ -16,7 +16,7 @@ export function WikiSky({ className, children }: { className: string; children: 
   return (
     <section className={`page-sky over-clouds ${className}`}>
       <span className="sky-light" aria-hidden="true" />
-      <div className="journal-width">{children}</div>
+      <div className="page-width">{children}</div>
     </section>
   );
 }
@@ -60,7 +60,7 @@ export function NotePage({ note, children }: { note: ArticleSummary; children: R
           </div>
         </header>
       </WikiSky>
-      <div className="journal-width">{children}</div>
+      <div className="page-width">{children}</div>
     </div>
   );
 }

@@ -186,6 +186,17 @@
   }
 }
 
+/* Less of the sky: the rest of the picture is above the edge. */
+.shore.is-low {
+  --less: calc(186 * var(--u));
+  height: calc(var(--tall) - var(--less));
+  background-position: 0 100%;
+  background-size: 100% var(--tall);
+}
+.shore.is-low > :is(.sea-view, .sky-light, .sky-fog) {
+  top: calc(var(--less) * -1);
+}
+
 /* What the site is about, written in that sky. */
 .shore-words {
   position: absolute;

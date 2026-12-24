@@ -19,7 +19,7 @@ export default function PageHead({
 }) {
   return (
     <Sky className="page-sky over-clouds page-head">
-      <div className="journal-width">
+      <div className="page-width">
         <div>
           <p className="eyebrow">{kind}</p>
           <h1>

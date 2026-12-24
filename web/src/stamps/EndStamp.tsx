@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import Stamp, { readOn } from './Stamp';
+import Stamp from './Stamp';
 import { mark, useMark } from './useMark';
 
 /**
@@ -8,9 +8,8 @@ import { mark, useMark } from './useMark';
  */
 export default function EndStamp({ path, of }: Pick<ComponentProps<typeof Stamp>, 'path' | 'of'>) {
   const place = useRef<HTMLDivElement>(null);
-  const day = useMark(path);
   const [fresh, setFresh] = useState(false);
-  const read = !!day;
+  const read = !!useMark(path);
   useEffect(() => {
     if (read) return;
     let timer = 0;
@@ -36,12 +35,6 @@ export default function EndStamp({ path, of }: Pick<ComponentProps<typeof Stamp>
   return (
     <div className="end-stamp" ref={place} data-mark={fresh ? 'falls' : undefined}>
       <Stamp path={path} of={of} />
-      {day && (
-        <p aria-hidden="true">
-          <strong>Read to the end</strong>
-          <span>{readOn(day)}</span>
-        </p>
-      )}
     </div>
   );
 }

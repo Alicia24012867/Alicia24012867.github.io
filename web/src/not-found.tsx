@@ -63,11 +63,11 @@ showPage(import.meta.url, () => {
               <a className="button button-primary" href="/">
                 Back to Home <Icon name="arrow" />
               </a>
-              <a className="button button-ghost" href="/blog/">
-                Blog
+              <a className="more-link" href="/blog/">
+                Blog <Icon name="arrow" />
               </a>
-              <a className="button button-ghost" href={wikiUrl}>
-                Wiki
+              <a className="more-link" href={wikiUrl}>
+                Wiki <Icon name="arrow" />
               </a>
             </nav>
             <p className="not-found-stars">

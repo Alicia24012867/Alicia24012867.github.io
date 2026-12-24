@@ -1,8 +1,9 @@
 import { memo, useDeferredValue, useMemo } from 'react';
 import Icon from '../src/components/Icon';
 import '../src/components/layout/page-head.css';
+import Part from '../src/components/layout/Part';
 import ArticleTags from '../src/content/ArticleTags';
-import Marked from '../src/content/Marked';
+import Entry from '../src/content/Entry';
 import { textLanguage } from '../src/content/language.mjs';
 import { excerptOf } from '../src/content/search';
 import type { ArticleSummary } from '../src/content/types';
@@ -41,27 +42,26 @@ const Notes = memo(function Notes({
   onTag: (tag: string) => void;
 }) {
   return (
-    <ul>
+    <ul className="entries">
       {notes.map((note) => (
-        <li key={note.slug} className="wiki-entry">
-          <h3 className="article-title">
-            <a href={articleUrl('notes', note.slug, query)} lang={textLanguage(note.title)}>
-              <Marked text={note.title} query={query} />
-            </a>
-          </h3>
-          {note.description && (
-            <p lang={textLanguage(note.description)}>
-              <Marked text={note.description} query={query} />
-            </p>
-          )}
-          <Excerpt body={bodyOf(note.slug)} query={query} />
-          <div className="article-meta">
-            {note.locked && <span>Locked</span>}
-            <Updated note={note} />
-            {!note.locked && <span className="reading-time">{note.readingMinutes} min read</span>}
-          </div>
-          <ArticleTags article={note} onTag={onTag} />
-        </li>
+        <Entry
+          key={note.slug}
+          href={articleUrl('notes', note.slug, query)}
+          title={note.title}
+          about={note.description}
+          query={query}
+          more={
+            query && (
+              <>
+                <Excerpt body={bodyOf(note.slug)} query={query} />
+                <ArticleTags article={note} onTag={onTag} />
+              </>
+            )
+          }
+        >
+          <Updated note={note} />
+          {note.locked ? <span>Locked</span> : <span>{note.readingMinutes} min read</span>}
+        </Entry>
       ))}
     </ul>
   );
@@ -110,12 +110,12 @@ export default function WikiHome() {
         </div>
       </WikiSky>
       <div
-        className="journal-width wiki-contents"
+        className="wiki-contents"
         aria-live="polite"
         aria-busy={pending || query !== deferredQuery}
       >
         {searching && (
-          <p className="wiki-found">
+          <p className="wiki-found page-width">
             {pending
               ? 'Searching…'
               : failed
@@ -143,20 +143,14 @@ export default function WikiHome() {
         {!pending &&
           !failed &&
           topics.map(({ topic, notes }) => (
-            <section
-              className="wiki-topic"
-              id={topic.anchorId}
+            <Part
               key={topic.id}
-              aria-labelledby={`title-${topic.anchorId}`}
+              id={topic.anchorId}
+              title={topic.label}
+              about={topic.description && <p>{topic.description}</p>}
             >
-              <header>
-                <h2 className="part-title" id={`title-${topic.anchorId}`}>
-                  {topic.label}
-                </h2>
-                {topic.description && <p>{topic.description}</p>}
-              </header>
               <Notes notes={notes} query={deferredQuery} bodyOf={index.bodyOf} onTag={setQuery} />
-            </section>
+            </Part>
           ))}
       </div>
     </>

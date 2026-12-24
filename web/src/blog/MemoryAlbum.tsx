@@ -207,14 +207,12 @@ export default function MemoryAlbum({ article, backUrl }: { article: Article; ba
   return (
     <div className="memory-album" id="album">
       <Sky id={hashes[index]?.slice(1)} className="page-sky over-clouds">
-        <header className="journal-width album-header">
+        <header className="page-width album-header">
           <a className="journal-back" href={backUrl}>
             <Icon name="arrow" /> Back to blog
           </a>
           <div>
-            <p className="eyebrow">
-              <span /> MEMORY ALBUM <span />
-            </p>
+            <p className="eyebrow">Memory album</p>
             <h1 className="article-title">{article.title}</h1>
           </div>
           <a className="album-link" href="#">

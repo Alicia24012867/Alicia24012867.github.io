@@ -1,4 +1,5 @@
 import PageHead from '../components/layout/PageHead';
+import Part from '../components/layout/Part';
 import SiteLayout from '../components/layout/SiteLayout';
 import { profile } from '../config/profile';
 import Explore from './Explore';
@@ -12,11 +13,8 @@ export default function AboutPage() {
       <PageHead kind="About" title="Glad you are here" drawing={<Portrait />}>
         I’m {profile.name}. {profile.intro}
       </PageHead>
-      <section className="about-me journal-width" aria-labelledby="about-title">
+      <Part id="about" title="Always asking why">
         <div className="about-words">
-          <h2 className="part-title" id="about-title">
-            Always asking why
-          </h2>
           <p>{profile.description}</p>
           <p>
             I am exploring high-performance numerical computing, GPU programming, and ML systems.
@@ -24,8 +22,8 @@ export default function AboutPage() {
           </p>
           <p className="about-tools">{profile.skills.join(' · ')}</p>
         </div>
-        <RightNow />
-      </section>
+      </Part>
+      <RightNow />
       <Explore />
     </SiteLayout>
   );

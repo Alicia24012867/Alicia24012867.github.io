@@ -120,12 +120,11 @@
 .drawn-line .drawn-tools {
   margin-top: 4px;
 }
-/* The words after an article stand in the clouds over the sea. */
+/* The words after an article, just before the page comes down to the sea. */
 .drawn-line.is-afterword {
   z-index: 1;
-  top: 40px;
-  height: 172px;
-  margin-bottom: -172px;
+  min-height: 172px;
+  margin-bottom: -24px;
 }
 .is-afterword figcaption {
   color: var(--ink);
@@ -136,10 +135,8 @@
     padding-block: 34px 0;
   }
   .drawn-line.is-afterword {
-    top: 0;
-    height: auto;
-    margin-bottom: -120px;
-    padding-inline: var(--gutter);
+    min-height: 200px;
+    padding: 0 var(--gutter);
   }
   .drawn-line blockquote {
     font-size: 21px;

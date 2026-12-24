@@ -384,7 +384,6 @@ main.observatory {
   width: 24px;
 }
 .sky-sheet h2 {
-  letter-spacing: 0;
   margin: 16px 0;
   font: italic 400 32px/1.35 var(--font-display);
   outline: none;

@@ -1,0 +1,37 @@
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  /* The title stands on the first line of what is beside it. */
+  align-items: baseline;
+  gap: 24px 72px;
+  padding-block: 58px;
+  /* A jump here leaves the title a little below the header. */
+  scroll-margin-top: -22px;
+}
+.part > header > p {
+  max-width: 250px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-wrap: pretty;
+}
+.part > header > .more-link {
+  margin-top: 14px;
+}
+@media (max-width: 1000px) {
+  .part {
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+    column-gap: 44px;
+  }
+}
+@media (max-width: 760px) {
+  .part {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 38px;
+    scroll-margin-top: -8px;
+  }
+  .part > header > p {
+    max-width: none;
+    margin-top: 4px;
+  }
+}

@@ -30,7 +30,7 @@ export default function ArticleHeader({
       <p className="reading-description" lang={textLanguage(article.description)}>
         {article.description}
       </p>
-      {metadata && <ArticleMeta article={article} readingTime />}
+      {metadata && <ArticleMeta article={article} />}
       {actions && <div className="reading-actions">{actions}</div>}
     </header>
   );

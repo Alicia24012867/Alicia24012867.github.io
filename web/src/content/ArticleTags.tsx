@@ -4,15 +4,13 @@ import type { ArticleSummary } from './types';
 export default function ArticleTags({
   article,
   onTag,
-  showFormat = false,
   collection = 'blog',
 }: {
   article: ArticleSummary;
   onTag?: (tag: string) => void;
-  showFormat?: boolean;
   collection?: Collection;
 }) {
-  if (!article.tags.length && !showFormat) return null;
+  if (!article.tags.length) return null;
   return (
     <div className="article-tags">
       {article.tags.map((tag) =>
@@ -26,7 +24,6 @@ export default function ArticleTags({
           </a>
         ),
       )}
-      {showFormat && <span className="article-format">{article.format}</span>}
     </div>
   );
 }

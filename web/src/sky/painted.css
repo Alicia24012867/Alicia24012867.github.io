@@ -118,7 +118,7 @@
   padding-top: var(--above);
   mask:
     radial-gradient(
-        var(--words) 37.5% at max(var(--gutter), (100% - 1180px) / 2)
+        var(--words) 37.5% at max(var(--gutter), (100% - var(--widest)) / 2)
           calc(56% + var(--above) * 0.44),
         transparent calc(100% - 90px),
         #0000001f,
