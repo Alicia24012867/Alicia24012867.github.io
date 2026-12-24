@@ -100,19 +100,16 @@ export default function StarPage() {
           <Moon />
         </span>
         <div className="star-words" data-quiet="">
-          <p className="eyebrow">
-            <span /> A LITTLE PERSONAL UNIVERSE
-          </p>
+          <p className="eyebrow">Sky</p>
           <h1 id="star-title">
             Look up<span>.</span>
           </h1>
           <p>
-            The real stars over {place.city ?? 'your part of the world'} at this hour; by day the
-            light only hides them. Pull the sky to look round, and press a star to hear its story.
-          </p>
-          <p className="star-aside">
-            The blossom is on no other map: every petal is something written here.{' '}
-            <a href="/observatory/">The observatory</a> charts them by subject.
+            The real stars over {place.city ?? 'your part of the world'} at this hour, by day too.
+            Pull the sky to look round, and press a star to hear its story.{' '}
+            <span className="star-aside">
+              Every petal of the blossom is something written here.
+            </span>
           </p>
           <UpNow
             place={place}

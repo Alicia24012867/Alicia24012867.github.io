@@ -1,6 +1,6 @@
 # The desk and the album
 
-The three illustrations under the desk link to `/#laboratory`, `/#journal` and `/#letters`. Each opens a keyboard-accessible dialog and loads the corresponding code on demand. Escape returns to the desk. [Room.tsx](../web/src/study/Room.tsx) is the dialog that all of them share, with the postcards of the contact card too: `useRoom` opens the room named in the address, and `Room` says so when its code cannot be fetched.
+The three illustrations under the desk, on `/desk/`, link to `/desk/#laboratory`, `/desk/#journal` and `/desk/#letters`; the addresses they had on the homepage still lead there. Each opens a keyboard-accessible dialog and loads the corresponding code on demand. Escape returns to the desk. [Room.tsx](../web/src/study/Room.tsx) is the dialog that all of them share, with the postcards of the contact card too: `useRoom` opens the room named in the address, and `Room` says so when its code cannot be fetched.
 
 ## Living cover
 
@@ -12,7 +12,7 @@ Ocean waves uses a one-dimensional finite difference solver with a sinusoidal bo
 
 ## Journal
 
-The heart beside a phrase, public article, note or album photograph toggles a bookmark. The footer and desk both lead to the journal. Its last page, Stamps, keeps the postmarked stamps of the texts read to their end (see the [README](../README.md#配置与视觉规范)). Entries live in this browser’s local storage under `alicia-pressed-flowers-v1`, and the postmarks under `alicia-read`. They are not synced across devices and will disappear if site data is cleared.
+The heart beside a phrase, public article, note or album photograph toggles a bookmark. The desk leads to the journal. Its last page, Stamps, keeps the postmarked stamps of the texts read to their end (see the [README](../README.md#配置与视觉规范)). Entries live in this browser’s local storage under `alicia-pressed-flowers-v1`, and the postmarks under `alicia-read`. They are not synced across devices and will disappear if site data is cleared.
 
 ## Letters
 

@@ -1,0 +1,369 @@
+/* The three topics of the About page are windows, each on a sky of its own: a clear morning over a
+   chip its threads run through, a lilac evening over mountains that are normal curves, and a rose
+   dusk with a network for a constellation. The card they belong to is the bank of clouds they
+   rest on. InterestArtwork.tsx draws them. */
+.interest-visual {
+  /* From high up down to the clouds; what is drawn; the words. */
+  --heights: #7f92e6;
+  --heavens: #b9a5e8;
+  --lower: #f0b5d6;
+  --horizon: #ffdcd0;
+  --drawn: #fff;
+  position: relative;
+  flex-shrink: 0;
+  height: 214px;
+  overflow: hidden;
+  background: linear-gradient(
+    172deg,
+    var(--heights),
+    var(--heavens) 36%,
+    var(--lower) 68%,
+    var(--horizon) 92%
+  );
+}
+.interest-visual.is-hpc {
+  --heights: #54a3e8;
+  --heavens: #83c0f4;
+  --lower: #bfe0fb;
+  --horizon: #eef8ff;
+}
+.interest-visual.is-science {
+  --heights: #8ba4ee;
+  --heavens: #b7b6f3;
+  --lower: #e3c8ef;
+  --horizon: #fde3e4;
+}
+/* The nearer clouds have the colour of the card, and drift a little under the pointer. */
+.interest-visual::before,
+.interest-visual::after {
+  --cloud: 660px;
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: auto -40px -1px -120px;
+  height: calc(var(--cloud) * 0.0733);
+  background: var(--surface);
+  mask: url('../styles/clouds.svg') var(--clouds-from, -40px) 100% / var(--cloud) auto repeat-x;
+  transition: translate 2.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.interest-visual::before {
+  --cloud: 900px;
+  --clouds-from: -330px;
+  opacity: 0.55;
+}
+.interest-visual.is-science {
+  --clouds-from: -250px;
+}
+.interest-visual.is-ml {
+  --clouds-from: -470px;
+}
+@media (hover: hover) {
+  .interest-card:hover .interest-visual::before {
+    translate: 16px 0;
+  }
+  .interest-card:hover .interest-visual::after {
+    translate: 38px 0;
+  }
+}
+.topic-art > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* The sky is as wide as its window. */
+  overflow: visible;
+}
+
+/* Work runs through the cores in a wave, and lights along the threads: --turn is the place of
+   each in it. */
+.gulls {
+  stroke: var(--drawn);
+  opacity: 0.85;
+}
+.threads {
+  stroke: var(--drawn);
+  opacity: 0.8;
+}
+.thread-lights path {
+  stroke: #fffbe9;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 0.035 3;
+  stroke-dashoffset: calc(-0.2 - var(--turn) * 0.16);
+}
+/* A light with a colour in its heart, and nothing of it left at its edge. */
+.chip-light,
+.star-light {
+  --shines: #fff;
+  --much: 0.85;
+}
+.star-light {
+  --much: 0.5;
+}
+:is(.chip-light, .star-light, .range-far, .range-near) stop {
+  stop-color: var(--shines);
+  stop-opacity: var(--much);
+}
+:is(.chip-light, .star-light, .range-far, .range-near) stop:last-child {
+  stop-opacity: 0;
+}
+.chip rect {
+  stroke: #fff;
+  stroke-width: 1.2;
+}
+.chip-top {
+  fill: #f3faff;
+}
+.chip-side {
+  fill: #a9d1f5;
+}
+.chip-foot {
+  fill: #7db7ec;
+  opacity: 0.55;
+}
+.chip-foot,
+.chip-side {
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.chip .core {
+  --own: #8cc3f3;
+  fill: var(--own);
+  stroke: none;
+}
+.chip .core.is-1 {
+  --own: #5ca6ea;
+}
+.chip .core.is-2 {
+  --own: #c3e0fa;
+}
+.chip .core.is-3 {
+  --own: #f4b9d0;
+}
+[data-arrive='here'] .core {
+  animation: works 1.7s ease-in-out calc(var(--wait, 0) * 0.11s + 0.5s + var(--turn) * 0.1s) 2;
+}
+[data-arrive='here'] .thread-lights path {
+  animation: runs-through 2.4s cubic-bezier(0.3, 0.1, 0.4, 1)
+    calc(var(--wait, 0) * 0.11s + 0.4s + var(--turn) * 0.16s) backwards;
+}
+@keyframes works {
+  0%,
+  40%,
+  100% {
+    fill: var(--own);
+  }
+  16% {
+    fill: var(--busy, #2f86dd);
+  }
+}
+@keyframes runs-through {
+  from {
+    stroke-dashoffset: 0.05;
+  }
+}
+@media (hover: hover) {
+  /* The layers draw apart. */
+  .interest-card:hover .chip-side {
+    transform: translate(3px, 3px);
+  }
+  .interest-card:hover .chip-foot {
+    transform: translate(7px, 7px);
+  }
+  .interest-card:hover .core {
+    animation: works 2s ease-in-out calc(var(--turn) * 0.12s) infinite;
+  }
+  .interest-card:hover .thread-lights path {
+    animation: signals 2.2s linear calc(var(--turn) * 0.31s) infinite;
+  }
+}
+
+/* The mountains are normal curves. The nearest is drawn with the sun climbing it, up to the top,
+   where it rests. */
+.far-stars {
+  fill: var(--drawn);
+  opacity: 0.85;
+}
+.ranges path {
+  stroke: #ffffff73;
+}
+.range-far {
+  --shines: #a294e8;
+  --much: 0.8;
+}
+.range-near {
+  --shines: #636ed4;
+  --much: 0.95;
+}
+.curve-axes {
+  stroke: var(--drawn);
+  stroke-opacity: 0.6;
+}
+.line-middle,
+.line-ends {
+  stop-color: var(--drawn);
+}
+.line-ends {
+  stop-opacity: 0;
+}
+.curve-line {
+  stroke-dasharray: 1.02 3;
+}
+.curve-point {
+  transition: offset-distance 1.1s cubic-bezier(0.45, 0, 0.3, 1);
+}
+.curve-heart {
+  fill: #fffbe8;
+}
+.curve-ring {
+  stroke: #fffbe8;
+  stroke-opacity: 0.55;
+  transition: stroke-opacity 0.5s;
+}
+@supports (offset-path: path('M0 0')) {
+  .curve-point {
+    transform: none;
+    offset-path: var(--climb);
+    offset-distance: 49.5%;
+    offset-rotate: 0deg;
+  }
+}
+[data-arrive='here'] .curve-line {
+  animation: is-drawn 2s linear calc(var(--wait, 0) * 0.11s + 0.4s) backwards;
+}
+[data-arrive='here'] .curve-point {
+  animation: rides 1s linear calc(var(--wait, 0) * 0.11s + 0.4s) backwards;
+}
+[data-arrive='here'] :is(.curve-area, .ranges) {
+  animation: fades-in 1.4s ease-out calc(var(--wait, 0) * 0.11s + 1s) backwards;
+}
+@keyframes rides {
+  from {
+    offset-distance: 0%;
+  }
+}
+@media (hover: hover) {
+  .interest-card:hover .curve-point {
+    offset-distance: 56%;
+  }
+  .interest-card:hover .curve-ring {
+    stroke-opacity: 1;
+  }
+}
+
+/* The network joins up from the left, and signals run through it like shooting stars. */
+.network-lines path {
+  stroke: var(--drawn);
+  stroke-opacity: 0.5;
+  stroke-dasharray: 1.02 3;
+}
+.network-star {
+  fill: var(--drawn);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.network-star.is-lit {
+  fill: #fff7d6;
+}
+.network-signals path {
+  stroke: #fffbe9;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.07 3;
+  stroke-dashoffset: 0.12;
+}
+[data-arrive='here'] .network-star {
+  animation: lights-up 0.6s cubic-bezier(0.3, 1.6, 0.5, 1)
+    calc(var(--wait, 0) * 0.11s + 0.3s + var(--turn) * 0.09s) backwards;
+}
+[data-arrive='here'] .network-lines path {
+  animation: is-drawn 1s ease-in-out calc(var(--wait, 0) * 0.11s + 0.5s + var(--turn) * 0.09s)
+    backwards;
+}
+[data-arrive='here'] .network-signals path {
+  animation: signals 1.5s linear calc(var(--wait, 0) * 0.11s + 1.6s + var(--turn) * 0.3s) 2;
+}
+@keyframes signals {
+  from {
+    stroke-dashoffset: 0.12;
+  }
+  to {
+    stroke-dashoffset: -1.05;
+  }
+}
+@media (hover: hover) {
+  .interest-card:hover .network-signals path {
+    animation: signals 1.7s linear calc(var(--turn) * 0.34s) infinite;
+  }
+}
+
+/* The same skies at night. */
+[data-theme='night'] .interest-visual {
+  --heights: #1d1f4a;
+  --heavens: #3b2f6d;
+  --lower: #6d4684;
+  --horizon: #a0638d;
+  --drawn: #f6efff;
+}
+[data-theme='night'] .interest-visual.is-hpc {
+  --heights: #10264c;
+  --heavens: #1b427c;
+  --lower: #2f6aab;
+  --horizon: #6ba3d6;
+  --drawn: #dcecff;
+}
+[data-theme='night'] .interest-visual.is-science {
+  --heights: #1a2250;
+  --heavens: #343a7f;
+  --lower: #6157a2;
+  --horizon: #a27fae;
+  --drawn: #efeaff;
+}
+[data-theme='night'] .chip-light {
+  --shines: #8fc4f7;
+  --much: 0.45;
+}
+[data-theme='night'] .chip rect {
+  stroke: #a9cff5;
+}
+[data-theme='night'] .chip-top {
+  fill: #2c537f;
+}
+[data-theme='night'] .chip-side {
+  fill: #234670;
+}
+[data-theme='night'] .chip-foot {
+  fill: #1c3a60;
+}
+[data-theme='night'] .chip .core {
+  --own: #5c93c9;
+  --busy: #e3f2ff;
+}
+[data-theme='night'] .chip .core.is-1 {
+  --own: #a7d3fb;
+}
+[data-theme='night'] .chip .core.is-2 {
+  --own: #41729f;
+}
+[data-theme='night'] .chip .core.is-3 {
+  --own: #d7a3c6;
+}
+[data-theme='night'] .ranges path {
+  stroke: #ffffff33;
+}
+[data-theme='night'] .range-far {
+  --shines: #534b9b;
+}
+[data-theme='night'] .range-near {
+  --shines: #2d327a;
+}
+
+@media (max-width: 800px) {
+  .interest-visual {
+    height: 176px;
+  }
+}
+@media (max-width: 600px) {
+  .interest-visual {
+    height: 204px;
+  }
+}

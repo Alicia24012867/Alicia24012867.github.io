@@ -4,6 +4,7 @@ import Icon from '../components/Icon';
 import { api, failure, signInUrl } from '../api/client';
 import { signOut, useMe } from '../api/me';
 import type { Comment, CommentStatus } from '../api/types';
+import { fullDay } from '../content/day';
 import { cleanHtml } from './clean';
 
 type Shown = Comment & { waiting?: boolean };
@@ -33,8 +34,6 @@ function remember(name: string, email: string) {
     // Without storage, the form just asks again.
   }
 }
-
-const when = (time: string) => time.slice(0, 10);
 
 /**
  * The comments of one page, or the guestbook, from the blog API: the newest form on top, then
@@ -161,7 +160,7 @@ function CommentView({ comment, onReply }: { comment: Shown; onReply: () => void
           </span>
         )}
         <time dateTime={comment.createdAt} title={comment.createdAt}>
-          {when(comment.createdAt)}
+          {fullDay(comment.createdAt)}
         </time>
       </header>
       <div className="thread-body" dangerouslySetInnerHTML={{ __html: html }} />

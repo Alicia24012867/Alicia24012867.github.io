@@ -61,10 +61,8 @@ export function lanterns(sky: FestiveSky): Feast {
   });
   let all = Array.from({ length: 18 }, (_, i) => lanternAt(Math.random(), (i + chance(0, 1)) / 18));
   const sheets: { night?: HTMLCanvasElement; day?: HTMLCanvasElement } = {};
-  /** Where one is: all the way across the sea, but on the homepage beside the words, until it is
-   * over them and has the whole sky. */
+  /** Where one is: beside the words, until it is over them and has the whole sky. */
   const across = ({ x, way }: Lantern) => {
-    if (sky.overSea) return 0.04 + x * 0.92;
     const [from, to] = sky.small
       ? [0.85 + x * 0.12, 0.06 + x * 0.88]
       : [0.43 + x * 0.16, 0.3 + x * 0.32];

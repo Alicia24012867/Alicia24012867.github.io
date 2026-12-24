@@ -21,8 +21,7 @@
 }
 /* The sun and the moon are in the chart, and the words over the sea are its stars. Here it is always
    clear: a map of the sky is of no use behind clouds. */
-.star-site
-  :is(.low-sky, .shore-words, .is-cloudy, .is-rainbow, .sky-fog, .rainfall, .header-weather) {
+.star-site :is(.low-sky, .shore-words, .is-cloudy, .is-rainbow, .sky-fog, .rainfall) {
   display: none;
 }
 .star-sky {
@@ -314,12 +313,9 @@
   gap: 16px;
   color: var(--ink);
   font-size: var(--text-sm);
-  /* Between them is water, for stones to skip on. */
-  pointer-events: none;
 }
 .star-hours,
 .star-birthday {
-  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -456,10 +452,6 @@
 .star-birthday > label {
   order: -2;
 }
-/* The boat sails clear of them. */
-.star-site .sea-boat {
-  left: 6%;
-}
 @media (max-width: 1080px) {
   .star-birthday > small {
     display: none;
@@ -494,7 +486,7 @@
   .star-words > p:not(.eyebrow, .star-up) {
     max-width: 340px;
   }
-  .star-words > .star-aside {
+  .star-aside {
     display: none;
   }
   /* Once the visitor looks round, they make room for the sky. */
@@ -526,10 +518,6 @@
   }
   .star-up > button {
     background: color-mix(in srgb, var(--surface) 86%, transparent);
-  }
-  .star-site .sea-boat {
-    top: calc(297 / 582 * var(--shore-tall) + 152px);
-    left: 12%;
   }
   .star-tools {
     top: calc(var(--horizon) + 24px);

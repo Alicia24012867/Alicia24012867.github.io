@@ -37,7 +37,7 @@ const notes = articlesPlugin({
 });
 // Every page, and locked documents in plain form, for the blog API: written to dist-private/.
 const privateDocuments = privatePlugin([blog.api, notes.api]);
-const extraPages = ['/observatory/', '/sky/'];
+const extraPages = ['/about/', '/desk/', '/guestbook/', '/observatory/', '/sky/'];
 
 // This repository is deployed as a GitHub User Page at the domain root.
 export default defineConfig(({ mode }) => ({
@@ -72,6 +72,9 @@ export default defineConfig(({ mode }) => ({
         home: resolve(import.meta.dirname, 'index.html'),
         blog: resolve(import.meta.dirname, 'blog/index.html'),
         notes: resolve(import.meta.dirname, 'notes/index.html'),
+        about: resolve(import.meta.dirname, 'about/index.html'),
+        desk: resolve(import.meta.dirname, 'desk/index.html'),
+        guestbook: resolve(import.meta.dirname, 'guestbook/index.html'),
         observatory: resolve(import.meta.dirname, 'observatory/index.html'),
         sky: resolve(import.meta.dirname, 'sky/index.html'),
         notFound: resolve(import.meta.dirname, '404.html'),

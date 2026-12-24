@@ -20,7 +20,6 @@ import { textLanguage } from '../content/language.mjs';
 import { tied } from '../content/title';
 import { sortFromSearch } from '../content/sort';
 import Stamp from '../stamps/Stamp';
-import ReadingEnd from './ReadingEnd';
 
 const MemoryAlbum = lazy(() => import('./MemoryAlbum'));
 
@@ -77,9 +76,7 @@ export default function ArticleReader({ article }: { article: Article }) {
           </a>
           <ArticleHeader
             article={article}
-            eyebrow={eyebrow}
             collection="blog"
-            showDetails
             actions={
               <>
                 {album && (
@@ -107,12 +104,7 @@ export default function ArticleReader({ article }: { article: Article }) {
         </>
       }
     >
-      <ArticleBody
-        article={article}
-        path={articlePath('blog', article.slug)}
-        eyebrow={eyebrow}
-        previews={previews}
-      />
+      <ArticleBody article={article} collection="blog" eyebrow={eyebrow} previews={previews} />
       {(older || newer) && (
         <nav className="article-pager" aria-label={`More posts in ${section.label}`}>
           {older && (
@@ -146,7 +138,6 @@ export default function ArticleReader({ article }: { article: Article }) {
       {(features.comments || !article.locked) && (
         <ArticleComments collection="blog" slug={article.slug} />
       )}
-      <ReadingEnd backUrl={backUrl} back={query ? 'Back to results' : 'Back to blog'} />
     </ReadingPage>
   );
 }

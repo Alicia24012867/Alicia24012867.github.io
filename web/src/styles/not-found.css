@@ -46,27 +46,19 @@
   animation: is-said 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--turn) * 0.11s) backwards;
 }
 .not-found-copy > :nth-child(1) {
-  --turn: 0;
-}
-.not-found-copy > :nth-child(2) {
   --turn: 1;
 }
-.not-found-copy > :nth-child(3) {
+.not-found-copy > :nth-child(2) {
   --turn: 3;
 }
-.not-found-copy > :nth-child(4) {
+.not-found-copy > :nth-child(3) {
   --turn: 4;
 }
-.not-found-copy > :nth-child(5) {
+.not-found-copy > :nth-child(4) {
   --turn: 5;
 }
-.not-found-copy > :nth-child(6) {
+.not-found-copy > :nth-child(5) {
   --turn: 6;
-}
-.not-found .eyebrow {
-  color: var(--sky-ink);
-  font-size: var(--text-xs);
-  letter-spacing: 2.6px;
 }
 .not-found h1 {
   font-family: var(--font-display);
@@ -78,7 +70,7 @@
 }
 .not-found-code {
   display: block;
-  margin-block: 16px 20px;
+  margin-bottom: 20px;
   color: #2e6fa8;
   font-size: clamp(112px, 13vw, 176px);
   font-weight: 550;
@@ -124,7 +116,6 @@
 }
 .not-found-suggestions .eyebrow {
   margin-bottom: 4px;
-  letter-spacing: 2px;
 }
 .not-found-suggestions ul {
   margin: 0;
@@ -222,7 +213,7 @@
     padding-block: 270px 44px;
   }
   .not-found-code {
-    margin-block: 12px 16px;
+    margin-bottom: 16px;
   }
   .not-found-description {
     font-size: var(--text-base);

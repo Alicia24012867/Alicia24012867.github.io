@@ -13,7 +13,7 @@ const filters = [
 ] as const;
 
 const threadLink = (thread: string) =>
-  thread === 'guestbook' ? '/#guestbook' : `${thread}#comments`;
+  thread === 'guestbook' ? '/guestbook/' : `${thread}#comments`;
 
 /** Comments from readers who weren't signed in wait here until they're published. */
 export default function CommentsPanel() {

@@ -251,8 +251,6 @@ export function holdMusic() {
   const hold = (on: boolean) => {
     held = on;
     player?.hold(on);
-    // The sea in the shell goes far away for the voice, music or none (sound/sounds.ts).
-    listeners.forEach((listener) => listener());
   };
   hold(true);
   return () => hold(false);

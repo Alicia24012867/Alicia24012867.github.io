@@ -30,10 +30,6 @@ function SiteComments({ collection, slug }: Props) {
       aria-labelledby="comments-title"
     >
       <header className="comments-heading">
-        <p className="eyebrow">
-          <span aria-hidden="true" />
-          CONVERSATION
-        </p>
         <h2 id="comments-title">Leave a thought</h2>
         <p>Questions, ideas, or a little hello.</p>
       </header>
@@ -80,10 +76,6 @@ function GiscusComments({ collection, slug }: Props) {
       aria-labelledby="comments-title"
     >
       <header className="comments-heading">
-        <p className="eyebrow">
-          <span aria-hidden="true" />
-          CONVERSATION
-        </p>
         <h2 id="comments-title">Leave a thought</h2>
         <p>Questions, ideas, or a little hello. Sign in with GitHub to join in.</p>
       </header>

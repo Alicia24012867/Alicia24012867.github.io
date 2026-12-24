@@ -168,7 +168,7 @@ tags: [随记]
 
 ## 记忆相册
 
-首页个人卡片里的 Memory album 和 Blog 里的 Open album 都通往 `/blog/moments/#album`。相册沿用 [Moments in life](../content/blog/moments.md) 的照片和文字，按文中顺序翻页。补充回忆时，在对应日期的二级标题下，每张照片写一个 `<figure>`，其中的 `<figcaption>` 是手写图注，省略时使用图片的 `alt`。当天的照片之后可另起一段，写以 `Added on ` 开头的收录日期。正文仍可从 Read the post 打开。
+关于页的 A memory album、书桌上的相册和 Blog 里的 Open album 都通往 `/blog/moments/#album`。相册沿用 [Moments in life](../content/blog/moments.md) 的照片和文字，按文中顺序翻页。补充回忆时，在对应日期的二级标题下，每张照片写一个 `<figure>`，其中的 `<figcaption>` 是手写图注，省略时使用图片的 `alt`。当天的照片之后可另起一段，写以 `Added on ` 开头的收录日期。正文仍可从 Read the post 打开。
 
 ## 草稿与文件约定
 

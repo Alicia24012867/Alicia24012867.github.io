@@ -9,7 +9,7 @@ const night = { ...day, dark: true };
 /** The same chances every time. */
 const from = (seed) => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 
-test('every weather can be drawn in some season, and fits the card on the homepage', () => {
+test('every weather can be drawn in some season, and fits the line on the homepage', () => {
   const drawn = new Set(Object.values(seasons).flatMap((library) => Object.keys(library)));
   assert.deepEqual([...drawn].sort(), names.toSorted());
   for (const [id, { name, line, degree, ...weather }] of Object.entries(weathers)) {

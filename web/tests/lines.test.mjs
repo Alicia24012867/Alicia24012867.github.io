@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lines } from '../src/config/lines.ts';
-import { drawLine, fitsRow, markOf, readLine, versesOf } from '../src/lines/draw.ts';
+import { drawLine, markOf, readLine, versesOf } from '../src/lines/draw.ts';
 
 const library = lines.map(readLine);
 const letters = (text) => Array.from(text).length;
@@ -48,7 +48,7 @@ test('every line comes up in time, and none again before most of the others', ()
   const drawn = [];
   let seen = [];
   for (let visit = 0; visit < library.length * 12; visit++) {
-    const next = drawLine(lines, seen, { random });
+    const next = drawLine(lines, seen, random);
     drawn.push(next.line.text);
     seen = next.seen;
   }
@@ -59,20 +59,6 @@ test('every line comes up in time, and none again before most of the others', ()
     if (visit > 0 && last >= 0) assert.ok(visit - last > apart, `${text} after ${visit - last}`);
   });
   assert.ok(seen.length <= apart, 'the memory grows without end');
-});
-
-test('a place with little room draws from what fits it', () => {
-  const short = library.filter(fitsRow);
-  assert.ok(short.length >= 5, 'only ' + short.length + ' lines for the lists');
-  let seen = [];
-  const drawn = new Set();
-  for (let visit = 0; visit < short.length * 8; visit++) {
-    const next = drawLine(lines, seen, { fits: fitsRow });
-    assert.ok(fitsRow(next.line), next.line.text);
-    drawn.add(next.line.text);
-    seen = next.seen;
-  }
-  assert.equal(drawn.size, short.length);
 });
 
 test('what is remembered may be old, foreign or empty', () => {

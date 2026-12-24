@@ -1,23 +1,22 @@
 import type { ReactNode } from 'react';
 import Icon from '../Icon';
-import FooterGarden from './FooterGarden';
 import SiteHeader, { type SiteSection } from './SiteHeader';
 import Shore from '../../sky/Shore';
-import Shell from '../../sound/Shell';
 import { useBlossoms } from '../petals/useBlossoms';
 import { useArrivals } from '../../hooks/useArrivals';
 import { feedFormats } from '../../config/feeds.mjs';
+import { homepageLinks, visibleLinks } from '../../config/links';
 import { profile } from '../../config/profile';
 import { features } from '../../config/features';
 import Subscribe from '../../subscribe/Subscribe';
 
-const siteClasses: Record<SiteSection, string | undefined> = {
-  home: undefined,
+const siteClasses: Partial<Record<SiteSection, string>> = {
   blog: 'blog-site',
   notes: 'blog-site notes-site',
   sky: 'star-site',
   'not-found': 'not-found-site',
 };
+const elsewhere = visibleLinks(homepageLinks);
 
 export default function SiteLayout({
   section,
@@ -31,8 +30,6 @@ export default function SiteLayout({
 }) {
   useBlossoms();
   useArrivals();
-  const home = section === 'home';
-  const homeUrl = home ? '#home' : '/#home';
   return (
     <div className={siteClasses[section]}>
       <a className="skip-link" href="#main">
@@ -44,14 +41,8 @@ export default function SiteLayout({
       {/* On the missing page the picture reaches down to the footer. */}
       {section !== 'not-found' && <Shore reading={reading} />}
       <footer className="site-footer page-width">
-        {section !== 'not-found' && (
-          <>
-            <Shell />
-            <FooterGarden />
-          </>
-        )}
         <div>
-          <a className="footer-brand" href={homeUrl}>
+          <a className="footer-brand" href="/">
             <Icon name="cloud" />
             Alicia.
           </a>
@@ -59,24 +50,19 @@ export default function SiteLayout({
             © {new Date().getFullYear()} {profile.fullName}
           </span>
         </div>
-        {section === 'not-found' && (
-          <p>
-            Logic in code. Poetry in life.<span>✧</span>
-          </p>
-        )}
-        <nav className="footer-links" aria-label="Subscribe and navigate">
-          <a href="/#journal">
-            <Icon name="heart" /> My journal
-          </a>
+        <nav className="footer-links" aria-label="More of the site, elsewhere, and feeds">
+          <a href="/guestbook/">Guestbook</a>
+          <a href="/observatory/">Observatory</a>
+          {elsewhere.map(({ name, url }) => (
+            <a key={url} href={url.trim()} target="_blank" rel="noopener noreferrer">
+              {name}
+            </a>
+          ))}
           {feedFormats.map(({ path, label, type }) => (
             <a key={path} href={path} type={type} aria-label={`Subscribe to Blog via ${label}`}>
               {label}
             </a>
           ))}
-          <a href={homeUrl}>
-            {home ? 'Back to top' : 'Back to home'}
-            <Icon name="arrow" className={home ? 'up-arrow' : undefined} />
-          </a>
         </nav>
       </footer>
     </div>

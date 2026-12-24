@@ -1,13 +1,10 @@
 import blogTitles from 'virtual:articles/titles';
 import noteTitles from 'virtual:notes/titles';
 import SiteLayout from './components/layout/SiteLayout';
-import Icon from './components/Icon';
 import PetalSky from './components/petals/PetalSky';
-import { petals } from './config/petals';
+import Icon from './components/Icon';
 import { textLanguage } from './content/language.mjs';
 import { suggestionsFor } from './content/suggest';
-import Flight from './home/Flight';
-import DrawnLine from './lines/DrawnLine';
 import { keepForOffline } from './offline';
 import { showPage } from './pages';
 import Painting from './sky/Painting';
@@ -30,13 +27,10 @@ showPage(import.meta.url, () => {
         <Painting alt="" />
         <div className="not-found-wash" />
         <SunAndMoon />
-        <PetalSky count={petals.inPageSky} />
-        <Flight way="lost" />
+        {/* No petals here, only what falls when the weather brings it. */}
+        <PetalSky count={0} />
         <div className="not-found-inner page-width">
           <div className="not-found-copy">
-            <p className="eyebrow">
-              <Icon name="cloud" /> A LITTLE OFF THE MAP
-            </p>
             <h1 id="not-found-title">
               <span className="not-found-code">404</span>
               Page not found.
@@ -44,11 +38,10 @@ showPage(import.meta.url, () => {
             <p className="not-found-description">
               This page may have moved, or the address may be misspelled.
             </p>
-            <DrawnLine place="whisper" />
             {suggestions.length > 0 && (
               <nav className="not-found-suggestions" aria-labelledby="not-found-suggestions">
                 <p className="eyebrow" id="not-found-suggestions">
-                  PERHAPS YOU MEANT
+                  Perhaps you meant
                 </p>
                 <ul>
                   {suggestions.map(({ collection, title, path }) => (
@@ -70,10 +63,10 @@ showPage(import.meta.url, () => {
                 Back to Home <Icon name="arrow" />
               </a>
               <a className="button button-ghost" href="/blog/">
-                Blog <Icon name="arrow" />
+                Blog
               </a>
               <a className="button button-ghost" href="/notes/">
-                Notes <Icon name="arrow" />
+                Notes
               </a>
             </nav>
             <p className="not-found-stars">

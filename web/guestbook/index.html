@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="preload"
+      href="%BASE_URL%fonts/noto-sans-sc/latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="%BASE_URL%fonts/playfair-display-italic/latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <meta name="theme-color" content="#f5faff" />
+    <meta
+      name="description"
+      content="Leave a note for Alicia and for whoever comes by next, and visit a few friends."
+    />
+    <meta property="og:title" content="Guestbook · Alicia" />
+    <meta
+      property="og:description"
+      content="Passing through? Say hi, share a thought, or leave a few kind words."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Guestbook · Alicia</title>
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem('alicia-sky-theme') === 'night' ? 'night' : 'day';
+      } catch {
+        document.documentElement.dataset.theme = 'day';
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript
+      >Please enable JavaScript to read the guestbook. <a href="../">Back to home</a></noscript
+    >
+    <script type="module" src="/src/guestbook/main.tsx"></script>
+  </body>
+</html>

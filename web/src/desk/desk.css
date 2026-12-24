@@ -1,0 +1,266 @@
+/* The scene is as large as leaves it whole on the screen. */
+.desk-place {
+  max-width: clamp(760px, 172svh - 300px, 1180px);
+  padding-block: 40px 96px;
+}
+.desk-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 10px;
+}
+@media (max-width: 680px) {
+  .desk-place {
+    padding-block: 22px 68px;
+  }
+}
+@media print {
+  .desk-place {
+    display: none;
+  }
+}
+.desk-labels {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--accent-ink);
+  font-size: var(--text-sm);
+  background: transparent;
+  border-radius: 22px;
+  white-space: nowrap;
+}
+.desk-labels:hover,
+.desk-labels[aria-pressed='true'] {
+  color: var(--blue-strong);
+  background: var(--light-blue);
+}
+.desk-labels .icon {
+  width: 16px;
+}
+.desk-frame {
+  padding: clamp(6px, 0.9vw, 12px);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 6px;
+  box-shadow:
+    0 2px 4px #284b7014,
+    0 14px 40px #284b7024;
+}
+.desk-scene {
+  position: relative;
+  aspect-ratio: 1672 / 941;
+  isolation: isolate;
+  background: var(--section) url('./desk-day.webp') center / cover;
+  --dawn-sky: linear-gradient(140deg, #ffd8c366, #ffaa8d33 58%, transparent);
+  --gold-sky: linear-gradient(115deg, #ffc4654d, #ffe5a133 60%, transparent);
+  --dusk-sky: linear-gradient(173deg, #85446d70, #ff93525c 40%, #5e49784d);
+  --night-sky: linear-gradient(#102761b0, #49356a70);
+}
+[data-theme='night'] .desk-scene {
+  background-image: url('./desk-night.webp');
+  --dawn-sky: linear-gradient(130deg, #ffbadc33, transparent);
+  --gold-sky: linear-gradient(125deg, #ffa97022, transparent);
+  --dusk-sky: linear-gradient(#b5356338, transparent);
+  --night-sky: none;
+}
+.desk-object {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  padding: 0;
+  border-radius: 16px;
+  background: transparent;
+  min-height: 44px;
+  min-width: 44px;
+  outline: none;
+}
+/* The whole object is a target. Both paintings share these proportions. */
+.desk-object.is-sky {
+  left: 45%;
+  top: 4%;
+  width: 30%;
+  height: 30%;
+}
+.desk-object.is-lamp {
+  left: 2%;
+  top: 27%;
+  width: 17%;
+  height: 40%;
+}
+.desk-object.is-laptop {
+  left: 20%;
+  top: 40%;
+  width: 24%;
+  height: 32%;
+}
+.desk-object.is-letters {
+  left: 55%;
+  top: 56%;
+  width: 16.5%;
+  height: 15%;
+}
+.desk-object.is-headphones {
+  left: 5%;
+  top: 68%;
+  width: 18%;
+  height: 23%;
+}
+.desk-object.is-notebook {
+  left: 31%;
+  top: 72%;
+  width: 37%;
+  height: 24%;
+}
+.desk-object.is-album {
+  left: 74%;
+  top: 64%;
+  width: 24%;
+  height: 28%;
+}
+.desk-tag {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  min-width: 36px;
+  height: 36px;
+  border-radius: 22px;
+  background: #fffdf4ee;
+  color: #294f78;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  border: 1px solid white;
+  box-shadow:
+    0 0 0 4px #fff7e06b,
+    0 3px 14px #21315e55;
+  transition:
+    scale 0.3s,
+    background 0.3s;
+  white-space: nowrap;
+}
+.desk-tag .icon {
+  width: 17px;
+  height: 17px;
+}
+[data-theme='night'] .desk-tag {
+  color: #fff3d8;
+  background: #142647ee;
+  border-color: #ffe6b2d6;
+  box-shadow:
+    0 0 0 4px #ffead433,
+    0 0 22px #ffde8559;
+}
+[data-theme='night'] .is-lamp .icon:first-child,
+[data-theme='day'] .is-lamp .icon:nth-child(2) {
+  display: none;
+}
+.desk-tag > span {
+  overflow: hidden;
+  max-width: 0;
+  opacity: 0;
+  transition:
+    max-width 0.35s ease,
+    opacity 0.24s;
+}
+.desk-tag > span::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+}
+.desk-object:hover,
+.desk-object:focus-visible {
+  z-index: 1;
+}
+.desk-object:hover .desk-tag,
+.desk-object:focus-visible .desk-tag {
+  scale: 1.08;
+  background: #225f9f;
+  color: white;
+}
+.desk-object:focus-visible .desk-tag {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+.desk-scene[data-labels='true'] .desk-tag > span,
+.desk-object:hover .desk-tag > span,
+.desk-object:focus-visible .desk-tag > span {
+  opacity: 1;
+  max-width: 8em;
+}
+@media (max-width: 680px) {
+  .desk-frame {
+    margin-inline: -10px;
+  }
+  .desk-tag {
+    min-width: 28px;
+    height: 28px;
+    padding: 5px;
+    font-size: var(--text-xs);
+  }
+  .desk-tag .icon {
+    width: 15px;
+    height: 15px;
+  }
+  .desk-object.is-letters {
+    top: 52%;
+  }
+  .desk-object.is-lamp {
+    top: 26%;
+    height: 36%;
+  }
+  .desk-object.is-notebook {
+    top: 74%;
+    height: 22%;
+  }
+  .desk-tag > span::before {
+    display: none;
+  }
+  .desk-scene[data-labels='true'] .desk-tag .icon,
+  .desk-object:focus-visible .desk-tag .icon {
+    display: none;
+  }
+}
+/* On paper there is nothing to press. */
+.desk-shelf {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 30px;
+}
+.desk-shelf a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--heading);
+  font: italic clamp(17px, 1.55vw, 22px) / 1.35 var(--font-display);
+  scroll-margin-top: 25vh;
+}
+.desk-shelf a:hover .shelf-paint,
+.desk-shelf a:focus-visible .shelf-paint {
+  transform: translateY(-4px) rotate(-6deg);
+}
+.desk-shelf a:hover {
+  color: var(--blue-strong);
+}
+@media (max-width: 940px) {
+  .desk-shelf a {
+    flex-direction: column;
+    text-align: center;
+    justify-content: flex-start;
+    gap: 8px;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 600px) {
+  .desk-shelf {
+    gap: 6px;
+    margin-inline: -10px;
+  }
+  .desk-shelf a {
+    font-size: 16px;
+  }
+}

@@ -319,7 +319,7 @@
       var(--figure) var(--framed) / cover no-repeat content-box,
       linear-gradient(#000 0 0) 0 0 / 100% var(--above) no-repeat;
   }
-  /* The sun and the moon pass above the homepage's clock, and come up from behind it. */
+  /* The sun and the moon pass before her, over the words. */
   .sun-and-moon {
     --from: 12%;
     --goes: 46%;

@@ -36,7 +36,7 @@ const clock = `{
 }`;
 const style = `
   .star-site { --horizon: 456px !important; }
-  .site-header, .star-words, .star-tools, .star-compass, .star-note, .site-footer > *, .sea-boat {
+  .site-header, .star-words, .star-tools, .star-compass, .star-note, .site-footer > * {
     display: none !important;
   }
   .card { position: absolute; inset: 0 0 auto; z-index: 9; height: ${height}px; color: #dceafa;

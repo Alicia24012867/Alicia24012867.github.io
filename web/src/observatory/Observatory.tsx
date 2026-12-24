@@ -193,7 +193,7 @@ function ObservatoryHeader() {
   const moon = moonName(moonPhase(useNow()));
   return (
     <header className="observatory-header">
-      <a href="/#home" className="brand" aria-label="Back to Alicia’s homepage">
+      <a href="/" className="brand" aria-label="Back to Alicia’s homepage">
         <Icon name="cloud" />
         <span>
           Alicia<span className="brand-dot">.</span>

@@ -1,19 +1,3 @@
-.desk-shelf {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  margin-top: 30px;
-}
-.desk-shelf a {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  color: var(--heading);
-  font: italic clamp(17px, 1.55vw, 22px) / 1.35 var(--font-display);
-  scroll-margin-top: 25vh;
-}
-.desk-shelf small,
 .collected small,
 .letter-paper time {
   display: block;
@@ -22,43 +6,6 @@
   font: 500 12px/1.8 var(--font-body, sans-serif);
   color: var(--accent-ink);
   margin-bottom: 4px;
-}
-.shelf-paint {
-  display: block;
-  flex: none;
-  width: clamp(64px, 6.8vw, 96px);
-  aspect-ratio: 1;
-  background: left center / 300% 100% no-repeat;
-  filter: drop-shadow(0 7px 8px #2047752b);
-  transition: transform 0.35s;
-}
-/* One painting for all three, which waits with the desk's until they are nearby. */
-[data-near] > .desk-shelf .shelf-paint,
-.room-sheet .shelf-paint {
-  background-image: url('./shelf.webp');
-}
-.desk-shelf a:hover .shelf-paint,
-.desk-shelf a:focus-visible .shelf-paint {
-  transform: translateY(-4px) rotate(-6deg);
-}
-.desk-shelf a:hover {
-  color: var(--blue-strong);
-}
-.shelf-journal {
-  background-position: center;
-}
-.shelf-letters {
-  background-position: right;
-}
-/* The room of the contact card: a small card with the sky on it. */
-.room-sheet > header .shelf-postcard {
-  width: 66px;
-  aspect-ratio: 3 / 2;
-  margin: 4px 4px 4px 0;
-  border: 4px solid #fffefb;
-  border-radius: 3px;
-  background: url('../stamps/pictures/gulls-small.webp') center / cover;
-  rotate: -5deg;
 }
 .study-panel {
   position: fixed;
@@ -93,9 +40,6 @@
 .room-sheet > header .icon-button {
   margin-left: auto;
   flex: none;
-}
-.room-sheet > header .shelf-paint {
-  width: 72px;
 }
 .room-sheet h2,
 .room-sheet h3 {
@@ -191,10 +135,6 @@
   padding: 28px 0;
   color: var(--accent-ink);
 }
-.journal-start .shelf-paint {
-  width: 130px;
-  margin: 0 auto 14px;
-}
 .journal-start h3 {
   margin-bottom: 12px;
 }
@@ -259,26 +199,7 @@
   fill: none;
   color: var(--muted);
 }
-@media (max-width: 940px) {
-  .desk-shelf a {
-    flex-direction: column;
-    text-align: center;
-    justify-content: flex-start;
-    gap: 8px;
-    text-wrap: balance;
-  }
-}
 @media (max-width: 600px) {
-  .desk-shelf {
-    gap: 6px;
-    margin-inline: -10px;
-  }
-  .desk-shelf a {
-    font-size: 16px;
-  }
-  .desk-shelf small {
-    letter-spacing: 0.08em;
-  }
   .room-sheet {
     padding: 18px 16px 24px;
     font-size: 14px;
@@ -288,9 +209,6 @@
   }
   .room-sheet h2 {
     font-size: 24px;
-  }
-  .room-sheet > header .shelf-paint {
-    width: 48px;
   }
   .study-panel {
     width: calc(100% - 18px);
@@ -324,10 +242,48 @@
     font-size: 15px;
   }
 }
+.collected img[hidden] {
+  display: none;
+}
+.shelf-paint {
+  display: block;
+  flex: none;
+  width: clamp(64px, 6.8vw, 96px);
+  aspect-ratio: 1;
+  background: url('./shelf.webp') left center / 300% 100% no-repeat;
+  filter: drop-shadow(0 7px 8px #2047752b);
+  transition: transform 0.35s;
+}
+/* One painting for all three, which waits with the desk's until they are nearby. */
+.shelf-journal {
+  background-position: center;
+}
+.shelf-letters {
+  background-position: right;
+}
+/* The room of the contact card: a small card with the sky on it. */
+.room-sheet > header .shelf-postcard {
+  width: 66px;
+  aspect-ratio: 3 / 2;
+  margin: 4px 4px 4px 0;
+  border: 4px solid #fffefb;
+  border-radius: 3px;
+  background: url('../stamps/pictures/gulls-small.webp') center / cover;
+  rotate: -5deg;
+}
+.room-sheet > header .shelf-paint {
+  width: 72px;
+}
+.journal-start .shelf-paint {
+  width: 130px;
+  margin: 0 auto 14px;
+}
+@media (max-width: 600px) {
+  .room-sheet > header .shelf-paint {
+    width: 48px;
+  }
+}
 
 [data-theme='night'] .shelf-paint {
   filter: brightness(0.9) drop-shadow(0 7px 10px #03081780);
-}
-.collected img[hidden] {
-  display: none;
 }

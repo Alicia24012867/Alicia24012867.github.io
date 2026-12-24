@@ -1,7 +1,5 @@
-/* The pictures in the skies over the posts and the notes (blog/OpenBook.tsx,
-   notes/Constellation.tsx). The whole of one floats, and nothing in it moves on its own once it
-   is there. */
-.journal-doodle {
+/* The drawings beside the titles of the lists. */
+.page-drawing {
   --glow: #fff;
   --paper: #fff;
   --paper-edge: #c3daf0;
@@ -9,31 +7,20 @@
   --written: #b4d0ec;
   --pink: #f4a6c0;
   --lilac: #bcaaf0;
-  --blue: #7fb8ee;
   --gold: #f3c477;
-  position: absolute;
-  top: 26px;
-  right: -6px;
-  width: 316px;
-  animation: comes-into-focus 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) 0.25s backwards;
 }
-.journal-doodle > svg {
+.page-drawing > svg {
+  display: block;
   width: 100%;
   height: auto;
   overflow: visible;
-  animation: bobs 6s ease-in-out infinite;
 }
-/* What it is, written under it by hand. */
-.journal-doodle > i {
-  display: block;
-  margin-top: -2px;
-  color: var(--sky-ink);
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-style: italic;
-  line-height: 1.5;
-  text-align: center;
-  rotate: -3deg;
+[data-theme='night'] .page-drawing {
+  --glow: #6f8fe0;
+  --paper: #dfe9fb;
+  --paper-edge: #8fa9d6;
+  --shade: #6b86c8;
+  --written: #9db5dd;
 }
 .doodle-glow stop {
   stop-color: var(--glow);
@@ -135,14 +122,6 @@
 .sign.is-gold {
   --sign: #e9b25c;
 }
-
-[data-theme='night'] .journal-doodle {
-  --glow: #6f8fe0;
-  --paper: #dfe9fb;
-  --paper-edge: #8fa9d6;
-  --shade: #6b86c8;
-  --written: #9db5dd;
-}
 [data-theme='night'] .doodle-glow stop:first-child {
   stop-opacity: 0.34;
 }
@@ -165,21 +144,4 @@
   fill: #0c1730;
   opacity: 0.4;
 }
-
-@media (max-width: 1150px) {
-  .journal-doodle {
-    right: 0;
-    width: 262px;
-  }
-}
 /* The words of the notes run wider, and leave their picture less room. */
-@media (max-width: 960px) {
-  .journal-doodle.is-beside-notes {
-    display: none;
-  }
-}
-@media (max-width: 760px) {
-  .journal-doodle {
-    display: none;
-  }
-}

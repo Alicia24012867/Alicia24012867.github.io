@@ -52,25 +52,6 @@
   overscroll-behavior: contain;
   background: linear-gradient(var(--line), var(--line)) 7px 0 / 1px 100% no-repeat;
 }
-.article-toc ol::before {
-  content: '';
-  position: absolute;
-  top: -7.5px;
-  left: 0;
-  width: 15px;
-  height: 15px;
-  background: var(--flower);
-  mask: url('../../styles/flower.svg') center / contain no-repeat;
-  opacity: 0;
-  transition:
-    translate 0.6s cubic-bezier(0.3, 0.9, 0.3, 1.08),
-    rotate 0.6s cubic-bezier(0.3, 0.9, 0.3, 1.08);
-}
-.article-toc ol[style]::before {
-  opacity: 1;
-  translate: 0 var(--at);
-  rotate: var(--turned);
-}
 .article-toc li {
   margin-top: 5px;
   font-size: var(--text-sm);
@@ -104,24 +85,6 @@
 }
 .article-toc a:focus-visible {
   outline-offset: -2px;
-}
-.toc-note {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-top: 22px;
-  margin-top: 23px;
-  border-top: 1px dashed var(--line);
-  color: var(--muted);
-}
-.toc-note .icon {
-  height: 26px;
-  width: 26px;
-  stroke-width: 1;
-}
-.toc-note > span {
-  font-size: var(--text-xs);
-  line-height: 1.9;
 }
 /* The reader's own text size, line spacing and font, from Text in a document's details. Each
    scales or spaces the text from its usual value; with none chosen, every value is the usual. */
@@ -186,16 +149,6 @@
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
   margin: 48px 0 20px;
-}
-.article-body h2::before {
-  content: '';
-  position: absolute;
-  bottom: -6px;
-  left: -4px;
-  width: 150px;
-  height: 10px;
-  background: var(--paint);
-  mask: url('../../styles/brush.avif') center / 100% 100% no-repeat;
 }
 /* A section or a footnote lights up for a moment as a link leads to it. */
 @keyframes is-found {
@@ -1439,67 +1392,6 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   margin-top: 21px;
 }
 /* The tags, and what can be done with the document: hear it, share it, set its text. */
-.reading-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px 22px;
-  margin-top: 19px;
-}
-.reading-tools .article-tags {
-  margin-top: 0;
-}
-.reading-tools .article-tags > a {
-  background: #ffffff94;
-}
-[data-theme='night'] .reading-tools .article-tags > a {
-  background: #ffffff14;
-}
-.reading-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.reading-actions button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  padding: 0 15px 0 12px;
-  border: 1px solid var(--control-border);
-  border-radius: 999px;
-  background: var(--ghost-bg);
-  color: var(--accent-ink);
-  font-size: var(--text-sm);
-  line-height: 1;
-  white-space: nowrap;
-  transition:
-    color 0.2s,
-    background 0.2s,
-    border-color 0.2s,
-    box-shadow 0.3s,
-    scale 0.2s;
-}
-.reading-actions button:hover,
-.reading-actions .is-active {
-  border-color: #8fbde2;
-  background: var(--ghost-hover);
-  color: var(--blue-strong);
-  box-shadow: 0 5px 14px #20477517;
-}
-[data-theme='night'] .reading-actions button:hover,
-[data-theme='night'] .reading-actions .is-active {
-  border-color: #6d95ba;
-  box-shadow: none;
-}
-.reading-actions button:active {
-  scale: 0.96;
-}
-.reading-actions .icon {
-  width: 16px;
-  height: 16px;
-}
 /* A liked page's heart is filled in. */
 .article-like .is-active .icon {
   fill: currentColor;
@@ -1508,11 +1400,6 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   color: var(--muted);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
-}
-@media (hover: none) {
-  .reading-actions button {
-    min-height: 38px;
-  }
 }
 .reading-layout {
   display: grid;
@@ -1601,59 +1488,6 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   align-items: flex-end;
   padding: 17px 20px 16px 96px;
   text-align: right;
-}
-.reading-end {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  max-width: 700px;
-  margin: 56px 0 0;
-  padding-top: 46px;
-  text-align: center;
-  background: radial-gradient(closest-side, var(--mist), transparent) 50% 0 / min(460px, 100%) 200px
-    no-repeat;
-}
-.reading-end > span {
-  color: #8db8d9;
-  font-size: 30px;
-  line-height: 1.4;
-  animation: twinkle 4.4s ease-in-out infinite;
-}
-.reading-end > p {
-  margin-top: 5px;
-  color: var(--heading);
-  font-family: var(--font-display);
-  font-size: 23px;
-  font-style: italic;
-}
-.reading-end > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px 24px;
-  margin-top: 23px;
-}
-.reading-end .button {
-  color: var(--blue-strong);
-}
-.reading-home {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--accent-ink);
-  font-size: var(--text-sm);
-}
-.reading-home:hover {
-  color: var(--blue-strong);
-}
-.reading-home .icon {
-  width: 15px;
-  height: 15px;
-  transition: translate 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
-}
-.reading-home:hover .icon {
-  translate: 3px 0;
 }
 .note-backlinks {
   margin-top: 45px;
@@ -1744,32 +1578,8 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   transform: translateX(-100%);
   transition: opacity 0.3s;
 }
-.reading-boat {
-  position: absolute;
-  right: 1px;
-  bottom: 0;
-  width: 25px;
-  height: 16px;
-  filter: drop-shadow(0 0 4px #fff) drop-shadow(0 1px 2px #2f7fc966);
-  stroke-width: 1.7;
-  transform-origin: 50% 90%;
-  transition:
-    rotate 1s cubic-bezier(0.3, 2.1, 0.5, 1),
-    opacity 0.6s;
-}
-.reading-boat[data-at-sea] {
-  opacity: 0;
-}
 [data-theme='night'] .reading-progress span {
   background: linear-gradient(90deg, #35587d, var(--blue));
-}
-[data-theme='night'] .reading-boat {
-  filter: drop-shadow(0 0 6px #8ebff0b3);
-}
-@media (prefers-reduced-motion: reduce) {
-  .reading-boat {
-    rotate: none !important;
-  }
 }
 /* The way back to the top, once the reader is well into a document; its rim fills with what has
    been read (ReadingProgress.tsx). Small screens have room for it only on the way up. */
@@ -1810,20 +1620,6 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
 }
 .reading-top:hover .icon {
   translate: 0 -2px;
-}
-.reading-top svg:first-child {
-  position: absolute;
-  inset: 0;
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 1.5;
-  rotate: -90deg;
-}
-.reading-top circle {
-  stroke: var(--blue);
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: calc(1 - var(--read, 0));
 }
 /* Offered on coming back to a document left part-way; it floats and moves nothing. The
    player that reads a document aloud takes the same place and shape. */
@@ -2166,14 +1962,10 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
     grid-template-columns: minmax(0, 1fr) 180px;
     gap: 35px;
   }
-  .reading-end,
   .article-comments,
   .article-pager {
     max-width: none;
     margin-right: 215px;
-  }
-  .toc-note {
-    display: none;
   }
 }
 @media (max-width: 760px) {
@@ -2184,7 +1976,6 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
     align-items: stretch;
     gap: 30px;
   }
-  .reading-end,
   .article-comments,
   .article-pager {
     margin-right: 0;
@@ -2217,9 +2008,6 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   .article-toc li {
     font-size: var(--text-sm);
   }
-  .toc-note {
-    display: none;
-  }
   .article-body {
     width: 100%;
   }
@@ -2243,36 +2031,6 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   }
   .reading-header .article-meta {
     margin-top: 17px;
-  }
-  .reading-tools {
-    margin-top: 16px;
-  }
-  /* What can be done with the document shares one line, four and four alike. */
-  .reading-actions {
-    width: 100%;
-    max-width: 440px;
-    gap: 8px clamp(4px, 2vw, 8px);
-  }
-  .reading-actions > :is(.save-flower, .article-listen, .article-share, .article-text) {
-    flex: 1 1 calc(25% - 8px);
-    min-width: 0;
-  }
-  .reading-actions > .album-link {
-    flex: 1 0 100%;
-  }
-  .reading-actions > span button {
-    justify-content: center;
-    gap: clamp(4px, 1.5vw, 7px);
-    width: 100%;
-    padding-inline: 0;
-  }
-  /* The first of them stands at the edge of the screen, and what it says does not go past it. */
-  .reading-actions .save-flower small {
-    right: auto;
-    left: 0;
-  }
-  .reading-end {
-    margin-top: 40px;
   }
   .article-body {
     font-size: calc(var(--text-reading) * var(--reading-scale, 1));
@@ -2320,5 +2078,71 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   }
   .photo-next {
     right: calc(50% - 56px);
+  }
+}
+/* A mark on the line beside the contents stands at the section being read. */
+.article-toc ol::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 6.5px;
+  width: 2px;
+  height: 18px;
+  border-radius: 1px;
+  background: var(--blue);
+  opacity: 0;
+  transition:
+    translate 0.4s cubic-bezier(0.3, 0.8, 0.3, 1),
+    opacity 0.3s;
+}
+.article-toc ol[style]::before {
+  opacity: 1;
+  translate: 0 var(--at);
+}
+/* What it is about, under its last line. */
+.reading-content > .article-tags {
+  margin-top: 24px;
+}
+/* What can be done with the text: a row of quiet buttons under its title. */
+.reading-actions {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+.reading-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0;
+  background: none;
+  color: var(--accent-ink);
+  font-size: var(--text-sm);
+  transition: color 0.2s;
+}
+.reading-actions button:hover,
+.reading-actions .is-active {
+  background: none;
+  color: var(--blue-strong);
+}
+.reading-actions .icon {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 600px) {
+  .reading-actions {
+    justify-content: space-between;
+    width: 100%;
+    max-width: 440px;
+    gap: 4px clamp(8px, 4vw, 20px);
+  }
+  .reading-actions > .album-link {
+    flex: 1 0 100%;
+  }
+  .reading-actions .save-flower small {
+    right: auto;
+    left: 0;
   }
 }

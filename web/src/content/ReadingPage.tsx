@@ -1,6 +1,4 @@
 import type { ReactNode } from 'react';
-import PetalSky from '../components/petals/PetalSky';
-import { petals } from '../config/petals';
 import Sky from '../sky/Sky';
 
 /**
@@ -22,7 +20,6 @@ export default function ReadingPage({
   return (
     <div className={`reading-page${loading ? ' reading-loading' : ''}`} aria-busy={loading}>
       <Sky className={`page-sky over-clouds reading-sky${children ? '' : ' is-alone'}`}>
-        {!loading && <PetalSky count={petals.inReadingSky} />}
         <div className="journal-width">{heading}</div>
       </Sky>
       {children && <div className="journal-width">{children}</div>}

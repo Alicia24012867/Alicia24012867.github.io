@@ -7,7 +7,7 @@ import { festivalOf, wished, type Festival as Kind } from './festivals';
 const kinds: readonly string[] = ['fireworks', 'lanterns'] satisfies Kind[];
 
 /** What stands in the sky on a festive night (config/festivals.ts); on any other, nothing does. */
-export default function Festival({ place }: { place: 'home' | 'sea' }) {
+export default function Festival() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
   const now = useNow();
@@ -17,9 +17,9 @@ export default function Festival({ place }: { place: 'home' | 'sea' }) {
     if (!kind || calm) return;
     return afterLoad(
       () => import('./festive'),
-      ({ celebrate }) => celebrate(canvas.current!, kind, place),
+      ({ celebrate }) => celebrate(canvas.current!, kind),
     );
-  }, [kind, calm, place]);
+  }, [kind, calm]);
   if (!kind || calm) return null;
-  return <canvas className={`festive is-${place}`} ref={canvas} aria-hidden="true" />;
+  return <canvas className="festive" ref={canvas} aria-hidden="true" />;
 }

@@ -5,6 +5,7 @@ import { blogSections, noteSections } from '../config/sections.mjs';
 import { blogIndex } from '../blog/catalog';
 import { loadSearchIndex, noteIndex } from '../notes/catalog';
 import { SmallStamp } from '../stamps/Stamp';
+import { fullDay } from './day';
 import { textLanguage } from './language.mjs';
 import Marked from './Marked';
 import { byFit, excerptOf, matchesIn, searchTerm } from './search';
@@ -106,7 +107,7 @@ function Result({
             </span>
             <span className="site-search-where">
               {section.label}
-              {dated && ` · ${entry.date.slice(0, 10)}`}
+              {dated && ` · ${fullDay(entry.date)}`}
             </span>
           </span>
           {excerpt ? (

@@ -1,18 +1,13 @@
-// The petals that drift through the site: a click or a tap opens a small blossom that lets
-// its petals go one by one, and a few more cross the skies at the top of the pages on the
-// breeze. Visitors whose system asks for reduced motion see none.
+// The petals of the site: a click or a tap opens a small blossom that lets its petals go one by
+// one, and a few more cross the sky at the top of the homepage on the breeze. Visitors whose system
+// asks for reduced motion see none.
 export const petals = {
   /** Whether a click or a tap opens a blossom. */
   onClick: true,
-  /** Whether a blossom opens over the thanks at the end of a post, once a visit. */
-  atTheEnd: true,
-  /** Petals in the air at once over the home page on a wide screen, and over the other pages'
-   * smaller skies; narrow screens hold fewer. 0 leaves a sky clear. */
-  inHomeSky: 24,
-  inPageSky: 12,
-  /** Over the title of a post or a note, where there is something to read. */
-  inReadingSky: 6,
-  /** What each season where the visitor lives carries on the wind, by parts of the numbers above:
+  /** Petals in the air at once over the homepage on a wide screen; narrow screens hold fewer. 0
+   * leaves the sky clear. */
+  inHomeSky: 14,
+  /** What each season where the visitor lives carries on the wind, by parts of the number above:
    * petals, and between them the seeds of dandelions, or leaves of maples and ginkgos. Crystals of
    * snow come with the snow (weather.ts). The first are drawn furthest back. */
   seasons: {
@@ -21,7 +16,7 @@ export const petals = {
     autumn: { petal: 0.45, ginkgo: 0.2, maple: 0.35 },
     winter: { petal: 0.75, crystal: 0.3 },
   },
-  /** Faint stars that come out in each of those skies at night. */
+  /** Faint stars that come out in that sky at night. */
   stars: 26,
   /** The colours of the petals, each the deepest one near the base; the tips pale to white.
    * A colour listed twice comes up twice as often. The light theme has some of its own for the

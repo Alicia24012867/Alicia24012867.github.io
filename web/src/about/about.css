@@ -1,0 +1,339 @@
+.about-me {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 330px);
+  align-items: start;
+  gap: 48px 88px;
+  padding-block: 66px 88px;
+}
+.about-words > p {
+  max-width: 600px;
+  margin-top: 18px;
+  font-size: var(--text-base);
+  line-height: 2;
+}
+.about-words > .about-tools {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  letter-spacing: 0.3px;
+}
+/* What comes first now, as a short list beside the words. */
+.right-now {
+  padding-left: 34px;
+  border-left: 1px solid var(--line);
+}
+.right-now > .part-title {
+  font-size: 21px;
+}
+.right-now dl {
+  display: grid;
+  gap: 13px;
+  margin: 17px 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+.right-now dl > div {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 12px;
+}
+.right-now dt {
+  color: var(--muted);
+}
+.right-now dd {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+}
+.right-now a {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--blue-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.right-now a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.right-now time {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.explore {
+  padding-bottom: 96px;
+  scroll-margin-top: 26px;
+}
+.interest-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 28px;
+}
+.interest-card {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+  transition:
+    border-color 0.3s,
+    box-shadow 0.3s;
+}
+.interest-card:hover {
+  border-color: var(--control-border);
+  box-shadow: 0 14px 34px #20477514;
+}
+.interest-content {
+  padding: 20px 24px 28px;
+}
+.interest-content h3 {
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-style: italic;
+  font-weight: 500;
+}
+/* The whole card opens its topic, and has the keyboard's frame round it. */
+.interest-content button {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.interest-content button::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: calc(var(--radius-lg) - 1px);
+}
+.interest-content button:focus-visible {
+  outline: 0;
+}
+.interest-content button:focus-visible::after {
+  outline: 3px solid var(--blue);
+  outline-offset: -3px;
+}
+.interest-content p {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: var(--text-base);
+  line-height: 1.85;
+}
+.explore-more {
+  margin-top: 30px;
+  text-align: center;
+}
+/* One under another, each with its window beside its words, through which its middle is seen. */
+@media (max-width: 900px) {
+  .interest-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .interest-card {
+    display: grid;
+    grid-template-columns: clamp(112px, 30vw, 250px) minmax(0, 1fr);
+  }
+  .interest-card .interest-visual {
+    height: auto;
+    min-height: 150px;
+  }
+  .interest-card .topic-art > svg {
+    right: auto;
+    left: 50%;
+    width: 300px;
+    translate: -50% 0;
+  }
+  .interest-content {
+    align-self: center;
+    padding: 18px 20px;
+  }
+  .interest-content p {
+    margin-top: 6px;
+    font-size: var(--text-sm);
+    line-height: 1.75;
+  }
+}
+@media (max-width: 800px) {
+  .about-me {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 46px 66px;
+  }
+  .right-now {
+    padding: 34px 0 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .explore {
+    padding-bottom: 72px;
+  }
+}
+.interest-dialog h2 {
+  font-family: var(--font-display);
+  font-style: italic;
+}
+.interest-dialog {
+  flex-direction: column;
+  width: min(560px, calc(100vw - 40px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 30px 100px #0c254533;
+  overflow: hidden;
+}
+.interest-dialog[open] {
+  display: flex;
+}
+.interest-dialog .interest-visual {
+  height: clamp(110px, 22dvh, 172px);
+}
+/* Not from a basis of 0, which leaves it no height in Safari on phones. */
+.interest-details {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 30px 40px 32px;
+  scroll-padding-block: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.interest-dialog::backdrop {
+  background: var(--veil, #1b335059);
+  backdrop-filter: blur(5px);
+}
+/* It rises into place, and sinks away as it closes. */
+.interest-dialog,
+.interest-dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity 0.28s ease-out,
+    translate 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
+    scale 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
+    overlay 0.28s allow-discrete,
+    display 0.28s allow-discrete;
+}
+.interest-dialog {
+  translate: 0 14px;
+  scale: 0.97;
+}
+.interest-dialog[open],
+.interest-dialog[open]::backdrop {
+  opacity: 1;
+  translate: none;
+  scale: none;
+}
+@starting-style {
+  .interest-dialog[open],
+  .interest-dialog[open]::backdrop {
+    opacity: 0;
+  }
+  .interest-dialog[open] {
+    translate: 0 26px;
+    scale: 0.96;
+  }
+}
+.dialog-close {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  right: 14px;
+  background: var(--ghost-bg);
+}
+.dialog-close:hover {
+  background: var(--ghost-hover);
+}
+.interest-dialog h2 {
+  font-size: 28px;
+}
+.interest-dialog .dialog-subtitle {
+  margin-top: 4px;
+  color: var(--blue-strong);
+  font-size: var(--text-sm);
+}
+.interest-details > p:not(.eyebrow, .dialog-subtitle) {
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: var(--text-base);
+  line-height: 1.95;
+}
+.interest-dialog h3 {
+  margin-top: 26px;
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-style: italic;
+  font-weight: 500;
+}
+.interest-dialog ul {
+  display: grid;
+  gap: 8px;
+  margin: 11px 0 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  list-style: none;
+}
+.interest-dialog li {
+  position: relative;
+  padding-left: 24px;
+}
+.interest-dialog li::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  background: var(--flower);
+  mask: url('../styles/flower.svg') center / contain no-repeat;
+}
+.resource-links {
+  display: grid;
+  gap: 8px;
+  margin-top: 13px;
+}
+.resource-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 12px 15px;
+  background: var(--section);
+  color: var(--blue-strong);
+  font-size: var(--text-sm);
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.resource-links a:hover {
+  background: var(--light-blue);
+  border-color: var(--control-border);
+}
+.resource-links .icon {
+  width: 15px;
+  height: 15px;
+  transition: translate 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.resource-links a:hover .icon {
+  translate: 2px -2px;
+}
+.interest-details > .dialog-note {
+  font-size: var(--text-xs) !important;
+}
+@media (max-width: 600px) {
+  .interest-details {
+    padding: 24px 22px 26px;
+  }
+  .interest-dialog h2 {
+    font-size: 25px;
+  }
+}

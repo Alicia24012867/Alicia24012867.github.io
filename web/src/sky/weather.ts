@@ -73,16 +73,15 @@ export const tracesNow = () => tracesAt(spell.traces, spell, Date.now());
 
 /** Only repaint while something is accumulating or drying. */
 function showTraces() {
-  const { glass, water, pools, snow, at } = tracesNow();
+  const { glass, water, snow, at } = tracesNow();
   root.toggleAttribute('data-wet', water > 0);
   root.toggleAttribute('data-misted', glass > 0.05 || !!(spell.fog || spell.rain || spell.snow));
   root.style.setProperty('--snow-depth', String(snow));
-  root.style.setProperty('--pool-depth', String(pools));
   const sunny = !spell.rain && !spell.snow && !spell.fog && (spell.clouds ?? 0) < 0.4;
   root.toggleAttribute('data-dew', sunny && !!(water || glass));
   root.style.setProperty('--dew', String(sunny ? Math.min(1, water * 2 + glass) : 0));
   const next = tracesAt(spell.traces, spell, at + 1000);
-  return glass !== next.glass || water !== next.water || snow !== next.snow || pools !== next.pools;
+  return glass !== next.glass || water !== next.water || snow !== next.snow;
 }
 let timer = 0;
 const followers = new Set<() => void>();

@@ -9,6 +9,8 @@ import LinkPreview, { type LinkPreviewSource } from './LinkPreview';
 import ListenPlayer from './ListenPlayer';
 import HandwrittenSignature from '../../components/signature/HandwrittenSignature';
 import EndStamp from '../../stamps/EndStamp';
+import ArticleTags from '../ArticleTags';
+import { articlePath, type Collection } from '../urls';
 import PhotoViewer from './PhotoViewer';
 import QuoteLinks from './QuoteLinks';
 import ReadingProgress from './ReadingProgress';
@@ -16,15 +18,14 @@ import { useArticleReader } from './useArticleReader';
 
 export default function ArticleBody({
   article,
-  path,
+  collection,
   eyebrow,
   label = 'Article content',
   previews,
 }: {
   article: Article;
-  /** Its address, by which its stamp is known. */
-  path: string;
-  /** The small capitals the header opens with, repeated on pictures of quoted passages. */
+  collection: Collection;
+  /** Where it belongs, in the small capitals on pictures of quoted passages. */
   eyebrow: string;
   label?: string;
   /** Other documents whose links show a preview card. */
@@ -47,9 +48,10 @@ export default function ArticleBody({
           dangerouslySetInnerHTML={markup}
         />
         <div className="reading-foot">
-          <EndStamp path={path} of={article} />
+          <EndStamp path={articlePath(collection, article.slug)} of={article} />
           <HandwrittenSignature />
         </div>
+        <ArticleTags article={article} collection={collection} />
       </div>
       <ArticleToc headings={article.headings} bodyRef={bodyRef} minutes={article.readingMinutes} />
       <ArticleFigures key={article.slug} bodyRef={bodyRef} />

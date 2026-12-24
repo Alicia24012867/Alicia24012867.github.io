@@ -9,7 +9,7 @@ export interface Weather {
   /** What it is called, and what is said of it on the homepage, in 34 characters or fewer. */
   name: string;
   line: string;
-  /** What it is made of, which the little glass on the homepage shows. */
+  /** What it is made of. */
   kind: 'clear' | 'clouds' | 'wind' | 'rain' | 'snow' | 'fog' | 'petals' | 'leaves' | 'seeds';
   /** Light, moderate or heavy. */
   degree?: 1 | 2 | 3;

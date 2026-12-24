@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
-const file = (name) => new URL(`../src/home/${name}`, import.meta.url);
+const file = (name) => new URL(`../src/desk/${name}`, import.meta.url);
 
 test('the weather over the desk keeps to what is outside the window of its paintings', async () => {
   const [day, night, view] = await Promise.all(

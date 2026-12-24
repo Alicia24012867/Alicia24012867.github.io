@@ -16,6 +16,9 @@ const pages = [
   'index.html',
   'blog/index.html',
   'notes/index.html',
+  'about/index.html',
+  'desk/index.html',
+  'guestbook/index.html',
   'observatory/index.html',
   'sky/index.html',
   '404.html',
@@ -23,7 +26,7 @@ const pages = [
 const sizes = {};
 const manifest = JSON.parse(fs.readFileSync(path.join(root, '.vite/manifest.json'), 'utf8'));
 const deferred =
-  /virtual:|ArticleReader|NoteReader|ArticleBody|ArticleComments|ListenButton|ListenPlayer|ShareButton|TextButton|SearchResults|MusicPlayer|LockedArticle|PetalField|sound\/tones|sky\/(?:wind|canopy|falling|sights|pour|stones|festive|fireworks|lanterns)\.|giscus|renderMermaid|katex|content\/figures\//i;
+  /virtual:|ArticleReader|NoteReader|ArticleBody|ArticleComments|ListenButton|ListenPlayer|ShareButton|TextButton|SearchResults|MusicPlayer|LockedArticle|PetalField|sky\/(?:wind|canopy|falling|sights|pour|festive|fireworks|lanterns)\.|giscus|renderMermaid|katex|content\/figures\//i;
 // Entry pages share most chunks: read and compress each file once for the whole report.
 const fileSizes = new Map();
 function fileSize(file) {

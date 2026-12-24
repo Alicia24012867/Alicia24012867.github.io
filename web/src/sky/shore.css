@@ -4,7 +4,7 @@
    edge, where its town is; phones have the part round the light. It goes on for --beyond at both
    sides, for the waves to move in. */
 :root {
-  --shore-tall: max(560px, 32.34vw + 9px);
+  --shore-tall: max(470px, 32.34vw + 9px);
 }
 .shore {
   --beyond: 12px;
@@ -16,7 +16,6 @@
     calc(306 * var(--u));
   --sea: url('./sea.webp');
   --sea-side: 100%;
-  --glint-side: calc(100% + var(--shine-at) - 230 * var(--u) + var(--beyond));
   --dawn-sky:
     radial-gradient(var(--path), #fff1dcc4, #ffe9cf66 45%, #ffe9cf00),
     linear-gradient(
@@ -164,13 +163,6 @@
   mask: linear-gradient(transparent, #000 26%, #000 74%, transparent);
   animation: heaves 6.4s ease-in-out infinite alternate;
 }
-.sea.is-far {
-  --row: 318;
-  --rows: 92;
-  --by-x: 5px;
-  --by-y: 1.5px;
-  animation-duration: 5.2s;
-}
 .sea.is-wave {
   --row: 404;
   --rows: 104;
@@ -193,242 +185,6 @@
     transform: translate(var(--by-x), var(--by-y));
   }
 }
-/* The light on the water turned round, which comes and goes over it, and so it glints. */
-.sea.is-glint {
-  --row: 300;
-  --rows: 92;
-  right: calc(var(--shine-at) - 230 * var(--u));
-  left: auto;
-  width: calc(460 * var(--u));
-  background-position: var(--glint-side) calc(var(--row) * var(--u) * -1);
-  opacity: 0;
-  mask: radial-gradient(closest-side, #000 40%, transparent);
-  animation: glints 2.9s ease-in-out infinite alternate;
-}
-@keyframes glints {
-  from {
-    opacity: 0;
-    transform: scaleX(-1);
-  }
-  to {
-    opacity: 0.9;
-    transform: scaleX(-1);
-  }
-}
-.sea.is-second {
-  animation: glints-too 3.7s ease-in-out -1.2s infinite alternate;
-}
-@keyframes glints-too {
-  from {
-    opacity: 0.8;
-    transform: translateX(calc(27 * var(--u)));
-  }
-  to {
-    opacity: 0;
-    transform: translateX(calc(27 * var(--u)));
-  }
-}
-
-/* The town's windows light up in the day's picture too, once it is dark (town.svg is drawn on the
-   whole picture of the sky, from which the sea begins at row 440). */
-.shore-town {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background: url('./town.svg') calc(100% + var(--beyond)) calc(-440 * var(--u)) /
-    calc(1536 * var(--u)) auto no-repeat;
-  opacity: var(--light);
-}
-[data-theme='night'] .shore-town {
-  display: none;
-}
-
-/* The sun and the moon are seen here when they are low. They come out of the sea and go down in it. */
-.low-sky {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: -1;
-  height: calc(297 * var(--u));
-  overflow: hidden;
-  pointer-events: none;
-}
-.low-sun,
-.low-moon {
-  --size: 52px;
-  --climbs: 112;
-  position: absolute;
-  right: calc(var(--shine-at) - var(--size) / 2);
-  bottom: calc(var(--size) * -1);
-  width: var(--size);
-  height: var(--size);
-  translate: calc((var(--way) - 0.5) * 120 * var(--u))
-    calc(var(--height) * var(--climbs) * var(--u) * -1);
-}
-/* By day only the sun's light goes with the picture, and the moon waits until it is dark. */
-[data-theme='day'] .low-sun {
-  --climbs: 800;
-  opacity: calc(var(--height) * 60);
-}
-[data-theme='day'] .low-moon {
-  opacity: var(--light);
-}
-/* By night the moon is always up: during the day it goes the way of the sun. */
-[data-theme='night'] .low-sky > span {
-  opacity: calc((var(--height) - 0.05) * 9);
-}
-.low-sky .sun {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fffef8 44%, #fff0c8 58%, #ffdca000 71%);
-}
-.low-sky .sun::before {
-  content: '';
-  position: absolute;
-  inset: -150px;
-  background: radial-gradient(
-    circle,
-    #fff6dcd9 8%,
-    #ffe9bd99 18%,
-    #ffd9a059 34%,
-    #ffce9026 50%,
-    #ffce9000 70%
-  );
-}
-.low-sky .moon {
-  rotate: -16deg;
-  filter: drop-shadow(0 0 7px #f2f3ffb3) drop-shadow(0 0 24px #dfe6ff80);
-}
-[data-theme='night'] .low-sky .sun,
-[data-theme='day'] .low-sun > .moon {
-  display: none;
-}
-
-/* The water to throw stones on (stones.ts), from the horizon to the surf. */
-.water {
-  position: absolute;
-  inset: calc(300 * var(--u)) 0 14%;
-  cursor: pointer;
-}
-.stones {
-  position: absolute;
-  top: -90px;
-  left: 0;
-  width: 100%;
-  height: calc(100% + 130px);
-  pointer-events: none;
-}
-/* A paper boat (components/Paper.tsx), with its picture in the water under it. */
-.sea-boat {
-  --after-dark: var(--light);
-  position: absolute;
-  top: calc(372 * var(--u));
-  left: 23%;
-  z-index: -2;
-  width: calc(76 * var(--u));
-}
-.sea-boat[data-arrive='here'] {
-  animation: sails-in 9s cubic-bezier(0.16, 0.6, 0.3, 1) backwards;
-}
-@keyframes sails-in {
-  from {
-    translate: calc(-23vw - 110px) 14px;
-  }
-}
-.sea-boat > span {
-  position: relative;
-  display: block;
-  transform-origin: 50% 80%;
-  animation: rocks 3.4s ease-in-out infinite alternate;
-}
-@keyframes rocks {
-  from {
-    transform: translateY(-2px) rotate(-3.5deg);
-  }
-  to {
-    transform: translateY(4px) rotate(3deg);
-  }
-}
-/* It lies a little way in the water. */
-.sea-boat .folded-paper {
-  mask: linear-gradient(#000 82%, transparent 97%);
-}
-.sea-boat .is-mirrored {
-  position: absolute;
-  top: 84%;
-  opacity: 0.32;
-  filter: blur(1.5px);
-  transform: scaleY(-0.72);
-}
-/* By day's picture it is moonlit too as the night comes, a little at a time. */
-[data-theme='day'] .sea-boat .folded-paper {
-  --dark: calc(var(--after-dark) * 100%);
-  --fold: color-mix(in srgb, #5f9fd8, #6f8bd6 var(--dark));
-  --lit-side: color-mix(in srgb, #fdfeff, #c6d3f8 var(--dark));
-  --half-lit-side: color-mix(in srgb, #eaf4fe, #a4b6ea var(--dark));
-  --shaded-side: color-mix(in srgb, #c3dcf5, #7f94d6 var(--dark));
-  --inside: color-mix(in srgb, #8fbeea, #5066b0 var(--dark));
-  --tip: color-mix(in srgb, #f5bdcf, #c08bb8 var(--dark));
-}
-.boat-ripples {
-  position: absolute;
-  bottom: -9%;
-  left: -12%;
-  width: 124%;
-  fill: none;
-  stroke: #fff;
-  stroke-linecap: round;
-  stroke-width: 1.1;
-  opacity: calc(0.8 - var(--after-dark) * 0.38);
-  animation: laps 2.6s ease-in-out infinite alternate;
-}
-.boat-ripples path + path {
-  opacity: 0.6;
-}
-@keyframes laps {
-  from {
-    transform: translateX(-2.5px) scaleY(0.8);
-  }
-  to {
-    transform: translateX(2.5px) scaleY(1.15);
-  }
-}
-[data-theme='night'] .boat-ripples {
-  opacity: 0.42;
-}
-/* The light on its sail, and that light in the water. */
-.sea-boat i,
-.sea-boat > span::after {
-  position: absolute;
-  left: 51.5%;
-  opacity: var(--after-dark);
-}
-.sea-boat i {
-  top: 6%;
-  width: 84px;
-  height: 84px;
-  margin: -42px;
-  background: radial-gradient(
-    circle,
-    #fffdf2 3%,
-    #ffeebf 5%,
-    #ffe19b80 11%,
-    #ffd6872e 32%,
-    #ffd68700 62%
-  );
-}
-.sea-boat > span::after {
-  content: '';
-  top: 100%;
-  width: 14px;
-  height: 46px;
-  margin-left: -7px;
-  background: radial-gradient(50% 50%, #ffe9b8b3, #ffe0a052 45%, #ffe0a000);
-}
-[data-theme='night'] .sea-boat i,
-[data-theme='night'] .sea-boat > span::after {
-  opacity: 1;
-}
 
 /* What the site is about, written in that sky. */
 .shore-words {
@@ -444,11 +200,6 @@
   font-style: italic;
   line-height: 1.4;
 }
-.shore-words > i {
-  color: #6ba6dc;
-  font-size: 0.56em;
-  font-style: normal;
-}
 /* The footer stands on the sand, and needs no line above it. */
 .shore + .site-footer {
   border-top-color: transparent;
@@ -456,7 +207,7 @@
 }
 @media (max-width: 1150px) {
   :root {
-    --shore-tall: 500px;
+    --shore-tall: 470px;
   }
 }
 @media (max-width: 800px) {
@@ -472,22 +223,9 @@
     --shine-at: 50%;
     --sea: url('./sea-small.webp');
     --sea-side: 50%;
-    --glint-side: 50%;
   }
   [data-theme='night'] .shore {
     --sea: url('./sea-night-small.webp');
-  }
-  .shore-town {
-    display: none;
-  }
-  .low-sun,
-  .low-moon {
-    --size: 36px;
-    --climbs: 82;
-  }
-  .sea-boat {
-    top: calc(392 * var(--u));
-    left: 15%;
   }
   .shore-words {
     top: 52px;
@@ -500,81 +238,5 @@
 @media print {
   .shore {
     display: none;
-  }
-}
-
-/* The pools at the tide line mirror a strip of the painted sky, even after the storm passes. */
-.shore-pools {
-  position: absolute;
-  inset: auto 0 0;
-  height: 13%;
-  pointer-events: none;
-  filter: drop-shadow(0 1px 0 #effaffdb) drop-shadow(0 -1px 1px #3265a05c);
-  opacity: min(0.92, calc(1.5 * var(--pool-depth, 0)));
-  transition: opacity 1s linear;
-}
-.shore-pools > i {
-  position: absolute;
-  bottom: 12%;
-  left: 24%;
-  width: 21%;
-  height: 42%;
-  mask: url('./pool.svg') 0 0 / 100% 100%;
-  box-shadow:
-    0 -1px 2px #4275a961,
-    inset 0 2px 2px #fff9,
-    inset 0 -2px 2px #578ac670;
-  transform: scale(var(--pool-depth, 0), calc(-1 * var(--pool-depth, 0)));
-  transition: transform 1s linear;
-}
-[data-sea] .shore-pools > i {
-  background:
-    linear-gradient(transparent, #689ed529 85%, #4687ca59),
-    var(--sea) center 32% / 120% 410%;
-}
-.shore-pools > i:nth-child(2) {
-  left: 46%;
-  bottom: 23%;
-  width: 5%;
-  height: 13%;
-}
-.shore-pools > i:last-child {
-  left: 56%;
-  bottom: 37%;
-  width: 14%;
-  height: 27%;
-  scale: -1 1;
-  --delay: -1.3s;
-}
-:root:is([data-weather='heavyRain'], [data-weather='thunderstorm']) .shore-pools > i::before {
-  content: '';
-  position: absolute;
-  inset: 22% 31%;
-  border: 1px solid #fff;
-  border-radius: 50%;
-  animation: pool-ring 2.6s ease-out var(--delay, 0s) infinite;
-}
-
-@keyframes pool-ring {
-  from {
-    scale: 0.08;
-    opacity: 1;
-  }
-  70%,
-  to {
-    scale: 1.3;
-    opacity: 0;
-  }
-}
-@media (max-width: 680px) {
-  .shore-pools > i:first-child {
-    left: 9%;
-    width: 35%;
-    height: 29%;
-  }
-  .shore-pools > i:last-child {
-    left: 53%;
-    width: 20%;
-    height: 17%;
   }
 }

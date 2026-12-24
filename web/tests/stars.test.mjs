@@ -24,10 +24,6 @@ test('whole streaks start left of the face and cross at most about half the sky'
       assert.ok(flight.distance <= 0.55 * width);
       assert.ok(flight.length <= 160 && flight.duration >= 900 && flight.duration <= 1400);
     }
-  // A tap on the sky is where the star begins.
-  const tapped = starFlight(1280, 656, () => 0.5, { x: 900, y: 200 });
-  assert.equal(tapped.x, 900);
-  assert.equal(tapped.y, 200);
 });
 
 test('the head leads: stars travel left and down with the tail behind them', () => {

@@ -1,5 +1,5 @@
 import { lines } from '../config/lines';
-import { drawLine, fitsRow, markOf, type Line, type Place } from './draw';
+import { drawLine, markOf, type Line } from './draw';
 import { kai } from './kai';
 
 const key = 'alicia-lines';
@@ -25,11 +25,9 @@ async function script({ text }: Line) {
   await Promise.race([loaded, new Promise((done) => setTimeout(done, 1800))]);
 }
 
-/** Draws a line that fits its place, and remembers it so that it does not come back soon. */
-export async function nextLine(place: Place): Promise<Line> {
-  const { line, seen } = drawLine(lines, seenLately(), {
-    fits: place === 'whisper' ? fitsRow : undefined,
-  });
+/** Draws a line, and remembers it so that it does not come back soon. */
+export async function nextLine(): Promise<Line> {
+  const { line, seen } = drawLine(lines, seenLately());
   try {
     localStorage.setItem(key, JSON.stringify(seen));
   } catch {

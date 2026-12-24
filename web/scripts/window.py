@@ -1,5 +1,5 @@
-"""What is outside the window over the desk (src/home/desk-window.webp), so that rain and snow fall
-there and not in the room (src/home/DeskWindow.tsx). Run it again when the paintings change:
+"""What is outside the window over the desk (src/desk/desk-window.webp), so that rain and snow fall
+there and not in the room (src/desk/DeskWindow.tsx). Run it again when the paintings change:
 
     python3 scripts/window.py
 """

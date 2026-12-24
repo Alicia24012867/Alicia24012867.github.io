@@ -65,7 +65,7 @@ export default function ArticleToc({
     else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
   }, [activeHeading, headings]);
 
-  // A flower on the line beside them marks the section being read, and slides to the next.
+  // A mark on the line beside them stands at the section being read, and slides to the next.
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
@@ -73,9 +73,7 @@ export default function ArticleToc({
       const active = list.querySelector<HTMLElement>('[aria-current="location"]');
       // Folded away on a phone, the list has no places in it yet.
       if (!active?.offsetHeight) return;
-      const place = headings.findIndex((heading) => heading.id === activeHeading);
       list.style.setProperty('--at', `${active.offsetTop + active.offsetHeight / 2}px`);
-      list.style.setProperty('--turned', `${place * 72}deg`);
     };
     mark();
     const resize = new ResizeObserver(mark);
@@ -127,14 +125,6 @@ export default function ArticleToc({
           </ol>
         </details>
       </nav>
-      <div className="toc-note">
-        <Icon name="cloud" />
-        <span>
-          Read a little. Reflect a little.
-          <br />
-          Keep your curiosity growing.
-        </span>
-      </div>
     </aside>
   );
 }

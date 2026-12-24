@@ -38,37 +38,6 @@
   box-shadow: var(--shadow-float);
   z-index: 6;
 }
-.drawn-line .save-flower button span {
-  display: none;
-}
-.drawn-line .save-flower {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-}
-.drawn-line .save-flower small {
-  left: 0;
-}
-.is-whisper .save-flower {
-  position: relative;
-  top: auto;
-  left: auto;
-}
-.is-whisper .save-flower small {
-  left: auto;
-}
-.is-whisper .save-flower button {
-  min-height: 28px;
-}
-@media (max-width: 600px) {
-  .drawn-line:not(.is-whisper) .save-flower {
-    left: calc(50% + 35px);
-    top: 38px;
-  }
-  .drawn-line:not(.is-whisper) .save-flower small {
-    left: auto;
-  }
-}
 
 .photo-stage .save-flower {
   position: absolute;

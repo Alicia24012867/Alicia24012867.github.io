@@ -1,8 +1,8 @@
 # A desk by the window
 
-The built-in ImageGen tool made the [day painting](../web/src/home/desk-day.webp) and used it as the reference for the [night painting](../web/src/home/desk-night.webp). Both are 1672 × 941 WebP files encoded with Sharp at quality 87 and effort 6. Keep their framing aligned with the six interactive areas in [desk.css](../web/src/home/desk.css).
+The built-in ImageGen tool made the [day painting](../web/src/desk/desk-day.webp) and used it as the reference for the [night painting](../web/src/desk/desk-night.webp). Both are 1672 × 941 WebP files encoded with Sharp at quality 87 and effort 6. Keep their framing aligned with the six interactive areas in [desk.css](../web/src/desk/desk.css).
 
-The weather of the site is to be seen outside the window, and stays there: [desk-window.webp](../web/src/home/desk-window.webp) says where the room ends. When the paintings change, look over the places at the top of [window.py](../web/scripts/window.py) and run `python3 scripts/window.py` in `web/`.
+The weather of the site is to be seen outside the window, and stays there: [desk-window.webp](../web/src/desk/desk-window.webp) says where the room ends. When the paintings change, look over the places at the top of [window.py](../web/scripts/window.py) and run `python3 scripts/window.py` in `web/`.
 
 ## Day prompt
 

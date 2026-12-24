@@ -143,9 +143,7 @@
 
 /* In the lists: put on one after the other, and lifted a little as the pointer comes. */
 .writing-list .post-stamp {
-  position: absolute;
-  top: -4px;
-  right: 6px;
+  --w: 64px;
 }
 :is(.writing-list li, .journal-entry, .article-pager a):nth-of-type(even) .post-stamp {
   --tilt: -2.5deg;
@@ -253,7 +251,7 @@
     font-size: 1.45em;
   }
   .writing-list .post-stamp {
-    right: 0;
+    --w: 58px;
   }
   /* The title goes round it. */
   .reading-header {

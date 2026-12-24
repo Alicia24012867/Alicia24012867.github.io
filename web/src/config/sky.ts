@@ -7,7 +7,7 @@ export const sky = {
   light: true,
   /** Whether a breeze goes through the picture, her hair and the clouds. */
   wind: true,
-  /** Seconds a whole day takes to go by after a press on the homepage's clock. */
+  /** Seconds a whole day takes to go by after a press on the time on the homepage. */
   dayLasts: 10,
   /** Whether the clock strikes the hours, with as many petals as there are hours on it. */
   strikes: true,

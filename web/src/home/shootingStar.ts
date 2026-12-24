@@ -11,20 +11,14 @@ export type StarFlight = {
 };
 
 /**
- * A streak across the upper sky, or one starting from a tapped point. The illustrated
- * face sits near 66% of the width at every size, so a whole streak, tail included,
- * starts left of 60% and flies further left.
+ * A streak across the upper sky. The illustrated face sits near 66% of the width at every size, so
+ * a whole streak, tail included, starts left of 60% and flies further left.
  */
-export function starFlight(
-  width: number,
-  height: number,
-  random = Math.random,
-  from?: { x: number; y: number },
-): StarFlight {
+export function starFlight(width: number, height: number, random = Math.random): StarFlight {
   const length = Math.min(90 + random() * 70, width * 0.22);
   return {
-    x: from?.x ?? width * 0.2 + random() * Math.max(0, width * 0.4 - length),
-    y: from?.y ?? height * (0.03 + random() * 0.25),
+    x: width * 0.2 + random() * Math.max(0, width * 0.4 - length),
+    y: height * (0.03 + random() * 0.25),
     angle: 15 + random() * 17,
     distance: Math.min(width * 0.55, 180 + random() * 160),
     length,

@@ -20,7 +20,6 @@ export function festivalOf(date: Date): Festival | undefined {
     return 'fireworks';
   return isOn(festivals.lanterns, evening) ? 'lanterns' : undefined;
 }
-export const hasTree = (date: Date) => isOn(festivals.tree, date);
 
 /** A festival that the address asks for, to see it before its time. */
 export const wished = () => new URLSearchParams(location.search).get('festival');

@@ -1,11 +1,5 @@
-/* A line of the library (src/config/lines.ts) on the page, and the wind chime that brings another. */
+/* A line drawn from the library (DrawnLine.tsx). */
 .drawn-line {
-  --glass-top: #f2faffcc;
-  --glass-foot: #a9d3f2d9;
-  --glass-line: #7db2da;
-  --thread: #9db9d1;
-  --strip: #fffdfb;
-  --strip-line: #ecc6d3;
   position: relative;
   margin: 0;
   color: var(--heading);
@@ -16,6 +10,7 @@
   font-style: italic;
   text-wrap: balance;
 }
+/* Chinese verses are set in a regular script, each with a small font of its own (kai.ts). */
 .drawn-line blockquote:lang(zh) {
   font-family: 'Fandol Kai', 'Kaiti SC', STKaiti, KaiTi, STXingkai, serif;
   font-style: normal;
@@ -42,353 +37,122 @@
   font-family: 'Fandol Kai', 'Kaiti SC', STKaiti, KaiTi, STXingkai, serif;
   font-style: normal;
 }
-
-/* The words come in on the wind, one after another, and leave with it. */
-@keyframes is-blown-in {
-  from {
-    opacity: 0;
-    transform: translate(-22px, 10px) rotate(-6deg);
-  }
+.drawn-line :is(blockquote, figcaption) {
+  transition: opacity 0.9s ease-out;
 }
-@keyframes is-blown-off {
-  to {
-    opacity: 0;
-    transform: translate(34px, -18px) rotate(9deg);
-  }
-}
-.drawn-word {
-  display: inline-block;
-}
-.drawn-line[data-wind='waiting'] :is(.drawn-word, figcaption) {
+.drawn-line:not([data-line='here']) :is(blockquote, figcaption) {
   opacity: 0;
 }
-.drawn-line[data-wind='coming'] .drawn-word {
-  animation: is-blown-in 0.95s cubic-bezier(0.16, 0.75, 0.3, 1) calc(var(--turn) * 46ms) backwards;
+.drawn-line[data-line='leaving'] :is(blockquote, figcaption) {
+  transition-duration: 0.26s;
 }
-.drawn-line[data-wind='coming'] figcaption {
-  animation: fades-in 1.1s ease-out 0.55s backwards;
+.drawn-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  transition: opacity 0.25s;
 }
-.drawn-line[data-wind='leaving'] .drawn-word {
-  animation: is-blown-off 0.5s cubic-bezier(0.5, 0, 0.9, 0.7) calc(var(--turn) * 15ms) forwards;
-}
-.drawn-line[data-wind='leaving'] figcaption {
-  opacity: 0;
-  transition: opacity 0.35s;
-}
-
-/* The chime hangs by its thread. Now and then a breath of wind sets it swinging, and the strip
-   under it fluttering, until both hang quietly again. */
-@keyframes chime-sways {
-  6% {
-    transform: rotate(3.4deg);
-  }
-  14% {
-    transform: rotate(-2.9deg);
-  }
-  22% {
-    transform: rotate(2.3deg);
-  }
-  30% {
-    transform: rotate(-1.7deg);
-  }
-  38% {
-    transform: rotate(1.1deg);
-  }
-  46% {
-    transform: rotate(-0.5deg);
-  }
-  54%,
-  100% {
-    transform: rotate(0);
-  }
-}
-@keyframes strip-flutters {
-  3% {
-    transform: rotate(11deg);
-  }
-  8% {
-    transform: rotate(-10deg);
-  }
-  13% {
-    transform: rotate(10deg);
-  }
-  18% {
-    transform: rotate(-9deg);
-  }
-  23% {
-    transform: rotate(8deg);
-  }
-  28% {
-    transform: rotate(-6.5deg);
-  }
-  33% {
-    transform: rotate(5deg);
-  }
-  38% {
-    transform: rotate(-3.6deg);
-  }
-  43% {
-    transform: rotate(2.2deg);
-  }
-  48% {
-    transform: rotate(-1deg);
-  }
-  54%,
-  100% {
-    transform: rotate(0);
-  }
-}
-.drawn-chime {
-  position: absolute;
-  display: block;
-  border: 0;
-  border-radius: var(--radius-lg);
+.drawn-tools > button,
+.drawn-tools .save-flower button {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 50%;
   background: none;
-  cursor: pointer;
-  transform-origin: 50% 0;
+  color: var(--accent-ink);
 }
-.chime {
-  display: block;
-  width: 64px;
-  transform-origin: 50% 0;
-  animation: chime-sways 24s ease-in-out infinite;
+.drawn-tools button:hover {
+  background: var(--light-blue);
 }
-.chime svg {
-  display: block;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  overflow: visible;
+.drawn-tools .icon {
+  width: 15px;
+  height: 15px;
 }
-.chime-bell {
-  width: 100%;
+.drawn-tools .save-flower button span {
+  display: none;
 }
-.chime-strip {
-  width: 31.25%;
-  margin: -6% auto 0;
-  transform-origin: 50% 0;
-  animation: strip-flutters 24s ease-in-out infinite;
+.drawn-tools .save-flower small {
+  right: auto;
+  left: 50%;
+  translate: -50% 0;
 }
-.chime-thread {
-  stroke: var(--thread);
-  stroke-width: 1.3;
+/* With a pointer they show only when it is near, or when the keyboard has come to them. */
+@media (hover: hover) {
+  .drawn-line:not(:hover, :focus-within) .drawn-tools {
+    opacity: 0;
+  }
 }
-.chime-glass {
-  fill: var(--glass-foot);
-  stroke: var(--glass-line);
-  stroke-width: 1.5;
-}
-.chime-wave {
-  stroke: #ffffffb8;
-  stroke-width: 1.8;
-}
-.chime-flower {
-  fill: #f2a3bf;
-}
-.chime-flower circle {
-  fill: #ffe7ae;
-}
-.chime-shine {
-  stroke: #fff;
-  stroke-width: 2.6;
-}
-.chime-rim {
-  stroke: var(--glass-line);
-  stroke-width: 2.2;
-}
-.chime-bead {
-  fill: var(--glass-line);
-}
-.chime-paper {
-  fill: var(--strip);
-  stroke: var(--strip-line);
-  stroke-width: 1.1;
-}
-.chime-ink {
-  stroke: #8fb0cd;
-  stroke-width: 1.4;
-}
-.chime-seal {
-  fill: #e78bab;
-}
-
-/* Under the picture of the homepage, first of all that is written on the page; and over the sea
-   that an article ends at, last of all. */
-.drawn-line:is(.is-epigraph, .is-afterword) {
+.drawn-line {
   display: grid;
   align-content: center;
   justify-items: center;
-  max-width: 980px;
-  min-height: 164px;
+  max-width: 860px;
+  min-height: 172px;
   margin-inline: auto;
-  padding: 0 clamp(74px, 12.2vw, 82px);
   text-align: center;
 }
-/* It begins right under the clouds, to be in the first screen. */
-.drawn-line.is-epigraph {
-  align-content: start;
-  padding-top: 8px;
+.drawn-line blockquote {
+  font-size: clamp(22px, 2vw, 28px);
+  line-height: 1.5;
 }
-:is(.is-epigraph, .is-afterword) blockquote {
-  font-size: clamp(23px, 2.05vw, 30px);
-  line-height: 1.46;
+.drawn-line[data-long] blockquote {
+  font-size: clamp(19px, 1.75vw, 25px);
 }
-:is(.is-epigraph, .is-afterword)[data-long] blockquote {
-  font-size: clamp(20px, 1.8vw, 26px);
-}
-:is(.is-epigraph, .is-afterword) blockquote:lang(zh) .drawn-verse {
+.drawn-line blockquote:lang(zh) .drawn-verse {
   display: inline-block;
 }
-:is(.is-epigraph, .is-afterword) figcaption {
-  margin-top: 9px;
+.drawn-line figcaption {
+  margin-top: 8px;
   font-size: var(--text-sm);
   letter-spacing: 0.4px;
   line-height: 1.8;
 }
-:is(.is-epigraph, .is-afterword) .drawn-english {
+.drawn-line .drawn-english {
   display: block;
   font-size: var(--text-base);
   text-wrap: balance;
 }
-:is(.is-epigraph, .is-afterword) cite {
+.drawn-line cite {
   margin-left: 0.8em;
 }
-:is(.is-epigraph, .is-afterword) .drawn-chime {
-  top: -8px;
-  right: 10px;
-  padding: 0;
+.drawn-line .drawn-tools {
+  margin-top: 4px;
 }
-/* Where it hangs at the very edge of the page, a touch must not swing it over that edge. */
-@media (min-width: 601px) and (max-width: 1060px) {
-  .drawn-line:is(.is-epigraph, .is-afterword) {
-    overflow-x: clip;
-  }
-}
-/* The sea begins behind it, as though it were not there, and it stands in the sky. */
+/* The words after an article stand in the clouds over the sea. */
 .drawn-line.is-afterword {
   z-index: 1;
-  top: 48px;
-  height: 164px;
-  margin-bottom: -164px;
+  top: 40px;
+  height: 172px;
+  margin-bottom: -172px;
 }
 .is-afterword figcaption {
   color: var(--ink);
 }
-
-/* Under the title of a list, in its sky: one short row. */
-.drawn-line.is-whisper {
-  min-height: 28px;
-  margin-top: 24px;
-  padding-left: 30px;
-  font-size: 16px;
-  line-height: 26px;
-}
-.is-whisper :is(blockquote, .drawn-verse, figcaption) {
-  display: inline;
-}
-/* One of the site's own, with no name after it, is parted evenly where it needs two rows. */
-.is-whisper:not(:has(.drawn-from)) {
-  text-wrap: balance;
-}
-.is-whisper :is(blockquote, figcaption) {
-  color: var(--accent-ink);
-}
-/* Where verses follow one another in a row, a stroke stands between them, which is not read out. */
-.is-whisper .drawn-verse + .drawn-verse::before {
-  content: '/ ';
-  content: '/ ' / '';
-  opacity: 0.6;
-  transition: opacity 0.6s;
-}
-.is-whisper[data-wind] .drawn-verse + .drawn-verse::before {
-  opacity: 0;
-}
-/* A name that has no room beside its line begins the next one. */
-.is-whisper blockquote::after {
-  content: ' ';
-  letter-spacing: 0.65em;
-}
-.is-whisper figcaption {
-  font-size: var(--text-xs);
-  letter-spacing: 0.5px;
-  white-space: nowrap;
-}
-.is-whisper cite {
-  display: none;
-}
-.is-whisper .drawn-chime {
-  top: -13px;
-  left: -13px;
-  padding: 0 10px;
-}
-.is-whisper .chime {
-  width: 24px;
-}
-
-[data-theme='night'] .drawn-line {
-  --glass-foot: #6d9dd48c;
-  --glass-line: #9cc6ee;
-  --thread: #6f8fb4;
-  --strip: #2b4469;
-  --strip-line: #c58fae;
-}
-[data-theme='night'] .chime-ink {
-  stroke: #a9c8e8;
-}
-[data-theme='night'] .chime-wave {
-  stroke: #dcefff80;
-}
 @media (max-width: 600px) {
-  .drawn-line.is-whisper {
-    min-height: 56px;
-    margin-top: 20px;
-  }
-  .drawn-line:is(.is-epigraph, .is-afterword) {
-    align-content: center;
-    min-height: 300px;
-    padding: 118px 0 0;
+  .drawn-line {
+    min-height: 220px;
+    padding-block: 34px 0;
   }
   .drawn-line.is-afterword {
     top: 0;
     height: auto;
-    margin-bottom: -168px;
+    margin-bottom: -120px;
     padding-inline: var(--gutter);
   }
-  :is(.is-epigraph, .is-afterword) .drawn-chime {
-    right: auto;
-    left: calc(50% - 26px);
-  }
-  :is(.is-epigraph, .is-afterword) .chime {
-    width: 52px;
-  }
-  :is(.is-epigraph, .is-afterword) blockquote {
+  .drawn-line blockquote {
     font-size: 21px;
   }
-  :is(.is-epigraph, .is-afterword)[data-long] blockquote {
+  .drawn-line[data-long] blockquote {
     font-size: 19px;
   }
 }
-/* The row has a second line on phones; where the name fits in it too, each verse has its own. */
-@media (min-width: 375px) and (max-width: 600px) {
-  .is-whisper .drawn-verse:not(:last-child) {
-    display: block;
-  }
-  .is-whisper .drawn-verse + .drawn-verse::before {
-    content: none;
-  }
-}
-@media (max-width: 340px) {
-  .drawn-line.is-whisper {
-    font-size: 15px;
-  }
-}
-/* On paper it is simply there. */
 @media print {
-  .drawn-chime {
+  .drawn-tools {
     display: none;
   }
-  .drawn-line[data-wind] :is(.drawn-word, figcaption) {
-    opacity: 1;
-    animation: none;
+  .drawn-line :is(blockquote, figcaption) {
+    opacity: 1 !important;
   }
 }

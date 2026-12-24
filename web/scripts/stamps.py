@@ -18,8 +18,8 @@ SIZES = {'': 360, '-small': 200}
 SKY = 'public/images/summer-sky.webp'
 ALBUM = 'src/blog/summer.webp'
 BAY = 'src/observatory/bay.webp'
-DESK = 'src/home/desk-day.webp'
-DESK_AT_NIGHT = 'src/home/desk-night.webp'
+DESK = 'src/desk/desk-day.webp'
+DESK_AT_NIGHT = 'src/desk/desk-night.webp'
 
 # From which painting each is cut: the left and upper edge, and the width.
 CUTS = {

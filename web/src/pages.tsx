@@ -55,8 +55,14 @@ export function showPage(entry: string, page: () => ReactNode) {
   pages.set(entry, page);
   if (swapping) return;
   if (!root) listen();
-  if (window.styled) void window.styled.then(() => draw(page));
-  else draw(page);
+  const begin = () => {
+    draw(page);
+    // The browser looked for the part an address names before there was any.
+    const [opened] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    if (location.hash && opened?.type === 'navigate') settle(0, location.hash);
+  };
+  if (window.styled) void window.styled.then(begin);
+  else begin();
 }
 
 const scrollKey = 'alicia-scroll';
@@ -191,7 +197,12 @@ function settle(top: number, hash: string) {
     for (const type of stops) window.removeEventListener(type, stop);
   };
   for (const type of stops) window.addEventListener(type, stop, { passive: true });
-  const id = hash && decodeURIComponent(hash.slice(1));
+  let id = hash.slice(1);
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    // As it stands, then.
+  }
   const step = () => {
     if (stopped) return;
     const target = id ? document.getElementById(id) : null;

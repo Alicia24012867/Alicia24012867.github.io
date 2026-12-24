@@ -1,5 +1,6 @@
-// The library of lines: each time a page is opened, one of them is drawn at random and set down on
-// it (src/lines/). Add a line anywhere in the lists, or take one out; that is all there is to do.
+// The library of lines: each time the homepage or an article is opened, one of them is drawn at
+// random and set down on it (src/lines/). Add a line anywhere in the lists, or take one out; that
+// is all there is to do.
 // A list may be empty, too.
 //
 //   'A line of the site itself, which stands without a name.'

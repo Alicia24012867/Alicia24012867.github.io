@@ -2,81 +2,14 @@
    colour shows through it: the same strokes serve by day and by night. */
 :root {
   --paint: linear-gradient(100deg, #8cc8f7, #b4c2f7 38%, #cdbdf3 62%, #f5b3cd);
-  /* Under words, where it must stay lighter than they are. */
-  --stroke: linear-gradient(98deg, #b3dafb, #cfd4fa 46%, #f9cfe0);
 }
 [data-theme='night'] {
   --paint: linear-gradient(100deg, #2b74c4, #4660c4 38%, #6453b2 64%, #a04a8c);
-  --stroke: linear-gradient(98deg, #245a99, #41509f 46%, #7c4583);
 }
 
-/* A wash behind a part of the page, laid where --at says, --span wide. It runs into the wet
-   paper as the reader comes to it. */
-.paint {
-  --at: 50% 50%;
-  --span: 1010px;
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--paint);
-  mask: url('./wash-sky.avif') var(--at) / var(--span) auto no-repeat;
-  opacity: 0.44;
-  transform-origin: var(--at);
-  pointer-events: none;
-}
-.paint[data-arrive='waiting'] {
-  opacity: 0;
-}
-.paint[data-arrive='here'] {
-  animation: runs-out 2.8s cubic-bezier(0.14, 0.75, 0.25, 1) calc(var(--wait, 0) * 0.35s) backwards;
-}
-/* Behind a tall page there is more than one in a picture, and they only come up. */
-@media (max-width: 600px) {
-  .paint[data-arrive='here'] {
-    animation-name: fades-in;
-  }
-}
-@keyframes runs-out {
-  from {
-    opacity: 0;
-    scale: 0.78;
-  }
-}
-/* One stroke of the brush under a word of a title, laid down once the title has come. */
-:has(> .brushed) {
-  isolation: isolate;
-}
-.brushed {
-  position: relative;
-  white-space: nowrap;
-}
-.brushed::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: auto -0.62em -0.06em -0.3em;
-  height: 0.66em;
-  background: var(--stroke);
-  mask: url('./brush.avif') center / 100% 100% no-repeat;
-  rotate: -1.2deg;
-}
-[data-arrive='here'] .brushed::before {
-  animation: is-brushed 0.85s cubic-bezier(0.5, 0, 0.2, 1) 0.55s backwards;
-}
-@keyframes is-brushed {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
 /* Not every printer cuts a colour to such a shape. */
 @media print {
-  .paint,
-  .brushed::before,
   .page-sky > .sky-light::before,
-  .journal-entry-date::before,
   .article-body blockquote::before {
     display: none;
   }

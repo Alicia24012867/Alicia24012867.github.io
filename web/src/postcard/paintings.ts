@@ -1,7 +1,7 @@
 import summer from '../blog/summer.webp';
 import type { PostcardPicture } from '../config/postcards';
-import deskDay from '../home/desk-day.webp';
-import deskNight from '../home/desk-night.webp';
+import deskDay from '../desk/desk-day.webp';
+import deskNight from '../desk/desk-night.webp';
 import bay from '../observatory/bay.webp';
 
 /** The painting on each card, and the point of it that has to be in the picture. */

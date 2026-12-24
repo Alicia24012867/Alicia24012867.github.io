@@ -1,13 +1,11 @@
 export const interests = [
   {
     id: 'hpc',
-    number: '01',
-    english: 'HIGH PERFORMANCE',
+    name: 'High-performance computing',
     title: 'Making computation faster',
     subtitle: 'High-performance computing · GPU programming',
     description:
       'From a single line of code to thousands of parallel threads, exploring how hardware and algorithms work together.',
-    tags: ['C / C++', 'CUDA', 'HPC'],
     detail:
       'I am exploring high-performance numerical computing and GPU programming, with a focus on parallelism, data access, and performance. I start by understanding the workload, then learn how to make computing resources work together.',
     topics: [
@@ -25,13 +23,11 @@ export const interests = [
   },
   {
     id: 'science',
-    number: '02',
-    english: 'SCIENTIFIC COMPUTING',
+    name: 'Scientific computing',
     title: 'Understanding through numbers',
     subtitle: 'Scientific computing · Numerical methods',
     description:
       'Connecting equations to the real world, using algorithms to reveal patterns we cannot see.',
-    tags: ['Numerical Methods', 'Simulation'],
     detail:
       'I am interested in how mathematical models become computable problems, and how accuracy, stability, and computational cost shape the results.',
     topics: [
@@ -46,13 +42,11 @@ export const interests = [
   },
   {
     id: 'ml',
-    number: '03',
-    english: 'MACHINE LEARNING',
+    name: 'Machine learning',
     title: 'Exploring intelligent systems',
     subtitle: 'Machine learning systems · AI infrastructure',
     description:
       'Curious about the models, and the systems and infrastructure that make them work.',
-    tags: ['Python', 'ML Systems', 'AI Infra'],
     detail:
       'I am learning about ML systems and AI infrastructure: the computing, data, and runtime behind a model. I hope to connect this with high-performance computing to understand the whole system.',
     topics: [

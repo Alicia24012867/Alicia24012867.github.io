@@ -3,10 +3,7 @@ import type { ArticleSummary } from '../content/types';
 import { useNoteSearch } from './useNoteSearch';
 import Icon from '../components/Icon';
 import Stamp from '../stamps/Stamp';
-import PetalSky from '../components/petals/PetalSky';
-import { petals } from '../config/petals';
-import Sky from '../sky/Sky';
-import DrawnLine from '../lines/DrawnLine';
+import PageHead from '../components/layout/PageHead';
 import ArticleTags from '../content/ArticleTags';
 import ArticleMeta from '../content/ArticleMeta';
 import Marked from '../content/Marked';
@@ -16,6 +13,9 @@ import { textLanguage } from '../content/language.mjs';
 import { useListingQuery } from '../hooks/useListingQuery';
 import { noteIndex, noteTopics } from './catalog';
 import Constellation from './Constellation';
+
+/** Up to how many notes the list is without tools. */
+const shortList = 8;
 
 const noteCount = (count: number) => `${count} ${count === 1 ? 'note' : 'notes'}`;
 
@@ -104,75 +104,49 @@ export default function NotesIndex() {
   const count = shelves.reduce((total, { entries }) => total + entries.length, 0);
   const searching = !!deferredQuery.trim();
 
+  // As in the blog, a short list needs no tools.
+  const tools = noteIndex.bySlug.size > shortList || !!query;
+
   return (
     <>
-      <Sky className="page-sky over-clouds journal-hero">
-        <PetalSky count={petals.inPageSky} />
-        <div className="journal-width">
-          <p className="eyebrow">
-            <span /> NOTES / KNOWLEDGE BASE
-          </p>
-          <h1>
-            Connecting the pieces<span>.</span>
-          </h1>
-          <p className="journal-description">
-            <span>Formulas, source code, APIs, and algorithms. Learn, record, revisit.</span>{' '}
-            <span>The blog holds complete stories. These notes keep knowledge close at hand.</span>
-          </p>
-          <DrawnLine place="whisper" />
-          <div className="journal-doodle is-beside-notes" aria-hidden="true">
-            <Constellation />
-            <i>pieces, connected</i>
-          </div>
-        </div>
-      </Sky>
+      <PageHead kind="Notes" title="Connecting the pieces" drawing={<Constellation />}>
+        Formulas, source code, APIs, and algorithms: knowledge kept close at hand.
+      </PageHead>
       <div className="journal-width journal-list-section">
-        <div className="journal-list-heading">
-          <div>
-            <p className="eyebrow">BROWSE THE WIKI</p>
-            <h2>
-              <span>
-                Knowledge <span className="brushed">index</span>
-              </span>
-              <span className="article-count">{noteIndex.bySlug.size}</span>
-            </h2>
+        {tools && (
+          <div className="journal-toolbar">
+            {shelves.length > 1 && (
+              <nav className="journal-section-nav" aria-label="Knowledge topics">
+                {shelves.map(({ topic }) => (
+                  <a key={topic.id} href={topic.href}>
+                    {topic.label}
+                  </a>
+                ))}
+              </nav>
+            )}
+            <label className="article-search">
+              <span className="visually-hidden">Search note titles, content, or tags</span>
+              <Icon name="search" />
+              <input
+                type="search"
+                placeholder="Search formulas, APIs, keywords…"
+                value={query}
+                lang={textLanguage(query)}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
           </div>
-          <label className="article-search">
-            <span className="visually-hidden">Search note titles, content, or tags</span>
-            <Icon name="search" />
-            <input
-              type="search"
-              placeholder="Search formulas, APIs, keywords…"
-              value={query}
-              lang={textLanguage(query)}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
-        </div>
-        {/* A single topic is the page itself. */}
-        {shelves.length > 1 && (
-          <nav className="note-topics" aria-label="Knowledge topics">
-            {shelves.map(({ topic, entries }) => (
-              <a key={topic.id} href={topic.href}>
-                <strong>{topic.label}</strong>
-                {topic.description && <span>{topic.description}</span>}
-                <small>
-                  {noteCount(entries.length)} <Icon name="down" />
-                </small>
-              </a>
-            ))}
-          </nav>
         )}
         <div aria-live="polite" aria-busy={pending || query !== deferredQuery}>
-          <p className="note-results">
-            {pending
-              ? 'Searching…'
-              : failed
-                ? 'Search could not be loaded.'
-                : searching
-                  ? `${noteCount(count)} found`
-                  : 'Organized by topic · Always evolving'}
-          </p>
+          {(pending || failed || searching) && (
+            <p className="note-results">
+              {pending
+                ? 'Searching…'
+                : failed
+                  ? 'Search could not be loaded.'
+                  : `${noteCount(count)} found`}
+            </p>
+          )}
           {failed && (
             <button className="button button-primary" onClick={retry}>
               Reload search
@@ -204,10 +178,9 @@ export default function NotesIndex() {
                 aria-labelledby={`title-${topic.anchorId}`}
               >
                 <div className="journal-shelf-heading">
-                  <h3 id={`title-${topic.anchorId}`}>
+                  <h2 className="part-title" id={`title-${topic.anchorId}`}>
                     {topic.label}
-                    <span className="article-count">{entries.length}</span>
-                  </h3>
+                  </h2>
                   {topic.description && <p>{topic.description}</p>}
                 </div>
                 <NoteEntries

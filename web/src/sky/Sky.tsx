@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { sky } from '../config/sky';
-import { byHour } from './clock';
+import { byHour, useClock } from './clock';
 import { useWeather } from './weather';
 import './sky.css';
 import './weather.css';
@@ -10,7 +10,8 @@ import './weather.css';
  * hour lies over what the sky is painted with and under all there is in it.
  */
 export default function Sky({ children, ...section }: ComponentProps<'section'>) {
-  // Somebody has to wait for the next weather: every page has a sky.
+  // Somebody has to wait for the next minute and the next weather: every page has a sky.
+  useClock();
   useWeather();
   return (
     <section {...section}>

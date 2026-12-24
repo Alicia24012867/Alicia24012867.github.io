@@ -1,4 +1,3 @@
-import { boom } from '../sound/sounds';
 import type { Feast, FestiveSky } from './festive';
 
 const chance = (from: number, to: number) => from + Math.random() * (to - from);
@@ -104,7 +103,6 @@ interface Firework {
   /** How far beside it the spark sets out that climbs to it, and how long it climbs. */
   lean: number;
   rises: number;
-  heard: boolean;
   rings: Ring[];
   /** How far a blossom is turned. */
   turn?: number;
@@ -167,33 +165,21 @@ export function fireworks(sky: FestiveSky): Feast {
     const turn = Math.random() < 0.8 ? chance(0, whole) : undefined;
     const rings = turn === undefined ? willow(sky.night) : blossom(sky.night, turn);
     const [rises, lean] = [chance(0.95, 1.3), chance(-30, 30)];
-    sent.push({ x, y, size, rings, turn, rises, lean, began: time, heard: false });
+    sent.push({ x, y, size, rings, turn, rises, lean, began: time });
   };
   const sizeOf = () =>
-    sky.overSea
-      ? chance(0.26, 0.4) * sky.horizon
-      : sky.small
-        ? chance(0.15, 0.21) * sky.width
-        : chance(0.095, 0.145) * sky.height;
+    sky.small ? chance(0.15, 0.21) * sky.width : chance(0.095, 0.145) * sky.height;
   const sendOne = () => {
-    const { overSea, small, width, height, horizon } = sky;
+    const { small, width, height } = sky;
     const size = sizeOf();
-    if (overSea) {
-      // On a wide sea, to either side of the words.
-      const across = small
-        ? chance(0.12, 0.88)
-        : Math.random() < 0.5
-          ? chance(0.1, 0.3)
-          : chance(0.68, 0.84);
-      sendTo(across * width, chance(0.34, 0.62) * horizon, size);
-    } else if (small) sendTo(chance(0.12, 0.6) * width, chance(0.12, 0.24) * height, size);
+    if (small) sendTo(chance(0.12, 0.6) * width, chance(0.12, 0.24) * height, size);
     // Before her eyes.
     else sendTo(chance(0.4, 0.56) * width, chance(0.15, 0.36) * height, size);
   };
 
   const climbs = ({ x, y, lean, rises }: Firework, age: number) => {
-    const { paint, night, overSea, horizon, height } = sky;
-    const from = overSea ? horizon : y + height * 0.34;
+    const { paint, night, height } = sky;
+    const from = y + height * 0.34;
     const light = lightOf(gold[night ? 'night' : 'day'], night);
     for (let i = 0; i < 12; i++) {
       const part = age / rises - i * 0.02;
@@ -207,15 +193,13 @@ export function fireworks(sky: FestiveSky): Feast {
     }
   };
   const opens = ({ x, y, size, rings, turn }: Firework, age: number) => {
-    const { paint, night, overSea, horizon } = sky;
+    const { paint, night, height } = sky;
     let alive = false;
     if (age < 0.7) {
       const flash = lightOf(rings[rings.length > 1 ? 2 : 0]!.hue, night);
       const wide = size * 2.9;
       paint.globalAlpha = (1 - age / 0.7) ** 2 * (night ? 0.42 : 0.2);
       paint.drawImage(flash, x - wide / 2, y - wide / 2, wide, wide);
-      // The water under it lights up too.
-      if (overSea) paint.drawImage(flash, x - wide / 2, horizon - 2, wide, size * 0.9);
     }
     const spread = (since: number) => size * (1 - Math.exp(-2.5 * since));
     // The faster it falls the more the air holds it up.
@@ -244,7 +228,7 @@ export function fireworks(sky: FestiveSky): Feast {
       const [far, down] = at(0);
       const lit = sparks.filter(
         ({ sin, quick, turn }) =>
-          Math.sin(age * quick + turn) > dark && down + sin * far < horizon - 2,
+          Math.sin(age * quick + turn) > dark && down + sin * far < height - 2,
       );
       paint.strokeStyle = hue;
       for (let back = 3; back; back--) {
@@ -270,17 +254,6 @@ export function fireworks(sky: FestiveSky): Feast {
           broad,
           broad,
         );
-      if (!overSea) continue;
-      // The sea has them again, broken up by the waves.
-      paint.fillStyle = hue;
-      paint.globalAlpha = glows * 0.34;
-      paint.beginPath();
-      for (const { cos, sin, quick, turn } of lit) {
-        if (Math.sin(age * quick * 0.4 + turn) < 0.1) continue;
-        const under = horizon + (horizon - down - sin * far) * 0.42;
-        if (under > horizon) paint.rect(x + cos * far + Math.sin(under) * 5 - 4, under, 8, 1.3);
-      }
-      paint.fill();
     }
     return alive;
   };
@@ -302,10 +275,6 @@ export function fireworks(sky: FestiveSky): Feast {
         if (age < firework.rises) {
           climbs(firework, age);
           return true;
-        }
-        if (!firework.heard) {
-          firework.heard = true;
-          boom((firework.x / sky.width) * 1.4 - 0.7);
         }
         return opens(firework, age - firework.rises);
       });

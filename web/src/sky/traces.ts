@@ -6,11 +6,10 @@ export interface Traces {
   glass: number;
   water: number;
   snow: number;
-  pools: number;
 }
 
 export function dry(at: number): Traces {
-  return { at, glass: 0, water: 0, snow: 0, pools: 0 };
+  return { at, glass: 0, water: 0, snow: 0 };
 }
 
 export function tracesAt(
@@ -27,7 +26,6 @@ export function tracesAt(
     glass: settle(start.glass, Math.max(fog, rain * 0.66, snow * 0.54), 3, 48),
     water: settle(start.water, rain, 12, 85),
     snow: settle(start.snow, snow, 38, rain ? 32 : 160),
-    pools: settle(start.pools, rain >= 0.75 ? rain : 0, 26, 115),
   };
 }
 
@@ -44,7 +42,7 @@ export function restoreTraces(
     !Number.isFinite(start.at) ||
     start.at > now ||
     start.at > until ||
-    ![start.glass, start.water, start.snow, start.pools].every(
+    ![start.glass, start.water, start.snow].every(
       (level) => Number.isFinite(level) && level >= 0 && level <= 1,
     )
   )

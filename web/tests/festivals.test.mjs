@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { showers } from '../src/config/showers.ts';
-import { skyMood } from '../src/home/skyMood.ts';
-import { festivalOf, hasTree } from '../src/sky/festivals.ts';
+import { wordOfDay } from '../src/home/wordOfDay.ts';
+import { festivalOf } from '../src/sky/festivals.ts';
 import { showerOf } from '../src/sky/showers.ts';
-import { skipsFrom } from '../src/sky/skips.ts';
 import { dot } from '../src/stars/heavens.ts';
 import { meteorFrom, radiantOf } from '../src/stars/meteors.ts';
 
@@ -38,17 +37,6 @@ test('a festive night lasts from the dark until one in the morning', () => {
   assert.equal(festivalOf(at(2027, 9, 16)), undefined);
 });
 
-test('the little fir stands by the sea in the days round Christmas', () => {
-  for (const day of [20, 23, 25, 26]) assert.ok(hasTree(at(2026, 12, day, 10)), `${day}`);
-  for (const [month, day] of [
-    [12, 19],
-    [12, 27],
-    [1, 25],
-    [6, 24],
-  ])
-    assert.ok(!hasTree(at(2026, month, day)), `${month}-${day}`);
-});
-
 test('shooting stars have their nights', () => {
   const nameOf = (date) => showers[showerOf(date)?.shower]?.name;
   assert.equal(nameOf(at(2026, 12, 23)), 'Ursids');
@@ -71,12 +59,13 @@ test('shooting stars have their nights', () => {
   }
   for (const { name, night } of showers) {
     const [month, on] = night.split('-').map(Number);
-    const { label, line } = skyMood(at(2027, month, on, 23));
-    if (label === "TONIGHT'S SKY") assert.ok(line.startsWith(name), line);
-    assert.ok(line.length <= 32, line);
+    const word = wordOfDay(at(2027, month, on, 23));
+    if (word?.includes('Look up!') && !word.includes('moon'))
+      assert.ok(word.startsWith(name), word);
+    assert.ok(!word || word.length <= 32, word);
   }
-  assert.equal(skyMood(at(2027, 8, 12, 23)).line, 'Perseids tonight. Look up!');
-  assert.notEqual(skyMood(at(2027, 8, 12, 9)).label, "TONIGHT'S SKY");
+  assert.equal(wordOfDay(at(2027, 8, 12, 23)), 'Perseids tonight. Look up!');
+  assert.equal(wordOfDay(at(2027, 8, 12, 9)), undefined);
 });
 
 test('a shooting star flies straight away from where its shower comes from', () => {
@@ -96,28 +85,4 @@ test('a shooting star flies straight away from where its shower comes from', () 
       assert.ok(lasts > 0.3 && lasts < 1.1 && bright >= 0 && bright <= 1);
     }
   }
-});
-
-test('a stone skips over the water until it sinks', () => {
-  const luck = chances(3);
-  let most = 0;
-  for (let i = 0; i < 400; i++) {
-    const [across, down] = [luck(), 0.1 + luck() * 0.9];
-    const touches = skipsFrom(across, down, luck);
-    // First it touches where it was thrown,
-    assert.ok(Math.abs(touches[0].across - across) < 1e-9);
-    assert.ok(Math.abs(1 / touches[0].far - down) < 1e-9);
-    assert.ok(touches.length >= 2 && touches.length <= 12);
-    most = Math.max(most, touches.length);
-    for (let j = 1; j < touches.length; j++) {
-      // and then ever farther out, sooner and sooner.
-      assert.ok(touches[j].far > touches[j - 1].far);
-      if (j > 1)
-        assert.ok(
-          touches[j].at - touches[j - 1].at < touches[j - 1].at - touches[j - 2].at,
-          'each hop is quicker than the one before',
-        );
-    }
-  }
-  assert.ok(most >= 8, `${most} at most`);
 });

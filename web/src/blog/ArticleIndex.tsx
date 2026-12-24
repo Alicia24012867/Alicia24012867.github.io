@@ -4,10 +4,7 @@ import { albumSlug } from '../config/album';
 import OpenBook from './OpenBook';
 import ArticleTags from '../content/ArticleTags';
 import Icon from '../components/Icon';
-import PetalSky from '../components/petals/PetalSky';
-import { petals } from '../config/petals';
-import Sky from '../sky/Sky';
-import DrawnLine from '../lines/DrawnLine';
+import PageHead from '../components/layout/PageHead';
 import Stamp from '../stamps/Stamp';
 import type { ArticleSummary } from '../content/types';
 import ArticleMeta from '../content/ArticleMeta';
@@ -21,6 +18,9 @@ import {
   sortArticles,
   type ArticleSort,
 } from '../content/sort';
+
+/** Up to how many posts the list is without tools. */
+const shortList = 8;
 
 const monthOf = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
@@ -121,80 +121,49 @@ export default function ArticleIndex() {
   }, [deferredQuery, sort]);
 
   const clearQuery = () => setQuery('');
+  // A short list needs no tools: they come with more posts, or with a search.
+  const tools = blogIndex.bySlug.size > shortList || !!query || sort !== 'newest';
 
   return (
     <>
-      <Sky className="page-sky over-clouds journal-hero">
-        <PetalSky count={petals.inPageSky} />
-        <div className="journal-width">
-          <p className="eyebrow">
-            <span /> ALICIA'S BLOG
-          </p>
-          <h1>
-            Stories of <br className="journal-mobile-break" />
-            discovery<span>.</span>
-          </h1>
-          <p className="journal-description">
-            <span>Ideas from code, moments of understanding,</span>{' '}
-            <span>and everyday memories worth keeping.</span>
-          </p>
-          <DrawnLine place="whisper" />
-          <div className="journal-doodle" aria-hidden="true">
-            <OpenBook />
-            <i>thoughts, in the making</i>
-          </div>
-        </div>
-      </Sky>
+      <PageHead kind="Blog" title="Stories of discovery" drawing={<OpenBook />}>
+        Ideas from code, moments of understanding, and everyday memories worth keeping.
+      </PageHead>
       <div className="journal-width journal-list-section">
-        <div className="journal-list-heading">
-          <div>
-            <p className="eyebrow">THE NOTEBOOK</p>
-            <h2 id="journal-list-title">
-              <span>
-                All <span className="brushed">posts</span>
-              </span>
-              <span className="article-count">{blogIndex.bySlug.size}</span>
-            </h2>
-          </div>
-          <label className="article-search">
-            <span className="visually-hidden">Search post titles, summaries, or tags</span>
-            <Icon name="search" />
-            <input
-              type="search"
-              placeholder="Find a story…"
-              value={query}
-              lang={textLanguage(query)}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
-        </div>
-        {shelves.length > 0 && (
+        {tools && (
           <div className="journal-toolbar">
             {shelves.length > 1 && (
               <nav className="journal-section-nav" aria-label="Blog categories">
-                {shelves.map(({ section, entries }) => (
+                {shelves.map(({ section }) => (
                   <a key={section.id} href={section.href}>
-                    {section.label} <small>{entries.length}</small>
+                    {section.label}
                   </a>
                 ))}
               </nav>
             )}
             <label className="article-sort">
-              <span>Sort by</span>
-              <span className="article-sort-field">
-                {/* Named here too: a phone has no room for the words beside it. */}
-                <select
-                  aria-label="Sort by"
-                  value={sort}
-                  onChange={(event) => setSort(parseArticleSort(event.target.value))}
-                >
-                  {articleSortOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </span>
+              <select
+                aria-label="Sort by"
+                value={sort}
+                onChange={(event) => setSort(parseArticleSort(event.target.value))}
+              >
+                {articleSortOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="article-search">
+              <span className="visually-hidden">Search post titles, summaries, or tags</span>
+              <Icon name="search" />
+              <input
+                type="search"
+                placeholder="Find a story…"
+                value={query}
+                lang={textLanguage(query)}
+                onChange={(event) => setQuery(event.target.value)}
+              />
             </label>
           </div>
         )}
@@ -223,16 +192,9 @@ export default function ArticleIndex() {
                 aria-labelledby={`shelf-${section.anchorId}`}
               >
                 <div className="journal-shelf-heading">
-                  <div>
-                    {section.english &&
-                      section.english.toLowerCase() !== section.label.toLowerCase() && (
-                        <p className="eyebrow">{section.english}</p>
-                      )}
-                    <h3 id={`shelf-${section.anchorId}`}>
-                      {section.label}
-                      <span className="article-count">{entries.length}</span>
-                    </h3>
-                  </div>
+                  <h2 className="part-title" id={`shelf-${section.anchorId}`}>
+                    {section.label}
+                  </h2>
                   {section.description && <p>{section.description}</p>}
                 </div>
                 <JournalEntries
@@ -244,9 +206,6 @@ export default function ArticleIndex() {
               </section>
             ))
           )}
-        </div>
-        <div className="journal-list-bottom">
-          <span>✧</span> Every post brings a little more clarity.
         </div>
       </div>
     </>

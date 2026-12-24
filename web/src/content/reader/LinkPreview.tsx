@@ -1,6 +1,7 @@
 import { useCallback, type RefObject } from 'react';
 import ReaderPopover from './ReaderPopover';
 import { linkedDocument } from './links';
+import { fullDay } from '../day';
 import type { Collection } from '../urls';
 import type { ArticleSummary } from '../types';
 
@@ -32,7 +33,7 @@ export default function LinkPreview({
       if (!summary) return null;
       const details = [
         source.section(summary),
-        summary.date.slice(0, 10),
+        fullDay(summary.date),
         summary.locked ? 'Locked' : `${summary.readingMinutes} min read`,
       ];
       return (

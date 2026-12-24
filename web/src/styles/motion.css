@@ -108,50 +108,6 @@
   }
 }
 
-/* A light passes over the main button of a page as the pointer comes to it. */
-.button-primary {
-  position: relative;
-  overflow: hidden;
-}
-.button-primary::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 32%, #ffffff4d 50%, transparent 68%);
-  translate: -101% 0;
-  pointer-events: none;
-}
-@keyframes light-passes {
-  to {
-    translate: 101% 0;
-  }
-}
-@media (hover: hover) {
-  .button-primary:hover::after {
-    animation: light-passes 0.8s ease-out;
-  }
-}
-/* The header's drawings answer the pointer, each in its own way. */
-.header-actions > .icon-button > .icon,
-.music-button > .icon {
-  transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.5, 1);
-}
-@media (hover: hover) {
-  .brand:hover .brand-symbol .icon,
-  .footer-brand:hover .icon {
-    animation: bobs 1.6s ease-in-out infinite;
-  }
-  .header-actions > .icon-button:hover > .icon,
-  .music-button:hover > .icon {
-    transform: rotate(-10deg) scale(1.08);
-  }
-  [data-theme='day'] .header-actions > .theme-toggle:hover > .icon {
-    transform: rotate(45deg) scale(1.08);
-  }
-}
-.header-actions .icon-button:active > .icon {
-  transform: scale(0.86);
-}
 /* The note sways while the music plays. */
 @keyframes sways {
   from {

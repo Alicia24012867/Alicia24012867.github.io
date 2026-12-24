@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { friendLinks, homepageLinks, visibleLinks } from '../src/config/links.ts';
-import { linkAddress, linkIcon } from '../src/home/linkIcon.ts';
+import { linkAddress, linkIcon } from '../src/guestbook/linkIcon.ts';
 
 test('homepage links show their website icon, GitHub mark, or a fallback', () => {
   assert.deepEqual(linkIcon({ name: 'GitHub', url: 'https://github.com/Alicia24012867' }), {

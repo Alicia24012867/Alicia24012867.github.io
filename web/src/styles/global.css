@@ -254,6 +254,30 @@ picture {
     translate: var(--cloud) 0;
   }
 }
+/* The column of the pages that are read, narrower than the header's. */
+.journal-width {
+  width: min(1050px, calc(100% - var(--gutter) * 2));
+  margin-inline: auto;
+}
+/* A quiet way on, in words. */
+.more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent-ink);
+  font-size: var(--text-sm);
+}
+.more-link .icon {
+  width: 14px;
+  height: 14px;
+  transition: translate 0.25s;
+}
+.more-link:hover {
+  color: var(--blue-strong);
+}
+.more-link:hover .icon {
+  translate: 3px 0;
+}
 .page-width {
   width: min(1180px, calc(100% - var(--gutter) * 2));
   margin-inline: auto;
@@ -367,16 +391,6 @@ picture {
 .brand-dot {
   color: var(--blue);
 }
-.brand-note {
-  margin-left: 8px;
-  padding-left: 18px;
-  border-left: 1px solid #dce7f0;
-  font-size: var(--text-sm);
-  font-weight: 400;
-  color: var(--muted);
-  letter-spacing: 0.8px;
-  white-space: nowrap;
-}
 .header-actions {
   display: flex;
   align-items: center;
@@ -478,6 +492,14 @@ h2 {
   letter-spacing: 1px;
   line-height: 1.5;
 }
+/* The title of a part of a page. The dot in colour is left to the page's own title. */
+.part-title {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 2.6vw, 34px);
+  font-style: italic;
+  letter-spacing: 0.2px;
+  line-height: 1.35;
+}
 /* A place a conversation will fill, while it is on its way (comments/ThreadWaiting.tsx). */
 .thread-waiting {
   position: absolute;
@@ -532,16 +554,6 @@ h2 {
 }
 .site-footer > div > span {
   font-size: var(--text-xs);
-}
-.site-footer > p {
-  font-size: var(--text-xs);
-  letter-spacing: 1px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.site-footer > p > span {
-  font-size: 17px;
 }
 .footer-links {
   display: flex;
@@ -624,9 +636,6 @@ h2 {
   }
   .site-footer > div {
     gap: 12px;
-  }
-  .site-footer > p {
-    display: none;
   }
 }
 @media (max-width: 600px) {

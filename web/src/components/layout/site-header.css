@@ -1,25 +1,17 @@
 .site-navigation {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 30px;
   margin-left: auto;
 }
-/* The pages, and the places on the homepage: one row, and on phones two groups of a menu. */
-.site-pages,
-.site-sections {
-  display: contents;
-}
-.site-pages .icon {
-  display: none;
-}
 .site-navigation a {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 400;
   position: relative;
   padding-block: 28px;
   color: var(--muted);
-  font-size: var(--text-base);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-style: italic;
+  font-weight: 400;
   white-space: nowrap;
   transition: color 0.2s;
 }
@@ -27,58 +19,24 @@
 .site-navigation a[aria-current] {
   color: var(--blue-strong);
 }
-.site-navigation a::after {
+.site-navigation a[aria-current]::after {
   content: '';
   position: absolute;
-  bottom: 15px;
+  bottom: 17px;
   left: calc(50% - 2px);
   width: 4px;
   height: 4px;
   border-radius: 50%;
   background: var(--blue);
-  opacity: 0;
-  scale: 0;
-  transition:
-    opacity 0.2s,
-    scale 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
-}
-.site-navigation a:hover::after {
-  opacity: 0.55;
-  scale: 0.8;
-}
-.site-navigation a[aria-current]::after {
-  opacity: 1;
-  scale: 1;
-}
-/* A short line between the two. */
-.site-sections a:first-child::before {
-  content: '';
-  position: absolute;
-  top: calc(50% - 8px);
-  left: 0;
-  height: 17px;
-  border-left: 1px solid color-mix(in srgb, currentColor 34%, transparent);
-}
-.site-sections a:first-child {
-  padding-left: 20px;
 }
 .icon-button.site-menu-toggle {
   display: none;
-}
-@media (min-width: 801px) and (max-width: 1080px) {
-  .site-navigation {
-    gap: 11px;
-  }
-  .site-sections a:first-child {
-    padding-left: 11px;
-  }
 }
 @media (max-width: 800px) {
   .icon-button.site-menu-toggle {
     display: grid;
   }
-  /* The page dims behind the menu, all the way down: where something is held at the foot of the
-     window, Safari paints a plain strip behind its toolbar. */
+  /* The menu opens over the page, which a tap beside it returns to. */
   #root {
     position: relative;
   }
@@ -90,6 +48,9 @@
     background: var(--veil);
     animation: menu-dims 0.3s ease-out;
   }
+  .site-menu-veil.is-leaving {
+    animation: fades 0.17s ease-in forwards;
+  }
   /* Behind its clock Safari leaves the page's own colour, and the sky comes out of that. */
   .site-header {
     background-image: linear-gradient(
@@ -100,7 +61,6 @@
     );
     background-repeat: no-repeat;
   }
-  /* The header is one sheet with the menu, whatever dims behind it. */
   .site-header:has(.is-open:not(.is-leaving)) {
     background: var(--surface);
   }
@@ -110,92 +70,33 @@
     top: 100%;
     left: 0;
     right: 0;
-    padding: 20px var(--gutter) 12px;
+    padding: 4px var(--gutter) 18px;
     border-radius: 0 0 var(--radius-xl) var(--radius-xl);
     background: var(--surface);
     box-shadow: var(--shadow-float);
-    /* Its shadow falls on the page alone. */
     clip-path: inset(0 0 -90px);
   }
   .site-navigation.is-open {
     display: grid;
-    gap: 6px;
+    gap: 0;
     animation: menu-opens 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
   }
   .site-navigation.is-leaving {
     animation: goes 0.17s ease-in forwards;
   }
-  .site-menu-veil.is-leaving {
-    animation: fades 0.17s ease-in forwards;
-  }
-  .site-pages {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .site-navigation .site-pages a {
-    display: grid;
-    justify-items: center;
-    gap: 7px;
-    padding: 17px 4px 15px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    background: var(--section);
+  .site-navigation a {
+    padding-block: 12px;
     color: var(--heading);
-    font-size: 17px;
+    font-size: 21px;
   }
-  .site-navigation .site-pages a[aria-current] {
-    border-color: var(--control-border);
-    background: var(--sky);
-    color: var(--blue-strong);
+  .site-navigation a + a {
+    border-top: 1px solid var(--line);
   }
-  .site-pages .icon {
-    display: block;
-    width: 24px;
-    height: 24px;
-    color: var(--blue);
-    stroke-width: 1.3;
-  }
-  /* The tile says where the reader is. */
-  .site-navigation .site-pages a::after {
-    display: none;
-  }
-  .site-sections {
-    display: flex;
-    justify-content: space-between;
-  }
-  .site-navigation .site-sections a {
-    flex: 1;
-    padding: 16px 4px;
-    text-align: center;
-  }
-  @media (max-width: 370px) {
-    .site-navigation .site-sections a {
-      font-size: var(--text-sm);
-      padding-inline: 2px;
-    }
-  }
-  .site-sections a:first-child::before {
-    display: none;
-  }
-  .site-sections a::after {
-    bottom: 8px;
-  }
-  /* One after another, the pages first. */
-  .is-open a {
-    animation: is-said 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--turn, 0) * 0.045s) backwards;
-  }
-  .site-pages a:nth-child(2) {
-    --turn: 1;
-  }
-  .site-pages a:nth-child(3) {
-    --turn: 2;
-  }
-  .site-pages a:nth-child(4) {
-    --turn: 3;
-  }
-  .site-sections a {
-    --turn: 4;
+  .site-navigation a[aria-current]::after {
+    top: calc(50% - 2px);
+    bottom: auto;
+    left: auto;
+    right: 6px;
   }
 }
 @keyframes menu-dims {

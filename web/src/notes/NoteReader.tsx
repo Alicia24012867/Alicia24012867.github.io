@@ -11,7 +11,7 @@ import ArticleComments from '../content/reader/ArticleComments';
 import { features } from '../config/features';
 import PageStats from '../stats/PageStats';
 import { noteSections } from '../config/sections.mjs';
-import { articlePath, articleUrl, listingUrl, queryFromSearch } from '../content/urls';
+import { articleUrl, listingUrl, queryFromSearch } from '../content/urls';
 import { textLanguage } from '../content/language.mjs';
 import type { Article, ArticleSummary } from '../content/types';
 import { noteIndex } from './catalog';
@@ -39,7 +39,6 @@ export default function NoteReader({ article: note }: { article: Article }) {
           </a>
           <ArticleHeader
             article={note}
-            eyebrow={eyebrow}
             collection="notes"
             actions={
               <>
@@ -60,15 +59,14 @@ export default function NoteReader({ article: note }: { article: Article }) {
     >
       <ArticleBody
         article={note}
-        path={articlePath('notes', note.slug)}
+        collection="notes"
         eyebrow={eyebrow}
         label="Note content"
         previews={previews}
       />
-      <section className="note-backlinks" aria-labelledby="backlinks-title">
-        <p className="eyebrow">LINKED REFERENCES</p>
-        <h2 id="backlinks-title">Notes linking here</h2>
-        {backlinks.length ? (
+      {backlinks.length > 0 && (
+        <section className="note-backlinks" aria-labelledby="backlinks-title">
+          <h2 id="backlinks-title">Notes linking here</h2>
           <ul>
             {backlinks.map((item) => (
               <li key={item.slug}>
@@ -83,10 +81,8 @@ export default function NoteReader({ article: note }: { article: Article }) {
               </li>
             ))}
           </ul>
-        ) : (
-          <p>No other notes link here yet.</p>
-        )}
-      </section>
+        </section>
+      )}
       {/* giscus comments are public on GitHub, so a locked note has them only from the blog API,
           which shows them to its readers alone. */}
       {(features.comments || !note.locked) && (

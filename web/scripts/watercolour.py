@@ -149,18 +149,6 @@ def brush(seed):
     return np.clip(gaussian_filter(paint, 0.8), 0, 1), (540, 90)
 
 
-def dab(seed):
-    """The brush set down once: a small round, darkest where it dried last."""
-    rng = np.random.default_rng(seed)
-    size = (480, 480)
-    angle = np.linspace(0, 2 * np.pi, 40, endpoint=False)
-    lobes = sum(rng.normal(0, 0.05 / k**0.6) * np.cos(k * angle + rng.uniform(0, 6)) for k in range(2, 6))
-    outline = 240 + np.stack([np.cos(angle) * 1.04, np.sin(angle) * 0.96], 1) * (168 * (1 + lobes))[:, None]
-    paint = glazes(outline, size, rng, 34, 0.06, 0.3, rng.uniform(0.3, 1.2, 40))
-    paint = dried(paint, rng, 0.07, 0.2, 0.9)
-    return np.clip(paint / np.percentile(paint, 99.7), 0, 1), (240, 240)
-
-
 def save(name, picture, quality):
     paint, size = picture
     alpha = Image.fromarray((paint * 255).astype(np.uint8)).resize(size, Image.LANCZOS)
@@ -174,8 +162,6 @@ def save(name, picture, quality):
 
 
 if __name__ == '__main__':
-    save('wash-sky.avif', wash(4), 50)
     save('wash-dawn.avif', wash(12), 50)
     save('wash-wide.avif', wide_wash(14), 50)
     save('brush.avif', brush(18), 50)
-    save('dab.avif', dab(9), 50)

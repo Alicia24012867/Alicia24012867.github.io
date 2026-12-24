@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { sky as settings } from '../config/sky';
 import { loadPetals } from '../components/petals/useBlossoms';
 import { hoursOf, skyAt, skyPeriod } from './hours';
@@ -100,6 +100,9 @@ export function follow(follower: () => void) {
     window.removeEventListener('pageshow', onSight);
   };
 }
+
+/** Keeps the clock going on a page that shows no time, but the light of the hour. */
+export const useClock = () => useEffect(() => follow(() => {}), []);
 
 /** The time that the sky was last looked at, and the hour that it shows. */
 export const skyTime = () => ({ now, hours });

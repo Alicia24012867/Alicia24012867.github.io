@@ -2,7 +2,6 @@ import { lazy, useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon';
 import { profile } from '../config/profile';
 import Room, { useRoom } from '../study/Room';
-import Guestbook from './Guestbook';
 import Postage from './Postage';
 
 const rooms = [{ id: 'postcard', Content: lazy(() => import('../postcard/Postcard')) }];
@@ -27,20 +26,20 @@ export default function Contact() {
   const copied = copyStatus.startsWith('Email copied');
   return (
     <section
-      className="contact-section section-space page-width"
+      className="contact-section section-space journal-width"
       id="contact"
       aria-labelledby="contact-title"
     >
       <div className="contact-card" data-arrive="">
         <div className="contact-copy">
-          <p className="eyebrow">LET'S SAY HELLO</p>
-          <h2 id="contact-title">Let our worlds meet.</h2>
+          <h2 className="part-title" id="contact-title">
+            Let our worlds meet
+          </h2>
           <p>Have a question about code, learning, or an interesting idea? Say hello.</p>
           <div className="contact-ways">
             <a className="button button-primary" href={`mailto:${profile.email}`}>
               <Icon name="mail" />
               Send an email
-              <Icon name="arrow" />
             </a>
             <a
               className="button button-ghost"
@@ -52,6 +51,9 @@ export default function Contact() {
               Write a postcard
             </a>
           </div>
+          <a className="more-link" href="/guestbook/">
+            Or leave a note in the guestbook <Icon name="arrow" />
+          </a>
         </div>
         <div className="contact-address">
           <Postage />
@@ -62,15 +64,11 @@ export default function Contact() {
             <span>{profile.email}</span>
             <Icon name={copied ? 'check' : 'copy'} />
           </button>
-          <p>
-            <small>With a little</small> <Icon name="heart" /> curiosity
-          </p>
           <p className="copy-status" role="status">
             {copyStatus}
           </p>
         </div>
       </div>
-      <Guestbook />
       {room && (
         <Room id={room.id} title="A Postcard to Alicia" close={() => leave('#contact')}>
           <room.Content />

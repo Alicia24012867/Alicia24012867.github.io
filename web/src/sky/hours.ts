@@ -1,7 +1,7 @@
 /**
  * The sky over a visitor's day. Hours are numbers on their own clock: 14.5 is half past two in the
  * afternoon. Nobody is asked where they are, so the sun rises and sets at the hours it keeps in
- * stories, which are those of the mood card too (config/moods.ts).
+ * stories.
  */
 
 /** The hour a local time has come to, to the minute. */
