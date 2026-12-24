@@ -159,7 +159,7 @@ test('without a connection, a kept page opens, and any other shows the offline n
     (await sw.get('/blog/moments/?q=sky', { mode: 'navigate' })).body,
     '<title>Moments</title>',
   );
-  assert.equal((await sw.get('/notes/', { mode: 'navigate' })).body, '<title>Offline</title>');
+  assert.equal((await sw.get('/about/', { mode: 'navigate' })).body, '<title>Offline</title>');
 });
 
 test('built files are kept once and then never fetched again', async () => {

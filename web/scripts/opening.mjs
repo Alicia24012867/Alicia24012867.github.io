@@ -101,7 +101,7 @@ export function openingPlugin() {
         if (page.startsWith('/admin/')) return html;
         const slices = bundle
           ? Object.values(bundle).find(({ names }) => names?.includes(slicesFile))?.fileName
-          : `src/styles/${slicesFile}`;
+          : `@fs${path.join(styles, slicesFile)}`;
         if (!slices) throw new Error(`The build has no ${slicesFile}`);
         const css = smaller(fs.readFileSync(path.join(styles, 'opening.css'), 'utf8'));
         return openingHtml(html, { css, slices: base + slices });

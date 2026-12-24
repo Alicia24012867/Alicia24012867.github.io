@@ -10,8 +10,10 @@
     <title>Offline · Alicia</title>
     <script>
       try {
-        document.documentElement.dataset.theme =
-          localStorage.getItem('alicia-sky-theme') === 'night' ? 'night' : 'day';
+        const theme =
+          document.cookie.match(/alicia-sky-theme=(\w+)/)?.[1] ??
+          localStorage.getItem('alicia-sky-theme');
+        document.documentElement.dataset.theme = theme === 'night' ? 'night' : 'day';
       } catch {
         document.documentElement.dataset.theme = 'day';
       }
@@ -319,7 +321,7 @@
           const link = document.createElement('a');
           link.href = href;
           const name = document.createElement('strong');
-          name.textContent = title.replace(/ · Alicia( Blog)?$/, '');
+          name.textContent = title.replace(/ · Alicia( Blog|’s Wiki)?$/, '');
           link.append(name);
           if (about) {
             const line = document.createElement('span');

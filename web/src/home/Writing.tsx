@@ -1,24 +1,14 @@
 import posts from 'virtual:articles/recent';
-import notes from 'virtual:notes/recent';
 import Icon from '../components/Icon';
 import { textLanguage } from '../content/language.mjs';
 import { tied } from '../content/title';
+import { wikiUrl } from '../config/sites.mjs';
 import Stamp from '../stamps/Stamp';
 import { postDay } from '../content/day';
 
-/** How many of the newest posts and notes to list; each collection offers up to three. */
-const shown = 3;
-
-const recent = [
-  ...posts.map((post) => ({ ...post, kind: 'Blog' })),
-  ...notes.map((note) => ({ ...note, kind: 'Notes' })),
-]
-  .sort((a, b) => b.date.slice(0, 10).localeCompare(a.date.slice(0, 10)))
-  .slice(0, shown);
-
-/** The newest posts and notes, each with its stamp. */
+/** The newest posts, each with its stamp. */
 export default function Writing() {
-  if (!recent.length) return null;
+  if (!posts.length) return null;
   const now = new Date();
   return (
     <section
@@ -34,18 +24,17 @@ export default function Writing() {
           <a className="more-link" href="/blog/">
             All posts <Icon name="arrow" />
           </a>
-          <a className="more-link" href="/notes/">
-            Notes <Icon name="arrow" />
+          <a className="more-link" href={wikiUrl}>
+            Wiki <Icon name="arrow" />
           </a>
         </div>
       </div>
       <ol className="writing-list">
-        {recent.map(({ title, date, path, kind, locked, description, readingMinutes }) => (
+        {posts.map(({ title, date, path, locked, description, readingMinutes }) => (
           <li key={path} data-arrive="">
             <div>
               <p className="writing-when">
                 <time dateTime={date}>{postDay(date, now)}</time>
-                <span>{kind}</span>
                 {locked && (
                   <span>
                     <Icon name="lock" /> Locked

@@ -42,8 +42,10 @@
     <title>Alicia · Between code and blue skies</title>
     <script>
       try {
-        const savedTheme = localStorage.getItem('alicia-sky-theme');
-        document.documentElement.dataset.theme = savedTheme === 'night' ? 'night' : 'day';
+        const theme =
+          document.cookie.match(/alicia-sky-theme=(\w+)/)?.[1] ??
+          localStorage.getItem('alicia-sky-theme');
+        document.documentElement.dataset.theme = theme === 'night' ? 'night' : 'day';
       } catch {
         document.documentElement.dataset.theme = 'day';
       }

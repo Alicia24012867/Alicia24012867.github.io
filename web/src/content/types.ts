@@ -1,3 +1,5 @@
+import type { ComponentType, ReactNode } from 'react';
+
 export interface ArticleSummary {
   slug: string;
   title: string;
@@ -45,3 +47,11 @@ export interface ArticleBody {
 }
 
 export interface Article extends ArticleSummary, ArticleBody {}
+
+/** How a site shows a document while it has no text of it: the posts' way, or the wiki's. */
+export interface Waiting {
+  /** A document on its way, or one that could not be had. */
+  Loading: ComponentType<{ summary: ArticleSummary; failed: boolean }>;
+  /** A sky with the page to itself, for the form that opens a locked document. */
+  Alone: ComponentType<{ children: ReactNode }>;
+}

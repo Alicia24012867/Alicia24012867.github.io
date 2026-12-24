@@ -7,7 +7,7 @@ import { kai } from '../src/lines/kai.ts';
 const entries = [
   'index.html',
   'blog/index.html',
-  'notes/index.html',
+  'wiki/index.html',
   'about/index.html',
   'desk/index.html',
   'guestbook/index.html',

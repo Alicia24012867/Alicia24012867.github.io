@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const entries = [
   'index.html',
   'blog/index.html',
-  'notes/index.html',
+  'wiki/index.html',
   'about/index.html',
   'desk/index.html',
   'guestbook/index.html',
@@ -33,7 +33,8 @@ test('the home screen icon is an opaque 180 px square PNG', () => {
 });
 
 test('every page names the manifest, whose icons are there at their sizes', () => {
-  for (const entry of entries)
+  // The wiki is a place to look things up, and not an app of its own.
+  for (const entry of entries.filter((entry) => entry !== 'wiki/index.html'))
     assert.match(
       read(entry, 'utf8'),
       /<link rel="manifest" href="%BASE_URL%manifest\.webmanifest" \/>/,

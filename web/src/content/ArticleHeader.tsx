@@ -21,7 +21,9 @@ export default function ArticleHeader({
 }) {
   return (
     <header className="reading-header">
-      <Stamp path={articlePath(collection, article.slug)} of={article} large />
+      {collection === 'blog' && (
+        <Stamp path={articlePath(collection, article.slug)} of={article} large />
+      )}
       <h1 className="article-title" lang={textLanguage(article.title)}>
         {tied(article.title)}
       </h1>

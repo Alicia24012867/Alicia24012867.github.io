@@ -6,7 +6,6 @@ import { decodeSlug } from '../../src/config/sharing.mjs';
 import { lastModified } from './metadata.mjs';
 import { escapeHtml } from './text.mjs';
 import {
-  cardCollections,
   collectionByBase,
   requireCard,
   requireSiteCard,
@@ -175,7 +174,10 @@ export function pagePreloads(bundle, { root, base = '/', lockedReader }) {
   let formulas;
   for (const output of Object.values(bundle)) {
     if (output.type === 'chunk' && output.facadeModuleId) chunks.set(output.facadeModuleId, output);
-    if (output.type === 'asset' && output.originalFileNames?.includes(formulaStyles))
+    if (
+      output.type === 'asset' &&
+      output.originalFileNames?.some((name) => name.endsWith(formulaStyles))
+    )
       formulas = output.fileName;
   }
   return (shell, { moduleId, reader }, article, lockedUrl) => {
@@ -217,17 +219,25 @@ export const sharePageHtml = (shell, article, { siteUrl, basePath, card, lockedU
  * Every published document gets a real static page and a matching title card, so
  * link previews and crawlers never need JavaScript. Entry pages carry the site
  * defaults; each clone rewrites them for one article. `lockedReader` is the module that
- * opens locked documents.
+ * opens locked documents; `site` is the one its own card stands for, and `name` what it is called.
  */
 export function sharePlugin(
   collections,
-  { siteUrl, lockedReader, extraPages = /** @type {string[]} */ ([]) },
+  {
+    siteUrl,
+    site: whole = 'home',
+    name = 'Alicia',
+    title: siteTitle = SITE_TITLE,
+    lockedReader,
+    extraPages = /** @type {string[]} */ ([]),
+  },
 ) {
   const site = new URL(siteUrl);
   const routes = new Map(
-    ['/', ...extraPages, ...cardCollections.map((collection) => collection.basePath)].map(
-      (route) => [route, route === '/' ? site.href : new URL(route, site).href],
-    ),
+    ['/', ...extraPages, ...collections.map((collection) => collection.basePath)].map((route) => [
+      route,
+      route === '/' ? site.href : new URL(route, site).href,
+    ]),
   );
   let publicRoot = 'public';
   let root;
@@ -235,11 +245,12 @@ export function sharePlugin(
   let sky;
   let siteCard;
   const readSky = () => (sky ??= skyDigest(publicRoot));
-  const readSiteCard = () => (siteCard ??= requireSiteCard({ publicRoot, sky: readSky() }));
+  const readSiteCard = () =>
+    (siteCard ??= requireSiteCard({ publicRoot, sky: readSky(), site: whole }));
   const collectionFor = (basePath) => collections.find((item) => item.basePath === basePath);
 
   const cardTags = (html, route) => {
-    const { url, alt = SITE_TITLE } = route === '/sky/' ? skyCard : readSiteCard();
+    const { url, alt = siteTitle } = route === '/sky/' ? skyCard : readSiteCard();
     const image = new URL(url, site).href;
     const title = decodeHTML(
       html.match(/<meta\s+property="og:title"\s+content="([^"]*)"/)?.[1] || SITE_TITLE,
@@ -252,7 +263,7 @@ export function sharePlugin(
       { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
       { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
       { tag: 'meta', attrs: { property: 'og:image:alt', content: alt } },
-      { tag: 'meta', attrs: { property: 'og:site_name', content: 'Alicia' } },
+      { tag: 'meta', attrs: { property: 'og:site_name', content: name } },
       { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
       { tag: 'meta', attrs: { name: 'twitter:title', content: title } },
       { tag: 'meta', attrs: { name: 'twitter:description', content: description } },
@@ -261,7 +272,7 @@ export function sharePlugin(
     ];
   };
 
-  /** /blog/<slug>/ and /notes/<slug>/ only; every other path keeps Vite's behaviour. */
+  /** Only the addresses of documents; every other path keeps Vite's behaviour. */
   const matchShare = (pathname) => {
     for (const { basePath } of collections) {
       if (!pathname.startsWith(basePath)) continue;
@@ -292,7 +303,7 @@ export function sharePlugin(
     // static share pages are cloned from them.
     enforce: 'post',
     configResolved(config) {
-      publicRoot = path.resolve(config.root, 'public');
+      publicRoot = config.publicDir;
       root = config.root;
       base = config.base;
     },

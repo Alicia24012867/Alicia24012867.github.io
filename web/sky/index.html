@@ -35,8 +35,10 @@
     <title>The Sky · Alicia</title>
     <script>
       try {
-        document.documentElement.dataset.theme =
-          localStorage.getItem('alicia-sky-theme') === 'night' ? 'night' : 'day';
+        const theme =
+          document.cookie.match(/alicia-sky-theme=(\w+)/)?.[1] ??
+          localStorage.getItem('alicia-sky-theme');
+        document.documentElement.dataset.theme = theme === 'night' ? 'night' : 'day';
       } catch {
         document.documentElement.dataset.theme = 'day';
       }

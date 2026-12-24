@@ -21,7 +21,7 @@ const offered = 5;
 
 const kinds = {
   blog: { label: 'Posts', one: 'post', many: 'posts', sections: blogSections },
-  notes: { label: 'Notes', one: 'note', many: 'notes', sections: noteSections },
+  notes: { label: 'Wiki', one: 'note', many: 'notes', sections: noteSections },
 } as const;
 const howMany = (collection: Collection, count: number) =>
   `${count} ${count === 1 ? kinds[collection].one : kinds[collection].many}`;
@@ -59,7 +59,7 @@ const latest: Found[] = (
 /**
  * What the listing would find for the query, best fits first, otherwise in the catalog's order:
  * posts newest first, notes by title. Posts match by title, summary, tags and section, as on
- * the blog; notes also by their text, as on the notes page.
+ * the blog; notes also by their text, as on the wiki.
  */
 function found(index: Index, query: string) {
   const matching = new Set([...index.filter(query).values()].flat());
@@ -99,7 +99,13 @@ function Result({
       onMouseMove={() => !active && onPoint()}
     >
       <a href={articleUrl(collection, entry.slug, query)} tabIndex={-1}>
-        <SmallStamp path={articlePath(collection, entry.slug)} locked={!!entry.locked} />
+        {collection === 'blog' ? (
+          <SmallStamp path={articlePath(collection, entry.slug)} locked={!!entry.locked} />
+        ) : (
+          <span className="site-search-note">
+            <Icon name="book" />
+          </span>
+        )}
         <span className="site-search-text">
           <span className="site-search-line">
             <span className="site-search-title" lang={textLanguage(entry.title)}>

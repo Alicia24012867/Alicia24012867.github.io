@@ -17,7 +17,8 @@ const filterSearch = (query = '', sort: ArticleSort = 'newest') => {
   return params.length ? '?' + params.join('&') : '';
 };
 
-/** Independent static address of one document, for example /blog/moments/. */
+/** Independent static address of one document, for example /blog/moments/. A note's is on the
+ * wiki, and to every other site it is whole. */
 export const articlePath = (collection: Collection, slug: string) =>
   sharePath(collectionBase[collection], slug);
 
@@ -38,8 +39,8 @@ export const listingUrl = (collection: Collection, query = '', sort: ArticleSort
 export function slugFromLocation(
   collection: Collection,
   location: { pathname: string; search: string } = window.location,
+  base = collectionBase[collection],
 ) {
-  const base = collectionBase[collection];
   if (location.pathname.startsWith(base)) {
     const rest = location.pathname
       .slice(base.length)

@@ -2,10 +2,13 @@ import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-// GitHub Pages serves dist/404.html automatically. Match that behavior locally.
-export function notFoundPlugin() {
-  function middleware(root, transform = (html) => html) {
-    const file = path.join(root, '404.html');
+/**
+ * The server shows a site's 404.html for an address it does not have; so do these. In
+ * development, `source` is the page that is built into it.
+ */
+export function notFoundPlugin({ source = '404.html' } = {}) {
+  function middleware(root, page = '404.html', transform = (html) => html) {
+    const file = path.join(root, page);
     let cached;
     async function loadHtml() {
       // A single cached promise also shares work across concurrent requests.
@@ -56,7 +59,9 @@ export function notFoundPlugin() {
     configureServer(server) {
       return () => {
         server.middlewares.use(
-          middleware(server.config.root, (html) => server.transformIndexHtml('/404.html', html)),
+          middleware(server.config.root, source, (html) =>
+            server.transformIndexHtml('/' + source, html),
+          ),
         );
       };
     },

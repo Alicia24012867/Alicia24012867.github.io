@@ -12,7 +12,6 @@ import Subscribe from '../../subscribe/Subscribe';
 
 const siteClasses: Partial<Record<SiteSection, string>> = {
   blog: 'blog-site',
-  notes: 'blog-site notes-site',
   sky: 'star-site',
   'not-found': 'not-found-site',
 };

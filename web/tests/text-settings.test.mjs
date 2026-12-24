@@ -74,7 +74,7 @@ test('the page is marked with the changed settings only', () => {
 });
 
 test('each page marks the kept settings before it is drawn, as the reader would', () => {
-  for (const page of ['blog/index.html', 'notes/index.html']) {
+  for (const page of ['blog/index.html']) {
     const html = read(page);
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
     assert.equal(scripts.length, 1, page);

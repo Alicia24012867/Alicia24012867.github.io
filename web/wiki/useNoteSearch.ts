@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { loadSearchIndex, noteIndex } from './catalog';
+import { loadSearchIndex, noteIndex } from '../src/notes/catalog';
 
 export function useNoteSearch(query: string) {
   const [index, setIndex] = useState<typeof noteIndex>();

@@ -29,7 +29,8 @@ test('a mistyped, respelled or moved address finds its document', () => {
     '/blog/before_20th_birthday/',
   );
   // Moved into a folder, or linked without the collection.
-  assert.deepEqual(paths('/notes/ta_timestep_control/')[0], '/notes/source/ta_timestep_control/');
+  const note = 'https://wiki.nymphilia.com/source/ta_timestep_control/';
+  assert.deepEqual(paths('/notes/ta_timestep_control/')[0], note);
   assert.deepEqual(paths('/moments/')[0], '/blog/moments/');
   // A dated address, words of the title, and a title written as the address.
   assert.deepEqual(paths('/blog/2026/10/moments/')[0], '/blog/moments/');
@@ -38,7 +39,7 @@ test('a mistyped, respelled or moved address finds its document', () => {
     paths('/blog/%E5%86%99%E5%9C%A820%E5%B2%81%E5%89%8D/')[0],
     '/blog/before_20th_birthday/',
   );
-  assert.deepEqual(paths('/notes/timestep/')[0], '/notes/source/ta_timestep_control/');
+  assert.deepEqual(paths('/notes/timestep/')[0], note);
 });
 
 test('an address unlike every document suggests nothing', () => {

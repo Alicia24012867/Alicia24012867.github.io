@@ -3,36 +3,23 @@ import Icon from '../Icon';
 import ThemeToggle from '../ThemeToggle';
 import MusicButton from '../music/MusicButton';
 import SiteSearch from './SiteSearch';
+import { wikiUrl } from '../../config/sites.mjs';
 import { listingUrl, queryFromSearch, slugFromLocation } from '../../content/urls';
 import { sortFromSearch } from '../../content/sort';
 import { takeFocus } from '../../focus';
+import { useAtTop } from '../../hooks/useAtTop';
 import { useLingering } from '../../hooks/useLingering';
 import { useResting } from '../../hooks/useResting';
 import './site-header.css';
 
 const pages = [
   { id: 'blog', label: 'Blog', href: '/blog/' },
-  { id: 'notes', label: 'Notes', href: '/notes/' },
+  { id: 'wiki', label: 'Wiki', href: wikiUrl },
   { id: 'desk', label: 'Desk', href: '/desk/' },
   { id: 'sky', label: 'Sky', href: '/sky/' },
   { id: 'about', label: 'About', href: '/about/' },
 ] as const;
 export type SiteSection = (typeof pages)[number]['id'] | 'home' | 'guestbook' | 'not-found';
-
-/** Whether the page stands at its top, where the header is only words in its sky. */
-function useAtTop() {
-  const top = useRef<HTMLSpanElement>(null);
-  const [atTop, setAtTop] = useState(true);
-  useEffect(() => {
-    if (!top.current) return;
-    const watch = new IntersectionObserver((entries) => {
-      setAtTop(entries[entries.length - 1].isIntersecting);
-    });
-    watch.observe(top.current);
-    return () => watch.disconnect();
-  }, []);
-  return { top, atTop };
-}
 
 export default function SiteHeader({ section }: { section: SiteSection }) {
   const { top, atTop } = useAtTop();
@@ -42,16 +29,9 @@ export default function SiteHeader({ section }: { section: SiteSection }) {
   const header = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const query = queryFromSearch(window.location.search);
-  // A document page returns to its own list, keeping the active filters.
-  const collection = section === 'blog' || section === 'notes' ? section : undefined;
-  const sectionList = collection
-    ? listingUrl(
-        collection,
-        query,
-        collection === 'blog' ? sortFromSearch(window.location.search) : 'newest',
-      )
-    : undefined;
-  const reading = collection ? !!slugFromLocation(collection) : false;
+  // A post returns to the list, keeping the active filters.
+  const list = listingUrl('blog', query, sortFromSearch(window.location.search));
+  const reading = section === 'blog' && !!slugFromLocation('blog');
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -108,7 +88,7 @@ export default function SiteHeader({ section }: { section: SiteSection }) {
             {pages.map((page) => (
               <a
                 key={page.id}
-                href={page.id === section && reading && sectionList ? sectionList : page.href}
+                href={page.id === 'blog' && reading ? list : page.href}
                 aria-current={page.id === section ? 'page' : undefined}
                 onClick={() => setMenuOpen(false)}
               >

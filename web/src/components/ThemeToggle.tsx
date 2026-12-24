@@ -5,6 +5,19 @@ import { recolourClockStrip } from '../clockStrip';
 import { afterPassage, spreadFrom } from '../passage';
 
 const themeKey = 'alicia-sky-theme';
+// The wiki and the homepage keep to one theme: a cookie of the domain they share tells each what
+// was chosen on the other. It is there only once the night has been.
+const domain = /(?:^|\.)nymphilia\.com$/.test(window.location.hostname)
+  ? '; domain=nymphilia.com'
+  : '';
+const chosen = () => document.cookie.match(new RegExp(`${themeKey}=(\\w+)`))?.[1];
+const savedTheme = () =>
+  (chosen() ?? localStorage.getItem(themeKey)) === 'night' ? 'night' : 'day';
+function saveTheme(theme: 'day' | 'night') {
+  localStorage.setItem(themeKey, theme);
+  if (theme === 'night' || chosen())
+    document.cookie = `${themeKey}=${theme}; path=/; max-age=31536000; samesite=lax${domain}`;
+}
 const switchEvent = 'alicia-switch-theme';
 
 /** The header and the lamp share a theme. The light spreads from whichever was pressed. */
@@ -13,7 +26,7 @@ export function switchTheme(from: HTMLElement) {
 }
 
 export default function ThemeToggle() {
-  const [theme, setTheme] = useState(() =>
+  const [theme, setTheme] = useState<'day' | 'night'>(() =>
     document.documentElement.dataset.theme === 'night' ? 'night' : 'day',
   );
   const [turned, setTurned] = useState(false);
@@ -31,11 +44,11 @@ export default function ThemeToggle() {
   }, []);
 
   useEffect(() => {
-    // The theme may have changed elsewhere since this page set it: in another tab, or while
-    // the page waited unseen, opened ahead of a click or kept for the back button.
+    // The theme may have changed elsewhere since this page set it: in another tab, on the other
+    // site, or while the page waited unseen, opened ahead of a click or kept for the back button.
     const sync = () => {
       try {
-        setTheme(localStorage.getItem(themeKey) === 'night' ? 'night' : 'day');
+        setTheme(savedTheme());
       } catch {
         /* Without storage, each page keeps its own theme. */
       }
@@ -47,11 +60,16 @@ export default function ThemeToggle() {
       if (event.persisted) sync();
     };
     window.addEventListener('storage', onStorage);
+    const onReturn = () => {
+      if (document.visibilityState === 'visible') sync();
+    };
     window.addEventListener('pageshow', onShow);
+    document.addEventListener('visibilitychange', onReturn);
     document.addEventListener('prerenderingchange', sync);
     return () => {
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('pageshow', onShow);
+      document.removeEventListener('visibilitychange', onReturn);
       document.removeEventListener('prerenderingchange', sync);
     };
   }, []);
@@ -63,7 +81,7 @@ export default function ThemeToggle() {
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', theme === 'night' ? '#111e33' : '#f5faff');
     try {
-      localStorage.setItem(themeKey, theme);
+      saveTheme(theme);
     } catch {
       /* Theme works without storage. */
     }

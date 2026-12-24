@@ -236,14 +236,13 @@ for (const mode of ['development', 'preview']) {
   test(mode + ' serves one static page per published document', async (t) => {
     const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'alicia-share-')));
     t.after(() => rmSync(root, { recursive: true, force: true }));
-    for (const directory of ['blog', 'notes', 'content/blog', 'content/notes', 'public/images'])
+    for (const directory of ['blog', 'content/blog', 'content/notes', 'public/images'])
       mkdirSync(path.join(root, directory), { recursive: true });
     writeFileSync(path.join(root, 'main.js'), 'document.documentElement.dataset.entry = "ready";');
     const entry = (title) =>
       shell.replaceAll('Blog · Alicia', title).replace('/assets/blog.js', '/main.js');
     writeFileSync(path.join(root, 'index.html'), entry('Home'));
     writeFileSync(path.join(root, 'blog/index.html'), entry('Blog'));
-    writeFileSync(path.join(root, 'notes/index.html'), entry('Notes'));
     writeFileSync(
       path.join(root, '404.html'),
       '<html><head><title>Page not found</title></head><body><h1>404</h1></body></html>',
@@ -283,7 +282,7 @@ for (const mode of ['development', 'preview']) {
     const notes = articlesPlugin({
       directory: 'content/notes',
       moduleId: 'virtual:notes',
-      basePath: '/notes/',
+      basePath: '/',
     });
     const options = {
       root,
@@ -307,7 +306,7 @@ for (const mode of ['development', 'preview']) {
         ...options,
         build: {
           rolldownOptions: {
-            input: ['index.html', 'blog/index.html', 'notes/index.html', '404.html'].map((file) =>
+            input: ['index.html', 'blog/index.html', '404.html'].map((file) =>
               path.join(root, file),
             ),
           },
@@ -351,14 +350,14 @@ for (const mode of ['development', 'preview']) {
       assert.equal((await fetch(origin + parsed.pathname)).status, 200, imageUrl);
     }
 
-    const note = await (await fetch(origin + '/notes/note/')).text();
-    assert.match(note, /<title>Note title · Alicia<\/title>/);
-    assert.match(note, /href="https:\/\/example.com\/notes\/note\/"/);
+    const note = await (await fetch(origin + '/note/')).text();
+    assert.match(note, /<title>Note title · Alicia’s Wiki<\/title>/);
+    assert.match(note, /href="https:\/\/example.com\/note\/"/);
 
     const headResponse = await fetch(origin + '/blog/post/', { method: 'HEAD' });
     assert.equal(headResponse.status, 200);
     assert.equal(await headResponse.text(), '');
-    for (const missing of ['/blog/missing/', '/blog/draft/', '/notes/deep/missing/']) {
+    for (const missing of ['/blog/missing/', '/blog/draft/', '/deep/missing/']) {
       const response = await fetch(origin + missing);
       assert.equal(response.status, 404, missing + ' should not render a share page');
     }
@@ -371,10 +370,10 @@ for (const mode of ['development', 'preview']) {
 test('a missing share card fails the build instead of shipping a stale preview', async (t) => {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'alicia-share-missing-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  for (const directory of ['blog', 'notes', 'content/blog', 'content/notes', 'public/images'])
+  for (const directory of ['blog', 'content/blog', 'content/notes', 'public/images'])
     mkdirSync(path.join(root, directory), { recursive: true });
   writeFileSync(path.join(root, 'main.js'), 'document.documentElement.dataset.entry = "ready";');
-  for (const file of ['index.html', 'blog/index.html', 'notes/index.html', '404.html'])
+  for (const file of ['index.html', 'blog/index.html', '404.html'])
     writeFileSync(path.join(root, file), shell.replace('/assets/blog.js', '/main.js'));
   writeFileSync(path.join(root, 'content/blog/post.md'), '---\ntitle: Post\n---\n\nBody');
   writeFileSync(path.join(root, 'public/images/summer-sky.webp'), 'fake sky bytes');
@@ -382,7 +381,7 @@ test('a missing share card fails the build instead of shipping a stale preview',
   const notes = articlesPlugin({
     directory: 'content/notes',
     moduleId: 'virtual:notes',
-    basePath: '/notes/',
+    basePath: '/',
   });
   await assert.rejects(
     build({
@@ -393,9 +392,7 @@ test('a missing share card fails the build instead of shipping a stale preview',
       plugins: [blog, notes, sharePlugin([blog.api, notes.api], { siteUrl })],
       build: {
         rolldownOptions: {
-          input: ['index.html', 'blog/index.html', 'notes/index.html', '404.html'].map((file) =>
-            path.join(root, file),
-          ),
+          input: ['index.html', 'blog/index.html', '404.html'].map((file) => path.join(root, file)),
         },
       },
     }),
@@ -418,21 +415,33 @@ test('every published document ships a current 1200x630 share card', () => {
       );
     }
   }
-  const home = requireSiteCard({ publicRoot });
-  assert.deepEqual(jpegSize(readFileSync(home.file)), { width: 1200, height: 630 });
+  for (const site of ['home', 'wiki']) {
+    const { file } = requireSiteCard({ publicRoot, site });
+    assert.deepEqual(jpegSize(readFileSync(file)), { width: 1200, height: 630 }, site);
+  }
   const stars = readFileSync(path.join(publicRoot, skyCard.relative));
   assert.deepEqual(jpegSize(stars), { width: 1200, height: 630 });
 });
 
 test('the star page shows its own card, and the other whole pages the card of the site', () => {
-  const plugin = sharePlugin([], { siteUrl, extraPages: ['/observatory/', '/sky/'] });
-  plugin.configResolved({ root: webRoot, base: '/' });
+  const publicDir = path.join(webRoot, 'public');
+  const plugin = sharePlugin([{ basePath: '/blog/' }], {
+    siteUrl,
+    extraPages: ['/observatory/', '/sky/'],
+  });
+  plugin.configResolved({ root: webRoot, base: '/', publicDir });
   const imageOf = (page) => {
     const { tags } = plugin.transformIndexHtml.handler('<head></head>', { path: page });
     return tags.find(({ attrs }) => attrs.property === 'og:image').attrs.content;
   };
   assert.equal(imageOf('/sky/index.html'), new URL(skyCard.url, siteUrl).href);
-  const home = new URL(siteCard({ publicRoot: path.join(webRoot, 'public') }).url, siteUrl).href;
-  for (const page of ['', 'blog/', 'notes/', 'observatory/'])
-    assert.equal(imageOf(`/${page}index.html`), home);
+  const cardOf = (site) => new URL(siteCard({ publicRoot: publicDir, site }).url, siteUrl).href;
+  for (const page of ['', 'blog/', 'observatory/'])
+    assert.equal(imageOf(`/${page}index.html`), cardOf('home'));
+  const wiki = sharePlugin([{ basePath: '/' }], { siteUrl, site: 'wiki', name: 'Alicia’s Wiki' });
+  wiki.configResolved({ root: webRoot, base: '/', publicDir });
+  const { tags } = wiki.transformIndexHtml.handler('<head></head>', { path: '/index.html' });
+  const said = (property) => tags.find(({ attrs }) => attrs.property === property).attrs.content;
+  assert.equal(said('og:image'), cardOf('wiki'));
+  assert.equal(said('og:site_name'), 'Alicia’s Wiki');
 });

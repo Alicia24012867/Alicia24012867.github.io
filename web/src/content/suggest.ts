@@ -1,4 +1,4 @@
-import { articlePath, collectionBase, type Collection } from './urls.ts';
+import { articlePath, type Collection } from './urls.ts';
 
 /** Each document's slug and title, as `virtual:…/titles` lists them. */
 export type Titles = readonly (readonly [slug: string, title: string])[];
@@ -72,7 +72,7 @@ export function suggestionsFor(
     .slice(0, 8)
     .map((segment) => segment.slice(0, 80));
   const named = (Object.keys(titles) as Collection[]).find(
-    (collection) => segments[0] === collectionBase[collection].replaceAll('/', ''),
+    (collection) => segments[0] === collection,
   );
   const rest = named ? segments.slice(1) : segments;
   // A single letter is not enough to go on.

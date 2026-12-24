@@ -30,7 +30,7 @@ import { withoutCopies, writePhotoCopy } from './resize.mjs';
 import { serveGenerated } from './serve.mjs';
 import { feedFormats } from '../../src/config/feeds.mjs';
 import { lockedFilePrefix, lockedRingDirectory } from '../../src/config/locked.mjs';
-import { sharePath, siteCard, summaryShare, skyDigest } from '../share/spec.mjs';
+import { collectionByBase, sharePath, siteCard, summaryShare, skyDigest } from '../share/spec.mjs';
 
 /**
  * A dev server opens a level whose password is not set with a known one: `preview` for the
@@ -186,8 +186,9 @@ export function articlesPlugin({
       // no card of its own, which would show its summary: it shares the site's.
       if (share) {
         shareCards ??= {
-          publicRoot: path.resolve(root, 'public'),
-          sky: skyDigest(path.resolve(root, 'public')),
+          publicRoot: publicDir,
+          sky: skyDigest(publicDir),
+          site: collectionByBase.get(basePath)?.site,
         };
         for (const article of catalog.articles)
           article.share = article.locked

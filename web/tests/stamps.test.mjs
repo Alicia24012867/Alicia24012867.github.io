@@ -35,7 +35,7 @@ test('every picture of a stamp is there in both sizes, and no others', () => {
 
 test('a text has the picture chosen for it, or one of its own that stays', () => {
   for (const [path, picture] of Object.entries(chosen)) {
-    assert.match(path, /^\/(blog|notes)\/.+\/$/);
+    assert.match(path, /^\/blog\/.+\/$/);
     assert.ok(pictures.includes(picture), picture);
     assert.equal(pictureOf(path), picture);
   }

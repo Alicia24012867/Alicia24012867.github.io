@@ -89,39 +89,6 @@
   fill: var(--blue);
 }
 
-.ways {
-  stroke: var(--shade);
-}
-.waystones {
-  fill: var(--shade);
-}
-.piece {
-  fill: var(--paper);
-  stroke: var(--paper-edge);
-}
-.piece-shade {
-  fill: var(--shade);
-  opacity: 0.32;
-}
-.sign {
-  fill: none;
-  stroke: var(--sign);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.sign.is-blue {
-  --sign: #5ba3e6;
-}
-.sign.is-pink {
-  --sign: #ee8fb0;
-}
-.sign.is-lilac {
-  --sign: #a48ee6;
-}
-.sign.is-gold {
-  --sign: #e9b25c;
-}
 [data-theme='night'] .doodle-glow stop:first-child {
   stop-opacity: 0.34;
 }
@@ -135,13 +102,3 @@
 [data-theme='night'] .leaf-foot {
   stop-color: #a6bbe4;
 }
-[data-theme='night'] .constellation {
-  --paper: #223a68;
-  --paper-edge: #4f70b0;
-  --shade: #86a5e0;
-}
-[data-theme='night'] .piece-shade {
-  fill: #0c1730;
-  opacity: 0.4;
-}
-/* The words of the notes run wider, and leave their picture less room. */

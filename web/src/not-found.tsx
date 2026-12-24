@@ -3,6 +3,7 @@ import noteTitles from 'virtual:notes/titles';
 import SiteLayout from './components/layout/SiteLayout';
 import PetalSky from './components/petals/PetalSky';
 import Icon from './components/Icon';
+import { wikiUrl } from './config/sites.mjs';
 import { textLanguage } from './content/language.mjs';
 import { suggestionsFor } from './content/suggest';
 import { keepForOffline } from './offline';
@@ -50,7 +51,7 @@ showPage(import.meta.url, () => {
                         <span className="not-found-suggestion-title" lang={textLanguage(title)}>
                           {title}
                         </span>
-                        <small>{collection === 'blog' ? 'Blog' : 'Notes'}</small>
+                        <small>{collection === 'blog' ? 'Blog' : 'Wiki'}</small>
                         <Icon name="arrow" />
                       </a>
                     </li>
@@ -65,8 +66,8 @@ showPage(import.meta.url, () => {
               <a className="button button-ghost" href="/blog/">
                 Blog
               </a>
-              <a className="button button-ghost" href="/notes/">
-                Notes
+              <a className="button button-ghost" href={wikiUrl}>
+                Wiki
               </a>
             </nav>
             <p className="not-found-stars">

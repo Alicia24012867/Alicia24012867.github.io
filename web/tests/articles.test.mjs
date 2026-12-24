@@ -274,6 +274,31 @@ test('math and footnotes produce readable titles, summaries and stable heading i
   assert.match(article.html, /<math\b/); // Accessible MathML accompanies the visual formula.
 });
 
+test('a path from the root leads to the one of the two sites that has the page', () => {
+  const source =
+    '[Post](/blog/moments/#album) [Me](/about/) [Note](/notes/source/other/?q=x) [Notes](/notes/) [Card](/images/sky.webp)';
+  const hrefs = (basePath) =>
+    [
+      ...compileArticle(source, 'source/first.md', undefined, undefined, {
+        basePath,
+      }).html.matchAll(/href="([^"]*)"/g),
+    ].map((match) => match[1]);
+  assert.deepEqual(hrefs('/blog/'), [
+    '/blog/moments/#album',
+    '/about/',
+    'https://wiki.nymphilia.com/source/other/?q=x',
+    'https://wiki.nymphilia.com/',
+    '/images/sky.webp',
+  ]);
+  assert.deepEqual(hrefs('/'), [
+    'https://nymphilia.com/blog/moments/#album',
+    'https://nymphilia.com/about/',
+    '/source/other/?q=x',
+    '/',
+    '/images/sky.webp',
+  ]);
+});
+
 test('footnotes cannot modify link attributes or nest anchors inside other links', () => {
   const article = compileArticle(
     '[link](https://example.com "note[^a]") [A[^a]](https://example.com)\n\n<a href="https://example.com" title="[^a]">[^a]</a>\n\n[^a]: Unused note.',

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="preload"
+      href="%BASE_URL%fonts/noto-sans-sc/latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="%BASE_URL%fonts/playfair-display-italic/latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <meta name="theme-color" content="#f5faff" />
+    <meta
+      name="description"
+      content="Alicia’s wiki: formulas, source code, CUDA APIs, and SPICE algorithms."
+    />
+    <meta property="og:title" content="Alicia’s Wiki" />
+    <meta
+      property="og:description"
+      content="Alicia’s wiki: formulas, source code, CUDA APIs, and SPICE algorithms."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Alicia’s Wiki</title>
+    <script>
+      try {
+        const theme =
+          document.cookie.match(/alicia-sky-theme=(\w+)/)?.[1] ??
+          localStorage.getItem('alicia-sky-theme');
+        document.documentElement.dataset.theme = theme === 'night' ? 'night' : 'day';
+      } catch {
+        document.documentElement.dataset.theme = 'day';
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      Please enable JavaScript to read the wiki, or go on to
+      <a href="https://nymphilia.com/">Alicia’s homepage</a>.
+    </noscript>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

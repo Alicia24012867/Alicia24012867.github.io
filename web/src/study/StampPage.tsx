@@ -1,14 +1,12 @@
 import posts from 'virtual:articles';
-import notes from 'virtual:notes';
 import { textLanguage } from '../content/language.mjs';
 import { articlePath } from '../content/urls';
 import Stamp from '../stamps/Stamp';
 import { useMarks } from '../stamps/useMark';
 
-const texts = [
-  ...posts.map((post) => ({ ...post, path: articlePath('blog', post.slug) })),
-  ...notes.map((note) => ({ ...note, path: articlePath('notes', note.slug) })),
-].sort((a, b) => b.date.localeCompare(a.date));
+const texts = posts
+  .map((post) => ({ ...post, path: articlePath('blog', post.slug) }))
+  .sort((a, b) => b.date.localeCompare(a.date));
 /** How many of those still to be read have a place beside the others. */
 const waiting = 6;
 

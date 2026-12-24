@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { sharePath } from '../../src/config/sharing.mjs';
+import { homeUrl, wikiUrl } from '../../src/config/sites.mjs';
 import { slugFromFile } from './text.mjs';
 
 /** Other pages can read the static address; the parser keeps ?post= links working. */
@@ -8,6 +9,21 @@ function queryTarget(value) {
   const params = new URLSearchParams(search);
   const target = params.get('post');
   return target ? { target, params, hash } : undefined;
+}
+
+// The pages of the homepage's site that a note may name from the root.
+const homePages = /^\/(?:blog|about|desk|guestbook|observatory|sky)\//;
+const notesRoot = '/notes/';
+
+/**
+ * A path from the root names a page as if posts and notes were still one site: /notes/… is on
+ * the wiki, and the pages above are at home. From the other of the two, it gets the whole address.
+ */
+function fromRoot(value, basePath) {
+  const inPosts = basePath === '/blog/';
+  if (value.startsWith(notesRoot))
+    return (inPosts ? wikiUrl : basePath) + value.slice(notesRoot.length);
+  return !inPosts && homePages.test(value) ? homeUrl + value.slice(1) : value;
 }
 
 export function createReferenceResolver(
@@ -31,7 +47,7 @@ export function createReferenceResolver(
       );
     }
     // Root-relative paths already resolve from the site root at any page depth.
-    if (value.startsWith('/')) return value;
+    if (value.startsWith('/')) return image ? value : fromRoot(value, basePath);
     const match = /^([^?#]*)([?#].*)?$/.exec(value);
     if (!match || !match[1]) return value;
     let decoded;

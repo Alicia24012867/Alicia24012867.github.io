@@ -134,9 +134,7 @@ main.observatory {
   position: relative;
   min-height: 350px;
 }
-/* Only here: a drawing over the notes has the same name, and pages swapped in place keep the styles
-   of those before. */
-:where(.observatory) .constellation {
+.constellation {
   --span: clamp(156px, min(17vw, 27svh), 275px);
   position: absolute;
   left: var(--x);
@@ -207,8 +205,8 @@ main.observatory {
     0 1px 6px #051035,
     0 2px 18px #051035;
 }
-:where(.observatory) .constellation:hover .star-lines,
-:where(.observatory) .constellation:focus-within .star-lines {
+.constellation:hover .star-lines,
+.constellation:focus-within .star-lines {
   opacity: 1;
 }
 .sky-topic:hover span,
@@ -290,8 +288,8 @@ main.observatory {
 }
 .writing-star:hover,
 .writing-star:focus-visible,
-:where(.observatory) .constellation:focus-within,
-:where(.observatory) .constellation:hover {
+.constellation:focus-within,
+.constellation:hover {
   z-index: 2;
 }
 .writing-star:hover .star-tip,
@@ -497,7 +495,7 @@ main.observatory {
     height: clamp(415px, 52svh, 630px);
     margin-block: 26px 0;
   }
-  :where(.observatory) .constellation {
+  .constellation {
     position: relative;
     align-self: start;
     left: auto;

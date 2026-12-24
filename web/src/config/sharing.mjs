@@ -1,6 +1,11 @@
+import { homeUrl, inWiki, wikiUrl } from './sites.mjs';
+
 // Static share addresses stay identical in the site, the build and the content pipeline.
-// Every published document lives at <base><slug>/ instead of a query parameter.
-export const shareBases = { blog: '/blog/', notes: '/notes/' };
+// Every published document lives at <base><slug>/ instead of a query parameter: a post on the
+// homepage's site, a note on the wiki. To the other of the two, its base is a whole address.
+export const shareBases = inWiki
+  ? { blog: `${homeUrl}blog/`, notes: '/' }
+  : { blog: '/blog/', notes: wikiUrl };
 
 /** @param {string} slug */
 export const encodeSlug = (slug) =>

@@ -1,15 +1,11 @@
-import { useEffect, useMemo, useState, type ComponentType } from 'react';
-import SiteLayout from '../components/layout/SiteLayout';
-import Icon from '../components/Icon';
-import ArticleLoading from './ArticleLoading';
-import ReadingPage from './ReadingPage';
+import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { features } from '../config/features';
+import { inWiki } from '../config/sites.mjs';
 import { contentPageMeta } from './meta';
 import { unlistedSummary } from './locked/unlisted';
-import { listingUrl, queryFromSearch, slugFromLocation, type Collection } from './urls';
-import { sortFromSearch } from './sort';
-import type { Article, ArticleBody, ArticleSummary } from './types';
+import { slugFromLocation, type Collection } from './urls';
+import type { Article, ArticleBody, ArticleSummary, Waiting } from './types';
 
 type Reader = ComponentType<{ article: Article }>;
 type Loaders = {
@@ -19,41 +15,57 @@ type Loaders = {
 type Locked = typeof import('./locked/LockedArticle').default;
 
 // The page that opens locked documents loads only for them: with the blog API, signing in
-// opens them; before it, a password does.
+// opens them; before it, and on the wiki, which has no such API, a password does.
 const loadLocked = (): Promise<{ default: Locked }> =>
-  features.private ? import('./locked/PrivateArticle') : import('./locked/LockedArticle');
+  features.private && !inWiki
+    ? import('./locked/PrivateArticle')
+    : import('./locked/LockedArticle');
 
-/** Shared static routing; collection-specific lists and readers keep their own presentation. */
+/**
+ * A collection's pages: its list, each of its documents, and the word that an address has none. The
+ * posts and the wiki share how they are found and fetched, and give them a look of their own.
+ */
 export default function ContentPage({
   section,
   bySlug,
   titles,
   description,
+  origin,
+  Layout,
   Listing,
+  Loading,
+  Alone,
+  Missing,
   loadBody,
   loadReader,
-}: Loaders & {
-  section: Collection;
-  bySlug: ReadonlyMap<string, ArticleSummary>;
-  titles: { listing: string; missing: string; suffix: string };
-  description: string;
-  Listing: ComponentType;
-}) {
+}: Loaders &
+  Waiting & {
+    section: Collection;
+    bySlug: ReadonlyMap<string, ArticleSummary>;
+    titles: { listing: string; missing: string; suffix: string };
+    description: string;
+    /** Where the site is published, if not at the homepage's address. */
+    origin?: string;
+    Layout: ComponentType<{ reading: boolean; children: ReactNode }>;
+    Listing: ComponentType;
+    Missing: ComponentType;
+  }) {
   const slug = slugFromLocation(section);
   const summary = useMemo(
     () => (slug ? (bySlug.get(slug) ?? unlistedSummary(section, slug)) : undefined),
     [slug, bySlug, section],
   );
   // Both addresses of one document share the same title, canonical and share card.
-  usePageMeta(contentPageMeta({ section, slug, summary, titles, description }));
-  const kind = section === 'blog' ? 'post' : 'note';
+  usePageMeta(contentPageMeta({ section, slug, summary, titles, description, origin }));
   return (
-    <SiteLayout section={section} reading={Boolean(slug)}>
+    <Layout reading={Boolean(slug)}>
       {!slug ? (
         <Listing />
       ) : summary?.locked ? (
         <LockedPage
           key={summary.slug}
+          Loading={Loading}
+          Alone={Alone}
           summary={summary}
           url={summary.locked}
           section={section}
@@ -63,44 +75,25 @@ export default function ContentPage({
       ) : summary ? (
         <ArticlePage
           key={summary.slug}
+          Loading={Loading}
           summary={summary}
-          section={section}
           loadBody={loadBody}
           loadReader={loadReader}
         />
       ) : (
-        <ReadingPage
-          heading={
-            <div className="journal-empty missing-article">
-              <Icon name="cloud" />
-              <p className="eyebrow">PAGE NOT FOUND</p>
-              <h1>This {kind} is not here yet.</h1>
-              <p>It may have moved or may still be a draft.</p>
-              <a
-                className="button button-primary"
-                href={listingUrl(
-                  section,
-                  queryFromSearch(window.location.search),
-                  section === 'blog' ? sortFromSearch(window.location.search) : 'newest',
-                )}
-              >
-                Back to all {kind}s<Icon name="arrow" />
-              </a>
-            </div>
-          }
-        />
+        <Missing />
       )}
-    </SiteLayout>
+    </Layout>
   );
 }
 
 /** Fetch the selected body, reader and optional formula styles concurrently. */
 function ArticlePage({
+  Loading,
   summary,
-  section,
   loadBody,
   loadReader,
-}: Loaders & { summary: ArticleSummary; section: Collection }) {
+}: Loaders & { Loading: Waiting['Loading']; summary: ArticleSummary }) {
   const [page, setPage] = useState<{ article: Article; Reader: Reader }>();
   const [failed, setFailed] = useState(false);
 
@@ -125,7 +118,7 @@ function ArticlePage({
   }, [summary, loadBody, loadReader]);
 
   if (page) return <page.Reader article={page.article} />;
-  return <ArticleLoading summary={summary} section={section} failed={failed} />;
+  return <Loading summary={summary} failed={failed} />;
 }
 
 /** A locked document, behind the form that opens it. */
@@ -149,5 +142,5 @@ function LockedPage(props: Parameters<Locked>[0]) {
   }, []);
 
   if (Locked) return <Locked {...props} />;
-  return <ArticleLoading summary={props.summary} section={props.section} failed={failed} />;
+  return <props.Loading summary={props.summary} failed={failed} />;
 }

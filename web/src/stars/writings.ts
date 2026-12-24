@@ -13,7 +13,7 @@ export const writings = [
     lang,
     day: new Date(date),
     /** Where it is kept, and the colour of its petal. */
-    shelf: collection === 'blog' ? 'Blog' : 'Notes',
+    shelf: collection === 'blog' ? 'Blog' : 'Wiki',
     hue: collection === 'blog' ? 0 : 1,
     locked: !!locked,
   }))

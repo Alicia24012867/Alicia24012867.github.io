@@ -7,6 +7,7 @@ import { openMusicPanel } from '../components/music/MusicButton';
 import { playable } from '../components/music/music';
 import { albumUrl } from '../config/album';
 import { profile } from '../config/profile';
+import { wikiUrl } from '../config/sites.mjs';
 import { sky } from '../config/sky';
 import { SkyLight } from '../sky/Sky';
 import Study from '../study/Study';
@@ -60,9 +61,9 @@ const objects: ObjectOnDesk[] = [
   {
     object: 'notebook',
     icon: 'book',
-    label: 'Notes',
-    name: 'Notebook · Browse notes',
-    href: '/notes/',
+    label: 'Wiki',
+    name: 'Notebook · Open the wiki',
+    href: wikiUrl,
   },
   {
     object: 'album',

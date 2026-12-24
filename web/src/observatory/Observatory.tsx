@@ -26,7 +26,7 @@ const date = new Intl.DateTimeFormat('en', {
   timeZone: 'UTC',
 });
 type Selection = 'index' | Topic | Star;
-const kind = (star: Star) => (star.collection === 'blog' ? 'Blog' : 'Notes');
+const kind = (star: Star) => (star.collection === 'blog' ? 'Blog' : 'Wiki');
 
 function Telescope() {
   return (

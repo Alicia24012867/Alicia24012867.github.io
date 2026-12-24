@@ -44,7 +44,7 @@ function collectCards() {
         ...articleCard(article, collection.basePath, { publicRoot, sky }),
       });
   }
-  return { cards, site: siteCard({ publicRoot, sky }) };
+  return { cards, sites: ['home', 'wiki'].map((site) => siteCard({ publicRoot, sky, site })) };
 }
 
 function readTree(directory) {
@@ -76,9 +76,9 @@ function pruneStale(keep) {
   return removed;
 }
 
-const { cards, site } = collectCards();
+const { cards, sites } = collectCards();
 const stars = path.join(publicRoot, skyCard.relative);
-const missing = [...cards, site].filter((card) => !fs.existsSync(card.file));
+const missing = [...cards, ...sites].filter((card) => !fs.existsSync(card.file));
 
 if (check) {
   if (missing.length) {
@@ -90,7 +90,7 @@ if (check) {
     console.error('缺少星图页的分享图 ' + skyCard.relative + '，请运行 npm run share:sky');
     process.exit(1);
   }
-  console.log('分享图齐全：' + cards.length + ' 篇文章 + 首页 + 星图页');
+  console.log('分享图齐全：' + cards.length + ' 篇文章 + 两个站点的首页 + 星图页');
   process.exit(0);
 }
 
@@ -106,7 +106,7 @@ if (probe.status !== 0)
 const request = {
   background: path.join(publicRoot, SKY_IMAGE),
   format: CARD_FORMAT,
-  jobs: [...cards, site].map((card) => ({ output: card.file, ...card.spec })),
+  jobs: [...cards, ...sites].map((card) => ({ output: card.file, ...card.spec })),
 };
 const render = spawnSync(python, [renderer], {
   input: JSON.stringify(request),
@@ -120,9 +120,9 @@ if (render.status !== 0) {
 const rendered = new Map(JSON.parse(render.stdout).cards.map((card) => [card.output, card.bytes]));
 const keep = new Set([...request.jobs.map((job) => job.output), stars]);
 const removed = pruneStale(keep);
-console.log('Pillow ' + probe.stdout.trim() + ' · ' + cards.length + ' 篇文章 + 首页');
-for (const card of [...cards, site]) {
-  const label = card.article ? card.article.title : 'Homepage card';
+console.log('Pillow ' + probe.stdout.trim() + ' · ' + cards.length + ' 篇文章 + 两个站点的首页');
+for (const card of [...cards, ...sites]) {
+  const label = card.article ? card.article.title : card.spec.title;
   console.log(
     '  ' + card.relative + '  ' + Math.round(rendered.get(card.file) / 1024) + ' KB  · ' + label,
   );

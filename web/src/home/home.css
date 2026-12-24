@@ -720,7 +720,7 @@
 .intro .more-link {
   margin-top: 16px;
 }
-/* The newest posts and notes. */
+/* The newest posts. */
 .writing-section {
   display: grid;
   grid-template-columns: minmax(0, 250px) minmax(0, 1fr);

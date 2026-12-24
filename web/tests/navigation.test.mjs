@@ -15,27 +15,31 @@ test('articles use their own static address while list filters stay in the query
   assert.equal(articlePath('blog', 'test'), '/blog/test/');
   assert.equal(
     articlePath('notes', 'nested/中文 note'),
-    '/notes/nested/%E4%B8%AD%E6%96%87%20note/',
+    'https://wiki.nymphilia.com/nested/%E4%B8%AD%E6%96%87%20note/',
+    'A note is on the wiki, a site of its own',
   );
-  for (const collection of ['blog', 'notes']) {
+  for (const [collection, base] of [
+    ['blog', '/blog/'],
+    ['notes', '/'],
+  ]) {
     for (const query of ['stream', '站点记录', ' C++ & GPU? #1 / 100% ', '']) {
       const reader = new URL(
         articleUrl(collection, 'nested/中文 note', query),
-        'https://example.com/' + collection + '/',
+        'https://example.com' + base,
       );
-      assert.equal(reader.pathname, '/' + collection + '/nested/%E4%B8%AD%E6%96%87%20note/');
+      assert.equal(reader.pathname, base + 'nested/%E4%B8%AD%E6%96%87%20note/');
       assert.equal(queryFromSearch(reader.search), query);
       assert.equal(reader.searchParams.has('post'), false);
       reader.hash = '#section-heading';
       const back = new URL(listingUrl(collection, queryFromSearch(reader.search)), reader);
-      assert.equal(back.pathname, '/' + collection + '/');
+      assert.equal(back.pathname, base);
       assert.equal(queryFromSearch(back.search), query);
       assert.equal(back.hash, '');
       const next = new URL(
         articleUrl(collection, 'another', queryFromSearch(reader.search)),
         reader,
       );
-      assert.equal(next.pathname, '/' + collection + '/another/');
+      assert.equal(next.pathname, base + 'another/');
       assert.equal(queryFromSearch(next.search), query);
     }
   }
@@ -46,12 +50,12 @@ test('filters and sorting stay in the address without trusting external return U
   assert.equal(listingUrl('blog', 'gpu'), '/blog/?q=gpu');
   assert.equal(
     listingUrl('notes', queryFromSearch('?post=test&returnTo=https://external.invalid/')),
-    '/notes/',
+    'https://wiki.nymphilia.com/',
   );
   const query = 'https://external.invalid/?post=other#fragment';
-  const kept = new URL(listingUrl('notes', query), 'https://example.com/notes/test/');
+  const kept = new URL(listingUrl('blog', query), 'https://example.com/blog/test/');
   assert.equal(kept.origin, 'https://example.com');
-  assert.equal(kept.pathname, '/notes/');
+  assert.equal(kept.pathname, '/blog/');
   assert.equal(queryFromSearch(kept.search), query);
   assert.equal(kept.hash, '');
 });
@@ -59,13 +63,15 @@ test('filters and sorting stay in the address without trusting external return U
 test('the static path decides the document while ?post= links keep working', () => {
   assert.equal(slugFromLocation('blog', { pathname: '/blog/moments/', search: '' }), 'moments');
   assert.equal(
-    slugFromLocation('notes', { pathname: '/notes/source/ta_timestep_control/', search: '' }),
+    slugFromLocation('notes', { pathname: '/source/ta_timestep_control/', search: '' }, '/'),
     'source/ta_timestep_control',
   );
   assert.equal(
-    slugFromLocation('notes', { pathname: '/notes/source/%E4%B8%AD%E6%96%87/', search: '' }),
+    slugFromLocation('notes', { pathname: '/source/%E4%B8%AD%E6%96%87/', search: '' }, '/'),
     'source/中文',
   );
+  assert.equal(slugFromLocation('notes', { pathname: '/', search: '' }, '/'), undefined);
+  assert.equal(slugFromLocation('notes', { pathname: '/', search: '?post=old' }, '/'), 'old');
   assert.equal(slugFromLocation('blog', { pathname: '/blog/', search: '' }), undefined);
   assert.equal(
     slugFromLocation('blog', { pathname: '/blog/', search: '?post=legacy&q=gpu' }),
@@ -127,7 +133,7 @@ test('both addresses of one document share its canonical and card', () => {
   );
   assert.deepEqual(
     contentPageMeta({
-      section: 'notes',
+      section: 'blog',
       titles,
       description: 'List description',
       origin: 'https://example.com',
@@ -136,7 +142,7 @@ test('both addresses of one document share its canonical and card', () => {
       type: 'website',
       title: 'Blog · Alicia',
       description: 'List description',
-      canonical: 'https://example.com/notes/',
+      canonical: 'https://example.com/blog/',
     },
   );
   assert.deepEqual(
@@ -172,28 +178,15 @@ test('slug paths decode what they encode and reject malformed escapes', () => {
 });
 
 test('explicit index documents resolve like their directory addresses', () => {
-  for (const collection of ['blog', 'notes']) {
-    assert.equal(
-      slugFromLocation(collection, { pathname: `/${collection}/index.html`, search: '' }),
-      undefined,
-    );
-    assert.equal(
-      slugFromLocation(collection, {
-        pathname: `/${collection}/nested/post/index.html`,
-        search: '',
-      }),
-      'nested/post',
-    );
-    assert.equal(
-      slugFromLocation(collection, {
-        pathname: `/${collection}/index.html`,
-        search: '?post=legacy',
-      }),
-      'legacy',
-    );
-    assert.equal(
-      slugFromLocation(collection, { pathname: `/${collection}/literal%2520name/`, search: '' }),
-      'literal%20name',
-    );
+  for (const [collection, base] of [
+    ['blog', '/blog/'],
+    ['notes', '/'],
+  ]) {
+    const slugAt = (pathname, search = '') =>
+      slugFromLocation(collection, { pathname: base + pathname, search }, base);
+    assert.equal(slugAt('index.html'), undefined);
+    assert.equal(slugAt('nested/post/index.html'), 'nested/post');
+    assert.equal(slugAt('index.html', '?post=legacy'), 'legacy');
+    assert.equal(slugAt('literal%2520name/'), 'literal%20name');
   }
 });

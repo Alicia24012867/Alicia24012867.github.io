@@ -1,5 +1,4 @@
 import blogTitles from 'virtual:articles/titles';
-import noteTitles from 'virtual:notes/titles';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Icon from '../components/Icon';
 import { api, failure } from '../api/client';
@@ -12,14 +11,8 @@ type Subscribers = {
   counts: { pending: number; confirmed: number };
 };
 
-// What an email can be about: any post or note.
-const documents = [
-  ...blogTitles.map(([slug, title]) => ({ path: articlePath('blog', slug), title })),
-  ...noteTitles.map(([slug, title]) => ({
-    path: articlePath('notes', slug),
-    title: `Note: ${title}`,
-  })),
-];
+// What an email can be about: any post.
+const documents = blogTitles.map(([slug, title]) => ({ path: articlePath('blog', slug), title }));
 
 /** Who gets an email for new posts, and the emails sent to them. */
 export default function MailPanel() {

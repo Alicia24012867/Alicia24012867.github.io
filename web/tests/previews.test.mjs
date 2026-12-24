@@ -54,19 +54,11 @@ test('link previews pick out other documents of the same collection', () => {
     ['#fn-1', undefined],
     ['/blog/before_20th_birthday/#intro', undefined],
     ['/blog/', undefined],
-    ['/notes/source/ta_timestep_control/', undefined],
+    ['https://wiki.nymphilia.com/source/ta_timestep_control/', undefined],
     ['https://example.com/blog/moments/', undefined],
     ['mailto:alicia@example.com', undefined],
   ])
     assert.equal(linkedDocument(href, page, 'blog'), expected, href);
-  assert.equal(
-    linkedDocument(
-      '/notes/source/ta_timestep_control/',
-      'https://nymphilia.com/notes/other/',
-      'notes',
-    ),
-    'source/ta_timestep_control',
-  );
 });
 
 test('a wrapped link points the card at the line under the pointer', () => {

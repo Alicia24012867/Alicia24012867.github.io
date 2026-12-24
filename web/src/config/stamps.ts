@@ -1,5 +1,5 @@
 /**
- * The stamps on posts and notes. A picture is cut from one of the site's paintings
+ * The stamps on posts. A picture is cut from one of the site's paintings
  * (scripts/stamps.py), the value of a stamp is the minutes its text takes, and the postmark over
  * it says that the visitor has read the text to its end.
  */
@@ -27,5 +27,4 @@ export const chosen: Record<string, StampPicture> = {
   '/blog/before_20th_birthday/': 'sail',
   '/blog/moments/': 'lighthouse',
   '/blog/thoughts_on_ai/': 'laptop',
-  '/notes/source/ta_timestep_control/': 'lamp',
 };

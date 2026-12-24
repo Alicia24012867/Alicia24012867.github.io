@@ -5,22 +5,18 @@ import { commentIdentity, commentTheme } from '../src/content/reader/comments.ts
 import { slugFromLocation } from '../src/content/urls.ts';
 
 test('canonical, legacy and index addresses share one discussion without filters', () => {
-  for (const collection of ['blog', 'notes']) {
-    const slug = 'nested/中文 100%';
-    const canonical = commentIdentity(collection, slug);
-    for (const address of [
-      `https://nymphilia.com/${collection}/?post=${encodeURIComponent(slug)}&q=GPU&sort=oldest`,
-      'https://nymphilia.com' + canonical.term + '?q=GPU#heading',
-      'http://localhost:5173' + canonical.term + 'index.html',
-    ]) {
-      assert.deepEqual(
-        commentIdentity(collection, slugFromLocation(collection, new URL(address))),
-        canonical,
-      );
-    }
-    assert.equal(canonical.backlink, 'https://nymphilia.com' + canonical.term + '#comments');
-  }
-  assert.notEqual(commentIdentity('blog', 'same').term, commentIdentity('notes', 'same').term);
+  const slug = 'nested/中文 100%';
+  const canonical = commentIdentity('blog', slug);
+  for (const address of [
+    `https://nymphilia.com/blog/?post=${encodeURIComponent(slug)}&q=GPU&sort=oldest`,
+    'https://nymphilia.com' + canonical.term + '?q=GPU#heading',
+    'http://localhost:5173' + canonical.term + 'index.html',
+  ])
+    assert.deepEqual(
+      commentIdentity('blog', slugFromLocation('blog', new URL(address))),
+      canonical,
+    );
+  assert.equal(canonical.backlink, 'https://nymphilia.com' + canonical.term + '#comments');
 });
 
 test('comment themes use the production assets and follow the explicit site theme', () => {

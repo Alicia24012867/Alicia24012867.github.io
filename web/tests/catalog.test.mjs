@@ -208,7 +208,7 @@ test('Notes derive sections from top-level folders regardless of YAML and refres
   const topics = noteSections.collect(catalog.articles);
   assert.deepEqual(
     topics.map((topic) => topic.label),
-    ['Other notes', 'AI Research', 'cuda', '读书笔记'],
+    ['AI Research', 'cuda', '读书笔记', 'Other notes'],
   );
   const index = createContentIndex(
     catalog.articles,

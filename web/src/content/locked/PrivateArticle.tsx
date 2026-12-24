@@ -3,10 +3,8 @@ import { useEffect, useState, type ComponentType } from 'react';
 import Icon from '../../components/Icon';
 import { api, ApiError, signInUrl } from '../../api/client';
 import { signOut, useMe } from '../../api/me';
-import ArticleLoading from '../ArticleLoading';
-import ReadingPage from '../ReadingPage';
 import { textLanguage } from '../language.mjs';
-import type { Article, ArticleBody, ArticleSummary } from '../types';
+import type { Article, ArticleBody, ArticleSummary, Waiting } from '../types';
 import { articlePath, listingUrl, type Collection } from '../urls';
 
 type Reader = ComponentType<{ article: Article }>;
@@ -22,7 +20,9 @@ export default function PrivateArticle({
   section,
   loadReader,
   titleSuffix,
-}: {
+  Loading,
+  Alone,
+}: Waiting & {
   summary: ArticleSummary;
   /** The document's sealed file, which the API takes the place of. */
   url: string;
@@ -78,51 +78,45 @@ export default function PrivateArticle({
 
   if (page) return <page.Reader article={page.article} />;
   if (status === 'loading' || status === 'failed')
-    return <ArticleLoading summary={summary} section={section} failed={status === 'failed'} />;
+    return <Loading summary={summary} failed={status === 'failed'} />;
   return (
-    <ReadingPage
-      heading={
-        <div className="journal-empty locked-form">
-          <Icon name="lock" />
-          <p className="eyebrow">PRIVATE {kind.toUpperCase()}</p>
-          <h1 className="article-title" lang={textLanguage(summary.title)}>
-            {summary.title}
-          </h1>
-          {status === 'signed-out' ? (
-            <>
-              <p>This {kind} is for friends and family. Sign in to read it.</p>
-              <div className="locked-field">
-                <a className="button button-primary" href={signInUrl()}>
-                  <Icon name="key" />
-                  Sign in
-                </a>
-              </div>
-              <p className="locked-status">You’ll come right back here afterwards.</p>
-            </>
-          ) : (
-            <>
-              <p>
-                You’re signed in{user ? ` as ${user.name}` : ''}, but this {kind} is for other
-                readers.
-              </p>
-              <div className="locked-field">
-                <a className="button button-primary" href={listingUrl(section)}>
-                  <Icon name="book" />
-                  All {kind}s
-                </a>
-                <button
-                  className="button button-ghost"
-                  type="button"
-                  onClick={() => void signOut()}
-                >
-                  Sign out
-                </button>
-              </div>
-              <p className="locked-status">If it should be yours, let me know and I’ll add you.</p>
-            </>
-          )}
-        </div>
-      }
-    />
+    <Alone>
+      <div className="journal-empty locked-form">
+        <Icon name="lock" />
+        <p className="eyebrow">PRIVATE {kind.toUpperCase()}</p>
+        <h1 className="article-title" lang={textLanguage(summary.title)}>
+          {summary.title}
+        </h1>
+        {status === 'signed-out' ? (
+          <>
+            <p>This {kind} is for friends and family. Sign in to read it.</p>
+            <div className="locked-field">
+              <a className="button button-primary" href={signInUrl()}>
+                <Icon name="key" />
+                Sign in
+              </a>
+            </div>
+            <p className="locked-status">You’ll come right back here afterwards.</p>
+          </>
+        ) : (
+          <>
+            <p>
+              You’re signed in{user ? ` as ${user.name}` : ''}, but this {kind} is for other
+              readers.
+            </p>
+            <div className="locked-field">
+              <a className="button button-primary" href={listingUrl(section)}>
+                <Icon name="book" />
+                All {kind}s
+              </a>
+              <button className="button button-ghost" type="button" onClick={() => void signOut()}>
+                Sign out
+              </button>
+            </div>
+            <p className="locked-status">If it should be yours, let me know and I’ll add you.</p>
+          </>
+        )}
+      </div>
+    </Alone>
   );
 }

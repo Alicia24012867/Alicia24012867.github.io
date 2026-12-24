@@ -28,7 +28,7 @@
   }
 }
 
-/* The stamps of posts and notes. Every part of one is measured by its width, eight holes. */
+/* The stamps of posts. Every part of one is measured by its width, eight holes. */
 .post-stamp {
   --w: 88px;
   --tilt: 3deg;

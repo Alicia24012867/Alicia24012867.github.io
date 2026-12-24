@@ -1388,9 +1388,6 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
 .journal-back:hover .icon {
   translate: -3px 0;
 }
-.reading-header .article-meta {
-  margin-top: 21px;
-}
 /* The tags, and what can be done with the document: hear it, share it, set its text. */
 /* A liked page's heart is filled in. */
 .article-like .is-active .icon {
@@ -1488,31 +1485,6 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   align-items: flex-end;
   padding: 17px 20px 16px 96px;
   text-align: right;
-}
-.note-backlinks {
-  margin-top: 45px;
-  border-top: 1px solid var(--line);
-  padding-top: 28px;
-}
-.note-backlinks h2 {
-  font-size: 22px;
-  margin: 12px 0;
-}
-.note-backlinks > p:last-child {
-  color: var(--muted);
-  font-size: var(--text-base);
-}
-.note-backlinks ul {
-  list-style: none;
-  padding: 0;
-}
-.note-backlinks a {
-  display: inline-flex;
-  gap: 12px;
-  align-items: center;
-  padding-block: 10px;
-  max-width: 100%;
-  font-size: 20px;
 }
 .article-comments {
   max-width: 700px;
@@ -2028,9 +2000,6 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
 @media (max-width: 600px) {
   .article-body figure[data-figure='timestep-control']:not(.is-ready) {
     min-height: 1010px;
-  }
-  .reading-header .article-meta {
-    margin-top: 17px;
   }
   .article-body {
     font-size: calc(var(--text-reading) * var(--reading-scale, 1));

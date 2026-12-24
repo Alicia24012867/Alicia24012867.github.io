@@ -1,4 +1,5 @@
 import { albumUrl } from '../config/album';
+import { wikiUrl } from '../config/sites.mjs';
 import { useState } from 'react';
 import Save, { useCollection } from './Save';
 import StampPage from './StampPage';
@@ -64,7 +65,7 @@ export default function Journal() {
           <h3>{items.length ? 'Nothing here yet' : 'A blank first page'}</h3>
           <p>
             <a href={albumUrl}>Visit the album</a> · <a href="/blog/">Browse the blog</a> ·{' '}
-            <a href="/notes/">Read notes</a>
+            <a href={wikiUrl}>Open the wiki</a>
           </p>
         </div>
       )}

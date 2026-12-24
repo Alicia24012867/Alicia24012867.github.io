@@ -47,8 +47,10 @@ function defineSections(presets, defaultId, prefix, useDirectory = false) {
     collect(articles) {
       const ids = new Set();
       for (const article of articles) ids.add(article.section);
+      // What lies in no folder comes after the topics.
+      const loose = useDirectory && ids.delete(defaultId) ? [defaultId] : [];
       const presetIds = [...presetsById.keys()].filter((id) => ids.delete(id));
-      return [...presetIds, ...[...ids].sort(collator.compare)].map(byId);
+      return [...presetIds, ...[...ids].sort(collator.compare), ...loose].map(byId);
     },
   };
 }

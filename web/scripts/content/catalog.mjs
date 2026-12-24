@@ -65,7 +65,7 @@ const hiddenError = () =>
   );
 
 /** The sections of the blog, or the topics of the notes. */
-export const sectionsOf = (basePath) => (basePath === '/notes/' ? noteSections : blogSections);
+export const sectionsOf = (basePath) => (basePath === '/blog/' ? blogSections : noteSections);
 
 /**
  * Filesystem discovery and cross-file validation, independent of Vite. `lockedRoot` holds the

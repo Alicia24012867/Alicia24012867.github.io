@@ -17,7 +17,7 @@ test('the star map merges the public collections by date and preserves nested pa
   const stars = makeStars([entry, locked], [locked, { ...entry, date: '2026-10-02' }]);
   assert.deepEqual(
     stars.map((star) => star.path),
-    ['/notes/field%20notes/day%20one/', '/blog/field%20notes/day%20one/'],
+    ['https://wiki.nymphilia.com/field%20notes/day%20one/', '/blog/field%20notes/day%20one/'],
   );
   assert.deepEqual(makeStars([locked], []), []);
 });
@@ -46,11 +46,4 @@ test('the sitemap lists the observatory once without a fabricated update date', 
   const xml = renderSitemap([], 'https://example.com/', ['/observatory/', '/observatory/']);
   assert.equal(xml.split('<loc>https://example.com/observatory/</loc>').length, 2);
   assert.doesNotMatch(xml, /lastmod/);
-});
-
-test('the drawing over the notes keeps its place after a visit to the star map', async () => {
-  const read = (file) => readFile(new URL(`../src/${file}`, import.meta.url), 'utf8');
-  // Pages swapped in place keep the styles of those before, and both have a constellation.
-  assert.match(await read('notes/Constellation.tsx'), /className="constellation"/);
-  assert.doesNotMatch(await read('observatory/observatory.css'), /(?:^|[,}])\s*\.constellation/m);
 });

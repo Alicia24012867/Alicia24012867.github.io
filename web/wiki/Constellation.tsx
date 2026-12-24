@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
-import '../styles/doodle.css';
+import '../src/styles/doodle.css';
+import './constellation.css';
 
 const star = 'M0-9C.8-2.2 2.2-.8 9 0 2.2.8.8 2.2 0 9-.8 2.2-2.2.8-9 0-2.2-.8-.8-2.2 0-9Z';
 
