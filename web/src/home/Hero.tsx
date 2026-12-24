@@ -30,31 +30,23 @@ export default function Hero() {
             <span className="hero-name">
               {profile.name}
               <span className="name-dot">.</span>
-              <svg className="name-underline" viewBox="0 0 280 19" aria-hidden="true">
-                <path
-                  d="M3 13C73 2 158 2 276 9"
-                  pathLength="1"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
-              </svg>
             </span>
           </h1>
           <p className="hero-subtitle">
             <span>Between code and blue skies,</span> <span>following my curiosity.</span>
           </p>
-          <div className="hero-buttons">
-            <a className="button button-primary" href="/about/">
-              Meet Alicia
-              <Icon name="arrow" />
+          <p className="hero-about">{profile.interests}</p>
+          <p className="hero-links">
+            <a className="more-link" href="/about/">
+              More about me <Icon name="arrow" />
             </a>
             <a className="more-link" href={profile.github} target="_blank" rel="noreferrer">
-              <Icon name="github" />
-              My GitHub
+              GitHub
             </a>
-          </div>
+            <a className="more-link" href={`mailto:${profile.email}`}>
+              Email
+            </a>
+          </p>
           <SkyNote />
         </div>
       </div>

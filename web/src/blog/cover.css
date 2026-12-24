@@ -71,28 +71,10 @@
 [data-theme='night'] .cover-title {
   text-shadow: 0 2px 26px #0a1336d9;
 }
-.cover-title p {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  text-transform: uppercase;
-  letter-spacing: 0.27em;
-  font-size: clamp(12px, 1vw, 13px);
-  font-weight: 500;
-}
-.cover-title p::before,
-.cover-title p::after {
-  content: '';
-  width: clamp(24px, 5vw, 72px);
-  height: 1px;
-  background: currentColor;
-  opacity: 0.5;
-}
 .cover-title h1 {
   font: italic 400 clamp(50px, min(8vw, 11svh), 122px) / 1.32 var(--font-display);
   letter-spacing: -0.035em;
-  margin: 8px 0 26px;
+  margin-bottom: 26px;
   animation: cover-arrival 1.5s ease-out both;
 }
 @keyframes cover-arrival {

@@ -1,27 +1,60 @@
-.about-words > p {
-  max-width: 600px;
-  font-size: var(--text-base);
-  line-height: 2;
+.about-words {
+  max-width: 560px;
 }
-.about-words > p + p {
-  margin-top: 16px;
+.about-words > p {
+  font-size: var(--text-base);
+  line-height: 1.9;
 }
 .about-words > .about-tools {
+  margin-top: 14px;
+  color: var(--muted);
+}
+.about-mail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin-top: 6px;
+}
+.about-mail > * {
+  padding: 0;
+  background: none;
+  color: var(--blue-strong);
+}
+.about-mail > button {
   color: var(--muted);
   font-size: var(--text-sm);
+}
+.about-mail > :hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.page-head > .portrait {
+  flex: none;
+  width: clamp(92px, 13vw, 148px);
+}
+/* A topic opens as an entry of a list does. */
+.entry h3 > button {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.entry h3 > button::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
 }
 /* What comes first now, a line for each. */
 .right-now {
   display: grid;
-  gap: 14px;
-  max-width: 460px;
-  margin: 4px 0 0;
+  gap: 8px;
+  margin: 0;
   font-size: var(--text-base);
-  line-height: 1.7;
 }
 .right-now > div {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-columns: 96px minmax(0, 1fr);
   gap: 12px;
 }
 .right-now dt {
@@ -43,109 +76,12 @@
 }
 .right-now a:hover {
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
 }
 .right-now time {
   flex: none;
   color: var(--muted);
-  font-size: var(--text-xs);
-}
-.explore {
-  padding-block: 58px 72px;
-  scroll-margin-top: -22px;
-}
-.explore > header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px 24px;
-}
-.interest-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 32px;
-  margin-top: 26px;
-}
-/* A window, and under it what is seen in it. */
-.interest-card {
-  position: relative;
-}
-.interest-card > .interest-visual {
-  border-radius: var(--radius-lg);
-}
-.interest-content {
-  padding-top: 18px;
-}
-.interest-content h3 {
-  color: var(--heading);
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-style: italic;
-  font-weight: 400;
-}
-/* The whole card opens its topic, and has the keyboard's frame round it. */
-.interest-content button {
-  padding: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-.interest-content button::after {
-  content: '';
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  border-radius: var(--radius-lg);
-}
-.interest-content button:focus-visible {
-  outline: 0;
-}
-.interest-content button:focus-visible::after {
-  outline: 3px solid var(--blue);
-  outline-offset: 4px;
-}
-.interest-content p {
-  margin-top: 6px;
-  color: var(--muted);
   font-size: var(--text-sm);
-  line-height: 1.8;
-}
-/* One under another, each with its window beside its words, through which its middle is seen. */
-@media (max-width: 900px) {
-  .interest-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-  }
-  .interest-card {
-    display: grid;
-    grid-template-columns: clamp(112px, 30vw, 250px) minmax(0, 1fr);
-  }
-  .interest-card .interest-visual {
-    height: auto;
-    min-height: 150px;
-  }
-  .interest-card .topic-art > svg {
-    right: auto;
-    left: 50%;
-    width: 300px;
-    translate: -50% 0;
-  }
-  .interest-content {
-    align-self: center;
-    padding: 0 0 0 20px;
-  }
-  .interest-content p {
-    margin-top: 4px;
-    line-height: 1.75;
-  }
-}
-@media (max-width: 760px) {
-  .explore {
-    padding-block: 38px 52px;
-    scroll-margin-top: -8px;
-  }
 }
 .interest-dialog {
   flex-direction: column;
@@ -161,9 +97,6 @@
 }
 .interest-dialog[open] {
   display: flex;
-}
-.interest-dialog .interest-visual {
-  height: clamp(110px, 22dvh, 172px);
 }
 /* Not from a basis of 0, which leaves it no height in Safari on phones. */
 .interest-details {
@@ -224,7 +157,7 @@
   color: var(--blue-strong);
   font-size: var(--text-sm);
 }
-.interest-details > p:not(.eyebrow, .dialog-subtitle) {
+.interest-details > p:not(.dialog-subtitle) {
   margin-top: 18px;
   color: var(--muted);
   font-size: var(--text-base);
@@ -234,67 +167,24 @@
   margin-top: 26px;
   color: var(--heading);
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--text-large);
   font-style: italic;
   font-weight: 400;
 }
 .interest-dialog ul {
   display: grid;
-  gap: 8px;
-  margin: 11px 0 0;
+  gap: 4px;
+  margin: 8px 0 0;
   padding: 0;
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   line-height: 1.7;
   list-style: none;
 }
-.interest-dialog li {
-  position: relative;
-  padding-left: 24px;
-}
-.interest-dialog li::before {
-  content: '';
-  position: absolute;
-  top: 4px;
-  left: 0;
-  width: 14px;
-  height: 14px;
-  background: var(--flower);
-  mask: url('../styles/flower.svg') center / contain no-repeat;
-}
 .resource-links {
   display: grid;
-  gap: 8px;
-  margin-top: 13px;
-}
-.resource-links a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  padding: 12px 15px;
-  background: var(--section);
-  color: var(--blue-strong);
-  font-size: var(--text-sm);
-  transition:
-    background 0.2s,
-    border-color 0.2s;
-}
-.resource-links a:hover {
-  background: var(--light-blue);
-  border-color: var(--control-border);
-}
-.resource-links .icon {
-  width: 15px;
-  height: 15px;
-  transition: translate 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
-}
-.resource-links a:hover .icon {
-  translate: 2px -2px;
-}
-.interest-details > .dialog-note {
-  font-size: var(--text-xs) !important;
+  gap: 6px;
+  margin-top: 8px;
 }
 @media (max-width: 600px) {
   .interest-details {

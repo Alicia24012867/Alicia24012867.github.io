@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 
 /**
- * What moves without end rests while it is out of sight: the clouds over an article someone reads,
- * the flowers at its foot. Whatever begins such a motion is found, and marked `data-unseen` for as
- * long as it is off the screen (styles/motion.css), so a page left alone costs next to nothing.
+ * What moves without end rests while it is out of sight, such as the clouds of the homepage over
+ * the list below them. Whatever begins such a motion is found, and marked `data-unseen` for as long
+ * as it is off the screen (styles/motion.css), so a page left alone costs next to nothing.
  * Behind the glass of the header it is as good as unseen, and the glass would be painted anew for
  * all that moves there.
  */

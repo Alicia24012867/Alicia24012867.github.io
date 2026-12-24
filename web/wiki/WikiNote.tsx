@@ -1,6 +1,5 @@
 import '../src/content/reader/reader.css';
 import { useMemo, useRef } from 'react';
-import Icon from '../src/components/Icon';
 import { noteSections } from '../src/config/sections.mjs';
 import ArticleTags from '../src/content/ArticleTags';
 import { textLanguage } from '../src/content/language.mjs';
@@ -56,33 +55,26 @@ export default function WikiNote({ article: note }: { article: Article }) {
     <NotePage note={note}>
       <div className="reading-layout">
         <ArticleToc headings={note.headings} bodyRef={bodyRef} minutes={note.readingMinutes} />
-        <div className="reading-content">
-          <article
-            ref={bodyRef}
-            className="article-body"
-            lang={note.lang}
-            aria-label="Note content"
-            dangerouslySetInnerHTML={markup}
-          />
-          <footer className="wiki-foot">
-            <ArticleTags article={note} collection="notes" />
-            <Others title="Linked from" notes={linked} />
-            <Others title={`More in ${noteSections.byId(note.section).label}`} notes={beside} />
-            {!note.locked && (
-              <p>
-                Something wrong or missing?{' '}
-                <a
-                  className="more-link"
-                  href={editOf(note)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Suggest an edit <Icon name="arrow" />
-                </a>
-              </p>
-            )}
-          </footer>
-        </div>
+        <article
+          ref={bodyRef}
+          className="article-body"
+          lang={note.lang}
+          aria-label="Note content"
+          dangerouslySetInnerHTML={markup}
+        />
+        <footer className="wiki-foot">
+          <ArticleTags article={note} collection="notes" />
+          <Others title="Linked from" notes={linked} />
+          <Others title={`More in ${noteSections.byId(note.section).label}`} notes={beside} />
+          {!note.locked && (
+            <p>
+              Something wrong or missing?{' '}
+              <a href={editOf(note)} target="_blank" rel="noopener noreferrer">
+                Suggest an edit
+              </a>
+            </p>
+          )}
+        </footer>
         <ArticleFigures key={note.slug} bodyRef={bodyRef} />
         <FootnotePreview bodyRef={bodyRef} slug={note.slug} />
         <LinkPreview bodyRef={bodyRef} slug={note.slug} source={previews} />

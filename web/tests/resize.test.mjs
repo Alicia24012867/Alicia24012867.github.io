@@ -63,18 +63,18 @@ test('photos are drawn at the widths the browser shows them at', () => {
 });
 
 test('copies cover phones at three device pixels and computers at two, with a fifth to spare', () => {
-  // A 4:3 photo in a gallery: 122px cells on a 430px phone, 232px on computers.
-  assert.deepEqual(copySize({ width: 1024, height: 768 }, gallery), { width: 557, height: 418 });
-  assert.deepEqual(copySize({ width: 760, height: 570 }, gallery), { width: 557, height: 418 });
-  assert.deepEqual(copySize({ width: 590, height: 1332 }, gallery), { width: 247, height: 557 });
+  // A 4:3 photo in a gallery: 122px cells on a 430px phone, 225px on computers.
+  assert.deepEqual(copySize({ width: 1024, height: 768 }, gallery), { width: 541, height: 406 });
+  assert.deepEqual(copySize({ width: 760, height: 570 }, gallery), { width: 541, height: 406 });
+  assert.deepEqual(copySize({ width: 590, height: 1332 }, gallery), { width: 240, height: 541 });
   // A phone screenshot held to 358px tall is drawn 165px wide on every screen: 595px with
   // the spare, and the smallest size of exactly its shape (320:693) above that.
   assert.deepEqual(copySize({ width: 1280, height: 2772 }, figure), { width: 640, height: 1386 });
   assert.deepEqual(copySize({ width: 300, height: 2000 }, figure), { width: 195, height: 1300 });
-  // A camera photo in the text: 1.2 x the 718px column at two device pixels.
-  assert.deepEqual(copySize({ width: 4000, height: 3000 }, inline), { width: 1724, height: 1293 });
+  // A camera photo in the text: 1.2 x the 698px column at two device pixels.
+  assert.deepEqual(copySize({ width: 4000, height: 3000 }, inline), { width: 1676, height: 1257 });
   // Photos not much larger than that load as they are.
-  assert.equal(copySize({ width: 680, height: 510 }, gallery), undefined);
+  assert.equal(copySize({ width: 660, height: 495 }, gallery), undefined);
   assert.equal(copySize({ width: 1280, height: 2772 }, inline), undefined);
   assert.equal(copySize({ width: 300, height: 2000 }, inline), undefined);
   // Outside galleries, a photo with no smaller size of exactly its shape loads whole.
@@ -144,11 +144,11 @@ test('phones as narrow as 360px shrink gallery and text photo copies by less tha
 test('the sizes attribute tells browsers how wide each photo is drawn', () => {
   assert.equal(
     copySizes({ width: 1024, height: 768 }, gallery),
-    '(max-width: 600px) calc((100vw - 64px) / 3), 232px',
+    '(max-width: 600px) calc((100vw - 64px) / 3), 226px',
   );
   assert.equal(
     copySizes({ width: 590, height: 1332 }, gallery),
-    '(max-width: 600px) calc((100vw - 64px) * 0.1476), 103px',
+    '(max-width: 600px) calc((100vw - 64px) * 0.1476), 100px',
   );
   // A screenshot drawn 166px wide is that wide on any phone window wider than 208px.
   assert.equal(
@@ -157,7 +157,7 @@ test('the sizes attribute tells browsers how wide each photo is drawn', () => {
   );
   assert.equal(
     copySizes({ width: 4000, height: 3000 }, inline),
-    '(max-width: 600px) calc(100vw - 42px), 718px',
+    '(max-width: 600px) calc(100vw - 42px), 698px',
   );
   // On a 390px phone the gallery formula gives the cell Chrome draws.
   assert.equal(+((390 - 64) / 3).toFixed(2), 108.67);
@@ -165,11 +165,9 @@ test('the sizes attribute tells browsers how wide each photo is drawn', () => {
 
 test('the layout the copies are sized for matches the article styles', () => {
   const reader = read('src/content/reader/reader.css');
+  const content = read('src/styles/content.css');
   const global = read('src/styles/global.css');
-  const rule = (css, selector, indent = '') =>
-    css.split(`\n${indent}${selector} {\n`)[1]?.split(`\n${indent}}`)[0] ?? '';
-  const media = (css, width) =>
-    '\n' + (css.split(`\n@media (max-width: ${width}px) {\n`)[1]?.split('\n}\n')[0] ?? '');
+  const rule = (css, selector) => css.split(`\n${selector} {\n`)[1]?.split('\n}')[0] ?? '';
   const pixels = (text, pattern) => Number(text.match(pattern)?.[1]);
   const { column, galleryColumns, galleryGap, figureHeight, border } = photoLayout;
 
@@ -186,8 +184,6 @@ test('the layout the copies are sized for matches the article styles', () => {
     figureHeight,
   );
 
-  // The widest the reading column gets: its own limit on wide windows, and just inside
-  // each breakpoint, the window less its gutters and the side column.
   const gutterAt = (width) => {
     const limits = [...global.matchAll(/\n@media \(max-width: (\d+)px\) \{\n([\s\S]*?)\n\}\n/g)]
       .map(([, limit, block]) => ({
@@ -201,19 +197,9 @@ test('the layout the copies are sized for matches the article styles', () => {
   // Up to the phone window, the column is the window less two phone gutters.
   assert.equal(gutterAt(photoLayout.phoneWindow), photoLayout.phoneGutter);
   assert.notEqual(gutterAt(photoLayout.phoneWindow + 1), photoLayout.phoneGutter);
-  const widest = pixels(
-    rule(reader, '.reading-layout'),
-    /grid-template-columns: minmax\(0, (\d+)px\)/,
-  );
-  const tablet = rule(media(reader, 1000), '.reading-layout', '  ');
-  const side =
-    pixels(tablet, /grid-template-columns: minmax\(0, 1fr\) (\d+)px;/) +
-    pixels(tablet, /\bgap: (\d+)px;/);
-  assert.match(rule(media(reader, 760), '.reading-layout', '  '), /display: flex;/);
-  const widths = [widest, 1000 - 2 * gutterAt(1000) - side, 760 - 2 * gutterAt(760)];
-  assert.ok(widths.every(Number.isFinite), String(widths));
-  assert.ok(Math.max(...widths) <= column, `The column can be ${Math.max(...widths)}px wide`);
-  assert.ok(Math.max(...widths) > column - 20, 'photoLayout.column is far above the real column');
+  // The column is the window less its gutters, up to a limit of its own.
+  const limit = /\bwidth: min\((\d+)px, 100% - var\(--gutter\) \* 2\);/;
+  assert.equal(pixels(rule(content, '.reading-page'), limit), column);
 });
 
 test('only JPEG and still PNG files get copies', async () => {
@@ -321,9 +307,9 @@ test('articles show photo copies, link and open the full-size files, and keep th
   assert.ok(copyOf('Camera').startsWith(cache), camera);
   assert.equal(
     attribute(camera, 'srcset'),
-    `${attribute(camera, 'src')} 557w, /content/blog/assets/camera.jpg 1600w`,
+    `${attribute(camera, 'src')} 541w, /content/blog/assets/camera.jpg 1600w`,
   );
-  assert.equal(attribute(camera, 'sizes'), '(max-width: 600px) calc((100vw - 64px) / 3), 232px');
+  assert.equal(attribute(camera, 'sizes'), '(max-width: 600px) calc((100vw - 64px) / 3), 226px');
   assert.equal(attribute(camera, 'width'), '1600');
   assert.equal(attribute(camera, 'height'), '1200');
   // Gallery cells are square whatever the copy's shape.
@@ -331,7 +317,7 @@ test('articles show photo copies, link and open the full-size files, and keep th
   assert.equal(attribute(camera, 'data-full-src'), undefined);
   assert.match(html, /<a href="\/content\/blog\/assets\/camera\.jpg"><img /);
   const cameraCopy = await sharp(copyOf('Camera')).metadata();
-  assert.deepEqual([cameraCopy.width, cameraCopy.height, cameraCopy.format], [557, 418, 'jpeg']);
+  assert.deepEqual([cameraCopy.width, cameraCopy.height, cameraCopy.format], [541, 406, 'jpeg']);
   assert.deepEqual(cameraCopy.icc, p3);
   assert.equal(cameraCopy.exif, undefined);
 

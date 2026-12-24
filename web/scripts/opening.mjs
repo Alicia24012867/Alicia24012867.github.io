@@ -23,16 +23,12 @@ const name = strokes
       `<path pathLength="1" transform="translate(${positions[letter]})" style="--at:${start};--for:${+(end - start).toFixed(3)}" d="${d}"/>`,
   )
   .join('');
-// A petal of a cherry, as components/petals/paint.ts draws it.
-const petal =
-  'M0 .5C.17 .41 .42 .13 .39-.17 .36-.4 .18-.53 .075-.49 .035-.47 .012-.43 0-.385-.012-.43-.035-.47-.075-.49-.18-.53-.36-.4-.39-.17-.42 .13-.17 .41 0 .5Z';
 // WebKit shows nothing of a page, and moves nothing in it, while files are on their way and there is
 // little to see. By its count an empty canvas of this size is enough, and lines and colours are not.
 const enough = '<canvas width="64" height="64"></canvas>';
 const opening =
   `<div class="opening" aria-hidden="true">${enough}` +
   `<svg class="opening-name" viewBox="-35 -650 2460 810"><g transform="scale(1 -1)">${name}</g></svg>` +
-  `<svg class="opening-petal" viewBox="-.45 -.55 .9 1.1"><path d="${petal}"/></svg>` +
   '<p>Still on its way…</p></div>';
 
 // Styles hold back the first picture of a page, in WebKit even those a script puts on, unless they
@@ -58,7 +54,7 @@ const putOn = `window.styled = Promise.all(
       );`;
 
 /**
- * Puts the opening into a page: a sky with the signature being written into it, there as soon as
+ * Puts the opening into a page: the paper with the signature being written on it, there as soon as
  * the page's own HTML, while its styles and scripts are still on their way. Without scripts it
  * stays, with the page's words for that under the name. The rules of the font's Chinese slices,
  * by far the longest part of the styles, come in last, at leisure.

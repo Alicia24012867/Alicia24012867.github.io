@@ -1,35 +1,26 @@
 import type { ReactNode } from 'react';
-import Sky from '../../sky/Sky';
 import './page-head.css';
 
-/**
- * The sky that every page but the first begins with: what the page is, its title, a few words, and
- * at most one drawing beside them.
- */
+/** What a page of words begins with: its title, and a sentence on what is there. */
 export default function PageHead({
-  kind,
   title,
   children,
-  drawing,
+  beside,
 }: {
-  kind: string;
   title: string;
   children: ReactNode;
-  drawing?: ReactNode;
+  beside?: ReactNode;
 }) {
   return (
-    <Sky className="page-sky over-clouds page-head">
-      <div className="page-width">
-        <div>
-          <p className="eyebrow">{kind}</p>
-          <h1>
-            {title}
-            <span>.</span>
-          </h1>
-          <p className="page-head-words">{children}</p>
-        </div>
-        {drawing && <div className="page-drawing">{drawing}</div>}
+    <header className="page-head page-width">
+      <div>
+        <h1>
+          {title}
+          <span>.</span>
+        </h1>
+        <p>{children}</p>
       </div>
-    </Sky>
+      {beside}
+    </header>
   );
 }

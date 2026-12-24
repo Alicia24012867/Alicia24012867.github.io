@@ -36,23 +36,16 @@ showPage(import.meta.url, () => {
               <span className="not-found-code">404</span>
               Page not found.
             </h1>
-            <p className="not-found-description">
-              This page may have moved, or the address may be misspelled.
-            </p>
+            <p>This page may have moved, or the address may be misspelled.</p>
             {suggestions.length > 0 && (
               <nav className="not-found-suggestions" aria-labelledby="not-found-suggestions">
-                <p className="eyebrow" id="not-found-suggestions">
-                  Perhaps you meant
-                </p>
+                <p id="not-found-suggestions">Perhaps you meant</p>
                 <ul>
                   {suggestions.map(({ collection, title, path }) => (
                     <li key={path}>
                       <a href={path}>
-                        <span className="not-found-suggestion-title" lang={textLanguage(title)}>
-                          {title}
-                        </span>
+                        <span lang={textLanguage(title)}>{title}</span>
                         <small>{collection === 'blog' ? 'Blog' : 'Wiki'}</small>
-                        <Icon name="arrow" />
                       </a>
                     </li>
                   ))}
@@ -60,19 +53,16 @@ showPage(import.meta.url, () => {
               </nav>
             )}
             <nav className="not-found-links" aria-label="Find your way back">
-              <a className="button button-primary" href="/">
-                Back to Home <Icon name="arrow" />
+              <a className="more-link" href="/">
+                Home <Icon name="arrow" />
               </a>
               <a className="more-link" href="/blog/">
-                Blog <Icon name="arrow" />
+                Blog
               </a>
               <a className="more-link" href={wikiUrl}>
-                Wiki <Icon name="arrow" />
+                Wiki
               </a>
             </nav>
-            <p className="not-found-stars">
-              Lost? Travellers have always gone <a href="/sky/">by the stars</a>.
-            </p>
           </div>
         </div>
       </Sky>

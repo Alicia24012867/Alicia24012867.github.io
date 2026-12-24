@@ -1,6 +1,6 @@
 /* Never a scroll anchor, so that notes that grow leave the reader's place alone. */
 .guestbook {
-  padding-block: 58px 72px;
+  padding-block: 22px 34px;
   overflow-anchor: none;
 }
 /* The height giscus settles at before any notes, so what is below stays still. */
@@ -81,97 +81,4 @@
   line-height: 1.6;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.bottle {
-  --glass: #ffffff6b;
-  --glass-deep: #a8d4f552;
-  --edge-of-glass: #86b8df;
-  --water: #8fc6f2;
-  --far-water: #c7e3fa;
-  --crest: #fff;
-  position: relative;
-  aspect-ratio: 300 / 180;
-}
-.bottle > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.bottle-itself {
-  transform-origin: 45% 66%;
-  animation: floats-ashore 5.6s ease-in-out infinite alternate;
-}
-.water-edge {
-  stop-color: var(--water);
-  stop-opacity: 0;
-}
-.water-far {
-  stop-color: var(--far-water);
-}
-.water-near {
-  stop-color: var(--water);
-  stop-opacity: 0.88;
-}
-.water-crest {
-  stroke: var(--crest);
-  opacity: 0.75;
-}
-.glass {
-  stroke: var(--edge-of-glass);
-}
-.glass-light {
-  stop-color: var(--glass);
-}
-.glass-deep {
-  stop-color: var(--glass-deep);
-}
-.shine {
-  stroke: #ffffffe0;
-}
-.cork {
-  fill: #e3bd97;
-  stroke: #c99a70;
-}
-.letter {
-  fill: #fffaf0;
-  stroke: #dfc8a8;
-}
-.ribbon {
-  fill: #f2a3bd;
-}
-.bottle-star {
-  fill: #f6b3c8;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.bottle-star.is-small {
-  fill: #a9cff2;
-}
-[data-theme='night'] .bottle {
-  --glass: #cfe4ff4d;
-  --glass-deep: #6fa3dd59;
-  --edge-of-glass: #86b0dc;
-  --water: #3f6fb0;
-  --far-water: #2c4d80;
-  --crest: #bcd8f7;
-}
-[data-theme='night'] .shine {
-  stroke: #ffffff80;
-}
-[data-theme='night'] .letter {
-  fill: #f1e9e2;
-  stroke: #b9a68f;
-}
-[data-theme='night'] .cork {
-  fill: #b08a6a;
-  stroke: #8d6b50;
-}
-@keyframes floats-ashore {
-  from {
-    transform: translateY(3px) rotate(-1.6deg);
-  }
-  to {
-    transform: translateY(-4px) rotate(2deg);
-  }
 }

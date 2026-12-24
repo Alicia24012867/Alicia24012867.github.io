@@ -690,8 +690,6 @@ test('the dev server opens locked documents with the preview password', async (t
     title: 'A walk in the rain',
     date: '2026-02-01',
     path: '/blog/trip/',
-    section: 'Learning',
-    locked: true,
   });
   for (const secret of secrets)
     assert.ok(!(await module('virtual:articles/recent')).includes(secret), secret);

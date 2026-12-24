@@ -1,16 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { sky } from '../config/sky';
-import DrawnLine from '../lines/DrawnLine';
 import { Fog, SkyLight } from './Sky';
 import './shore.css';
 
 /**
- * The sea that a page comes down to at its end: that of the homepage's picture (scripts/sea.py),
- * with waves that heave, in the light of the hour. The picture is fetched once the reader is near.
- * On the homepage it is whole, with the words of the site in its clouds. Other pages have less of
- * its sky, and an article closes with a line drawn from the library above it.
+ * The sea that the homepage comes down to at its end: that of its picture (scripts/sea.py), with
+ * waves that heave, in the light of the hour, and with the words of the site in its sky. The
+ * picture is fetched once the reader is near. The page of the stars has its chart in that sky.
  */
-export default function Shore({ whole, reading }: { whole: boolean; reading: boolean }) {
+export default function Shore({ words = false }: { words?: boolean }) {
   const shore = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const place = shore.current;
@@ -33,22 +31,15 @@ export default function Shore({ whole, reading }: { whole: boolean; reading: boo
   }, []);
 
   return (
-    <>
-      {reading && <DrawnLine place="afterword" />}
-      <div className={whole ? 'shore' : 'shore is-low'} ref={shore}>
-        <span className="sea-view" aria-hidden="true">
-          <i className="sea" />
-          <i className="sea is-wave" />
-          <i className="sea is-surf" />
-        </span>
-        {sky.light && <SkyLight />}
-        <Fog />
-        {whole && (
-          <p className="shore-words" data-arrive="">
-            <span>Logic in code.</span> <span>Poetry in life.</span>
-          </p>
-        )}
-      </div>
-    </>
+    <div className="shore" ref={shore}>
+      <span className="sea-view" aria-hidden="true">
+        <i className="sea" />
+        <i className="sea is-wave" />
+        <i className="sea is-surf" />
+      </span>
+      {sky.light && <SkyLight />}
+      <Fog />
+      {words && <p className="shore-words">Logic in code. Poetry in life.</p>}
+    </div>
   );
 }

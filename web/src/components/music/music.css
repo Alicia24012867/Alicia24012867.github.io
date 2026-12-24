@@ -293,24 +293,6 @@
     min-height: 38px;
   }
 }
-/* With the note, the header has a fifth button: closer together where it would not fit. */
-@media (min-width: 801px) and (max-width: 900px) {
-  .header-inner:has(.music-button) {
-    gap: 18px;
-  }
-  .header-actions:has(.music-button) {
-    gap: 4px;
-    margin-left: 0;
-  }
-}
-@media (max-width: 359px) {
-  .header-actions:has(.music-button) {
-    gap: 0;
-  }
-  .header-actions:has(.music-button) .icon-button {
-    width: 32px;
-  }
-}
 @media print {
   .icon-button.music-button,
   .music-panel {

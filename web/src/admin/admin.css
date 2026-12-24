@@ -1,22 +1,7 @@
-/* The blog's admin page: one column, made for a phone first, under the sky of the site. */
+/* The blog's admin page: one column, made for a phone first. */
 .admin {
   /* What is left beside the column, inside the bars that run across the window. */
   --side: max(20px, calc(50% - 390px));
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
-}
-.admin-sky {
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 auto;
-  height: 268px;
-  background: var(--sky);
-}
-.admin:has(.admin-gate) .admin-sky {
-  height: 100%;
 }
 .admin > .admin-note {
   padding: 40px var(--side);
@@ -36,10 +21,12 @@
   background: var(--header);
   backdrop-filter: blur(12px);
 }
+.admin-head > .brand {
+  margin-right: 0;
+}
 .admin-title {
   color: var(--muted);
-  font-size: var(--text-sm);
-  letter-spacing: 1px;
+  font: italic 400 19px / 1.3 var(--font-display);
 }
 .admin-spacer {
   flex: 1;
@@ -69,7 +56,7 @@
   font-style: italic;
   font-weight: 400;
 }
-.admin-gate p:not(.eyebrow) {
+.admin-gate p {
   color: var(--muted);
 }
 .admin-gate a:not(.button) {

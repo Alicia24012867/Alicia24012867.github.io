@@ -4,13 +4,12 @@ import path from 'node:path';
 
 /**
  * The boxes reader.css draws article photos in, in CSS pixels: the reading column is at
- * most 713px wide (at a 1000px window), and on windows up to 600px wide it is the window
- * less two 20px gutters. Galleries have three columns with 12px gaps, and a photo in its
+ * most 700px wide, and on windows up to 600px wide it is the window less two 20px gutters. Galleries have three columns with 12px gaps, and a photo in its
  * own figure is at most 360px tall. Photos outside galleries have a 1px border.
  * tests/resize.test.mjs checks these against the stylesheets.
  */
 export const photoLayout = {
-  column: 720,
+  column: 700,
   phoneWindow: 600,
   phoneGutter: 20,
   galleryColumns: 3,

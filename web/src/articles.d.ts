@@ -6,7 +6,7 @@ declare module 'virtual:articles' {
 }
 
 declare module 'virtual:articles/latest' {
-  const latest: { title: string; date: string; path: string } | null;
+  const latest: import('./content/types').RecentDocument | null;
   export default latest;
 }
 

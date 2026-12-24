@@ -1,8 +1,8 @@
 .handwritten-signature {
   display: flex;
   justify-content: flex-end;
-  width: min(100%, 145px);
-  margin: 12px 0 0 auto;
+  width: 132px;
+  margin: 34px 0 0 auto;
   color: var(--heading);
 }
 

@@ -4,13 +4,12 @@ import type { SearchOption } from '../components/layout/SiteSearch';
 import { blogSections, noteSections } from '../config/sections.mjs';
 import { blogIndex } from '../blog/catalog';
 import { loadSearchIndex, noteIndex } from '../notes/catalog';
-import { SmallStamp } from '../stamps/Stamp';
 import { fullDay } from './day';
 import { textLanguage } from './language.mjs';
 import Marked from './Marked';
 import { byFit, excerptOf, matchesIn, searchTerm } from './search';
 import type { ArticleSummary } from './types';
-import { articlePath, articleUrl, listingUrl, type Collection } from './urls';
+import { articleUrl, listingUrl, type Collection } from './urls';
 
 type Index = typeof noteIndex;
 
@@ -99,42 +98,32 @@ function Result({
       onMouseMove={() => !active && onPoint()}
     >
       <a href={articleUrl(collection, entry.slug, query)} tabIndex={-1}>
-        {collection === 'blog' ? (
-          <SmallStamp path={articlePath(collection, entry.slug)} locked={!!entry.locked} />
-        ) : (
-          <span className="site-search-note">
-            <Icon name="book" />
+        <span className="site-search-line">
+          <span className="site-search-title" lang={textLanguage(entry.title)}>
+            <Marked text={entry.title} query={query} />
           </span>
-        )}
-        <span className="site-search-text">
-          <span className="site-search-line">
-            <span className="site-search-title" lang={textLanguage(entry.title)}>
-              <Marked text={entry.title} query={query} />
-            </span>
-            <span className="site-search-where">
-              {section.label}
-              {dated && ` · ${fullDay(entry.date)}`}
-            </span>
+          <span className="site-search-where">
+            {section.label}
+            {dated && ` · ${fullDay(entry.date)}`}
           </span>
-          {excerpt ? (
-            <span className="site-search-context" lang={textLanguage(excerpt.text)}>
-              {excerpt.before && '…'}
-              {excerpt.text.slice(0, excerpt.match[0])}
-              <mark className="search-mark">
-                {excerpt.text.slice(excerpt.match[0], excerpt.match[1])}
-              </mark>
-              {excerpt.text.slice(excerpt.match[1])}
-              {excerpt.after && '…'}
-            </span>
-          ) : (
-            about && (
-              <span className="site-search-context" lang={textLanguage(about)}>
-                <Marked text={about} query={query} />
-              </span>
-            )
-          )}
         </span>
-        <Icon name="arrow" className="site-search-go" />
+        {excerpt ? (
+          <span className="site-search-context" lang={textLanguage(excerpt.text)}>
+            {excerpt.before && '…'}
+            {excerpt.text.slice(0, excerpt.match[0])}
+            <mark className="search-mark">
+              {excerpt.text.slice(excerpt.match[0], excerpt.match[1])}
+            </mark>
+            {excerpt.text.slice(excerpt.match[1])}
+            {excerpt.after && '…'}
+          </span>
+        ) : (
+          about && (
+            <span className="site-search-context" lang={textLanguage(about)}>
+              <Marked text={about} query={query} />
+            </span>
+          )
+        )}
       </a>
     </li>
   );
@@ -284,21 +273,12 @@ export default function SearchResults({
       ) : (
         !groups.length && (
           <div className="site-search-none">
-            <Icon name="cloud" />
             <h2>Only clouds here.</h2>
             <p>
-              Nothing found for “{deferred.trim()}”. Try a shorter word, or look through everything.
+              Nothing found for “{deferred.trim()}”. Try a shorter word, or look through{' '}
+              <a href={listingUrl('blog')}>all posts</a> or{' '}
+              <a href={listingUrl('notes')}>all notes</a>.
             </p>
-            <div>
-              <a className="button button-ghost" href={listingUrl('blog')}>
-                <Icon name="pen" />
-                All posts
-              </a>
-              <a className="button button-ghost" href={listingUrl('notes')}>
-                <Icon name="book" />
-                All notes
-              </a>
-            </div>
           </div>
         )
       )}

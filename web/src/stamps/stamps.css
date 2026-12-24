@@ -1,4 +1,4 @@
-/* The mark over a stamp, on the letter of the homepage too. */
+/* The mark over a stamp, on a postcard too. */
 .postmark {
   position: absolute;
   color: #3d6fa6;
@@ -74,9 +74,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 1.55em;
+  height: 1.38em;
   color: #3a6a94;
-  font: italic 1.3em/1 var(--font-display);
+  font: italic 1.45em/1 var(--font-display);
   font-variant-numeric: lining-nums;
   white-space: nowrap;
 }
@@ -98,22 +98,10 @@
 .is-small .post-stamp-paper {
   height: 11.25em;
 }
-.is-small .post-stamp-paper > .icon {
-  position: absolute;
-  right: 1.1em;
-  bottom: 1.2em;
-  width: 3.6em;
-  height: 3.6em;
-  padding: 0.7em;
-  border-radius: 50%;
-  background: #fffefb;
-  color: #3a6a94;
-  stroke-width: 2.4;
-}
 .post-stamp .postmark {
   bottom: 1em;
-  left: -4.4em;
-  width: 16em;
+  left: -1.2em;
+  width: 14em;
   opacity: 0.75;
 }
 /* On the paper it is dark by night too, with a fine light edge over the dark of a picture. */
@@ -141,77 +129,10 @@
   color: #17396a;
 }
 
-/* In the lists: put on one after the other, and lifted a little as the pointer comes. */
-.entry .post-stamp {
-  --w: 68px;
-}
-:is(.entry, .article-pager a):nth-of-type(even) .post-stamp {
-  --tilt: -2.5deg;
-}
-.entry[data-arrive='here'] .post-stamp {
-  animation: is-put-on 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--wait, 0) * 0.16s + 0.3s)
-    backwards;
-}
-@keyframes is-put-on {
-  from {
-    opacity: 0;
-    scale: 1.3;
-    rotate: 12deg;
-  }
-}
-@media (hover: hover) {
-  :is(.entry, .article-pager a):hover .post-stamp {
-    rotate: calc(var(--tilt) * -0.7);
-    translate: 0 -4px;
-  }
-}
-
-/* At the head of a text, in the clear sky beside its title. */
-.reading-header {
-  position: relative;
-  padding-right: 190px;
-}
-.reading-header > .post-stamp {
-  --w: 136px;
-  position: absolute;
-  top: 44px;
-  right: 6px;
-}
-
-/* On the ways to the posts before and after it, at the outer ends. */
-.article-pager .post-stamp {
-  --w: 52px;
-  position: absolute;
-  top: calc(50% - 33px);
-  left: 0;
-}
-.article-pager .pager-newer .post-stamp {
-  right: 0;
-  left: auto;
-}
-.article-pager .post-stamp .postmark {
-  left: -1.5em;
-  width: 14em;
-}
-
-/* Under its last line: the stamp, the tags, and across from them the signature. */
-.reading-foot {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  margin-top: 40px;
-}
-.reading-foot > .article-tags {
-  flex: 1 1 0;
-  margin: 0;
-}
-.reading-foot .handwritten-signature {
-  flex: none;
-  margin: 0 0 0 auto;
-}
+/* Under the last line of a text. */
 .end-stamp .post-stamp {
   --w: 72px;
-  --tilt: -4deg;
+  --tilt: -3deg;
 }
 .end-stamp[data-mark='falls'] .postmark {
   animation: is-stamped 0.36s cubic-bezier(0.3, 1.3, 0.5, 1);
@@ -225,42 +146,6 @@
   }
 }
 
-@media (max-width: 600px) {
-  .post-stamp {
-    --w: 72px;
-  }
-  .post-stamp-value {
-    height: 1.38em;
-    font-size: 1.45em;
-  }
-  .entry .post-stamp {
-    --w: 58px;
-  }
-  /* The title goes round it. */
-  .reading-header {
-    padding-right: 0;
-  }
-  .reading-header > .post-stamp {
-    --w: 72px;
-    position: relative;
-    inset: auto;
-    float: right;
-    margin: 0 0 6px 18px;
-  }
-  .post-stamp .postmark {
-    left: -1.5em;
-    width: 14em;
-  }
-  .reading-foot {
-    gap: 20px;
-  }
-  .end-stamp .post-stamp {
-    --w: 64px;
-  }
-  .reading-foot .handwritten-signature {
-    width: 104px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .post-stamp,
   .post-stamp .postmark {
@@ -272,8 +157,5 @@
   .post-stamp,
   .end-stamp {
     display: none;
-  }
-  .reading-header {
-    padding-right: 0;
   }
 }

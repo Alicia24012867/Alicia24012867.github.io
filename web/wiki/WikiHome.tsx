@@ -1,8 +1,9 @@
 import { memo, useDeferredValue, useMemo } from 'react';
 import Icon from '../src/components/Icon';
-import '../src/components/layout/page-head.css';
+import PageHead from '../src/components/layout/PageHead';
 import Part from '../src/components/layout/Part';
 import ArticleTags from '../src/content/ArticleTags';
+import { postDay } from '../src/content/day';
 import Entry from '../src/content/Entry';
 import { textLanguage } from '../src/content/language.mjs';
 import { excerptOf } from '../src/content/search';
@@ -10,8 +11,6 @@ import type { ArticleSummary } from '../src/content/types';
 import { articleUrl } from '../src/content/urls';
 import { useListingQuery } from '../src/hooks/useListingQuery';
 import { noteTopics } from '../src/notes/catalog';
-import Constellation from './Constellation';
-import { Updated, WikiSky } from './WikiPage';
 import { useNoteSearch } from './useNoteSearch';
 
 /** Where the note's text matches the search, around the first match. */
@@ -41,6 +40,7 @@ const Notes = memo(function Notes({
   bodyOf: (slug: string) => string;
   onTag: (tag: string) => void;
 }) {
+  const now = new Date();
   return (
     <ul className="entries">
       {notes.map((note) => (
@@ -59,8 +59,13 @@ const Notes = memo(function Notes({
             )
           }
         >
-          <Updated note={note} />
-          {note.locked ? <span>Locked</span> : <span>{note.readingMinutes} min read</span>}
+          {note.locked && <span>Locked</span>}
+          <span>
+            Updated{' '}
+            <time dateTime={note.updated || note.date}>
+              {postDay(note.updated || note.date, now)}
+            </time>
+          </span>
         </Entry>
       ))}
     </ul>
@@ -84,14 +89,9 @@ export default function WikiHome() {
 
   return (
     <>
-      <WikiSky className="page-head">
-        <div>
-          <h1>
-            Connecting the pieces<span>.</span>
-          </h1>
-          <p className="page-head-words">
-            Formulas, source code, APIs, and algorithms, kept close at hand.
-          </p>
+      <PageHead
+        title="Connecting the pieces"
+        beside={
           <label className="article-search">
             <span className="visually-hidden">Search titles, text, and tags</span>
             <Icon name="search" />
@@ -104,16 +104,11 @@ export default function WikiHome() {
             />
             <kbd aria-hidden="true">/</kbd>
           </label>
-        </div>
-        <div className="page-drawing">
-          <Constellation />
-        </div>
-      </WikiSky>
-      <div
-        className="wiki-contents"
-        aria-live="polite"
-        aria-busy={pending || query !== deferredQuery}
+        }
       >
+        Formulas, source code, APIs, and algorithms, kept close at hand.
+      </PageHead>
+      <div aria-live="polite" aria-busy={pending || query !== deferredQuery}>
         {searching && (
           <p className="wiki-found page-width">
             {pending
@@ -130,11 +125,10 @@ export default function WikiHome() {
         )}
         {!pending && !failed && !count && (
           <div className="journal-empty">
-            <Icon name="cloud" />
             <h3>{searching ? 'Nothing here by that name' : 'No notes yet'}</h3>
             <p>{searching ? 'Another word may find it.' : 'Room for the first discovery.'}</p>
             {searching && (
-              <button className="button button-primary" onClick={() => setQuery('')}>
+              <button type="button" className="more-link" onClick={() => setQuery('')}>
                 All notes
               </button>
             )}

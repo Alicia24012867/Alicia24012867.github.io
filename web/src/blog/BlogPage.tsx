@@ -12,7 +12,7 @@ export const BlogLayout = (page: { reading: boolean; children: ReactNode }) => (
 );
 
 export const PostLoading = (post: { summary: ArticleSummary; failed: boolean }) => (
-  <ArticleLoading section="blog" {...post} />
+  <ArticleLoading {...post} />
 );
 
 export const PostAlone = ({ children }: { children: ReactNode }) => (
@@ -25,16 +25,13 @@ export function PostMissing() {
   return (
     <PostAlone>
       <div className="journal-empty missing-article">
-        <Icon name="cloud" />
-        <p className="eyebrow">Page not found</p>
         <h1>This post is not here yet.</h1>
         <p>It may have moved or may still be a draft.</p>
         <a
-          className="button button-primary"
+          className="more-link"
           href={listingUrl('blog', queryFromSearch(search), sortFromSearch(search))}
         >
-          Back to all posts
-          <Icon name="arrow" />
+          All posts <Icon name="arrow" />
         </a>
       </div>
     </PostAlone>

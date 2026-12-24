@@ -3,7 +3,6 @@ import { keepForOffline } from '../offline';
 import { showPage } from '../pages';
 import StarPage from './StarPage';
 import '../styles/global.css';
-import '../styles/content.css';
 
 keepForOffline();
 

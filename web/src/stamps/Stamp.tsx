@@ -45,27 +45,12 @@ function Paper({
   );
 }
 
-/** A stamp too small for its value to be read: the picture alone, or with a lock on it. */
-export function SmallStamp({
-  picture,
-  path,
-  locked,
-  alt,
-}: {
-  picture?: StampPicture;
-  /** The address of the text it is on, if it is on one. */
-  path?: string;
-  locked?: boolean;
-  alt?: string;
-}) {
-  return (
-    <span className="post-stamp is-small" data-stamp={path}>
-      <Paper picture={picture ?? pictureOf(path ?? '')} alt={alt} sizes="66px">
-        {locked && <Icon name="lock" />}
-      </Paper>
-    </span>
-  );
-}
+/** A stamp too small for its value to be read: the picture alone. */
+export const SmallStamp = ({ picture, alt }: { picture: StampPicture; alt?: string }) => (
+  <span className="post-stamp is-small">
+    <Paper picture={picture} alt={alt} sizes="66px" />
+  </span>
+);
 
 /**
  * The stamp of a post or note (config/stamps.ts), with a postmark over it once the visitor has
@@ -74,14 +59,11 @@ export function SmallStamp({
 export default function Stamp({
   path,
   of: { locked, readingMinutes },
-  large = false,
 }: {
   /** The address of the text. */
   path: string;
   /** Its value is the minutes it takes. How long a sealed text is stays sealed too. */
   of: { locked?: unknown; readingMinutes?: number };
-  /** As at the head of the text, where it is wider than in a list. */
-  large?: boolean;
 }) {
   const day = useMark(path);
   // Twice, as the ink on the paper has another ground than the ink beside it.
@@ -89,9 +71,9 @@ export default function Stamp({
     <Postmark words="NYMPHILIA · READ TO THE END ·" date={new Date(`${day}T12:00`)} />
   );
   return (
-    <span className="post-stamp" data-stamp={path}>
+    <span className="post-stamp">
       {postmark}
-      <Paper picture={pictureOf(path)} sizes={large ? '(max-width: 600px) 62px, 116px' : '76px'}>
+      <Paper picture={pictureOf(path)} sizes="76px">
         <span className="post-stamp-value">
           <i />
           {locked || !readingMinutes ? <Icon name="lock" /> : `${readingMinutes} min`}

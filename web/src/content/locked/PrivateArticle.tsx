@@ -83,7 +83,6 @@ export default function PrivateArticle({
     <Alone>
       <div className="journal-empty locked-form">
         <Icon name="lock" />
-        <p className="eyebrow">Private {kind}</p>
         <h1 className="article-title" lang={textLanguage(summary.title)}>
           {summary.title}
         </h1>

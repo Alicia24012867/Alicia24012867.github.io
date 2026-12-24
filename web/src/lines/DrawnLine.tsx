@@ -27,7 +27,7 @@ const whole = (verse: string) =>
 
 /**
  * A line from the library (src/config/lines.ts), drawn at random each time the page is opened:
- * under the homepage's clouds, or over the sea that an article ends at. It comes up softly once
+ * under the homepage's clouds, or after the end of an article. It comes up softly once
  * the reader has come to it. Two small buttons, for another line and for keeping this one, show
  * when the pointer is near.
  */

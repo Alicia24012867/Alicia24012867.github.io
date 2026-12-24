@@ -69,7 +69,6 @@ export default function AlbumCover({
         <Moon />
       </span>
       <div className="cover-title">
-        <p>Alicia’s memory album</p>
         <h1>{title}</h1>
         <button
           className="cover-open"

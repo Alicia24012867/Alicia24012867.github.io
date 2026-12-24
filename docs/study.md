@@ -1,6 +1,6 @@
 # The desk and the album
 
-The three illustrations under the desk, on `/desk/`, link to `/desk/#laboratory`, `/desk/#journal` and `/desk/#letters`; the addresses they had on the homepage still lead there. Each opens a keyboard-accessible dialog and loads the corresponding code on demand. Escape returns to the desk. [Room.tsx](../web/src/study/Room.tsx) is the dialog that all of them share, with the postcards of the homepage too: `useRoom` opens the room named in the address, and `Room` says so when its code cannot be fetched.
+The three words under the desk, on `/desk/`, link to `/desk/#laboratory`, `/desk/#journal` and `/desk/#letters`; the addresses they had on the homepage still lead there. Each opens a keyboard-accessible dialog and loads the corresponding code on demand. Escape returns to the desk. [Room.tsx](../web/src/study/Room.tsx) is the dialog that all of them share, with the postcards of the guestbook too: `useRoom` opens the room named in the address, and `Room` says so when its code cannot be fetched.
 
 ## Living cover
 
@@ -20,7 +20,7 @@ Edit the sample correspondence in [letters.ts](../web/src/config/letters.ts). Ea
 
 ## Postcards
 
-Visit `/#postcard`, or press Write a postcard at the end of the homepage. A visitor picks a stamp, and the front of the card shows the painting it was cut from. The words appear on the back under a pen as they are typed. Stamp it brings the postmark down, and then the card can be emailed, saved or shared.
+Visit `/guestbook/#postcard`, or press “write a postcard” under the title of the guestbook. A visitor picks a stamp, and the front of the card shows the painting it was cut from. The words appear on the back under a pen as they are typed. Stamp it brings the postmark down, and then the card can be emailed, saved or shared.
 
 - [postcards.ts](../web/src/config/postcards.ts) lists the cards: a stamp, and the line under the picture. The lines of the address are there as well. To add a card, name a stamp from `config/stamps.ts` there, and give its painting and the point that must stay in the picture in [paintings.ts](../web/src/postcard/paintings.ts).
 - [draw.ts](../web/src/postcard/draw.ts) draws both sides on canvases of 1500×1000, so the card on the page and the saved picture are the same drawing. The words take the largest of nine sizes at which they fit.

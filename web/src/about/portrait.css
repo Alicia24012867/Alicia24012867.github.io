@@ -1,10 +1,8 @@
 .portrait {
   display: block;
   aspect-ratio: 1;
-  border: 5px solid #fff;
   border-radius: 50%;
   background: #d7eafa;
-  box-shadow: 0 10px 34px #446e9126;
   overflow: hidden;
 }
 /* Of the hero's picture, taken as 1536 × 1024: x 928–1312, y 20–404, with the face and the ribbon. */
@@ -14,9 +12,6 @@
   max-width: none;
   height: auto;
   transform: translate(-60.4167%, -1.953125%);
-}
-[data-theme='night'] .portrait {
-  border-color: #3b5885;
 }
 [data-theme='night'] .portrait img {
   filter: brightness(0.9) saturate(0.9);

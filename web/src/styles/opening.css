@@ -1,4 +1,4 @@
-/* The sky a visitor sees at once, and the name being written into it, while the page is on its
+/* The paper a visitor sees at once, and the name being written on it, while the page is on its
    way. scripts/opening.mjs writes this into every page, before the styles of the site come. */
 .opening {
   position: fixed;
@@ -9,19 +9,13 @@
   justify-items: center;
   padding-bottom: 9vh;
   color: #203b58;
-  background:
-    linear-gradient(transparent 38%, #fff 92%),
-    radial-gradient(52% 120% at 94% 0%, #fdedf4, transparent),
-    linear-gradient(115deg, #f4faff, #e6f2ff 65%, #dcecfd);
+  background: linear-gradient(#edf5fe, #fff 430px);
   pointer-events: none;
 }
 /* The observatory names no theme: it is always night there. */
 :root:not([data-theme='day']) .opening {
   color: #dceafa;
-  background:
-    linear-gradient(transparent 38%, #111e33 92%),
-    radial-gradient(52% 120% at 94% 0%, #382f66, transparent),
-    linear-gradient(115deg, #15264b, #1d3866);
+  background: linear-gradient(#1b3057, #111e33 430px);
 }
 /* The pen writes on while the page comes through. */
 .opening.is-over {
@@ -56,39 +50,6 @@
 }
 .opening canvas {
   position: absolute;
-}
-/* On a slow line petals fall from it, one after another. */
-.opening-petal {
-  width: 15px;
-  margin: -8px 0 0 min(38vw, 125px + 4.6vw);
-  fill: #f0a3bf;
-  opacity: 0;
-  animation: opening-fall 3.6s linear 2s infinite;
-}
-:root:not([data-theme='day']) .opening-petal {
-  fill: #cdbff8;
-}
-@keyframes opening-fall {
-  0% {
-    opacity: 0;
-    transform: rotate(-30deg);
-  }
-  12% {
-    opacity: 0.9;
-  }
-  30% {
-    transform: translate(-26px, 34px) rotate(38deg) scaleX(0.6);
-  }
-  55% {
-    transform: translate(6px, 70px) rotate(-12deg);
-  }
-  78% {
-    opacity: 0.9;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-30px, 128px) rotate(70deg) scaleX(0.7);
-  }
 }
 .opening p {
   position: absolute;
@@ -133,9 +94,6 @@ noscript a {
     visibility: visible;
     stroke-dasharray: none;
     animation: none;
-  }
-  .opening-petal {
-    display: none;
   }
   .opening.is-over {
     transition: none;

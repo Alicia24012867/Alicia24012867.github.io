@@ -6,7 +6,10 @@ export const profile = {
   handle: '@Alicia24012867',
   email: 'alicia24012867@gmail.com',
   intro: 'A student curious about computing and the unknown.',
-  description:
-    'Interested in high-performance computing, scientific computing, and machine learning. I like starting with a small question and seeing where it leads.',
+  /** What it is all about, in the one sentence that the homepage has for it. */
+  interests:
+    'Interested in high-performance computing, scientific computing, and machine learning.',
+  /** And how, on the page about Alicia. */
+  approach: 'I like starting with a small question and seeing where it leads.',
   skills: ['C / C++', 'CUDA', 'Python', 'Parallel Computing'],
 };

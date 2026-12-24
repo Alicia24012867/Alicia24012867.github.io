@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import posts from 'virtual:articles';
 import notes from 'virtual:notes';
 import Icon from '../components/Icon';
+import '../components/layout/site-header.css';
 import MusicButton from '../components/music/MusicButton';
 import { interests } from '../config/interests';
 import { albumSlug, albumUrl } from '../config/album';
@@ -194,10 +195,7 @@ function ObservatoryHeader() {
   return (
     <header className="observatory-header">
       <a href="/" className="brand" aria-label="Back to Alicia’s homepage">
-        <Icon name="cloud" />
-        <span>
-          Alicia<span className="brand-dot">.</span>
-        </span>
+        Alicia<span className="brand-dot">.</span>
       </a>
       <div className="sky-tonight">
         <a href="/sky/" aria-label={`${moon} tonight. Look up at the real sky`}>
@@ -230,7 +228,6 @@ export default function Observatory() {
     <main className="observatory" data-theme="night">
       <ObservatoryHeader />
       <div className="sky-welcome">
-        <p className="sky-kicker">Alicia’s night sky</p>
         <h1>The Observatory</h1>
         <p>Choose a star to read or a constellation to explore.</p>
       </div>

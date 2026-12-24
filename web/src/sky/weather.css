@@ -23,13 +23,6 @@
 [data-clouds='3'] .sky-light > .is-cloudy {
   opacity: 1;
 }
-.page-sky {
-  --cloudy-sky: linear-gradient(105deg, #eef3f900 6%, #e4ebf4 54%, #ced9e8);
-  --cloudy-night: linear-gradient(105deg, #e3e7f400 6%, #dbe0f1 54%, #c0c8e2);
-}
-[data-theme='night'] .page-sky {
-  --cloudy-sky: linear-gradient(105deg, #131f3a00, #1a2542b3 54%, #232f4e);
-}
 .painted-sky {
   --cloudy-sky: linear-gradient(0deg, #dfe8f2c4 6%, #bccbdfd4 34%, #9db1ccdb 68%, #8ba2c1e0);
   --cloudy-night: linear-gradient(0deg, #93a1c8c4 6%, #6f7fadd4 34%, #53639adb 68%, #404f88e0);
@@ -160,14 +153,6 @@
   --far: calc(var(--dial) * 0.24);
   --wide: calc(var(--dial) * 0.13);
 }
-@media (max-width: 800px) {
-  .page-sky .sky-light > .is-rainbow {
-    --bow: 42% 96%;
-    --far: 96vw;
-    --wide: 11vw;
-  }
-}
-
 /* Fog drifts over all that is painted, thickest over the sea and the town. */
 .sky-fog {
   --mist: #f7fafd;

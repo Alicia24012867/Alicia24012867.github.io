@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Icon from '../components/Icon';
+import '../components/layout/site-header.css';
 import ThemeToggle from '../components/ThemeToggle';
 import { signInUrl } from '../api/client';
 import { signOut, useMe } from '../api/me';
@@ -36,12 +37,10 @@ export default function AdminApp() {
 
   const current = tabs.find((each) => each.id === tab)!;
   return (
-    <div className="admin">
-      <div className="admin-sky over-clouds" aria-hidden="true" />
+    <div className="admin paper">
       <header className="admin-head">
-        <a className="footer-brand" href="/">
-          <Icon name="cloud" />
-          Alicia.
+        <a className="brand" href="/">
+          Alicia<span className="brand-dot">.</span>
         </a>
         <span className="admin-title">Admin</span>
         <span className="admin-spacer" />
@@ -61,7 +60,6 @@ export default function AdminApp() {
         </p>
       ) : !user ? (
         <div className="admin-gate">
-          <p className="eyebrow">Admin</p>
           <h1>Sign in to manage the blog</h1>
           <a className="button button-primary" href={signInUrl('/admin/')}>
             <Icon name="key" />

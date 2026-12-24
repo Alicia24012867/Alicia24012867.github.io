@@ -239,7 +239,6 @@ export default function LockedArticle({
     <Alone>
       <form className="journal-empty locked-form" onSubmit={submit}>
         <Icon name="lock" />
-        <p className="eyebrow">Locked {kind}</p>
         <h1 className="article-title" lang={textLanguage(summary.title)}>
           {summary.title}
         </h1>

@@ -1,224 +1,141 @@
-.blog-site {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-}
-.blog-site > main {
-  flex: 1;
-}
+/* What pages with writing share: the lists, and the head of a text, which is there before its reader
+   is. */
 
 /* Native text keeps titles searchable, selectable, and accessible. */
 .article-title {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-style: italic;
-  line-height: 1.65;
-  letter-spacing: normal;
   color: var(--heading);
+  font: italic 400 1em / 1.5 var(--font-display);
+  letter-spacing: normal;
   overflow-wrap: anywhere;
 }
-
-.journal-empty h3,
-.missing-article h1,
-.reading-header h1 {
-  font-family: var(--font-display);
-  font-style: italic;
-}
-
 .back-arrow {
   transform: rotate(180deg);
 }
-.journal-list-section {
-  min-height: 420px;
-  padding-block: 8px 40px;
-}
-.article-search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--section);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  min-height: var(--control-height);
-  padding: 8px 18px 8px 16px;
-  transition: border-color 0.2s;
-}
-.article-search:hover {
-  border-color: var(--control-border);
-}
-.article-search .icon {
-  width: 17px;
-  height: 17px;
-  color: var(--accent-ink);
-}
-.article-search input {
-  background: transparent;
-  color: var(--ink);
-  border: 0;
-  min-width: 0;
-  width: 262px;
-  font-size: var(--text-base);
-}
-.article-search input::placeholder {
-  color: var(--muted);
-}
-.article-search:focus-within {
-  outline: 2px solid var(--blue);
-  outline-offset: 3px;
-}
-.article-search input:focus {
-  outline: none;
-}
-.album-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  color: var(--blue-strong);
-  font-size: var(--text-sm);
-}
-.album-link .icon {
-  width: 16px;
-  height: 16px;
-}
-.album-link:hover {
-  text-decoration: underline;
-}
-.journal-empty {
-  padding-block: 55px;
-  text-align: center;
-}
-.journal-empty > .icon {
-  width: 44px;
-  height: 44px;
-  color: #93b9d7;
-  margin: 0 auto 20px;
-  stroke-width: 1;
-}
-.journal-empty h3 {
-  font-weight: 400;
-  color: var(--heading);
-  font-size: 22px;
-}
-.journal-empty > p:not(.eyebrow) {
-  margin-top: 15px;
-  font-size: var(--text-base);
-  color: var(--muted);
-  line-height: 1.9;
-}
-.journal-empty .button {
-  margin-top: 25px;
-}
-.missing-article h1 {
-  font-size: 29px;
-  font-weight: 400;
-  line-height: 1.7;
-}
-/* Search matches in listing titles, summaries and excerpts. */
-.search-mark {
-  border-radius: 2px;
-  background: #d4eaff;
-  color: inherit;
-}
-[data-theme='night'] .search-mark {
-  background: #2b557f;
-  color: #f2f8ff;
-}
-/* Keep the loading/error header styled before the lazy reader is available. */
+
+/* A text has the middle of the page to itself, from its title to its last line. */
 .reading-page {
-  padding-bottom: 70px;
-  /* The # beside a heading that fills its line would widen a narrow window. */
-  overflow-x: clip;
+  width: min(700px, 100% - var(--gutter) * 2);
+  margin-inline: auto;
+  padding-block: calc(var(--header-height) + 62px) 48px;
 }
-.reading-sky {
-  padding-top: calc(var(--header-height) + 32px);
-  margin-bottom: 38px;
-}
-/* With nothing below it the sky fills the screen but for the clouds over the sea, and what it holds
-   is in its middle. */
-.reading-sky.is-alone {
+/* With nothing below it, what there is to say is in the middle of the screen. */
+.reading-page.is-alone {
   display: grid;
-  align-items: center;
-  min-height: calc(100dvh - 290px + var(--header-height));
-  margin-bottom: 0;
-  padding-block: calc(var(--header-height) + 40px) 110px;
+  align-content: center;
+  min-height: calc(100dvh - 110px);
+  padding-block: calc(var(--header-height) + 24px) 24px;
 }
 /* Holds the footer below the screen until the article replaces this placeholder. */
-.reading-loading {
+.reading-page.is-coming {
   min-height: 100vh;
 }
 .reading-header {
-  padding-block: 40px 84px;
+  margin-bottom: 52px;
 }
 .reading-header h1 {
-  font-size: 40px;
-  line-height: 1.5;
-  max-width: 860px;
+  font-size: var(--title);
+  line-height: 1.35;
 }
 .reading-description {
-  font-size: var(--text-base);
+  margin-top: 12px;
   color: var(--muted);
-  line-height: 2.05;
-  max-width: 760px;
-  margin-top: 13px;
+  font-size: var(--text-reading);
+  line-height: 1.75;
 }
 .reading-header .article-meta {
-  margin-top: 21px;
+  margin-top: 18px;
 }
 @media (max-width: 760px) {
-  .reading-header h1 {
-    font-size: 33px;
-  }
-  .reading-header {
-    padding-top: 30px;
-  }
-  .reading-sky {
-    margin-bottom: 30px;
-  }
-}
-@media (max-width: 600px) {
   .reading-page {
-    padding-bottom: 45px;
-  }
-  .reading-sky {
-    padding-top: calc(var(--header-height) + 22px);
-    margin-bottom: 26px;
+    padding-top: calc(var(--header-height) + 34px);
   }
   .reading-header {
-    padding-block: 26px 58px;
-  }
-  .reading-header h1 {
-    font-size: 28px;
-  }
-  .reading-header .article-meta {
-    margin-top: 17px;
+    margin-bottom: 36px;
   }
   .reading-description {
     font-size: var(--text-base);
-    margin-top: 13px;
-  }
-  .article-search input {
-    width: 100%;
-    font-size: 1rem;
-  }
-  .article-search {
-    width: 100%;
-    padding-block: 8px;
-  }
-  .missing-article h1 {
-    font-size: 25px;
-  }
-  .journal-empty h3 {
-    font-size: 20px;
   }
 }
+
+/* A few facts in a line, and what can be pressed among them in blue. Every item carries its own
+   leading dot; the line is shifted left by the width of one and clipped there, so that a wrapped
+   line never starts with "·". */
+.article-meta {
+  --meta-sep: 23px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 4px;
+  margin-inline-start: calc(var(--meta-sep) * -1);
+  clip-path: inset(-8px -8px -8px var(--meta-sep));
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.8;
+}
+.article-meta > * {
+  position: relative;
+  padding-inline-start: var(--meta-sep);
+}
+.article-meta > * :is(a, button) {
+  padding-inline: 0;
+}
+.article-meta > *::before {
+  content: '·';
+  position: absolute;
+  left: 0;
+  width: var(--meta-sep);
+  color: var(--muted);
+  text-align: center;
+  opacity: 0.6;
+}
+.article-meta :is(a, button) {
+  padding-inline-end: 0;
+  background: none;
+  color: var(--blue-strong);
+  font: inherit;
+}
+.article-meta button {
+  min-height: 0;
+  margin-block: -8px;
+  padding-block: 8px;
+}
+.article-meta :is(a, button):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Words, each of which finds the others with it. */
+.article-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.article-tags > * {
+  padding: 2px 0;
+  background: none;
+  color: inherit;
+}
+.article-tags > *::before {
+  content: '#';
+  opacity: 0.6;
+}
+.article-tags > :hover {
+  color: var(--blue-strong);
+}
+/* In an entry they lie over the link that covers it. */
+.entry .article-tags > button {
+  position: relative;
+  z-index: 2;
+}
+
 /* What finds its way through a long list: its parts, their order, and a search. */
 .journal-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 22px;
-  padding-top: 18px;
 }
 .journal-section-nav {
   display: flex;
@@ -227,7 +144,7 @@
   margin-right: auto;
 }
 .journal-section-nav a {
-  color: var(--accent-ink);
+  color: var(--muted);
   font-size: var(--text-sm);
 }
 .journal-section-nav a:hover {
@@ -243,34 +160,72 @@
   font-size: var(--text-sm);
   cursor: pointer;
 }
-/* Words, each of which finds the others with it. */
-.article-tags {
+.article-search {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 2px 14px;
-  margin-top: 10px;
+  gap: 10px;
+  min-height: var(--control-height);
+  padding: 8px 18px 8px 16px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--surface);
 }
-.article-tags > * {
-  padding: 2px 0;
-  background: none;
-  color: var(--accent-ink);
-  font-size: var(--text-xs);
+.article-search .icon {
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
 }
-.article-tags > :is(a, button)::before {
-  content: '#';
-  opacity: 0.55;
+.article-search input {
+  width: 262px;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-base);
 }
-.article-tags > :is(a, button):hover {
-  color: var(--blue-strong);
+.article-search input::placeholder {
+  color: var(--muted);
 }
-/* In an entry they lie over the link that covers it. */
-.entry .article-tags > button {
-  position: relative;
-  z-index: 2;
+.article-search:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.article-search input:focus {
+  outline: none;
 }
 @media (max-width: 600px) {
-  .journal-toolbar {
-    gap: 10px 18px;
+  .article-search {
+    width: 100%;
   }
+  /* At 16px phones keep the page's zoom as the field takes focus. */
+  .article-search input {
+    width: 100%;
+    font-size: 1rem;
+  }
+}
+
+/* Where there is nothing to show, or not yet. */
+.journal-empty {
+  padding-block: 55px;
+  text-align: center;
+}
+.journal-empty > .icon {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 18px;
+  color: #93b9d7;
+  stroke-width: 1;
+}
+.journal-empty :is(h1, h3) {
+  color: var(--heading);
+  font: italic 400 26px / 1.5 var(--font-display);
+}
+.journal-empty > p {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: var(--text-base);
+  line-height: 1.9;
+}
+.journal-empty :is(.button, .more-link) {
+  margin-top: 22px;
 }

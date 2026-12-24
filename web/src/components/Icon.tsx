@@ -7,7 +7,6 @@ export type IconName =
   | 'down'
   | 'sun'
   | 'moon'
-  | 'menu'
   | 'close'
   | 'mail'
   | 'copy'
@@ -60,7 +59,6 @@ const paths: Record<IconName, React.ReactNode> = {
     </>
   ),
   moon: <path d="M20.9 13a9 9 0 0 1-9.9-9.9A9 9 0 1 0 20.9 13Z" />,
-  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   close: <path d="m6 6 12 12M6 18 18 6" />,
   mail: (
     <>

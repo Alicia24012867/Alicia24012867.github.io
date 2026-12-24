@@ -7,13 +7,13 @@ export type HomepageLink = {
   icon?: string;
 };
 
-// Your own profiles and websites, displayed under Elsewhere.
+// Your own profiles and websites, at the foot of every page.
 export const homepageLinks: HomepageLink[] = [{ name: 'GitHub', url: profile.github }];
 
 // Friends' websites. Empty groups and entries with blank names or URLs stay hidden.
 // Example: { name: "Alex's blog", url: 'https://example.com' },
 export const friendLinks: HomepageLink[] = [{ name: 'Hanalin', url: 'https://hanalin.top' }];
 
-/** The homepage section and its navigation item share this rule. */
+/** Those that have a name and an address. */
 export const visibleLinks = (links: HomepageLink[]) =>
   links.filter((link) => link.name.trim() && link.url.trim());

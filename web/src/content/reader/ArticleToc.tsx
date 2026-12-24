@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { Fragment, useEffect, useRef, useState, type RefObject } from 'react';
 import { countsDown, minutesLeft, readingProgress } from './progress';
 import { useActiveHeading } from './useActiveHeading';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -46,11 +46,12 @@ export default function ArticleToc({
   minutes: number;
 }) {
   const activeHeading = useActiveHeading(bodyRef, headings);
-  // Without headings there are no contents to show it in.
-  const left = useMinutesLeft(bodyRef, headings.length ? minutes : 0);
+  // Two parts are found without a list of them.
+  const shown = headings.length > 2;
+  const left = useMinutesLeft(bodyRef, shown ? minutes : 0);
   const listRef = useRef<HTMLOListElement>(null);
-  // Phones show the contents collapsed above the article; wider screens keep it open beside it.
-  const compact = useMediaQuery('(max-width: 760px)');
+  // Open in the margin, or folded above the text where the window has no room there (reader.css).
+  const compact = useMediaQuery('(max-width: 1240px)');
   const [expanded, setExpanded] = useState(false);
   const open = !compact || expanded;
 
@@ -65,23 +66,7 @@ export default function ArticleToc({
     else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
   }, [activeHeading, headings]);
 
-  // A mark on the line beside them stands at the section being read, and slides to the next.
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    if (!list) return;
-    const mark = () => {
-      const active = list.querySelector<HTMLElement>('[aria-current="location"]');
-      // Folded away on a phone, the list has no places in it yet.
-      if (!active?.offsetHeight) return;
-      list.style.setProperty('--at', `${active.offsetTop + active.offsetHeight / 2}px`);
-    };
-    mark();
-    const resize = new ResizeObserver(mark);
-    resize.observe(list);
-    return () => resize.disconnect();
-  }, [activeHeading, headings]);
-
-  if (!headings.length) return null;
+  if (!shown) return null;
 
   return (
     <aside className="article-toc">

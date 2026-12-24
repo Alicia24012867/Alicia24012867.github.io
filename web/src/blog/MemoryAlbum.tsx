@@ -8,7 +8,6 @@ import PhotoViewer from '../content/reader/PhotoViewer';
 import { isImageFile, swipeStep } from '../content/reader/photos';
 import type { Article } from '../content/types';
 import { takeFocus } from '../focus';
-import Sky from '../sky/Sky';
 import PressedFlowers from './PressedFlowers';
 import './album.css';
 
@@ -206,20 +205,15 @@ export default function MemoryAlbum({ article, backUrl }: { article: Article; ba
     );
   return (
     <div className="memory-album" id="album">
-      <Sky id={hashes[index]?.slice(1)} className="page-sky over-clouds">
-        <header className="page-width album-header">
-          <a className="journal-back" href={backUrl}>
-            <Icon name="arrow" /> Back to blog
-          </a>
-          <div>
-            <p className="eyebrow">Memory album</p>
-            <h1 className="article-title">{article.title}</h1>
-          </div>
-          <a className="album-link" href="#">
-            <Icon name="book" /> Read the post
-          </a>
-        </header>
-      </Sky>
+      <header id={hashes[index]?.slice(1)} className="album-header page-width">
+        <a className="more-link" href={backUrl}>
+          Blog
+        </a>
+        <h1 className="article-title">{article.title}</h1>
+        <a className="more-link" href="#">
+          Read the post
+        </a>
+      </header>
       {current ? (
         <section className="album-pages" aria-label="Memory album">
           <div

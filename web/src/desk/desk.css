@@ -1,57 +1,44 @@
-/* The scene is as large as leaves it whole on the screen. */
+/* The desk is as large as leaves all of it on the screen, and its title keeps to its width. */
 .desk-place {
-  max-width: clamp(760px, 172svh - 300px, var(--widest));
-  padding-block: 40px 96px;
+  --widest: clamp(640px, 177svh - 500px, 960px);
+}
+.desk-place > .page-head {
+  padding-bottom: 26px;
+}
+/* What lies in the shelf under it, and across from that its two small buttons. */
+.desk-below {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 28px;
+  padding-block: 14px 30px;
 }
 .desk-actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 4px;
-  margin-top: 10px;
+  gap: 20px;
 }
-@media (max-width: 680px) {
-  .desk-place {
-    padding-block: 22px 68px;
-  }
+.desk-actions > button {
+  min-height: 40px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.desk-actions > button:hover {
+  color: var(--blue-strong);
 }
 @media print {
   .desk-place {
     display: none;
   }
 }
-.desk-labels {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 12px;
-  color: var(--accent-ink);
-  font-size: var(--text-sm);
-  background: transparent;
-  border-radius: 22px;
-  white-space: nowrap;
-}
-.desk-labels:hover,
-.desk-labels[aria-pressed='true'] {
-  color: var(--blue-strong);
-  background: var(--light-blue);
-}
-.desk-labels .icon {
-  width: 16px;
-}
-.desk-frame {
-  padding: clamp(6px, 0.9vw, 12px);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  border-radius: 6px;
-  box-shadow:
-    0 2px 4px #284b7014,
-    0 14px 40px #284b7024;
-}
 .desk-scene {
   position: relative;
   aspect-ratio: 1672 / 941;
   isolation: isolate;
+  overflow: hidden;
+  border-radius: 10px;
   background: var(--section) url('./desk-day.webp') center / cover;
   --dawn-sky: linear-gradient(140deg, #ffd8c366, #ffaa8d33 58%, transparent);
   --gold-sky: linear-gradient(115deg, #ffc4654d, #ffe5a133 60%, transparent);
@@ -191,9 +178,6 @@
   max-width: 8em;
 }
 @media (max-width: 680px) {
-  .desk-frame {
-    margin-inline: -10px;
-  }
   .desk-tag {
     min-width: 28px;
     height: 28px;
@@ -223,44 +207,32 @@
     display: none;
   }
 }
-/* On paper there is nothing to press. */
 .desk-shelf {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  margin-top: 30px;
+  display: flex;
+  gap: 30px;
 }
 .desk-shelf a {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
+  gap: 8px;
+  min-height: 44px;
   color: var(--heading);
-  font: italic clamp(17px, 1.55vw, 22px) / 1.35 var(--font-display);
-  scroll-margin-top: 25vh;
-}
-.desk-shelf a:hover .shelf-paint,
-.desk-shelf a:focus-visible .shelf-paint {
-  transform: translateY(-4px) rotate(-6deg);
+  font: italic var(--text-reading) / 1.4 var(--font-display);
+  transition: color 0.2s;
 }
 .desk-shelf a:hover {
   color: var(--blue-strong);
 }
-@media (max-width: 940px) {
-  .desk-shelf a {
-    flex-direction: column;
-    text-align: center;
-    justify-content: flex-start;
-    gap: 8px;
-    text-wrap: balance;
-  }
-}
 @media (max-width: 600px) {
   .desk-shelf {
-    gap: 6px;
-    margin-inline: -10px;
+    flex: 1;
+    justify-content: space-between;
+    gap: 12px;
   }
-  .desk-shelf a {
-    font-size: 16px;
+}
+/* The narrowest phones have room for the words. */
+@media (max-width: 370px) {
+  .desk-shelf .shelf-paint {
+    display: none;
   }
 }

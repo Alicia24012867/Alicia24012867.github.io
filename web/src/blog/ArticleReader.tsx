@@ -15,11 +15,11 @@ import ReadingPage from '../content/ReadingPage';
 import Icon from '../components/Icon';
 import type { Article } from '../content/types';
 import { blogSections } from '../config/sections.mjs';
-import { articlePath, articleUrl, listingUrl, queryFromSearch } from '../content/urls';
+import { articleUrl, listingUrl, queryFromSearch } from '../content/urls';
 import { textLanguage } from '../content/language.mjs';
+import { fullDay } from '../content/day';
 import { tied } from '../content/title';
 import { sortFromSearch } from '../content/sort';
-import Stamp from '../stamps/Stamp';
 
 const MemoryAlbum = lazy(() => import('./MemoryAlbum'));
 
@@ -69,66 +69,66 @@ export default function ArticleReader({ article }: { article: Article }) {
   return (
     <ReadingPage
       heading={
-        <>
-          <a className="journal-back" href={backUrl}>
-            <Icon name="arrow" />
-            {query ? 'Back to results' : 'All posts'}
-          </a>
-          <ArticleHeader
-            article={article}
-            collection="blog"
-            actions={
-              <>
-                {album && (
-                  <a className="album-link" href="#album">
-                    <Icon name="image" />
-                    Open album
-                  </a>
-                )}
-                {!article.locked && (
-                  <Save
-                    item={{
-                      kind: 'Post',
-                      title: article.title,
-                      href: articleUrl('blog', article.slug),
-                    }}
-                  />
-                )}
-                <ListenButton />
-                <ShareButton article={article} />
-                <TextButton />
-                {features.stats && <PageStats collection="blog" slug={article.slug} />}
-              </>
-            }
-          />
-        </>
+        <ArticleHeader
+          article={article}
+          actions={
+            <>
+              {album && <a href="#album">Open album</a>}
+              <ListenButton />
+              <TextButton />
+            </>
+          }
+        />
       }
     >
-      <ArticleBody article={article} collection="blog" eyebrow={eyebrow} previews={previews} />
+      <ArticleBody
+        article={article}
+        collection="blog"
+        eyebrow={eyebrow}
+        previews={previews}
+        actions={
+          <>
+            {article.updated && (
+              <span>
+                Edited <time dateTime={article.updated}>{fullDay(article.updated)}</time>
+              </span>
+            )}
+            <ShareButton article={article} />
+            {!article.locked && (
+              <Save
+                item={{
+                  kind: 'Post',
+                  title: article.title,
+                  href: articleUrl('blog', article.slug),
+                }}
+              />
+            )}
+            {features.stats && <PageStats collection="blog" slug={article.slug} />}
+          </>
+        }
+      />
       {(older || newer) && (
         <nav className="article-pager" aria-label={`More posts in ${section.label}`}>
           {older && (
             <a href={articleUrl('blog', older.slug, query, sort)}>
-              <Stamp path={articlePath('blog', older.slug)} of={older} />
-              <span className="pager-way">
-                <Icon name="arrow" className="back-arrow" />
-                Previous post
+              <Icon name="arrow" className="back-arrow" />
+              <span>
+                <span className="visually-hidden">Previous post: </span>
+                <span className="article-title" lang={textLanguage(older.title)}>
+                  {tied(older.title)}
+                </span>
               </span>
-              <strong className="article-title" lang={textLanguage(older.title)}>
-                {tied(older.title)}
-              </strong>
             </a>
           )}
           {newer && (
             <a className="pager-newer" href={articleUrl('blog', newer.slug, query, sort)}>
-              <Stamp path={articlePath('blog', newer.slug)} of={newer} />
-              <span className="pager-way">
-                Next post
-                <Icon name="arrow" />
+              <span>
+                <span className="visually-hidden">Next post: </span>
+                <span className="article-title" lang={textLanguage(newer.title)}>
+                  {tied(newer.title)}
+                </span>
               </span>
-              <strong className="article-title" lang={textLanguage(newer.title)}>
-                {tied(newer.title)}
-              </strong>
+              <Icon name="arrow" />
             </a>
           )}
         </nav>

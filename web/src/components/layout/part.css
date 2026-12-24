@@ -4,7 +4,7 @@
   /* The title stands on the first line of what is beside it. */
   align-items: baseline;
   gap: 24px 72px;
-  padding-block: 58px;
+  padding-block: 46px;
   /* A jump here leaves the title a little below the header. */
   scroll-margin-top: -22px;
 }
@@ -27,11 +27,25 @@
 @media (max-width: 760px) {
   .part {
     grid-template-columns: minmax(0, 1fr);
-    padding-block: 38px;
+    gap: 18px;
+    padding-block: 34px;
     scroll-margin-top: -8px;
   }
+  /* The way on is across from the title. */
+  .part > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 24px;
+  }
   .part > header > p {
+    flex-basis: 100%;
     max-width: none;
     margin-top: 4px;
+  }
+  .part > header > .more-link {
+    margin: 0;
+    font-size: var(--text-sm);
   }
 }

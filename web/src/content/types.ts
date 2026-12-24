@@ -27,15 +27,11 @@ export interface ArticleSummary {
   locked?: string;
 }
 
-/** One of the newest documents, as the home page lists it. */
+/** One of the newest documents, as a page names it that only links to it. */
 export interface RecentDocument {
   title: string;
   date: string;
   path: string;
-  section: string;
-  locked?: true;
-  description?: string;
-  readingMinutes?: number;
 }
 
 export interface ArticleBody {

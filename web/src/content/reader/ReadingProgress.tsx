@@ -4,8 +4,8 @@ import Icon from '../../components/Icon';
 import { readingProgress } from './progress';
 
 /**
- * A thin line along the bottom of the site header that fills as the article is read; and, once the
- * reader is well into it, a round way back to the top.
+ * A thin line along the bottom of the site header that fills as the article is read, and goes once
+ * it has been; and, when the reader is well into it, a round way back to the top.
  */
 export default function ReadingProgress({ bodyRef }: { bodyRef: RefObject<HTMLElement | null> }) {
   const [header, setHeader] = useState<HTMLElement | null>(null);
@@ -33,7 +33,7 @@ export default function ReadingProgress({ bodyRef }: { bodyRef: RefObject<HTMLEl
       );
       // Moving the line, not resizing it, keeps scrolling off the layout path.
       bar.style.transform = `translateX(${(progress - 1) * 100}%)`;
-      bar.style.opacity = progress > 0 ? '1' : '0';
+      bar.style.opacity = progress > 0 && progress < 1 ? '1' : '0';
       setAway(window.scrollY > innerHeight * 1.2);
       // At the end of the page it stays above the footer.
       const foot = document.querySelector('.site-footer')?.getBoundingClientRect().top ?? Infinity;
@@ -90,7 +90,7 @@ export default function ReadingProgress({ bodyRef }: { bodyRef: RefObject<HTMLEl
             aria-label="Back to top"
             onClick={goUp}
           >
-            <Icon name="arrow" className="up-arrow" />
+            <Icon name="arrow" />
           </button>,
           document.body,
         )}

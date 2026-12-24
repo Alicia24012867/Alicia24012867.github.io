@@ -46,10 +46,14 @@
 .drawn-line[data-line='leaving'] :is(blockquote, figcaption) {
   transition-duration: 0.26s;
 }
+/* They take no room: the words are in the middle of theirs. */
 .drawn-tools {
-  display: inline-flex;
-  align-items: center;
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  display: flex;
   gap: 2px;
+  translate: -50% -8px;
   transition: opacity 0.25s;
 }
 .drawn-tools > button,
@@ -84,21 +88,28 @@
     opacity: 0;
   }
 }
+@media (hover: none) {
+  .drawn-tools {
+    position: static;
+    margin-top: 2px;
+    translate: none;
+  }
+}
 .drawn-line {
   display: grid;
   align-content: center;
   justify-items: center;
-  max-width: 860px;
-  min-height: 172px;
+  max-width: 700px;
+  min-height: 132px;
   margin-inline: auto;
   text-align: center;
 }
 .drawn-line blockquote {
-  font-size: clamp(22px, 2vw, 28px);
-  line-height: 1.5;
+  font-size: 22px;
+  line-height: 1.6;
 }
 .drawn-line[data-long] blockquote {
-  font-size: clamp(19px, 1.75vw, 25px);
+  font-size: var(--text-large);
 }
 .drawn-line blockquote:lang(zh) .drawn-verse {
   display: inline-block;
@@ -117,32 +128,23 @@
 .drawn-line cite {
   margin-left: 0.8em;
 }
-.drawn-line .drawn-tools {
-  margin-top: 4px;
+.drawn-line.is-epigraph {
+  margin-top: 40px;
 }
-/* The words after an article, just before the page comes down to the sea. */
+/* The words after an article. */
 .drawn-line.is-afterword {
-  z-index: 1;
-  min-height: 172px;
-  margin-bottom: -24px;
-}
-.is-afterword figcaption {
-  color: var(--ink);
+  margin-block: 24px 34px;
+  padding-inline: var(--gutter);
 }
 @media (max-width: 600px) {
   .drawn-line {
-    min-height: 220px;
-    padding-block: 34px 0;
+    min-height: 168px;
   }
-  .drawn-line.is-afterword {
-    min-height: 200px;
-    padding: 0 var(--gutter);
+  .drawn-line.is-epigraph {
+    margin-top: 14px;
   }
   .drawn-line blockquote {
     font-size: 21px;
-  }
-  .drawn-line[data-long] blockquote {
-    font-size: 19px;
   }
 }
 @media print {

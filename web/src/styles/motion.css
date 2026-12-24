@@ -1,7 +1,7 @@
 /* Small movements every page shares. Under "reduce motion" global.css stills them all. */
 
-/* How words and drawings come in as a page opens: a line at a time as if it were said, a name
-   into focus, a line under the pen (on paths with pathLength="1"), a star lighting up. */
+/* How things come in as a page opens: a line of words as if it were said, a name into focus, a
+   star lighting up. */
 @keyframes is-said {
   from {
     opacity: 0;
@@ -15,21 +15,11 @@
     scale: 1.05;
   }
 }
-@keyframes is-drawn {
-  from {
-    stroke-dashoffset: 1.1;
-  }
-}
 @keyframes lights-up {
   from {
     opacity: 0;
     scale: 0;
     rotate: -120deg;
-  }
-}
-@keyframes fades-in {
-  from {
-    opacity: 0;
   }
 }
 /* The picture of the sky settles behind them. */
@@ -59,26 +49,6 @@
   }
 }
 
-/* What is marked data-arrive waits below the screen and comes in as the reader reaches it
-   (hooks/useArrivals.ts); --wait is its place in a row. */
-[data-arrive='waiting'] {
-  opacity: 0;
-}
-@keyframes arrives {
-  from {
-    opacity: 0;
-    translate: 0 26px;
-  }
-}
-[data-arrive='here'] {
-  animation: arrives 0.95s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--wait, 0) * 0.11s) backwards;
-}
-@media print {
-  [data-arrive] {
-    opacity: 1;
-    animation: none;
-  }
-}
 /* What moves without end rests while it is out of sight (hooks/useResting.ts). */
 [data-unseen],
 [data-unseen]::before,
@@ -128,7 +98,4 @@
 }
 .button:hover > .icon:last-child:not(:first-child) {
   translate: 3px 0;
-}
-.button:hover > .diagonal-arrow.icon:last-child:not(:first-child) {
-  translate: 2px -2px;
 }

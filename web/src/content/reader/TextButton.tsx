@@ -1,6 +1,5 @@
 import { useCallback, useId, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import Icon from '../../components/Icon';
 import {
   lineSpacings,
   steppedTextSize,
@@ -83,7 +82,6 @@ export default function TextButton() {
         aria-controls={open ? id : undefined}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        <Icon name="text" />
         Text
       </button>
       {shown &&

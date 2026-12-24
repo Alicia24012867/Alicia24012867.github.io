@@ -100,16 +100,12 @@ export default function StarPage() {
           <Moon />
         </span>
         <div className="star-words" data-quiet="">
-          <p className="eyebrow">Sky</p>
           <h1 id="star-title">
             Look up<span>.</span>
           </h1>
           <p>
             The real stars over {place.city ?? 'your part of the world'} at this hour, by day too.
-            Pull the sky to look round, and press a star to hear its story.{' '}
-            <span className="star-aside">
-              Every petal of the blossom is something written here.
-            </span>
+            Pull the sky to look round, and press a star to hear its story.
           </p>
           <UpNow
             place={place}
@@ -231,7 +227,7 @@ function UpNow({
     return [...shower, ...wanderers, ...fixed]
       .filter((thing) => heightAt(placeOf(thing, date, stars), date, place) > 9)
       .map((thing) => ({ thing, name: tellOf(thing, date).name }))
-      .slice(0, 6);
+      .slice(0, 5);
   }, [date, place]);
   return (
     <p className="star-up" data-quiet="">

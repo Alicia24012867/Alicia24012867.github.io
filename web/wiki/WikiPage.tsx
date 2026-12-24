@@ -3,37 +3,36 @@ import Icon from '../src/components/Icon';
 import { noteSections } from '../src/config/sections.mjs';
 import { fullDay } from '../src/content/day';
 import { textLanguage } from '../src/content/language.mjs';
+import ReadingPage from '../src/content/ReadingPage';
 import { suggestionsFor } from '../src/content/suggest';
 import { tied } from '../src/content/title';
 import type { ArticleSummary } from '../src/content/types';
 import { listingUrl } from '../src/content/urls';
 import { noteIndex, noteTopics } from '../src/notes/catalog';
 import { historyOf } from './source';
-import '../src/sky/sky.css';
-
-/** The homepage's painted sky, but without its hours and its weather: here it stands still. */
-export function WikiSky({ className, children }: { className: string; children: ReactNode }) {
-  return (
-    <section className={`page-sky over-clouds ${className}`}>
-      <span className="sky-light" aria-hidden="true" />
-      <div className="page-width">{children}</div>
-    </section>
-  );
-}
 
 /** When a note was last looked over, which says more here than when it was begun. */
-export const Updated = ({ note }: { note: ArticleSummary }) => (
-  <span className="article-date">
+const Updated = ({ note }: { note: ArticleSummary }) => (
+  <span>
     Updated <time dateTime={note.updated || note.date}>{fullDay(note.updated || note.date)}</time>
   </span>
 );
 
 /** A note's page: where it belongs, its title and what it is about, over what there is of it. */
-export function NotePage({ note, children }: { note: ArticleSummary; children: ReactNode }) {
+export function NotePage({
+  note,
+  loading,
+  children,
+}: {
+  note: ArticleSummary;
+  loading?: boolean;
+  children: ReactNode;
+}) {
   const topic = noteTopics.find(({ id }) => id === note.section);
   return (
-    <div className="reading-page">
-      <WikiSky className="reading-sky">
+    <ReadingPage
+      loading={loading}
+      heading={
         <header className="reading-header">
           <nav className="wiki-path" aria-label="Where this note belongs">
             <a href={listingUrl('notes')}>Wiki</a>
@@ -49,7 +48,7 @@ export function NotePage({ note, children }: { note: ArticleSummary; children: R
           </p>
           <div className="article-meta">
             <Updated note={note} />
-            <span className="reading-time">{note.readingMinutes} min read</span>
+            <span>{note.readingMinutes} min read</span>
             {!note.locked && (
               <span>
                 <a href={historyOf(note)} target="_blank" rel="noopener noreferrer">
@@ -59,16 +58,17 @@ export function NotePage({ note, children }: { note: ArticleSummary; children: R
             )}
           </div>
         </header>
-      </WikiSky>
-      <div className="page-width">{children}</div>
-    </div>
+      }
+    >
+      {children}
+    </ReadingPage>
   );
 }
 
 /** A note on its way, or one that could not be had. */
 export function NoteLoading({ summary, failed }: { summary: ArticleSummary; failed: boolean }) {
   return (
-    <NotePage note={summary}>
+    <NotePage note={summary} loading={!failed}>
       {failed ? (
         <div role="alert">
           <p>This note could not be loaded. Please try again.</p>
@@ -86,7 +86,7 @@ export function NoteLoading({ summary, failed }: { summary: ArticleSummary; fail
 }
 
 export const NoteAlone = ({ children }: { children: ReactNode }) => (
-  <WikiSky className="reading-sky is-alone">{children}</WikiSky>
+  <ReadingPage heading={children} />
 );
 
 /** At an address that no note has: what it may have meant, and the way to them all. */
@@ -96,7 +96,6 @@ export function NoteMissing() {
   return (
     <NoteAlone>
       <div className="journal-empty missing-article">
-        <Icon name="cloud" />
         <h1>There is no such note yet.</h1>
         <p>
           {meant.length ? 'Perhaps you meant ' : 'It may have moved, or may still be a draft.'}
@@ -110,9 +109,8 @@ export function NoteMissing() {
             </Fragment>
           ))}
         </p>
-        <a className="button button-primary" href={listingUrl('notes')}>
-          All notes
-          <Icon name="arrow" />
+        <a className="more-link" href={listingUrl('notes')}>
+          All notes <Icon name="arrow" />
         </a>
       </div>
     </NoteAlone>

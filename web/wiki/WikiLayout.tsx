@@ -1,12 +1,12 @@
 import { useEffect, type FormEvent, type ReactNode } from 'react';
 import Icon from '../src/components/Icon';
+import '../src/components/layout/site-header.css';
 import ThemeToggle from '../src/components/ThemeToggle';
 import { comments } from '../src/config/comments';
 import { profile } from '../src/config/profile';
 import { homeUrl } from '../src/config/sites.mjs';
 import { listingUrl } from '../src/content/urls';
 import { useAtTop } from '../src/hooks/useAtTop';
-import { useResting } from '../src/hooks/useResting';
 import { openPage } from '../src/pages';
 
 /** Takes the reader to the search field with `/`, as on many sites. */
@@ -44,10 +44,9 @@ export default function WikiLayout({
   children: ReactNode;
 }) {
   const { top, atTop } = useAtTop();
-  useResting(!atTop);
   useSearchKey();
   return (
-    <div className="wiki">
+    <div className="wiki paper">
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -56,12 +55,7 @@ export default function WikiLayout({
         <div className="header-inner">
           <div className="wiki-brand">
             <a className="brand" href={homeUrl} aria-label="Alicia’s homepage">
-              <span className="brand-symbol">
-                <Icon name="cloud" />
-              </span>
-              <span>
-                Alicia<span className="brand-dot">.</span>
-              </span>
+              Alicia<span className="brand-dot">.</span>
             </a>
             <a className="wiki-name" href="/" aria-current={reading ? undefined : 'page'}>
               Wiki
@@ -86,15 +80,9 @@ export default function WikiLayout({
       </header>
       <main id="main">{children}</main>
       <footer className="site-footer page-width">
-        <div>
-          <a className="footer-brand" href={homeUrl}>
-            <Icon name="cloud" />
-            Alicia.
-          </a>
-          <span>
-            © {new Date().getFullYear()} {profile.fullName}
-          </span>
-        </div>
+        <span>
+          © {new Date().getFullYear()} {profile.fullName}
+        </span>
         <nav className="footer-links" aria-label="Elsewhere">
           <a href={homeUrl}>nymphilia.com</a>
           <a href={`https://github.com/${comments.repo}`} target="_blank" rel="noopener noreferrer">

@@ -1,25 +1,26 @@
-/* What is written, one under another: a title, a sentence, the day. Space keeps them apart. */
+/* What is written, one under another. Space keeps them apart. */
 .entries {
   display: grid;
-  gap: 44px;
+  gap: 18px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* The title and the day stand on one line, and all else is under the title. */
 .entry {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 32px;
+  align-items: baseline;
+  column-gap: 32px;
+}
+.entry > * {
+  grid-column: 1 / -1;
 }
 .entry h3 {
+  grid-column: 1;
   color: var(--heading);
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-style: italic;
-  font-weight: 400;
-  line-height: 1.5;
+  font: italic 400 var(--text-large) / 1.6 var(--font-display);
   overflow-wrap: anywhere;
   transition: color 0.2s;
 }
@@ -28,65 +29,35 @@
   content: '';
   position: absolute;
   z-index: 1;
-  inset: -14px 0;
+  inset: -8px 0;
 }
 .entry:hover h3 {
   color: var(--blue-strong);
 }
 .entry p {
-  max-width: 620px;
-  margin-top: 4px;
+  max-width: 560px;
+  margin-top: 2px;
   color: var(--muted);
   font-size: var(--text-base);
-  line-height: 1.85;
+  line-height: 1.8;
   text-wrap: pretty;
 }
-.entry .article-meta {
-  margin-top: 6px;
-}
-.entry .article-meta .icon {
-  width: 12px;
-  height: 12px;
-}
-/* Every item carries its own leading dot; the container is shifted left by one
-   separator width and clipped there, so a wrapped line never starts with "·". */
-.article-meta {
-  --meta-gap: 10px;
-  --meta-sep: calc(var(--meta-gap) * 2 + 0.3em);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  row-gap: 4px;
-  margin-inline-start: calc(var(--meta-sep) * -1);
-  clip-path: inset(-8px -8px -8px var(--meta-sep));
-  color: var(--muted);
+.entry .entry-day {
+  grid-area: 1 / 2;
+  margin: 0;
   font-size: var(--text-sm);
-  line-height: 1.8;
+  white-space: nowrap;
 }
-.article-meta > * {
-  position: relative;
-  padding-inline-start: var(--meta-sep);
-}
-.article-meta > *::before {
+.entry-day > * + *::before {
   content: '·';
-  position: absolute;
-  left: 0;
-  width: var(--meta-sep);
-  text-align: center;
-  color: #abc1d3;
+  margin-inline: 0.55em;
+  opacity: 0.6;
 }
 @media (max-width: 600px) {
-  .article-meta {
-    --meta-gap: 7px;
-    font-size: var(--text-xs);
-  }
   .entries {
-    gap: 36px;
+    gap: 14px;
   }
   .entry {
-    gap: 20px;
-  }
-  .entry h3 {
-    font-size: 21px;
+    column-gap: 20px;
   }
 }

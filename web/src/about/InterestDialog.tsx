@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon';
 import type { Interest } from '../config/interests';
 import { takeFocus } from '../focus';
-import InterestArtwork from './InterestArtwork';
 
 export default function InterestDialog({
   interest,
@@ -51,12 +50,7 @@ export default function InterestDialog({
           <button className="icon-button dialog-close" aria-label="Close details" onClick={close}>
             <Icon name="close" />
           </button>
-          {/* The card's drawing, drawn once more. */}
-          <div className={`interest-visual is-${shown.id}`} data-arrive="here" key={shown.id}>
-            <InterestArtwork kind={shown.id} />
-          </div>
           <div className="interest-details">
-            <span className="eyebrow">Exploring</span>
             <h2 id="interest-title">{shown.title}</h2>
             <p className="dialog-subtitle">{shown.subtitle}</p>
             <p>{shown.detail}</p>
@@ -69,15 +63,17 @@ export default function InterestDialog({
             <h3>Explore further</h3>
             <div className="resource-links">
               {shown.links.map((link) => (
-                <a key={link.url} href={link.url} target="_blank" rel="noreferrer">
-                  {link.label}
-                  <Icon name="arrow" className="diagonal-arrow" />
+                <a
+                  className="more-link"
+                  key={link.url}
+                  href={link.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {link.label} <span aria-hidden="true">↗</span>
                 </a>
               ))}
             </div>
-            <p className="dialog-note">
-              These are the topics I am learning about. Always happy to exchange ideas.
-            </p>
           </div>
         </>
       )}

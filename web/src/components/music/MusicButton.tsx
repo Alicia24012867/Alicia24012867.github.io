@@ -20,6 +20,7 @@ const hoverClose = 350;
 const margin = 16;
 const panelEvent = 'alicia-open-music';
 
+/** Opens the panel for one who asks from elsewhere: the foot of a page, or the desk. */
 export function openMusicPanel(from: HTMLElement) {
   window.dispatchEvent(new CustomEvent(panelEvent, { detail: from }));
 }
@@ -201,8 +202,8 @@ function MusicPanel({
 }
 
 /**
- * The note in the header, there only with music to play. A press, or the mouse resting on it,
- * opens the panel; the music stays off until the reader plays it there.
+ * The note in the header, there only while there is music, or its panel is open. A press, or the
+ * mouse resting on it, opens the panel; the music stays off until the reader plays it there.
  */
 export default function MusicButton() {
   const status = useSyncExternalStore(music.subscribe, music.get);
@@ -287,7 +288,7 @@ export default function MusicButton() {
       root.current?.querySelector<HTMLElement>('.music-panel-play')?.focus({ preventScroll: true });
   }, [placed]);
 
-  if (!playable.length) return null;
+  if (!playable.length || (status === 'off' && !shown)) return null;
   return (
     <span
       ref={root}

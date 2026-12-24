@@ -384,7 +384,7 @@ test('the latest-post module carries only the newest published document', async 
   assert.equal(await latest(), null);
 });
 
-test('the home page lists the three newest published documents, each with its few words', async (t) => {
+test('the home page lists the newest published documents by title and day', async (t) => {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'alicia-recent-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const blog = path.join(root, 'content/blog');
@@ -395,6 +395,8 @@ test('the home page lists the three newest published documents, each with its fe
   post('2026/newest.md', 'title: Newest\ndate: 2026-10-03\nsection: life\ndescription: A summary.');
   post('second.md', 'title: Second\ndate: 2026-09-20\nsection: learning', 'word '.repeat(900));
   post('third.md', 'title: Third\ndate: 2026-09-01');
+  post('older.md', 'title: Older\ndate: 2026-07-01');
+  post('oldest.md', 'title: Oldest\ndate: 2026-06-01');
   post('draft.md', 'title: Draft\ndate: 2026-12-01\ndraft: true');
   const server = await createServer({
     root,
@@ -408,20 +410,17 @@ test('the home page lists the three newest published documents, each with its fe
     const { code } = await server.transformRequest('virtual:articles/recent');
     return JSON.parse(code.match(/export default (.*);/)[1]);
   };
-  const [newest, second, third, ...rest] = await recent();
-  assert.deepEqual(newest, {
+  const listed = await recent();
+  assert.deepEqual(listed[0], {
     title: 'Newest',
     date: '2026-10-03',
     path: '/blog/2026/newest/',
-    section: 'Life',
-    description: 'A summary.',
-    readingMinutes: 1,
   });
-  assert.equal(second.section, 'Learning');
-  assert.ok(second.readingMinutes > 1);
-  // A pinned post stays first in the list of posts, not among the newest.
-  assert.equal(third.title, 'Third');
-  assert.deepEqual(rest, []);
+  // Five of them; a pinned post stays first in the list of posts, not among the newest.
+  assert.deepEqual(
+    listed.map(({ title }) => title),
+    ['Newest', 'Second', 'Third', 'Pinned', 'Older'],
+  );
   rmSync(blog, { recursive: true });
   server.watcher.emit('unlink', path.join(blog, '2026/newest.md'));
   assert.deepEqual(await recent(), []);

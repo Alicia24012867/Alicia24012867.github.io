@@ -1,25 +1,27 @@
+import type { ReactNode } from 'react';
 import { profile } from '../config/profile';
 import { fullDay } from './day';
 import type { ArticleSummary } from './types';
 
-const Day = ({ date }: { date: string }) => <time dateTime={date}>{fullDay(date)}</time>;
-
-/** When a text was written and how long it is; who wrote it only where that was not Alicia. */
-export default function ArticleMeta({ article }: { article: ArticleSummary }) {
+/**
+ * When a text was written and how long it is; who wrote it only where that was not Alicia; and
+ * what else there is to say or to press in a word.
+ */
+export default function ArticleMeta({
+  article,
+  children,
+}: {
+  article: ArticleSummary;
+  children?: ReactNode;
+}) {
   return (
     <div className="article-meta">
-      <span className="article-date">
+      <span>
         <span className="visually-hidden">Posted on </span>
-        <Day date={article.date} />
+        <time dateTime={article.date}>{fullDay(article.date)}</time>
       </span>
-      <span className="reading-time">{article.readingMinutes} min read</span>
-      {article.updated && (
-        <span className="article-date">
-          Edited <Day date={article.updated} />
-        </span>
-      )}
       {article.author && !profile.fullName.startsWith(article.author) && (
-        <span className="article-author">
+        <span>
           {article.email ? (
             <a href={'mailto:' + encodeURIComponent(article.email)}>{article.author}</a>
           ) : (
@@ -27,6 +29,8 @@ export default function ArticleMeta({ article }: { article: ArticleSummary }) {
           )}
         </span>
       )}
+      <span>{article.readingMinutes} min read</span>
+      {children}
     </div>
   );
 }

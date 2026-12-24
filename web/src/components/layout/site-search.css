@@ -122,48 +122,12 @@ dialog.site-search.is-leaving::backdrop {
   color: var(--blue-strong);
 }
 .site-search-option a {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 9px 14px 9px 12px;
-  border-radius: var(--radius-lg);
+  display: block;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
 }
 .site-search-option[aria-selected='true'] a {
   background: var(--light-blue);
-}
-/* Its stamp turns a little under the choice, and flies to its place on the page it opens. */
-.site-search-option:nth-child(odd) .post-stamp {
-  --tilt: -2.5deg;
-}
-.site-search-option[aria-selected='true'] .post-stamp {
-  rotate: calc(var(--tilt) * -1.4);
-  scale: 1.06;
-}
-/* The wiki's notes have none: a book stands in its place. */
-.site-search-note {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  color: var(--accent-ink);
-}
-.site-search-text {
-  flex: 1;
-  min-width: 0;
-}
-/* The chosen one shows the way in. */
-.site-search-go {
-  width: 16px;
-  height: 16px;
-  color: var(--blue-strong);
-  opacity: 0;
-  translate: -8px 0;
-  transition:
-    opacity 0.2s,
-    translate 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
-}
-.site-search-option[aria-selected='true'] .site-search-go {
-  opacity: 1;
-  translate: none;
 }
 .site-search-line {
   display: flex;
@@ -201,66 +165,29 @@ dialog.site-search.is-leaving::backdrop {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The newest come in one after another as the box opens. */
-.site-search-results.is-latest li {
-  animation: is-said 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--turn, 0) * 0.045s) backwards;
-}
-.site-search-results.is-latest li:nth-child(2) {
-  --turn: 1;
-}
-.site-search-results.is-latest li:nth-child(3) {
-  --turn: 2;
-}
-.site-search-results.is-latest li:nth-child(4) {
-  --turn: 3;
-}
-.site-search-results.is-latest li:nth-child(5) {
-  --turn: 4;
-}
-.site-search-results.is-latest li:nth-child(6) {
-  --turn: 5;
-}
-/* Nothing but a cloud. */
+/* Nothing but clouds. */
 .site-search-none {
-  padding: 34px 16px 30px;
+  padding: 30px 16px;
   color: var(--muted);
   font-size: var(--text-sm);
   text-align: center;
 }
-.site-search-none > .icon {
-  width: 50px;
-  height: 50px;
-  margin: 0 auto 12px;
-  color: #8bb7da;
-  stroke-width: 0.9;
-  animation: bobs 3s ease-in-out infinite;
-}
 .site-search-none h2 {
-  margin-bottom: 8px;
-  font-size: 21px;
+  margin-bottom: 4px;
+  font-size: var(--text-large);
 }
 .site-search-none p {
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
-.site-search-none > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 24px;
-}
-.site-search .search-mark {
-  border-radius: 2px;
-  background: #d4eaff;
-  color: inherit;
-}
-[data-theme='night'] .site-search .search-mark {
-  background: #2b557f;
-  color: #f2f8ff;
+.site-search-none a {
+  color: var(--blue-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .site-search-all a {
-  justify-content: center;
+  display: flex;
+  align-items: center;
   gap: 8px;
   color: var(--blue-strong);
   font-size: var(--text-sm);
@@ -292,8 +219,7 @@ dialog.site-search.is-leaving::backdrop {
   text-align: center;
 }
 @media (hover: none) {
-  .site-search-keys,
-  .site-search-go {
+  .site-search-keys {
     display: none;
   }
   .site-search-option a {
@@ -318,7 +244,6 @@ dialog.site-search.is-leaving::backdrop {
     padding: 8px 8px 10px;
   }
   .site-search-option a {
-    gap: 12px;
     padding-inline: 10px;
   }
   /* Titles have the line to themselves and wrap rather than lose their ends. */

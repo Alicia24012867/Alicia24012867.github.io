@@ -64,31 +64,23 @@ export const loadSearch = () => import(${JSON.stringify(`${moduleId}/search`)}).
 export default articles;`;
 }
 
-/** Only the newest document's title, date and address, for pages that just link to it. */
+/** What a page needs that only links to a document. */
+const linkTo = ({ slug, title, date }, basePath) => ({
+  title,
+  date,
+  path: sharePath(basePath, slug),
+});
+
+/** The newest document alone. */
 export function latestModule({ articles }, basePath) {
   const latest = articles.find((article) => !article.unlisted);
-  const summary = latest && {
-    title: latest.title,
-    date: latest.date,
-    path: sharePath(basePath, latest.slug),
-  };
-  return `export default ${JSON.stringify(summary ?? null)};`;
+  return `export default ${JSON.stringify(latest ? linkTo(latest, basePath) : null)};`;
 }
 
-/** The newest few documents, each with what the home page's short list says about it. */
-export function recentModule({ articles }, basePath, sections, count = 3) {
-  const recent = articles
-    .filter((article) => !article.unlisted)
-    .slice(0, count)
-    .map(({ slug, title, date, section, locked, description, readingMinutes }) => ({
-      title,
-      date,
-      path: sharePath(basePath, slug),
-      section: sections.byId(section).label,
-      // The rest of a locked document is in its sealed file.
-      ...(locked ? { locked: true } : { description, readingMinutes }),
-    }));
-  return `export default ${JSON.stringify(recent)};`;
+/** The newest few, for the short list of the home page. */
+export function recentModule({ articles }, basePath, count = 5) {
+  const recent = articles.filter((article) => !article.unlisted).slice(0, count);
+  return `export default ${JSON.stringify(recent.map((article) => linkTo(article, basePath)))};`;
 }
 
 /** Each document's slug and title, for suggesting one to a page that got its address wrong. */

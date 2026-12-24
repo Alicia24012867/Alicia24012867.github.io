@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import latestPost from 'virtual:articles/latest';
 import Part from '../components/layout/Part';
 import { profile } from '../config/profile';
-import { albumUrl } from '../config/album';
 import { postDay } from '../content/day';
 import { latestRepo, repoActivity, repoLabel, timeAgo } from './activity';
 
@@ -109,12 +108,6 @@ export default function RightNow() {
             </dd>
           </div>
         )}
-        <div>
-          <dt>Keeping</dt>
-          <dd>
-            <a href={albumUrl}>A memory album</a>
-          </dd>
-        </div>
       </dl>
     </Part>
   );

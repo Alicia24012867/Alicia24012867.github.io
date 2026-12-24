@@ -9,6 +9,7 @@ import { albumUrl } from '../config/album';
 import { profile } from '../config/profile';
 import { wikiUrl } from '../config/sites.mjs';
 import { sky } from '../config/sky';
+import { useClock } from '../sky/clock';
 import { SkyLight } from '../sky/Sky';
 import Study from '../study/Study';
 import DeskWindow from './DeskWindow';
@@ -104,48 +105,42 @@ function DeskObject({ item }: { item: ObjectOnDesk }) {
 }
 
 export default function DeskPage() {
+  useClock();
   const heart = useRef<HTMLButtonElement>(null);
   const [labels, setLabels] = useState(false);
   return (
     <SiteLayout section="desk">
-      <PageHead kind="Desk" title="A desk by the window">
-        Every little thing on it opens something.
-      </PageHead>
-      <div className="desk-place page-width">
-        <div className="desk-frame">
-          <div
-            className="desk-scene"
-            role="group"
-            aria-label="Explore the objects on the desk"
-            data-labels={labels}
-          >
-            {sky.light && <SkyLight />}
-            <DeskWindow heart={heart} />
-            {objects.map((item) => (
-              <DeskObject key={item.object} item={item} />
-            ))}
+      <div className="desk-place">
+        <PageHead title="A desk by the window">Every little thing on it opens something.</PageHead>
+        <div
+          className="desk-scene page-width"
+          role="group"
+          aria-label="Explore the objects on the desk"
+          data-labels={labels}
+        >
+          {sky.light && <SkyLight />}
+          <DeskWindow heart={heart} />
+          {objects.map((item) => (
+            <DeskObject key={item.object} item={item} />
+          ))}
+        </div>
+        <div className="desk-below page-width">
+          <Study />
+          <div className="desk-actions">
+            <button
+              ref={heart}
+              type="button"
+              className="trace-heart"
+              data-no-blossoms=""
+              title="Draw a heart, or drag on the misted window to draw your own"
+            >
+              Trace a heart
+            </button>
+            <button type="button" aria-pressed={labels} onClick={() => setLabels(!labels)}>
+              {labels ? 'Hide labels' : 'Show labels'}
+            </button>
           </div>
         </div>
-        <div className="desk-actions">
-          <button
-            ref={heart}
-            type="button"
-            className="desk-labels trace-heart"
-            data-no-blossoms=""
-            title="Draw a heart, or drag on the misted window to draw your own"
-          >
-            <Icon name="heart" /> Trace a heart
-          </button>
-          <button
-            className="desk-labels"
-            type="button"
-            aria-pressed={labels}
-            onClick={() => setLabels(!labels)}
-          >
-            {labels ? 'Hide labels' : 'Show labels'}
-          </button>
-        </div>
-        <Study />
       </div>
     </SiteLayout>
   );

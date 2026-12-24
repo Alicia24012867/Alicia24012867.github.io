@@ -378,7 +378,7 @@ test('built feeds name the files the build wrote, including ones Vite inlines in
       url,
     ]),
   );
-  const [, copy, original] = /srcset="(\w+) 1724w, (\w+) 4000w"/.exec(article);
+  const [, copy, original] = /srcset="(\w+) 1676w, (\w+) 4000w"/.exec(article);
   assert.equal(urls[original], `/${images[0]}`);
   assert.match(urls[copy], /^\/assets\/photo-[\w-]+\.jpg$/);
   assert.notEqual(urls[copy], urls[original]);

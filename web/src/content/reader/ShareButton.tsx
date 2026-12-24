@@ -114,7 +114,6 @@ export default function ShareButton({ article }: { article: Article }) {
         onPointerDown={(event) => (pointer.current = event.pointerType)}
         onClick={press}
       >
-        <Icon name="share" />
         Share
       </button>
       {shown &&

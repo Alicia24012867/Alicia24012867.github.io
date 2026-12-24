@@ -4,16 +4,19 @@ import Room, { useRoom } from './Room';
 const rooms = [
   {
     id: 'laboratory',
+    name: 'Laboratory',
     title: 'The Little Laboratory',
     Content: lazy(() => import('./Laboratory')),
   },
   {
     id: 'journal',
+    name: 'Journal',
     title: 'Pressed Flower Journal',
     Content: lazy(() => import('./Journal')),
   },
   {
     id: 'letters',
+    name: 'Letters',
     title: 'Letters Through Time',
     Content: lazy(() => import('./Letters')),
   },
@@ -27,7 +30,7 @@ export default function Study() {
         {rooms.map((item) => (
           <a href={'#' + item.id} id={item.id} key={item.id} aria-haspopup="dialog">
             <i className={'shelf-paint shelf-' + item.id} aria-hidden="true" />
-            <span>{item.title}</span>
+            {item.name}
           </a>
         ))}
       </nav>

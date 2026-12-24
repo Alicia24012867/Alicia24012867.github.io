@@ -1,28 +1,26 @@
 import type { ReactNode } from 'react';
-import Sky from '../sky/Sky';
 
 /**
- * A document's page. Its title stands in the sky that is over the lists, and rests with it on
- * the clouds the text begins under. With nothing below it, such as while a document is locked,
- * the sky has the page to itself.
+ * A document's page: its title and its text, in one column in the middle. With nothing below it,
+ * such as while a document is locked, what it says is in the middle of the screen.
  */
 export default function ReadingPage({
   heading,
   children,
   loading = false,
 }: {
-  /** What stands in the sky. */
   heading: ReactNode;
   children?: ReactNode;
   /** While the document is on its way, the footer stays below the screen. */
   loading?: boolean;
 }) {
   return (
-    <div className={`reading-page${loading ? ' reading-loading' : ''}`} aria-busy={loading}>
-      <Sky className={`page-sky over-clouds reading-sky${children ? '' : ' is-alone'}`}>
-        <div className="page-width">{heading}</div>
-      </Sky>
-      {children && <div className="page-width">{children}</div>}
+    <div
+      className={`reading-page${children ? '' : ' is-alone'}${loading ? ' is-coming' : ''}`}
+      aria-busy={loading}
+    >
+      {heading}
+      {children}
     </div>
   );
 }
