@@ -56,6 +56,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             server/target
+            auth/target
           key: cargo-${{ runner.os }}-${{ hashFiles('server/Cargo.lock') }}
           restore-keys: cargo-${{ runner.os }}-
       - name: Test
@@ -93,18 +94,24 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: |
-            web/package-lock.json
-            auth/package-lock.json
+          cache-dependency-path: web/package-lock.json
       - name: Install the contract tests
         if: env.HAS_SERVER == 'true'
+        # The sign-in service is a Rust program since its second version; the first ran in Node.
         run: |
           npm ci --prefix web
-          npm ci --prefix auth
+          if [ -f auth/Cargo.toml ]; then
+            rustup toolchain install stable --profile minimal --no-self-update
+            rustup default stable
+            cargo build --locked --example contract_issuer --manifest-path auth/Cargo.toml
+          else
+            npm ci --prefix auth
+          fi
       - name: Start the sign-in service for the tests
         if: env.HAS_SERVER == 'true'
         run: |
-          npm --prefix auth run contract-issuer -- --site http://localhost:8080 > issuer.log 2>&1 &
+          AUTH_DIR="$PWD/auth" npm --prefix web run api:issuer -- \
+            --site http://localhost:8080 > issuer.log 2>&1 &
           for _ in $(seq 60); do
             curl -fs http://localhost:3999/contract/readers > /dev/null && exit 0
             sleep 1

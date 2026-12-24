@@ -74,11 +74,10 @@ npm run api:check -- http://localhost:8080 --only auth,private
 
 ### 用测试用登录服务检查你的后端
 
-真正的后端要经 OIDC 登录，接口测试不能替它点登录页。测试用登录服务就是在本机运行的 auth.nymphilia.com，用一个临时数据库。它的代码在自己的仓库 [Alicia24012867/auth](https://github.com/Alicia24012867/auth) 里，需要 Node.js 24。第一次用之前，在博客仓库的根目录把它克隆到旁边：
+真正的后端要经 OIDC 登录，接口测试不能替它点登录页。测试用登录服务就是在本机运行的 auth.nymphilia.com，用一个临时数据库。它的代码在自己的仓库 [Alicia24012867/auth](https://github.com/Alicia24012867/auth) 里，也用 Rust 写成；第一次启动时 Cargo 要先编译几分钟。第一次用之前，在博客仓库的根目录把它克隆到旁边：
 
 ```bash
 git clone https://github.com/Alicia24012867/auth.git ../auth
-npm ci --prefix ../auth
 ```
 
 克隆在别处时，用环境变量 `AUTH_DIR` 指明位置。测试用登录服务启动时已经准备好：
