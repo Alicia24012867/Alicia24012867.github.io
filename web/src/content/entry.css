@@ -42,8 +42,11 @@
   line-height: 1.8;
   text-wrap: pretty;
 }
+/* At the edge by itself: where it fills its column, Safari leaves that as wide as it was before the
+   letters came. */
 .entry .entry-day {
   grid-area: 1 / 2;
+  justify-self: end;
   margin: 0;
   font-size: var(--text-sm);
   white-space: nowrap;
