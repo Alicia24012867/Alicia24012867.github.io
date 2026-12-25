@@ -264,7 +264,7 @@ export default function MemoryAlbum({ article, backUrl }: { article: Article; ba
           <button
             type="button"
             className="album-cover-back"
-            data-no-blossoms=""
+            data-no-petals=""
             onClick={() => {
               show(-1);
               window.scrollTo({ top: 0, behavior: 'instant' });

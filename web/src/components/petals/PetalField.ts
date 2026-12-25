@@ -12,24 +12,17 @@ import {
   draught,
   drift,
   leftSky,
-  letGo,
   nod,
-  openBlossom,
-  openness,
-  opens,
   presence,
-  rising,
+  scatterPetals,
   skyCount,
   skyPetal,
   starsFor,
-  tossPetals,
   twinkle,
-  unwinding,
-  type Blossom,
   type Kind,
   type Petal,
 } from './flight';
-import { drawPetal, drawSparkle, drawStamens, dyeOf, type Dye } from './paint';
+import { drawPetal, drawSparkle, dyeOf, type Dye } from './paint';
 import './petals.css';
 
 /**
@@ -49,12 +42,9 @@ function colours(night: boolean) {
 /** Canvas pixels to a CSS pixel; more than two are not worth drawing. */
 const density = () => Math.min(2, window.devicePixelRatio || 1);
 
-/* The blossoms and their petals, over the whole page. */
+/* Those the reader lets go, over the whole page. */
 
-type Glint = { x: number; y: number; size: number; at: number; tone: number };
-type Flower = Blossom & { tone: number; turn: number; glints: Glint[] };
 let sheet: HTMLElement | undefined;
-let flowers: Flower[] = [];
 let loose: Petal[] = [];
 /** A clock that strikes: the strokes it has left, and the seconds to the next. */
 let striking: { clock: Element; left: number; wait: number } | undefined;
@@ -109,8 +99,7 @@ const page: Layer = (dt, now) => {
   scrolled = window.scrollY;
   const jumped = Math.abs(by) > window.innerHeight * 0.3 || performance.now() - drawnAt < 1000;
   const lift = jumped ? 0 : by * 0.35;
-  const night = atNight();
-  const palette = colours(night);
+  const palette = colours(atNight());
   const wind = breeze(now) * 0.55;
 
   if (striking && (striking.wait -= dt) <= 0) {
@@ -118,66 +107,6 @@ const page: Layer = (dt, now) => {
     striking.wait = apart;
     if (!--striking.left) striking = undefined;
   }
-  for (const flower of flowers) {
-    flower.age += dt;
-    flower.y -= lift;
-    const dye = palette[flower.tone % palette.length];
-    // A ring of light runs out as it opens.
-    const ring = flower.age / 0.7;
-    if (ring < 1) {
-      context.setTransform(scale, 0, 0, scale, flower.x * scale, flower.y * scale);
-      context.globalAlpha = 0.5 * (1 - ring) ** 1.5;
-      context.strokeStyle = night ? '#c9d8ff' : '#8cc2ec';
-      context.lineWidth = 1.2;
-      context.beginPath();
-      context.arc(0, 0, 5 + flower.size * 2 * (1 - (1 - ring) ** 3), 0, Math.PI * 2);
-      context.stroke();
-    }
-    loose.push(...letGo(flower, Math.random));
-    const open = openness(flower.age);
-    const turn = unwinding(flower.age);
-    const lean = rising(open);
-    const grown = 0.4 + 0.6 * open;
-    for (const { petal, angle } of flower.petals) {
-      const way = angle + turn;
-      // Its base stays at the heart of the flower.
-      const out = petal.size * grown * 0.5 * Math.cos(lean);
-      petal.x = flower.x + Math.sin(way) * out;
-      petal.y = flower.y - Math.cos(way) * out;
-      petal.angle = way;
-      petal.roll = 0;
-      drawPetal(context, petal, dye, scale, Math.min(1, flower.age / 0.1), lean, grown);
-    }
-    const heart = Math.min(1, flower.age / opens) * (flower.petals.length / 5);
-    if (heart > 0)
-      drawStamens(
-        context,
-        flower.x,
-        flower.y,
-        flower.size * open,
-        flower.turn + turn,
-        dye,
-        scale,
-        heart,
-      );
-    for (const glint of flower.glints) {
-      const part = (flower.age - glint.at) / 0.8;
-      if (part <= 0 || part >= 1) continue;
-      const swell = Math.sin(part * Math.PI);
-      const colour = night ? '#f4f7ff' : palette[glint.tone % palette.length].hex;
-      drawSparkle(
-        context,
-        flower.x + glint.x,
-        flower.y + glint.y,
-        glint.size * swell,
-        colour,
-        scale,
-        swell * 0.9,
-      );
-    }
-  }
-  flowers = flowers.filter((flower) => flower.petals.length || flower.age < 1.4);
-
   for (const petal of loose) {
     drift(petal, dt, wind);
     draught(petal, pointer, dt);
@@ -189,37 +118,20 @@ const page: Layer = (dt, now) => {
     ({ x, y, size, age, life }) =>
       age < life && y < window.innerHeight + size && x > -size && x < window.innerWidth + size,
   );
-  if (flowers.length || loose.length || striking) return true;
+  if (loose.length || striking) return true;
   // Nothing left in the air: the canvas and its memory go until the next click.
   over.remove();
   canvas.width = canvas.height = 0;
   return false;
 };
 
-/** Opens a blossom of a size at a place on the screen, with a few petals tossed up from it. */
-export function openAt(x: number, y: number, { size = 19, tossed = 4 } = {}) {
+/** Lets a handful of petals go at a place on the screen. */
+export function scatter(x: number, y: number, { size = 18, count = 7 } = {}) {
   cover();
   const tone = Math.floor(Math.random() * 1000);
-  const blossom = openBlossom(x, y, size, tone, Math.random);
-  flowers.push({
-    ...blossom,
-    tone,
-    turn: blossom.petals[0].angle,
-    glints: Array.from({ length: 4 }, (_, index) => {
-      const way = blossom.petals[0].angle + index * 1.7 + Math.random();
-      const out = size * (1.35 + Math.random() * 0.9);
-      return {
-        x: Math.sin(way) * out,
-        y: -Math.cos(way) * out,
-        size: 2.6 + Math.random() * 3,
-        at: 0.16 + index * 0.09,
-        tone: Math.floor(Math.random() * 1000),
-      };
-    }),
-  });
-  loose.push(...tossPetals(x, y, tossed, size, tone, Math.random));
+  loose.push(...scatterPetals(x, y, count, size, tone, Math.random));
   // However fast the clicks, the air never fills up.
-  for (const petal of loose.slice(0, Math.max(0, loose.length + flowers.length * 5 - most)))
+  for (const petal of loose.slice(0, Math.max(0, loose.length - most)))
     petal.life = Math.min(petal.life, petal.age + 0.6);
   scrolled = window.scrollY;
   wake(page, true);
@@ -228,8 +140,7 @@ export function openAt(x: number, y: number, { size = 19, tossed = 4 } = {}) {
 /** Seconds from one stroke of the clock to the next. */
 const apart = 0.62;
 
-/** Strikes the hour on a clock on the page: with each stroke a ring of light runs out from it, and
- * one petal goes. */
+/** Strikes the hour on a clock on the page: with each stroke it lets one petal go. */
 export function strike(clock: Element, hour: number) {
   cover();
   striking = { clock, left: hour, wait: 0.3 };
@@ -240,13 +151,8 @@ function stroke(clock: Element) {
   const { x, y, width, height } = clock.getBoundingClientRect();
   // The reader has gone on to another page.
   if (!width) return;
-  const middle = { x: x + width / 2, y: y + height / 2, size: Math.max(12, width / 2.6) };
   const tone = Math.floor(Math.random() * 1000);
-  // A blossom with no petals of its own is only its light.
-  flowers.push({ ...middle, tone, turn: 0, age: 0, petals: [], glints: [] });
-  const [petal] = tossPetals(middle.x, middle.y, 1, 26, tone, Math.random);
-  petal.life += 1.5;
-  loose.push(petal);
+  loose.push(...scatterPetals(x + width / 2, y + height / 2, 1, 16, tone, Math.random));
 }
 
 /* The skies at the top of the pages. */

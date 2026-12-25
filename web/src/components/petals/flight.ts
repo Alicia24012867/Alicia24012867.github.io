@@ -33,16 +33,6 @@ export type Petal = {
   life: number;
 };
 
-/** A flower opened by a click, with the petals still on it. */
-export type Blossom = {
-  x: number;
-  y: number;
-  size: number;
-  age: number;
-  /** Each petal with its place on the flower and the moment it lets go. */
-  petals: { petal: Petal; angle: number; at: number }[];
-};
-
 /** What the wind carries in one season or another (config/petals.ts). */
 export type Kind = 'petal' | 'maple' | 'ginkgo' | 'seed' | 'crystal';
 /**
@@ -62,11 +52,6 @@ type Random = () => number;
 const circle = Math.PI * 2;
 const between = (random: Random, low: number, high: number) => low + random() * (high - low);
 
-/** Seconds a blossom takes to open, and rests open before the first petal goes. */
-export const opens = 0.46;
-export const rests = 0.14;
-/** Seconds between one petal letting go and the next. */
-const apart = 0.085;
 /** Seconds over which a petal comes into sight, and fades at the end of its life. */
 const appears = 0.12;
 const fades = 1.3;
@@ -97,39 +82,11 @@ export function loosePetal(x: number, y: number, size: number, random: Random): 
   };
 }
 
-/** Five petals around a centre, which will let go in no particular order. */
-export function openBlossom(
-  x: number,
-  y: number,
-  size: number,
-  tone: number,
-  random: Random,
-): Blossom {
-  const turn = random() * circle;
-  const shape = random() < 0.65 ? 0 : 1;
-  const order = [0, 1, 2, 3, 4]
-    .map((place) => ({ place, rank: random() }))
-    .sort((a, b) => a.rank - b.rank);
-  return {
-    x,
-    y,
-    size,
-    age: 0,
-    petals: order.map(({ place }, turnToGo) => ({
-      petal: {
-        ...loosePetal(x, y, size * between(random, 0.94, 1.06), random),
-        tone,
-        shape,
-        curl: between(random, 0.24, 0.4),
-      },
-      angle: turn + (place * circle) / 5,
-      at: opens + rests + turnToGo * apart + random() * 0.06,
-    })),
-  };
-}
-
-/** Small petals tossed up as the blossom opens. */
-export function tossPetals(
+/**
+ * A handful of petals let go about a place. They are apart from the first moment, each on its own
+ * way out and a little up, so that they never look like a flower.
+ */
+export function scatterPetals(
   x: number,
   y: number,
   count: number,
@@ -137,49 +94,23 @@ export function tossPetals(
   tone: number,
   random: Random,
 ): Petal[] {
-  return Array.from({ length: count }, () => {
-    // Upwards, within about 70° either side.
-    const way = between(random, -1.2, 1.2);
-    const speed = between(random, 90, 200);
-    const petal = loosePetal(x, y, size * between(random, 0.5, 0.72), random);
-    petal.vx = Math.sin(way) * speed;
-    petal.vy = -Math.cos(way) * speed;
+  const turn = random() * circle;
+  return Array.from({ length: count }, (_, index) => {
+    const way = turn + ((index + between(random, -0.35, 0.35)) * circle) / count;
+    const out = size * between(random, 0.7, 2.2);
+    const push = between(random, 25, 110);
+    const [side, down] = [Math.sin(way), -Math.cos(way)];
+    const petal = loosePetal(
+      x + side * out,
+      y + down * out,
+      size * between(random, 0.6, 1.1),
+      random,
+    );
+    petal.vx = side * push;
+    petal.vy = down * push - between(random, 15, 60);
     petal.tone = tone;
-    petal.life = between(random, 3.4, 5);
     return petal;
   });
-}
-
-/** How far a blossom has opened: from 0, a little past 1, and back to 1. */
-export function openness(age: number) {
-  const t = Math.min(1, Math.max(0, age / opens)) - 1;
-  return 1 + 2.3 * t * t * t + 1.3 * t * t;
-}
-
-/** How far the petals of a blossom still stand up towards the reader as it opens. */
-export const rising = (open: number) => 0.1 + 1.15 * (1 - open);
-
-/** The turn a blossom still has to make as it opens. */
-export const unwinding = (age: number) => -0.9 * (1 - Math.min(1, age / (opens * 1.4))) ** 3;
-
-/** Takes the petals whose moment has come off the blossom and into the air. */
-export function letGo(blossom: Blossom, random: Random): Petal[] {
-  const gone: Petal[] = [];
-  blossom.petals = blossom.petals.filter(({ petal, angle, at }) => {
-    if (blossom.age < at) return true;
-    const push = between(random, 26, 64);
-    petal.x = blossom.x + Math.sin(angle) * petal.size * 0.5;
-    petal.y = blossom.y - Math.cos(angle) * petal.size * 0.5;
-    petal.vx = Math.sin(angle) * push;
-    petal.vy = -Math.cos(angle) * push - between(random, 8, 34);
-    // It leaves the flower as it was there: lying flat, and in plain sight.
-    petal.angle = angle;
-    petal.roll = 0;
-    petal.age = appears;
-    gone.push(petal);
-    return false;
-  });
-  return gone;
 }
 
 /** The breeze off the sea, in pixels a second to the right: a slow swell, and now and then a gust. */

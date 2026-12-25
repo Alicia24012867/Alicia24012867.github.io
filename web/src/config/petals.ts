@@ -1,8 +1,7 @@
-// The petals of the site: a click or a tap opens a small blossom that lets its petals go one by
-// one, and a few more cross the sky at the top of the homepage on the breeze. Visitors whose system
-// asks for reduced motion see none.
+// The petals of the site: a click or a tap lets a few go, and others cross the sky at the top of
+// the homepage on the breeze. Visitors whose system asks for reduced motion see none.
 export const petals = {
-  /** Whether a click or a tap opens a blossom. */
+  /** Whether a click or a tap lets petals go. */
   onClick: true,
   /** Petals in the air at once over the homepage on a wide screen; narrow screens hold fewer. 0
    * leaves the sky clear. */

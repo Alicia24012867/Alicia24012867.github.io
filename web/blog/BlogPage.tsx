@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import SideLayout from '../src/components/layout/SideLayout';
-import { useBlossoms } from '../src/components/petals/useBlossoms';
+import { usePetals } from '../src/components/petals/usePetals';
 import { features } from '../src/config/features';
 import { feedFormats } from '../src/config/feeds.mjs';
 import { wikiUrl } from '../src/config/sites.mjs';
@@ -20,7 +20,7 @@ const [feed] = feedFormats;
 
 /** Around every page of the blog. A post closes with a line from the library. */
 export function BlogLayout({ reading, children }: { reading: boolean; children: ReactNode }) {
-  useBlossoms();
+  usePetals();
   const { search } = window.location;
   return (
     <SideLayout

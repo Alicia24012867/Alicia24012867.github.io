@@ -54,8 +54,6 @@ export type Dye = {
   hex: string;
   edge: string;
   vein: string;
-  /** The threads at the heart of its blossom. */
-  thread: string;
   /** A soft round light about it, at night. */
   glow?: HTMLCanvasElement;
   /** The colours along its front and its back for each step of light, mixed as they are met. */
@@ -68,7 +66,6 @@ export function dyeOf(hex: string, night: boolean): Dye {
     hex,
     edge: ink(mix(colour, white, 0.1), 0.55),
     vein: ink(colour, 0.42),
-    thread: ink(mix(colour, white, 0.25)),
     glow: night ? glowOf(colour) : undefined,
     shades: [],
     dusk: dusk[night ? 'night' : 'day'],
@@ -154,8 +151,8 @@ const placeY = (x: number, y: number, side: number) =>
   size * (side * x * across.y + y * along.y + height(x, y) * up.y);
 
 /**
- * Draws one petal, `grown` to a part of its size and leaning up from the page by `lean`: at a
- * quarter turn its tip points out at the reader.
+ * Draws one petal, leaning up from the page by `lean`: at a quarter turn its tip points out at the
+ * reader.
  */
 export function drawPetal(
   context: CanvasRenderingContext2D,
@@ -164,7 +161,6 @@ export function drawPetal(
   scale: number,
   alpha: number,
   lean: number,
-  grown = 1,
 ) {
   if (alpha <= 0) return;
   const left = petal.x * scale;
@@ -172,7 +168,7 @@ export function drawPetal(
   context.setTransform(scale, 0, 0, scale, left, top);
 
   turnTo(petal, lean);
-  size = petal.size * grown;
+  size = petal.size;
   curl = petal.curl;
 
   if (dye.glow) {
@@ -263,35 +259,6 @@ export function drawPetal(
       context.stroke();
     }
     if (side === nearer) return;
-  }
-}
-
-/** The fine gold threads at the heart of a blossom. */
-export function drawStamens(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number,
-  turn: number,
-  dye: Dye,
-  scale: number,
-  alpha: number,
-) {
-  context.setTransform(scale, 0, 0, scale, x * scale, y * scale);
-  context.globalAlpha = alpha;
-  context.strokeStyle = dye.thread;
-  context.fillStyle = dye.glow ? '#ffe9b0' : '#f3bd57';
-  context.lineWidth = Math.max(0.5, size * 0.032);
-  for (let index = 0; index < 7; index++) {
-    const way = turn + 0.3 + (index * Math.PI * 2) / 7;
-    const reach = size * (index % 2 ? 0.3 : 0.23);
-    context.beginPath();
-    context.moveTo(0, 0);
-    context.lineTo(Math.sin(way) * reach, -Math.cos(way) * reach);
-    context.stroke();
-    context.beginPath();
-    context.arc(Math.sin(way) * reach, -Math.cos(way) * reach, size * 0.05, 0, Math.PI * 2);
-    context.fill();
   }
 }
 

@@ -6,18 +6,18 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 export const loadPetals = () => import('./PetalField');
 
 /** Where a press writes, picks or slides something rather than touching the page. */
-const fields = 'input, textarea, select, [contenteditable], [data-no-blossoms]';
+const fields = 'input, textarea, select, [contenteditable], [data-no-petals]';
 /** How far, in pixels, and how long, in milliseconds, a finger may stay for a press. */
 const still = 8;
 const brief = 500;
 
-/** Opens a blossom wherever the reader clicks or taps. */
-export function useBlossoms() {
+/** Lets a few petals go wherever the reader clicks or taps. */
+export function usePetals() {
   const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
   useEffect(() => {
     if (calm || !petals.onClick) return;
-    // Followed from the press to its end, so that scrolling, dragging and selecting text open
-    // nothing. Clicks would not do: phones send none for a tap on plain text.
+    // Followed from the press to its end, so that scrolling, dragging and selecting text let none
+    // go. Clicks would not do: phones send none for a tap on plain text.
     let press: { id: number; x: number; y: number; at: number } | undefined;
     const down = ({
       isPrimary,
@@ -44,7 +44,7 @@ export function useBlossoms() {
       if (touch && timeStamp - began.at > brief) return;
       loadPetals().then(
         // Larger under a finger than under a mouse.
-        ({ openAt }) => openAt(clientX, clientY, touch ? { size: 23, tossed: 3 } : undefined),
+        ({ scatter }) => scatter(clientX, clientY, touch ? { size: 22 } : undefined),
         () => {
           // Without the code, offline for one, a click is only a click.
         },

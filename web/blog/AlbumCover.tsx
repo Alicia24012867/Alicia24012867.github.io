@@ -63,7 +63,7 @@ export default function AlbumCover({
   const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [paused, setPaused] = useState(false);
   return (
-    <section data-no-blossoms="" className="album-cover" id="album" aria-label="Memory album cover">
+    <section data-no-petals="" className="album-cover" id="album" aria-label="Memory album cover">
       <SummerScene still={calm || paused} />
       <span className="cover-moon" aria-hidden="true">
         <Moon />

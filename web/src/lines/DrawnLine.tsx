@@ -116,7 +116,7 @@ export default function DrawnLine({ place }: { place: 'epigraph' | 'afterword' }
           className="drawn-another"
           aria-label="Another line"
           title="Another line"
-          data-no-blossoms=""
+          data-no-petals=""
           onClick={() => void another()}
         >
           <Icon name="repeat" />

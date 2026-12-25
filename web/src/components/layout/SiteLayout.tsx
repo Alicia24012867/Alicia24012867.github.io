@@ -3,7 +3,7 @@ import SiteHeader, { type SiteSection } from './SiteHeader';
 import Shore from '../../sky/Shore';
 import { openMusicPanel } from '../music/MusicButton';
 import { playable } from '../music/music';
-import { useBlossoms } from '../petals/useBlossoms';
+import { usePetals } from '../petals/usePetals';
 import { feedFormats } from '../../config/feeds.mjs';
 import { homepageLinks, visibleLinks } from '../../config/links';
 import { profile } from '../../config/profile';
@@ -26,7 +26,7 @@ export default function SiteLayout({
   section: SiteSection;
   children: ReactNode;
 }) {
-  useBlossoms();
+  usePetals();
   return (
     <div className={painted[section] ?? 'paper'}>
       <a className="skip-link" href="#main">

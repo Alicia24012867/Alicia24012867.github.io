@@ -39,7 +39,7 @@ function Sheet({ close }: { close: () => void }) {
   }, []);
   return (
     <dialog
-      data-no-blossoms=""
+      data-no-petals=""
       className="postcard-sheet"
       aria-labelledby="postcard-title"
       ref={ref}

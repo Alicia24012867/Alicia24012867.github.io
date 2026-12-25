@@ -5,17 +5,12 @@ import {
   draught,
   drift,
   leftSky,
-  letGo,
   loosePetal,
-  openBlossom,
-  openness,
-  opens,
   presence,
-  rests,
+  scatterPetals,
   skyCount,
   skyPetal,
   starsFor,
-  tossPetals,
   twinkle,
 } from '../src/components/petals/flight.ts';
 import { petals } from '../src/config/petals.ts';
@@ -29,33 +24,17 @@ const seeded = (seed) => () => {
 };
 const seeds = Array.from({ length: 40 }, (_, seed) => seed);
 
-test('a blossom opens before its five petals let go, one after another', () => {
-  assert.ok(Math.abs(openness(0)) < 1e-9);
-  assert.equal(openness(opens), 1);
-  assert.equal(openness(9), 1);
+test('a click lets its petals go at once, apart from each other and to every side', () => {
   for (const seed of seeds) {
-    const random = seeded(seed);
-    const blossom = openBlossom(300, 200, 22, 1, random);
-    const places = blossom.petals.map(({ angle }) => angle).sort((a, b) => a - b);
-    assert.equal(places.length, 5);
-    places.slice(1).forEach((angle, i) => {
-      assert.ok(Math.abs(angle - places[i] - (Math.PI * 2) / 5) < 1e-9);
-    });
-
-    blossom.age = opens + rests - 0.01;
-    assert.deepEqual(letGo(blossom, random), []);
-    const gone = [];
-    for (; blossom.petals.length > 0; blossom.age += 1 / 60) {
-      assert.ok(blossom.age < 2, 'every petal goes in the end');
-      gone.push(...letGo(blossom, random));
-    }
-    assert.equal(gone.length, 5);
-    for (const petal of gone) {
-      // From its place on the flower, outwards, and without a blink.
-      const [dx, dy] = [petal.x - 300, petal.y - 200];
-      assert.ok(Math.abs(Math.hypot(dx, dy) - petal.size / 2) < 1e-9);
-      assert.ok(petal.vx * dx + petal.vy * dy > 0);
-      assert.equal(presence(petal), 1);
+    const petals = scatterPetals(300, 200, 7, 20, 2, seeded(seed));
+    assert.equal(petals.length, 7);
+    assert.ok(petals.some(({ vx }) => vx > 0) && petals.some(({ vx }) => vx < 0));
+    for (const petal of petals) {
+      const out = Math.hypot(petal.x - 300, petal.y - 200);
+      assert.ok(out >= 14 && out <= 44, `it began ${out} from the pointer`);
+      assert.ok(petal.age === 0 && petal.tone === 2 && petal.size >= 12 && petal.size <= 22);
+      for (let frame = 0; frame < 180; frame++) drift(petal, 1 / 60, 0);
+      assert.ok(petal.vy > 0 && Number.isFinite(petal.angle + petal.roll), 'it sinks in the end');
     }
   }
 });
@@ -81,15 +60,6 @@ test('petals sink, swinging to either side, however often the screen is drawn', 
       assert.ok(Math.hypot(other.x - petal.x, other.y - petal.y) < 12, `${rate} a second`);
     }
   }
-});
-
-test('petals tossed up by a click rise, then fall like the rest', () => {
-  for (const seed of seeds)
-    for (const petal of tossPetals(0, 0, 4, 20, 2, seeded(seed))) {
-      assert.ok(petal.vy < 0 && petal.size < 20 && petal.tone === 2);
-      for (let frame = 0; frame < 180; frame++) drift(petal, 1 / 60, 0);
-      assert.ok(petal.vy > 0 && Number.isFinite(petal.angle + petal.roll));
-    }
 });
 
 test('the breeze always blows in from the sea, with a gust now and then', () => {

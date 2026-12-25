@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { sky as settings } from '../config/sky';
-import { loadPetals } from '../components/petals/useBlossoms';
+import { loadPetals } from '../components/petals/usePetals';
 import { hoursOf, skyAt, skyPeriod } from './hours';
 
 /**
