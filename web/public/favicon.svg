@@ -1,1 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="21" fill="#3a8de0"/><path d="M19 43a10 10 0 0 1-1-20 14 14 0 0 1 26-1 11 11 0 1 1 2 21Z" fill="white"/><path d="m30 27 4 7-8 4 3-6-7-3Z" fill="#9ed4fa"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#226ec5"/>
+      <stop offset="56%" stop-color="#4597e8"/>
+      <stop offset="100%" stop-color="#96ccf9"/>
+    </linearGradient>
+    <radialGradient id="dawn" cx="92%" cy="10%" r="50%">
+      <stop offset="0%" stop-color="#fde3ef" stop-opacity=".8"/>
+      <stop offset="52%" stop-color="#fde3ef" stop-opacity=".2"/>
+      <stop offset="100%" stop-color="#fde3ef" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mist" cx="50%" cy="106%" r="52%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".46"/>
+      <stop offset="65%" stop-color="#e8f5ff" stop-opacity=".14"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff8e0" stop-opacity=".55"/>
+      <stop offset="100%" stop-color="#fff8e0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="star" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fffbe8"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </radialGradient>
+    <clipPath id="tile"><rect width="64" height="64" rx="16"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="64" height="64" fill="url(#sky)"/>
+    <rect width="64" height="64" fill="url(#dawn)"/>
+    <rect width="64" height="64" fill="url(#mist)"/>
+    <circle cx="32" cy="32" r="14" fill="url(#glow)"/>
+    <path d="M49.61 20.56A21.00 21.00 0 1 1 43.44 14.39L43.02 15.04A19.20 19.20 0 1 0 48.96 20.98Z" fill="#fff"/>
+    <circle cx="46.42" cy="17.58" r="2.65" fill="#fff"/>
+    <path d="M32.0 19.0Q34.39 29.27 43.4 32.0Q34.39 34.73 32.0 45.0Q29.61 34.73 20.6 32.0Q29.61 29.27 32.0 19.0Z" fill="url(#star)"/>
+  </g>
+</svg>
