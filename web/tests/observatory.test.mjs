@@ -13,7 +13,7 @@ const entry = {
 };
 
 test('the star map merges the public collections by date and preserves nested paths', () => {
-  const locked = { ...entry, slug: 'secret', locked: '/sealed/secret' };
+  const locked = { ...entry, slug: 'secret', locked: true };
   const stars = makeStars([entry, locked], [locked, { ...entry, date: '2026-10-02' }]);
   assert.deepEqual(
     stars.map((star) => star.path),

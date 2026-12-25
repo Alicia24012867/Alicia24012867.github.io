@@ -108,10 +108,10 @@ function compileShell(shell) {
 /**
  * Article-specific head, cloned into a real static page for every published
  * document. Compile one entry shell, then render each document of the collection.
- * `preload(article, lockedUrl)` adds the links that fetch the document's own files early.
+ * `preload(article)` adds the links that fetch the document's own files early.
  *
  * A locked document's page says only what its listing entry does, with the site's card, and
- * names its sealed file, `lockedUrl`; an unlisted one's page does not even give its title.
+ * that it is locked; an unlisted one's page does not even give its title.
  */
 export function createSharePage(
   shell,
@@ -127,9 +127,8 @@ export function createSharePage(
   ];
   const section = (article) =>
     metaTag('property', 'article:section', collection.sections.byId(article.section).label);
-  return (article, card, lockedUrl) => {
+  return (article, card) => {
     const locked = article.locked === true;
-    if (locked && !lockedUrl) throw new Error('加密文章缺少密文文件：' + article.slug);
     const title = article.unlisted ? lockedTitle(collection.id) : article.title;
     const page = {
       title: title + collection.titleSuffix,
@@ -142,7 +141,7 @@ export function createSharePage(
       articleMeta: (locked
         ? [
             metaTag('name', 'robots', 'noindex'),
-            metaTag('name', 'locked-article', lockedUrl),
+            metaTag('name', 'locked-article', 'true'),
             ...(article.unlisted ? [] : [...dates(article), section(article)]),
           ]
         : [
@@ -152,7 +151,7 @@ export function createSharePage(
             ...article.tags.map((tag) => metaTag('property', 'article:tag', tag)),
           ]
       ).join('\n'),
-      preloads: preload(article, lockedUrl),
+      preloads: preload(article),
     };
     let html = text[0];
     renders.forEach((render, index) => {
@@ -169,8 +168,8 @@ const formulaStyles = 'node_modules/katex/dist/katex.min.css';
  * Once a document page's script runs, it fetches the reader, the document itself and, with
  * formulas, their styles. Naming those files in the page lets the browser fetch them
  * alongside the script instead of after it. Files the entry shell already names are left
- * out, and so is every other document. A locked document's page fetches the form that opens
- * it, `lockedReader`, and its sealed file instead, and nothing that tells what it holds.
+ * out, and so is every other document. A locked document's page fetches what opens it,
+ * `lockedReader`, instead, and nothing that tells what it holds.
  */
 export function pagePreloads(bundle, { root, base = '/', lockedReader }) {
   const chunks = new Map();
@@ -183,7 +182,7 @@ export function pagePreloads(bundle, { root, base = '/', lockedReader }) {
     )
       formulas = output.fileName;
   }
-  return (shell, { moduleId, reader }, article, lockedUrl) => {
+  return (shell, { moduleId, reader }, article) => {
     const named = new Set([...shell.matchAll(/\s(?:src|href)="([^"]*)"/g)].map(([, url]) => url));
     const scripts = new Set();
     const styles = new Set();
@@ -208,15 +207,13 @@ export function pagePreloads(bundle, { root, base = '/', lockedReader }) {
     return [
       ...links(scripts, 'rel="modulepreload"'),
       ...links(styles, 'rel="preload" as="style"'),
-      // Fetched by fetch(), which the page's address matches only with crossorigin.
-      ...(lockedUrl ? links([lockedUrl.slice(base.length)], 'rel="preload" as="fetch"') : []),
     ].join('');
   };
 }
 
 /** One document from one shell; builds reuse createSharePage across a collection. */
-export const sharePageHtml = (shell, article, { card, lockedUrl, ...options }) =>
-  createSharePage(shell, options)(article, card, lockedUrl);
+export const sharePageHtml = (shell, article, { card, ...options }) =>
+  createSharePage(shell, options)(article, card);
 
 /**
  * Every published document gets a real static page and a matching title card, so
@@ -292,8 +289,6 @@ export function sharePlugin(
     article.locked
       ? readSiteCard()
       : requireCard(article, collection, { publicRoot, sky: readSky() });
-  const lockedUrlOf = (collection, article) =>
-    article.locked ? collection.readLocked(article.slug) : undefined;
 
   const pageFile = (basePath, slug) =>
     basePath.slice(1) + shareSegments(slug).join('/') + '/index.html';
@@ -324,7 +319,7 @@ export function sharePlugin(
         };
       },
     },
-    async generateBundle(_options, bundle) {
+    generateBundle(_options, bundle) {
       const preloads = pagePreloads(bundle, { root, base, lockedReader });
       for (const collection of collections) {
         const { collection: id, basePath, readCatalog } = collection;
@@ -339,12 +334,12 @@ export function sharePlugin(
             siteUrl,
             collection: id,
             basePath,
-            preload: (document, lockedUrl) => preloads(shell, collection, document, lockedUrl),
+            preload: (document) => preloads(shell, collection, document),
           });
           this.emitFile({
             type: 'asset',
             fileName: pageFile(basePath, article.slug),
-            source: render(article, card, await lockedUrlOf(collection, article)),
+            source: render(article, card),
           });
         }
       }
@@ -369,13 +364,11 @@ export function sharePlugin(
             'utf8',
           );
           const card = cardFor(article, collection);
-          const lockedUrl = await lockedUrlOf(collection, article);
           const html = sharePageHtml(await server.transformIndexHtml(basePath, shell), article, {
             siteUrl,
             collection: id,
             basePath,
             card,
-            lockedUrl,
           });
           res.statusCode = 200;
           res.setHeader('Content-Type', 'text/html; charset=utf-8');

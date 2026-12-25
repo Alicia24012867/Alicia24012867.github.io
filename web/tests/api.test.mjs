@@ -1,11 +1,24 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import test from 'node:test';
 import { checkApi } from '../scripts/api/check.mjs';
 import { readContract } from '../scripts/api/contract.mjs';
-import { startMockApi } from '../scripts/api/mock.mjs';
+import { createMockApi, startMockApi } from '../scripts/api/mock.mjs';
 import { fixtureBundle, privateName, readPrivate } from '../scripts/content/private.mjs';
+
+/** Serves `answer` on this computer while `body` runs with its address. */
+async function serving(answer, body) {
+  const server = http.createServer(answer);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    return await body(`http://127.0.0.1:${server.address().port}`);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}
 
 test('the made-up private bundle is one the contract describes', () => {
   const { manifest, documents, files } = readPrivate(fixtureBundle);
@@ -39,39 +52,80 @@ test('the stand-in API passes every check of the contract', async () => {
   }
 });
 
-test('a backend that only answers /api/health passes, with nothing else checked', async () => {
-  const lines = [];
-  const server = (await import('node:http')).createServer((req, res) => {
-    res.writeHead(req.url === '/api/health' ? 200 : 404, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, version: 'test', features: [] }));
-  });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+test('a backend that signs no one in learns from headers who is reading', async () => {
+  const blog = await startMockApi({ port: 0, log: () => {}, part: 'blog' });
   try {
-    const counts = await checkApi(`http://127.0.0.1:${server.address().port}`, {
-      log: (line) => lines.push(line),
-    });
-    assert.deepEqual(counts, { passed: 1, failed: 0, skipped: 0 }, lines.join('\n'));
+    const lines = [];
+    const counts = await checkApi(blog.url, { log: (line) => lines.push(line) });
+    assert.equal(counts.failed, 0, lines.join('\n'));
+    assert.ok(counts.passed > 25, `only ${counts.passed} checks ran`);
+    assert.doesNotMatch(lines.join('\n'), /^(?:auth|private) · /m);
   } finally {
-    server.close();
+    await blog.close();
   }
 });
 
-test('a wrong answer is reported, with what the contract wanted', async () => {
-  const lines = [];
-  const server = (await import('node:http')).createServer((req, res) => {
-    res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ ok: 'yes', features: [] }));
-  });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  try {
-    const counts = await checkApi(`http://127.0.0.1:${server.address().port}`, {
-      log: (line) => lines.push(line),
-    });
-    assert.equal(counts.failed, 1);
-    const said = lines.join('\n');
-    assert.match(said, /\/ok must be equal to constant/);
-    assert.match(said, /must have required property 'version'/);
-  } finally {
-    server.close();
-  }
+test('beside a backend, only the sign-in part says who is reading', async () => {
+  const signIn = createMockApi({ log: () => {}, part: 'sign-in' });
+  const seen = [];
+  const backend = (req, res) => {
+    const named = Object.entries(req.headers).filter(([name]) => name.startsWith('x-reader-'));
+    seen.push([req.url, Object.fromEntries(named)]);
+    res.end();
+  };
+  await serving(
+    (req, res) => signIn(req, res, () => backend(req, res)),
+    async (site) => {
+      const claims = { 'x-reader-id': 'mock-admin', 'x-reader-groups': 'admin' };
+      const as = (role) => ({ headers: { ...claims, cookie: `mock-session=${role}` } });
+      await fetch(`${site}/api/comments`, { headers: claims });
+      await fetch(`${site}/api/comments`, as('friend'));
+      await fetch(`${site}/api/comments`, as('guest'));
+      assert.deepEqual(seen, [
+        ['/api/comments', {}],
+        [
+          '/api/comments',
+          { 'x-reader-id': 'mock-friend', 'x-reader-name': 'Mei', 'x-reader-groups': 'friends' },
+        ],
+        ['/api/comments', { 'x-reader-id': 'mock-guest', 'x-reader-name': 'Visitor' }],
+      ]);
+      // Signing in and locked documents never reach the backend.
+      const me = await fetch(`${site}/api/me`, { headers: claims });
+      assert.deepEqual(await me.json(), { user: null });
+      const letter = `${site}/api/private/document?path=%2Fblog%2Fcontract-family%2F`;
+      assert.equal((await fetch(letter, { headers: claims })).status, 401);
+      assert.equal((await fetch(letter, as('friend'))).status, 403);
+      assert.equal((await fetch(letter, as('family'))).status, 200);
+      assert.equal(seen.length, 3);
+    },
+  );
 });
+
+test('a backend that only answers /api/health passes, with nothing else checked', () =>
+  serving(
+    (req, res) => {
+      res.writeHead(req.url === '/api/health' ? 200 : 404, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, version: 'test', features: [] }));
+    },
+    async (site) => {
+      const lines = [];
+      const counts = await checkApi(site, { log: (line) => lines.push(line) });
+      assert.deepEqual(counts, { passed: 1, failed: 0, skipped: 0 }, lines.join('\n'));
+    },
+  ));
+
+test('a wrong answer is reported, with what the contract wanted', () =>
+  serving(
+    (_req, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ ok: 'yes', features: [] }));
+    },
+    async (site) => {
+      const lines = [];
+      const counts = await checkApi(site, { log: (line) => lines.push(line) });
+      assert.equal(counts.failed, 1);
+      const said = lines.join('\n');
+      assert.match(said, /\/ok must be equal to constant/);
+      assert.match(said, /must have required property 'version'/);
+    },
+  ));

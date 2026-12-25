@@ -28,7 +28,7 @@
     "stars": "python3 scripts/stars.py",
     "api:mock": "node scripts/api/mock.mjs",
     "api:check": "node scripts/api/check.mjs",
-    "api:issuer": "node --disable-warning=ExperimentalWarning scripts/api/issuer.mjs"
+    "api:issuer": "node scripts/api/issuer.mjs"
   },
   "dependencies": {
     "@giscus/react": "3.1.0",

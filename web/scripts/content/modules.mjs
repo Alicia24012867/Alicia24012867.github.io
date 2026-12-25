@@ -1,8 +1,8 @@
 /**
- * What a listing may say about a locked document: its address, title, dates and section. The
- * rest is in its sealed file, at `url`, with placeholders here so every reader keeps one shape.
+ * What a listing may say about a locked document: its address, title, dates and section, with
+ * placeholders for the rest, so that every reader gets one shape.
  */
-function lockedSummary({ slug, title, date, updated, pin, section, share }, url) {
+function lockedSummary({ slug, title, date, updated, pin, section, share }) {
   return {
     slug,
     title,
@@ -18,13 +18,13 @@ function lockedSummary({ slug, title, date, updated, pin, section, share }, url)
     wordCount: 0,
     hasMath: false,
     ...(share && { share }),
-    locked: url,
+    locked: true,
   };
 }
 
 /**
- * Everything a locked document's reader needs, for sealing: `html` names its sealed files,
- * and `files` gives each one's own name, for saving it.
+ * Everything the reader of a locked document gets once it opens: `html` names its photos and
+ * attachments by their private addresses, and `files` gives each one's own name, for saving it.
  */
 export function lockedPayload(
   { searchText, locked, level, unlisted, share, ...article },
@@ -35,13 +35,13 @@ export function lockedPayload(
 }
 
 /**
- * Small listing metadata and lazy, per-document payloads. Locked documents open from their
- * sealed file, `lockedUrl(slug)`, instead of a module; unlisted ones only from their own page.
+ * Small listing metadata and lazy, per-document payloads. The text of a locked document comes
+ * from the sign-in service, never from a module; an unlisted one has only its own page.
  */
-export function listingModule({ articles }, moduleId, lockedUrl = () => undefined) {
+export function listingModule({ articles }, moduleId) {
   const listed = articles.filter((article) => !article.unlisted);
   const summaries = listed.map((article) => {
-    if (article.locked) return lockedSummary(article, lockedUrl(article.slug));
+    if (article.locked) return lockedSummary(article);
     const { html, headings, backlinks, searchText, ...summary } = article;
     return summary;
   });
@@ -83,7 +83,7 @@ export function titlesModule({ articles }) {
   return `export default ${JSON.stringify(listed.map(({ slug, title }) => [slug, title]))};`;
 }
 
-/** Full text for searching; a locked document's text never leaves its sealed file. */
+/** Full text for searching, which everyone gets: locked documents have none in it. */
 export function searchModule({ articles }) {
   const open = articles.filter((article) => !article.locked);
   return `export default ${JSON.stringify(Object.fromEntries(open.map((article) => [article.slug, article.searchText])))};`;

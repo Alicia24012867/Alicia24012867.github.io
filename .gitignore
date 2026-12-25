@@ -1,6 +1,6 @@
 node_modules/
 dist/
-# Locked documents in plain form, for the blog API: only the server gets them.
+# Locked documents, which readers get only once they have signed in: only the server has them.
 dist-private/
 # Locked documents: a clone of the private locked-articles repository.
 content/locked/

@@ -1,7 +1,9 @@
 import { defineConfig } from 'vite';
 import { published } from './src/config/sites.mjs';
+import { mockApiPlugin } from './scripts/api/mock.mjs';
 import { repoRoot } from './scripts/content/paths.mjs';
 import { articlesPlugin } from './scripts/content/plugin.mjs';
+import { privatePlugin } from './scripts/content/private.mjs';
 import { sharePlugin } from './scripts/content/share.mjs';
 import { sitemapPlugin } from './scripts/content/sitemap.mjs';
 import { sideSite } from './scripts/side-site.mjs';
@@ -17,6 +19,8 @@ const notes = articlesPlugin({
   lockedDirectory: 'content/locked/notes',
   lockedLevels: 'content/locked/access.yml',
 });
+// The text of locked ones, for the sign-in service, beside the blog's, which is built first.
+const privateNotes = privatePlugin([notes.api], { directory: '../dist-private/wiki' });
 
 export default defineConfig(
   sideSite('wiki', {
@@ -32,6 +36,9 @@ export default defineConfig(
         lockedReader: '../src/content/locked/LockedArticle.tsx',
       }),
       sitemapPlugin([notes.api], published.wiki),
+      privateNotes,
+      // The dev server signs readers in itself, with made-up ones.
+      mockApiPlugin(privateNotes.api),
     ],
   }),
 );

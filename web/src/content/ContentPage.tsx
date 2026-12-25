@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { features } from '../config/features';
-import { site } from '../config/sites.mjs';
 import { contentPageMeta } from './meta';
 import { unlistedSummary } from './locked/unlisted';
 import { slugFromLocation, type Collection } from './urls';
@@ -13,13 +11,6 @@ type Loaders = {
   loadReader: () => Promise<{ default: Reader }>;
 };
 type Locked = typeof import('./locked/LockedArticle').default;
-
-// The page that opens locked documents loads only for them: with the blog API, signing in
-// opens them; before it, and on the wiki, which has no such API, a password does.
-const loadLocked = (): Promise<{ default: Locked }> =>
-  features.private && site === 'blog'
-    ? import('./locked/PrivateArticle')
-    : import('./locked/LockedArticle');
 
 /**
  * A collection's pages: its list, each of its documents, and the word that an address has none. The
@@ -64,7 +55,6 @@ export default function ContentPage({
           Loading={Loading}
           Alone={Alone}
           summary={summary}
-          url={summary.locked}
           section={section}
           loadReader={loadReader}
           titleSuffix={titles.suffix}
@@ -118,14 +108,14 @@ function ArticlePage({
   return <Loading summary={summary} failed={failed} />;
 }
 
-/** A locked document, behind the form that opens it. */
+/** A locked document, behind the way to sign in, which loads only for such documents. */
 function LockedPage(props: Parameters<Locked>[0]) {
   const [Locked, setLocked] = useState<Locked>();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    loadLocked().then(
+    import('./locked/LockedArticle').then(
       (module) => {
         if (!cancelled) setLocked(() => module.default);
       },

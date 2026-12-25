@@ -7,14 +7,16 @@ import sharp from 'sharp';
 import { fixtureBundle, readPrivate } from '../content/private.mjs';
 
 /**
- * A stand-in for the blog API (server/) that answers as docs/api/openapi.yaml says, so the
- * site's pages can be made and tried before the real backend exists. Everything lives in
- * memory and starts over with the server. Signing in picks one of a few made-up readers at
- * /api/mock/login instead of going to auth.nymphilia.com, and emails are written to the log.
+ * A stand-in for all that answers under /api, as docs/api/openapi.yaml says: the sign-in
+ * service, and the blog API (server/), so that the site's pages can be made and tried before the
+ * real backend exists. Everything lives in memory and starts over with the server. Signing in
+ * picks one of a few made-up readers at /api/mock/login instead of going to auth.nymphilia.com,
+ * and emails are written to the log.
  *
- * The dev server answers /api with it, unless BLOG_API names a backend to pass /api to:
+ * The dev server answers /api with it. Where BLOG_API names a backend, the stand-in only signs
+ * readers in and opens locked documents, and the backend does the rest:
  *
- *   BLOG_API=http://localhost:8080 npm run dev
+ *   BLOG_API=http://localhost:8080 npm run dev:blog
  *
  * `npm run api:mock` runs it on its own, with only the made-up documents of
  * docs/api/fixtures/private, for the checker (scripts/api/check.mjs).
@@ -125,6 +127,25 @@ const text = (value, name, { min = 0, max }) => {
 const safeNext = (next) =>
   typeof next === 'string' && /^\/(?![/\\])/.test(next) && next.length <= 2000 ? next : '/';
 
+// The sign-in service's part of /api; the rest is the blog API's.
+const signingIn = /^\/api\/(?:me$|(?:auth|mock|private)\/)/;
+
+/** Who is reading, as Caddy tells the blog API: no headers for someone who hasn't signed in. */
+export const readerHeaders = (user) =>
+  user
+    ? {
+        'x-reader-id': user.id,
+        'x-reader-name': encodeURIComponent(user.name),
+        ...(user.groups.length && { 'x-reader-groups': user.groups.join(',') }),
+      }
+    : {};
+const readerFrom = (headers) => {
+  if (!headers['x-reader-id']) return null;
+  const groups = headers['x-reader-groups']?.split(',') ?? [];
+  const name = decodeURIComponent(headers['x-reader-name']);
+  return { id: headers['x-reader-id'], name, groups, admin: groups.includes('admin') };
+};
+
 /** Two soft skies for the made-up moments, drawn rather than shipped. */
 const sky = (top, bottom) =>
   Buffer.from(
@@ -135,8 +156,12 @@ const sky = (top, bottom) =>
  * The stand-in API as Connect middleware: it answers /api and passes everything else on.
  * `readBundle` gives the site's own private bundle (scripts/content/private.mjs); the made-up
  * documents join it. `log` shows the emails it would send.
+ *
+ * On the server two programs share this work, and `part` names one of them: 'sign-in' passes
+ * every request on that isn't its own, with who is reading in the headers, and 'blog' answers
+ * those requests.
  */
-export function createMockApi({ readBundle, log = (message) => console.log(message) } = {}) {
+export function createMockApi({ readBundle, log = (message) => console.log(message), part } = {}) {
   let fixtures;
   const readFixtures = () => (fixtures ??= readPrivate(fixtureBundle));
   /** The site's documents and the made-up ones, which share the site's levels when they can. */
@@ -411,7 +436,10 @@ export function createMockApi({ readBundle, log = (message) => console.log(messa
         json: {
           ok: true,
           version: 'mock',
-          features: ['auth', 'private', 'comments', 'stats', 'moments', 'subscriptions'],
+          features: [
+            ...(part === 'blog' ? [] : ['auth', 'private']),
+            ...['comments', 'stats', 'moments', 'subscriptions'],
+          ],
         },
       }),
     ],
@@ -421,7 +449,7 @@ export function createMockApi({ readBundle, log = (message) => console.log(messa
       'GET',
       '/api/auth/login',
       (ctx) => ({
-        status: 302,
+        status: 303,
         headers: {
           Location: `/api/mock/login?next=${encodeURIComponent(safeNext(ctx.url.searchParams.get('next')))}`,
         },
@@ -439,11 +467,6 @@ export function createMockApi({ readBundle, log = (message) => console.log(messa
         ctx.setCookie(sessionCookie, '', 0);
         return { json: { redirect: `${ctx.origin}/` } };
       },
-    ],
-    [
-      'POST',
-      '/api/auth/backchannel-logout',
-      () => fail(400, 'The stand-in API trusts no issuer, so no logout token is valid.'),
     ],
     ['GET', '/api/me', (ctx) => ({ json: { user: ctx.user } })],
     [
@@ -496,7 +519,7 @@ export function createMockApi({ readBundle, log = (message) => console.log(messa
         return {
           headers: {
             'Content-Type': file.type,
-            'Cache-Control': 'private, max-age=86400',
+            'Cache-Control': 'private, no-cache',
             'X-Content-Type-Options': 'nosniff',
           },
           body: fs.readFileSync(files.get(name)),
@@ -968,18 +991,19 @@ export function createMockApi({ readBundle, log = (message) => console.log(messa
         outgoing.push(`${name}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax`);
       },
     };
-    const role = ctx.cookies.get(sessionCookie);
-    const reader = role && Object.hasOwn(mockReaders, role) ? mockReaders[role] : null;
-    ctx.user = reader
-      ? {
-          id: reader.id,
-          name: reader.name,
-          groups: reader.groups,
-          admin: reader.groups.includes('admin'),
-        }
-      : null;
+    const own = signingIn.test(url.pathname) ? 'sign-in' : 'blog';
+    if (part !== 'blog') {
+      // No one but the sign-in service says who is reading.
+      for (const name of Object.keys(req.headers))
+        if (name.startsWith('x-reader-')) delete req.headers[name];
+      const role = ctx.cookies.get(sessionCookie);
+      if (role && Object.hasOwn(mockReaders, role))
+        Object.assign(req.headers, readerHeaders(mockReaders[role]));
+      if (part && own !== part) return next();
+    }
     let answer;
     try {
+      ctx.user = readerFrom(req.headers);
       await seed();
       const route = routes.find(([method, path]) => {
         if (method !== req.method) return false;
@@ -988,10 +1012,9 @@ export function createMockApi({ readBundle, log = (message) => console.log(messa
         if (match) ctx.params = match.slice(1).map(decodeURIComponent);
         return !!match;
       });
-      if (!route) fail(404, 'No such address in the API.');
-      // Changes come from the site's own pages; the issuer's logout notice comes from its server.
-      const changes = !['GET', 'HEAD'].includes(req.method);
-      if (changes && url.pathname !== '/api/auth/backchannel-logout') {
+      if (!route || (part && own !== part)) fail(404, 'No such address in the API.');
+      // Changes come from the site's own pages.
+      if (!['GET', 'HEAD'].includes(req.method)) {
         let origin;
         try {
           origin = new URL(req.headers.origin ?? '').host;
@@ -1064,9 +1087,10 @@ function pickerPage(next) {
 }
 
 /**
- * The dev server's /api: the stand-in API with the site's own private bundle, or, when BLOG_API
- * names a backend such as http://localhost:8080, that backend. Requests keep the dev server's
- * Host, so the backend's BLOG_SITE_ORIGIN is the dev server's address.
+ * The dev server's /api: the stand-in API with the site's own private bundle, and for all that
+ * the sign-in service does not answer, the backend that BLOG_API names, such as
+ * http://localhost:8080. Requests keep the dev server's Host, so the backend's
+ * BLOG_SITE_ORIGIN is the dev server's address.
  */
 export function mockApiPlugin(privateApi) {
   const backend = process.env.BLOG_API;
@@ -1078,14 +1102,12 @@ export function mockApiPlugin(privateApi) {
     },
     configureServer(server) {
       const logger = server.config.logger;
-      if (backend) {
-        logger.info(`  /api 交给 ${backend}`);
-        return;
-      }
+      if (backend) logger.info(`  /api 交给 ${backend}，登录和私密文章除外`);
       server.middlewares.use(
         createMockApi({
           readBundle: () => privateApi.readBundle(),
           log: (message) => logger.info(message, { timestamp: true }),
+          part: backend && 'sign-in',
         }),
       );
     },
@@ -1093,8 +1115,8 @@ export function mockApiPlugin(privateApi) {
 }
 
 /** The stand-in API on its own, with the made-up documents alone, at `port` (0 picks one). */
-export async function startMockApi({ port = 8787, host = '127.0.0.1', log } = {}) {
-  const api = createMockApi({ log });
+export async function startMockApi({ port = 8787, host = '127.0.0.1', log, part } = {}) {
+  const api = createMockApi({ log, part });
   const server = http.createServer((req, res) =>
     api(req, res, () => {
       res.statusCode = 404;

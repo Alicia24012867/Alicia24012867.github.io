@@ -3,12 +3,11 @@ import { articlePath, type Collection } from '../urls';
 import type { ArticleSummary } from '../types';
 
 /**
- * An unlisted locked document is in no listing: only its own page names its sealed file, and
- * everything else about it, its title too, stays sealed until the password opens it.
+ * An unlisted locked document is in no listing: only its own page says that there is one, and
+ * everything else about it, its title too, comes once it opens.
  */
 export function unlistedSummary(collection: Collection, slug: string): ArticleSummary | undefined {
-  const locked = document.querySelector('meta[name="locked-article"]')?.getAttribute('content');
-  if (!locked) return undefined;
+  if (!document.querySelector('meta[name="locked-article"]')) return undefined;
   const image = document.querySelector('meta[property="og:image"]')?.getAttribute('content');
   return {
     slug,
@@ -25,6 +24,6 @@ export function unlistedSummary(collection: Collection, slug: string): ArticleSu
     wordCount: 0,
     hasMath: false,
     share: { path: articlePath(collection, slug), image: image ?? '' },
-    locked,
+    locked: true,
   };
 }

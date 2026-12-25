@@ -108,12 +108,15 @@ function worker() {
       listeners.message(event);
       await settle(event);
     },
-    /** What the page gets for a request, once the worker has finished with it. */
-    async get(path, { mode = 'cors', method = 'GET', headers = {} } = {}) {
+    /**
+     * What the page gets for a request, once the worker has finished with it. `preload` is the
+     * answer to what the browser asked before the worker (navigation preload).
+     */
+    async get(path, { mode = 'cors', method = 'GET', headers = {}, preload } = {}) {
       let answer;
       const event = {
         request: { url: new URL(path, site).href, mode, method, headers: new Headers(headers) },
-        preloadResponse: Promise.resolve(undefined),
+        preloadResponse: Promise.resolve(preload),
         pending: [],
         respondWith: (promise) => (answer = promise),
         waitUntil: (promise) => event.pending.push(promise),
@@ -231,14 +234,28 @@ test('other sites, other methods and partial requests are left to the browser', 
   assert.equal(await sw.get('/feed.xml'), 'browser');
 });
 
-test('the blog API is never kept, not even a page it sends a reader to', async () => {
+test('what /api/ answers is never kept, not even as a page', async () => {
   const sw = worker();
-  assert.equal(await sw.get('/api/auth/login?next=%2F', { mode: 'navigate' }), 'browser');
-  assert.equal(
-    await sw.get('/api/private/files/0123456789abcdef.pdf', { mode: 'navigate' }),
-    'browser',
-  );
+  sw.network.files.set('/offline.html', page('Offline'));
+  await sw.lifecycle();
   assert.equal(await sw.get('/api/me'), 'browser');
+  const letter = '/api/private/files/0123456789abcdef.html';
+  sw.network.files.set(letter, page('Letter'));
+  assert.equal((await sw.get(letter, { mode: 'navigate' })).body, '<title>Letter</title>');
+  assert.deepEqual(sw.kept('alicia-pages-v1'), []);
+  sw.network.online = false;
+  assert.equal((await sw.get(letter, { mode: 'navigate' })).body, '<title>Offline</title>');
+});
+
+test('the browser asks for a page once, above all for one that signs someone in', async () => {
+  const sw = worker();
+  await sw.lifecycle();
+  sw.network.fetched.length = 0;
+  for (const path of ['/api/auth/callback?code=once', '/blog/moments/']) {
+    const preload = new Response('here already', { status: 200 });
+    assert.equal((await sw.get(path, { mode: 'navigate', preload })).body, 'here already');
+  }
+  assert.deepEqual(sw.network.fetched, []);
 });
 
 test('a full cache lets its oldest copies go', async () => {

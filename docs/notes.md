@@ -50,7 +50,7 @@ tags: [优化, 机器学习]
 | `机器学习/深度学习/网络.md`     | 机器学习    | `/机器学习/深度学习/网络/`     |
 | `零散想法.md`                   | Other notes | `/零散想法/`                   |
 
-笔记原来在 `nymphilia.com/notes/` 下。每篇公开笔记的旧地址都会转到新地址，连同 `?q=` 和 `#章节`（`scripts/content/moved.mjs`），更早的 `/notes/?post=` 也一样。主题文件夹不要叫 `assets`、`fonts`、`images` 或 `locked`，这几个名字已经用来放网站自己的文件。
+笔记原来在 `nymphilia.com/notes/` 下。每篇公开笔记的旧地址都会转到新地址，连同 `?q=` 和 `#章节`（`scripts/content/moved.mjs`），更早的 `/notes/?post=` 也一样。主题文件夹不要叫 `api`、`assets`、`fonts` 或 `images`，这几个名字网站自己要用。
 
 浏览器会自动编码中文地址，旧的 `?post=` 地址仍然有效。文件名及相对路径决定地址，改标题不会改变地址；移动文件或重命名目录会改变地址。新增或修改笔记后运行 `npm run share:cards` 更新分享图，详见 [分享图与静态分享地址](sharing.md)。分区名支持中文、英文、空格和标点，保留大小写，请保持命名一致。
 
@@ -118,13 +118,13 @@ tags: [优化, 机器学习]
 
 改名或移动后的旧地址不会自动重定向；地址稳定性有要求时优先保留文件路径，只修改标题与正文。删除一个分区的最后一篇笔记后，可直接移除空目录。
 
-## 加密笔记
+## 私密笔记
 
-只给知道密码的人看的笔记放在私有仓库克隆出的 `content/locked/notes/` 下，规则与加密文章相同，见 [加密文章](writing.md#加密文章)。分区同样由第一层文件夹决定：`content/locked/notes/source/x7k2.md` 归入 Source code，地址为 `wiki.nymphilia.com/source/x7k2/`；直接放在 `content/locked/notes/` 下的归入 Other notes。
+只给一部分人看的笔记放在私有仓库克隆出的 `content/locked/notes/` 下，登录后才能读，规则与私密文章相同，见 [私密文章](writing.md#私密文章)。分区同样由第一层文件夹决定：`content/locked/notes/source/x7k2.md` 归入 Source code，地址为 `wiki.nymphilia.com/source/x7k2/`；直接放在 `content/locked/notes/` 下的归入 Other notes。
 
-- 加密笔记与公开笔记同列一个分区，带 `Locked` 标记；只有标题参与搜索，正文不进入全文索引。
-- 加密笔记之间的互链和反向链接照常工作；公开笔记的 `Linked from` 不列出加密笔记。公开笔记链接加密笔记时写网址，例如 `/notes/source/x7k2/`。
-- 加密笔记没有 History 和 Suggest an edit，因为原文在私有仓库里；博客的搜索和主页站的天文台也不列出它们。
+- 私密笔记与公开笔记同列一个分区，带 `Locked` 标记；只有标题参与搜索，正文不进入全文索引。
+- 私密笔记之间的互链和反向链接照常工作；公开笔记的 `Linked from` 不列出私密笔记。公开笔记链接私密笔记时写网址，例如 `/notes/source/x7k2/`。
+- 私密笔记没有 History 和 Suggest an edit，因为原文在私有仓库里；博客的搜索和主页站的天文台也不列出它们。
 
 ## 维护与测试
 

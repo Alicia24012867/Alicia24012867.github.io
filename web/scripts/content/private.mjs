@@ -4,29 +4,28 @@ import path from 'node:path';
 import { repoRoot } from './paths.mjs';
 
 /**
- * The site's documents for the blog API (server/), which needs two things a static site can't
- * give it: which pages there are, so it takes comments and likes for those alone, and the text
- * of locked documents, which it shows to signed-in readers whose groups reach their level.
+ * What a site must not publish: the text of its locked documents, with their photos and
+ * attachments. auth.nymphilia.com reads them, and answers for them at the site's own address
+ * once a reader has signed in whose groups reach a document's level. The blog API (server/)
+ * reads there which pages there are, and takes comments and likes for those alone.
  *
- * Each build writes them to dist-private/, beside dist/ and never inside it. The deploy hands
- * that folder to the server as the release's private/ part, which only the API reads:
+ * Each build writes them to dist-private/ (the wiki's to dist-private/wiki/), beside dist/ and
+ * never inside it. The deploy hands that folder to the server as the release's private/ part:
  *
  *   manifest.json             every page; the levels; each file's type and level
- *   documents/<hash>.json     a locked document's reading payload, as the API answers it
+ *   documents/<hash>.json     a locked document's reading payload, as it is answered
  *   files/<hash>.<extension>  a photo, a smaller copy of one, or an attachment
  *
  * docs/api/README.md describes it, and PrivateManifest in docs/api/openapi.yaml checks it.
  */
 
-/** A bundle of made-up documents, for the stand-in API and the contract tests of the backend. */
+/** A bundle of made-up documents, for the stand-in API and the contract tests. */
 export const fixtureBundle = path.join(repoRoot, 'docs/api/fixtures/private');
-/** Where the API serves the photos and attachments of locked documents. */
+/** Where the photos and attachments of locked documents are, on the site's own address. */
 export const PRIVATE_FILES = '/api/private/files/';
 export const PRIVATE_VERSION = 1;
 /** Without access.yml, locked documents have one level: the sign-in service's group of friends. */
 export const DEFAULT_LEVEL = 'friends';
-// A reader reaches a level through the group of the same name, so it is named as groups are.
-const levelName = /^[a-z][a-z0-9-]{0,31}$/;
 
 const types = {
   avif: 'image/avif',
@@ -68,14 +67,9 @@ export async function privateBundle(collections, warn) {
   const parts = await Promise.all(
     collections.map((collection) => collection.readPrivate(PRIVATE_FILES, warn)),
   );
-  // Blog and Notes read the same access.yml.
+  // Every collection reads the same access.yml.
   const named = parts.find((part) => part.levels.length)?.levels ?? [];
   const levels = named.length ? named : [DEFAULT_LEVEL];
-  // Build logs are public, so this names no level.
-  if (!levels.every((level) => levelName.test(level)))
-    throw new Error(
-      'content/locked/access.yml: 等级名要和登录服务里的分组名相同，以小写字母开头，只用小写字母、数字和 -',
-    );
   const pages = [];
   const documents = new Map();
   const files = new Map();

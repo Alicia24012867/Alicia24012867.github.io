@@ -5,30 +5,41 @@ import sharp from 'sharp';
 import { fixtureBundle, readPrivate } from '../content/private.mjs';
 import { Browser } from './browser.mjs';
 import { readContract } from './contract.mjs';
+import { readerHeaders } from './mock.mjs';
 
 /**
- * Checks a blog API against docs/api/openapi.yaml, feature by feature: those its /api/health
- * names, or those `--only` picks. Each check makes real requests and compares every answer with
- * the contract.
+ * Checks what answers under /api against docs/api/openapi.yaml, feature by feature: those its
+ * /api/health names, or those `--only` picks. Each check makes real requests and compares every
+ * answer with the contract.
  *
- *   npm run api:check -- http://localhost:8080                 # a backend
+ *   npm run api:check -- http://localhost:8080                 # the blog API
  *   npm run api:check -- http://localhost:8080 --only comments  # one feature
  *
- * A real backend signs readers in through the contract tests' sign-in service
- * (scripts/api/issuer.mjs, at --issuer), runs with docs/api/fixtures/private as its
- * private bundle, and starts with an empty database: the checks leave comments and the like
- * behind. The stand-in API (scripts/api/mock.mjs) signs in its own way and needs none of this.
+ * The blog API runs with docs/api/fixtures/private as its private bundle, and starts with an
+ * empty database: the checks leave comments and the like behind. It signs no one in, so the
+ * checks tell it who is reading in headers, as Caddy does.
+ *
+ * Signing in and locked documents (auth, private) are the sign-in service's part. Its program for
+ * these checks (scripts/api/issuer.mjs) answers at the site's address too, and lists its made-up
+ * readers at --issuer. The stand-in API (scripts/api/mock.mjs) does all of it in its own way.
  */
 
 export const features = ['auth', 'private', 'comments', 'stats', 'moments', 'subscriptions'];
 const titles = {
   health: '健康检查',
-  auth: '登录和会话（R3）',
-  private: '私密文章（R4）',
-  comments: '评论和留言簿（R5）',
-  stats: '阅读量和点赞（R6）',
-  moments: 'Moments（R7）',
-  subscriptions: '邮件订阅（R8）',
+  auth: '登录',
+  private: '私密文章',
+  comments: '评论和留言簿（R3）',
+  stats: '阅读量和点赞（R4）',
+  moments: 'Moments（R5）',
+  subscriptions: '邮件订阅（R6）',
+};
+// Who reads, where headers say so. The names are not ASCII: a backend has to decode them.
+const named = {
+  admin: { id: 'contract-admin', name: '测试管理员', groups: ['admin'] },
+  family: { id: 'contract-family', name: '测试家人', groups: ['family'] },
+  friend: { id: 'contract-friend', name: '测试朋友', groups: ['friends'] },
+  guest: { id: 'contract-guest', name: '测试访客', groups: [] },
 };
 
 class Failure extends Error {}
@@ -126,21 +137,15 @@ export async function checkApi(
   const left = features.filter((feature) => wanted.includes(feature) && !declared.has(feature));
   if (left.length) log(`  （/api/health 没有列出 ${left.join('、')}，这些功能不检查）`);
   if (!chosen.length) return counts;
-  if (chosen.some((feature) => feature !== 'auth') && !declared.has('auth')) {
-    counts.failed++;
-    log(`  ✗ 其他功能都需要登录：先完成 auth`);
-    return counts;
-  }
 
-  // Readers, and how each one signs in.
-  const roles = mock
-    ? ['admin', 'family', 'friend', 'guest']
-    : ['admin', 'family', 'friend', 'guest', 'leaver'];
+  // Readers, and how each one signs in, where someone signs them in at all.
+  const signsIn = declared.has('auth');
+  const roles = ['admin', 'family', 'friend', 'guest'];
   const expectedGroups = { admin: 'admin', family: 'family', friend: 'friends', leaver: 'friends' };
   let provider;
   let people = {};
   let clientId;
-  if (!mock) {
+  if (signsIn && !mock) {
     let listing;
     try {
       const response = await fetch(new URL('/contract/readers', issuer));
@@ -152,34 +157,38 @@ export async function checkApi(
       counts.failed++;
       log(
         `  ✗ 找不到测试用登录服务 ${issuer}\n` +
-          `      先在另一个终端运行：npm run api:issuer -- --site ${site.origin}\n` +
-          `      再用 BLOG_OIDC_ISSUER=${issuer} 启动后端`,
+          `      它由 npm run api:issuer 启动；换过端口的话，用 --issuer 指明`,
       );
       return counts;
     }
     // The service only sends readers back to the address it was started for.
     if (listing.site !== site.origin) {
       counts.failed++;
-      log(
-        `  ✗ 测试用登录服务是为 ${listing.site} 启动的，不是 ${site.origin}\n` +
-          `      重新启动它：npm run api:issuer -- --site ${site.origin}`,
-      );
+      log(`  ✗ 测试用登录服务是为 ${listing.site} 启动的，不是 ${site.origin}`);
       return counts;
     }
     people = listing.readers;
     clientId = listing.clientId;
+  }
+  /** Turns a reader off at the sign-in service, or on, on a device that it then knows. */
+  async function turn(role, way) {
+    const answer = await fetch(new URL(`/contract/readers/${role}/${way}`, issuer), {
+      method: 'POST',
+    });
+    expect(answer.ok, `测试用登录服务没有回答 ${role}/${way}：${answer.status}`);
+    return answer.json();
   }
   const browsers = {};
   const browser = (role) => (browsers[role] ??= new Browser(`${role} ${run}`));
   const fresh = (name) => new Browser(`${name} ${run} ${crypto.randomBytes(3).toString('hex')}`);
 
   /**
-   * Signs `reader` in, as a browser does: to the backend's login, through the sign-in service,
-   * back to the callback. Answers where it ended up.
+   * Signs `reader` in, as a browser does: to the site's login, through the sign-in service, back
+   * to the callback. Answers where it ended up.
    */
   async function signIn(reader, role, next = '/blog/') {
     const start = await reader.request(at(`/api/auth/login?next=${encodeURIComponent(next)}`));
-    expect(start.status === 302 && start.location, `登录应跳转（302）\n${start.summary}`);
+    expect(start.status === 303 && start.location, `登录应跳转（303）\n${start.summary}`);
     let url = start.location;
     if (mock) {
       // The stand-in's own page of readers takes the place of the sign-in service.
@@ -187,8 +196,9 @@ export async function checkApi(
       chosen.search = url.search;
       url = chosen;
     } else {
-      // The reader's device is already known to the sign-in service, so no page stops them.
-      reader.setCookie(issuer, people[role].cookie);
+      // The sign-in service already knows the reader's browser, so no page stops them. Each
+      // browser is known on its own: signing one out leaves the others be.
+      reader.setCookie(issuer, (await turn(role, 'on')).cookie);
       const issuerOrigin = new URL(issuer).origin;
       expect(url.origin === issuerOrigin, `登录应跳到 ${issuerOrigin}，实际是 ${url.origin}`);
       for (let hops = 0; url.origin === issuerOrigin; hops++) {
@@ -196,7 +206,7 @@ export async function checkApi(
         const step = await reader.request(url);
         expect(
           step.status >= 300 && step.status < 400 && step.location,
-          `登录服务没有跳回后端：${step.summary}`,
+          `登录服务没有跳回网站：${step.summary}`,
         );
         url = step.location;
       }
@@ -216,7 +226,12 @@ export async function checkApi(
   }
   const signedIn = new Map();
   /** A reader signed in as `role`, once; later checks that need them fail with the reason. */
-  function reader(role) {
+  async function reader(role) {
+    if (!signsIn)
+      return {
+        browser: (browsers[role] ??= new Browser(`${role} ${run}`, readerHeaders(named[role]))),
+        user: named[role],
+      };
     if (!signedIn.has(role))
       signedIn.set(
         role,
@@ -244,8 +259,8 @@ export async function checkApi(
     });
     await check('/api/auth/login 带着 PKCE、state 和 nonce 跳到登录服务', async () => {
       const first = await fresh('login').request(at('/api/auth/login?next=%2Fblog%2F'));
-      answers(first, 'login', 302);
-      expect(first.location, '302 没有 Location');
+      answers(first, 'login', 303);
+      expect(first.location, '303 没有 Location');
       if (mock) return;
       const url = first.location;
       expect(
@@ -279,7 +294,7 @@ export async function checkApi(
       );
       answers(answer, 'callback', 400);
     });
-    for (const role of roles.filter((role) => role !== 'leaver'))
+    for (const role of roles)
       await check(`以 ${role} 登录后，/api/me 认得出此人和分组`, async () => {
         const { user } = await reader(role);
         if (expectedGroups[role])
@@ -338,31 +353,17 @@ export async function checkApi(
         );
       expect((await me(leaving)) === null, '登出后应是 user: null');
     });
-    await check('backchannel-logout 拒绝无效的 logout_token', async () => {
-      const answer = await fresh('backchannel').request(at('/api/auth/backchannel-logout'), {
-        form: { logout_token: 'not.a.token' },
-        origin: null,
-      });
-      answers(answer, 'backchannelLogout', 400);
-    });
     if (!mock)
-      await check('在登录服务停用某人后，后端几秒内结束此人的会话', async () => {
+      await check('停用某人后，此人的会话马上结束', async () => {
         const leaver = fresh('leaver');
         await signIn(leaver, 'leaver');
         expect(await me(leaver), '登录没有成功');
-        const off = await fetch(new URL('/contract/readers/leaver/off', issuer), {
-          method: 'POST',
-        });
-        expect(off.ok, '测试用登录服务没能停用此人');
-        for (let tries = 0; tries < 20; tries++) {
-          if ((await me(leaver)) === null) return;
-          await new Promise((resolve) => setTimeout(resolve, 250));
-        }
-        throw new Failure('停用 5 秒后，/api/me 仍认得此人：后端要处理 back-channel logout');
+        await turn('leaver', 'off');
+        expect((await me(leaver)) === null, '停用后，/api/me 仍认得此人');
       });
   }
 
-  // The made-up documents, as the backend should have them.
+  // The made-up documents, as the site should have them.
   const fixturePage = (level) => fixtures.manifest.pages.find((page) => page.level === level);
   const openPage = fixturePage(null);
   const friendsPage = fixturePage('friends');
@@ -389,7 +390,7 @@ export async function checkApi(
       const document = answers(answer, 'privateDocument', 200);
       if (!isDeepStrictEqual(document, JSON.parse(fixtures.documents.get(friendsPage.document))))
         throw new Failure(
-          `回答应与私有目录里的 ${friendsPage.document} 完全相同：后端用的是 docs/api/fixtures/private 吗？`,
+          `回答应与私有目录里的 ${friendsPage.document} 完全相同：用的是 docs/api/fixtures/private 吗？`,
         );
       noStore(answer);
       answers(await readAs('friend', familyPage), 'privateDocument', 403);
@@ -432,6 +433,10 @@ export async function checkApi(
       expect(
         /nosniff/i.test(photo.headers.get('x-content-type-options') ?? ''),
         '文件应带 X-Content-Type-Options: nosniff',
+      );
+      expect(
+        /\bprivate\b.*\bno-cache\b/i.test(photo.headers.get('cache-control') ?? ''),
+        '文件应带 Cache-Control: private, no-cache：每次都要重新确认读者能不能看',
       );
       answers(await (await as('friend')).request(file(familyNote)), 'privateFile', 403);
       const note = await (await as('family')).request(file(familyNote));
@@ -1090,7 +1095,7 @@ if (import.meta.main) {
   const base = positionals[0];
   if (!base) {
     console.error(
-      '用法：npm run api:check -- <后端地址> [--only auth,comments] [--issuer <测试用登录服务>]',
+      '用法：npm run api:check -- <地址> [--only comments,stats] [--issuer <测试用登录服务>]',
     );
     process.exit(2);
   }

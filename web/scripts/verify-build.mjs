@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { decodeHTML } from 'entities';
 import { feedFormats } from '../src/config/feeds.mjs';
-import { lockedFilePrefix, lockedRingDirectory } from '../src/config/locked.mjs';
 import { decodeSlug, pageName } from '../src/config/sharing.mjs';
 import { published } from '../src/config/sites.mjs';
 import { readContract } from './api/contract.mjs';
@@ -29,9 +29,13 @@ function fileSize(file) {
   return size;
 }
 
+/** The slug of a document from its address on its own site: /moments/. */
+const slugOf = (pathname) => decodeSlug(pathname.slice(1, -1));
+
 /**
- * Checks one of the sites; returns the slugs of its public documents. `moduleId` is that of its
- * documents, if it has any; `feeds` says where the feeds named in its pages are.
+ * Checks one of the sites; returns the slugs of its public documents and of its locked ones.
+ * `moduleId` is that of its documents, if it has any; `feeds` says where the feeds named in its
+ * pages are.
  */
 function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
   const siteUrl = published[name];
@@ -160,8 +164,7 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
     assert.match(html, /<meta name="twitter:card" content="summary_large_image"\s*\/?>/, pathname);
     assert.match(html, /<meta property="article:published_time" content="[^"]+"\s*\/?>/, pathname);
     assert.match(html, /<script type="module"/, pathname + ' does not boot the site');
-    const slug = decodeSlug(pathname.slice(1, -1));
-    const own = `${moduleId}/entry/${encodeURIComponent(slug)}`;
+    const own = `${moduleId}/entry/${encodeURIComponent(slugOf(pathname))}`;
     const early = [...html.matchAll(/<link rel="modulepreload" crossorigin href="([^"]+)">/g)]
       .map((match) => documentScripts.get(decodeHTML(match[1])))
       .filter(Boolean);
@@ -177,56 +180,35 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
     );
     assertCard(html.match(/<meta property="og:image" content="([^"]+)"\s*\/?>/)?.[1], page);
   }
-  // Locked documents: a page with the site's card that names only its sealed file, which is
-  // sealed, and fetches no document script of its own.
-  const sealedName = new RegExp(`^${lockedFilePrefix}[0-9a-f]{16}\\.[a-z0-9]+$`);
-  const sealedFiles = fs
-    .readdirSync(path.join(root, 'assets'))
-    .filter((name) => sealedName.test(name));
-  // Key rings sit in a folder of their own, named by the key that opens each.
-  const ringFolder = path.join(root, lockedRingDirectory);
-  const rings = fs.existsSync(ringFolder) ? fs.readdirSync(ringFolder) : [];
-  for (const name of rings)
-    assert.match(
-      name,
-      /^[0-9a-f]{16}\.bin$/,
-      'Not a key ring: ' + lockedRingDirectory + '/' + name,
-    );
-  assert.ok(!rings.length || sealedFiles.length, 'Key rings without sealed files');
-  for (const file of [
-    ...sealedFiles.map((name) => path.join('assets', name)),
-    ...rings.map((name) => path.join(lockedRingDirectory, name)),
-  ]) {
-    const head = fs.readFileSync(path.join(root, file)).subarray(0, 6);
-    assert.ok(head[0] === 1 && head.readUInt32BE(1) >= 600_000, 'Not a sealed file: ' + file);
-  }
-  let lockedPages = 0;
+  // Locked documents: a page with the site's card that says only that it is locked, out of
+  // search results, and fetches no document script. Build logs are public and an unlisted one's
+  // address is not, so a failure never says which page it is.
+  const locked = [];
   for (const file of pageFiles) {
     const html = fs.readFileSync(file, 'utf8');
-    const sealed = html.match(/<meta name="locked-article" content="([^"]+)"\s*\/?>/)?.[1];
-    if (!sealed) continue;
-    lockedPages++;
-    const label = path.relative(root, file);
+    if (!html.includes('<meta name="locked-article"')) continue;
+    locked.push(slugOf(new URL(html.match(/rel="canonical" href="([^"]+)"/)[1]).pathname));
     assert.ok(
-      sealedFiles.includes(path.basename(decodeHTML(sealed))),
-      label + ' names no sealed file',
+      /<meta name="robots" content="noindex"\s*\/?>/.test(html),
+      'Search engines may list a locked document',
     );
-    assert.match(html, /<meta name="robots" content="noindex"\s*\/?>/, label);
-    assert.doesNotMatch(
-      html,
-      /article:tag|<meta name="author"/,
-      label + ' describes a locked document',
+    assert.ok(
+      !/article:tag|<meta name="author"/.test(html),
+      'The page of a locked document describes it',
     );
-    assert.ok(html.includes(`rel="preload" as="fetch" crossorigin href="${sealed}"`), label);
-    const early = [
-      ...html.matchAll(/<link rel="modulepreload" crossorigin href="([^"]+)">/g),
-    ].filter((match) => documentScripts.has(decodeHTML(match[1])));
-    assert.deepEqual(early, [], label + ' fetches a document script');
+    assert.ok(
+      ![...html.matchAll(/<link rel="modulepreload" crossorigin href="([^"]+)">/g)].some((match) =>
+        documentScripts.has(decodeHTML(match[1])),
+      ),
+      'The page of a locked document fetches the script of another',
+    );
     const card = html.match(/<meta property="og:image" content="([^"]+)"\s*\/?>/)?.[1];
-    assertCard(card, label);
-    assert.match(new URL(decodeHTML(card)).pathname, /^\/images\/share\/(?:blog|wiki)\./, label);
+    assert.ok(
+      /\/images\/share\/(?:blog|wiki)\.[^/]+$/.test(card),
+      'A locked document has a card of its own',
+    );
+    assertCard(card, 'A locked document');
   }
-  assert.ok(!sealedFiles.length || lockedPages, 'Sealed files without locked pages');
   for (const [key, chunk] of Object.entries(manifest)) {
     if (!/virtual:.*\/entry\//.test(key)) continue;
     assert.ok(moduleId && key.includes(moduleId), `${name} ships ${key}`);
@@ -234,7 +216,7 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
     for (const dependency of chunk.imports ?? [])
       assert.ok(!/virtual:.*\/entry\//.test(dependency), `${key} loads another document`);
   }
-  return sharePages.map((pathname) => decodeSlug(pathname.slice(1, -1)));
+  return { open: sharePages.map(slugOf), locked };
 }
 
 // The sites in folders of the homepage's, each with an address of its own.
@@ -278,44 +260,87 @@ for (const { path: pathname } of feedFormats) {
   const xml = fs.readFileSync(path.join(out, 'blog', pathname), 'utf8');
   assert.ok(xml.startsWith('<?xml version="1.0"'), `Missing XML declaration: ${pathname}`);
   assert.ok(xml.includes(new URL(pathname, published.blog).href), `${pathname} names another site`);
+  for (const other of ['', 'wiki'])
+    assert.ok(!fs.existsSync(path.join(out, other, pathname)), `Only the blog has ${pathname}`);
 }
 // The notes were pages of the homepage's site: each old address still leads to the new one.
-for (const slug of ['', ...notes]) {
+for (const slug of ['', ...notes.open]) {
   const file = path.join(out, 'notes', slug, 'index.html');
   assert.ok(fs.existsSync(file), 'No way on from the old address of ' + slug);
   assert.match(fs.readFileSync(file, 'utf8'), /location\.replace\("https?:/, slug);
 }
-// The blog API's bundle sits beside the site, never in it: every page, and locked documents in
-// plain form with their files, named by their contents. Failures name only those names, since
-// build logs are public.
-const privateBundle = readPrivate(path.join(path.dirname(out), 'dist-private'));
-const { levels, pages: privatePages, files: privateFiles } = privateBundle.manifest;
-assert.deepEqual(
-  readContract().validate('PrivateManifest', privateBundle.manifest),
-  [],
-  'The private manifest breaks docs/api/openapi.yaml',
-);
-const openPages = privatePages.filter((page) => page.level === null).map((page) => page.path);
-assert.deepEqual(
-  new Set(openPages),
-  new Set(posts.map((slug) => pageName('blog', slug))),
-  'The private manifest and the sitemap name different public pages',
-);
-for (const page of privatePages) {
-  assert.equal(!!page.document, page.level !== null, 'Only locked pages have a private document');
-  if (!page.document) continue;
-  const payload = JSON.parse(privateBundle.documents.get(page.document));
-  assert.ok(payload.slug && payload.title && typeof payload.html === 'string', page.document);
-  assert.doesNotMatch(payload.html, /__ALICIA_ARTICLE_ASSET_/, page.document + ' keeps a marker');
-  for (const [, name] of payload.html.matchAll(/\/api\/private\/files\/([^"\s,]+)/g))
-    assert.ok(privateFiles[name], page.document + ' shows a file the manifest lacks: ' + name);
-  for (const url of Object.keys(payload.files))
-    assert.ok(privateFiles[url.split('/').pop()], page.document + ' names a missing file');
+/**
+ * What a site keeps from the public sits beside it, never in it: the names of all its pages, and
+ * the text of its locked documents with their files, named by their contents. Failures name
+ * only those names, since build logs are public.
+ */
+function verifyPrivate(directory, collection, { open, locked }) {
+  const bundle = readPrivate(directory);
+  const { levels, pages, files } = bundle.manifest;
+  assert.deepEqual(
+    readContract().validate('PrivateManifest', bundle.manifest),
+    [],
+    'The private manifest breaks docs/api/openapi.yaml',
+  );
+  const listed = (isLocked) =>
+    new Set(pages.filter((page) => (page.level !== null) === isLocked).map((page) => page.path));
+  const shipped = (slugs) => new Set(slugs.map((slug) => pageName(collection, slug)));
+  assert.deepEqual(
+    listed(false),
+    shipped(open),
+    'The private manifest and the sitemap name different public pages',
+  );
+  assert.ok(
+    isDeepStrictEqual(listed(true), shipped(locked)),
+    'The private manifest and the site have different locked pages',
+  );
+  for (const page of pages) {
+    assert.equal(!!page.document, page.level !== null, 'Only locked pages have a private document');
+    if (!page.document) continue;
+    const payload = JSON.parse(bundle.documents.get(page.document));
+    assert.ok(payload.slug && payload.title && typeof payload.html === 'string', page.document);
+    assert.ok(!payload.html.includes('__ALICIA_ARTICLE_ASSET_'), page.document + ' keeps a marker');
+    for (const [, name] of payload.html.matchAll(/\/api\/private\/files\/([^"\s,]+)/g))
+      assert.ok(files[name], page.document + ' shows a file the manifest lacks: ' + name);
+    for (const url of Object.keys(payload.files))
+      assert.ok(files[url.split('/').pop()], page.document + ' names a missing file');
+  }
+  for (const [name, file] of bundle.files) {
+    assert.ok(levels.includes(files[name].level), 'A private file has no level: ' + name);
+    assert.equal(privateName(fs.readFileSync(file), path.extname(name)), name, 'Renamed: ' + name);
+  }
+  return bundle;
 }
-for (const [name, file] of privateBundle.files) {
-  assert.ok(levels.includes(privateFiles[name].level), 'A private file has no level: ' + name);
-  assert.equal(privateName(fs.readFileSync(file), path.extname(name)), name, 'Renamed: ' + name);
+const privateRoot = path.join(path.dirname(out), 'dist-private');
+const bundles = [
+  verifyPrivate(privateRoot, 'blog', posts),
+  verifyPrivate(path.join(privateRoot, 'wiki'), 'notes', notes),
+];
+
+// Nothing public may hold the text of a locked document, known by its longest stretches, or the
+// name of a photo or attachment of one.
+const kept = bundles.flatMap(({ manifest, documents }) => [
+  ...Object.keys(manifest.files).map((name) => [name]),
+  ...[...documents.values()].map((source) =>
+    JSON.parse(source)
+      .html.split(/<[^>]*>|[&;"'`\\\n]/)
+      .map((stretch) => stretch.trim())
+      .filter((stretch) => stretch.length >= 12)
+      .sort((a, b) => b.length - a.length)
+      .slice(0, 3),
+  ),
+]);
+for (const entry of fs.readdirSync(out, { recursive: true, withFileTypes: true })) {
+  if (!/\.(?:css|html|js|json|svg|txt|webmanifest|xml)$/.test(entry.name)) continue;
+  const file = path.join(entry.parentPath, entry.name);
+  const text = fs.readFileSync(file, 'utf8');
+  assert.ok(
+    !kept.some((parts) => parts.length && parts.every((part) => text.includes(part))),
+    'A public file holds a part of a locked document' +
+      (process.env.CI ? '' : ': ' + path.relative(out, file)),
+  );
 }
+
 if (report) console.log(JSON.stringify(sizes, null, 2));
 else
   console.log(

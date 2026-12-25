@@ -4,9 +4,9 @@
 #   ssh -p 2222 alicia@<host> receive <commit> < release.tar
 #
 # public/ in the tar is what Caddy serves at nymphilia.com. private/, when present, is what
-# only the blog API may read. Each part is unpacked beside the live one and switched in with a
-# symlink, so a reader gets the old site or the new one, never a mix of both. The newest five
-# releases stay for rollback with bin/activate.
+# only the sign-in service and the blog API may read. Each part is unpacked beside the live one
+# and switched in with a symlink, so a reader gets the old site or the new one, never a mix of
+# both. The newest five releases stay for rollback with bin/activate.
 set -eu
 umask 022
 
@@ -57,7 +57,7 @@ mkdir "$incoming/release"
 tar -xf "$incoming/release.tar" -C "$incoming/release" --no-same-owner --no-same-permissions
 [ -f "$incoming/release/public/index.html" ] && [ -f "$incoming/release/public/404.html" ] ||
   fail "public/ must hold index.html and 404.html"
-# Only the owner, whom the blog API runs as, reads private documents.
+# Only the owner, whom both services run as, reads private documents.
 [ ! -d "$incoming/release/private" ] || chmod -R go= "$incoming/release/private"
 
 # Private first: a page that links a new private document goes live once its text is there.

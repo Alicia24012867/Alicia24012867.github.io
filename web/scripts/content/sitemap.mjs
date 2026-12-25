@@ -5,7 +5,7 @@ import { xml, declaration } from './xml.mjs';
 
 /**
  * Catalogs already exclude drafts/private files and resolve authored or Git dates. Locked
- * documents stay out: their pages hold only a password form.
+ * documents stay out: their pages say only that they are.
  */
 export function renderSitemap(collections, siteUrl, extraPages = []) {
   const urls = new Map([[new URL('/', siteUrl).href, '']]);

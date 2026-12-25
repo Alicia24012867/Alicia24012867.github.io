@@ -7,47 +7,24 @@ import {
   readdirSync,
   realpathSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import { build, createLogger, createServer } from 'vite';
+import { mockApiPlugin } from '../scripts/api/mock.mjs';
 import { buildArticleCatalog } from '../scripts/content/catalog.mjs';
-import {
-  createLock,
-  LOCK_ROUNDS,
-  LOCK_SALT,
-  lockedFileName,
-  passwordName,
-  passwordsFromEnv,
-  readLevels,
-  sealDocument,
-  sealRing,
-  veilImages,
-} from '../scripts/content/locked.mjs';
-import { articlesPlugin, PREVIEW_PASSWORD, previewPassword } from '../scripts/content/plugin.mjs';
+import { readLevels } from '../scripts/content/levels.mjs';
+import { articlesPlugin } from '../scripts/content/plugin.mjs';
+import { privatePlugin, readPrivate } from '../scripts/content/private.mjs';
 import { createSharePage, pagePreloads, SITE_TITLE } from '../scripts/content/share.mjs';
 import { renderSitemap } from '../scripts/content/sitemap.mjs';
 import { blogFeed } from '../src/config/feeds.mjs';
 import { lockedDescription } from '../src/config/locked.mjs';
-import {
-  keepLockKeys,
-  keptLockKeys,
-  keyFromPassword,
-  openDocument,
-  openSealed,
-  openWithAny,
-  readSealed,
-  ringKeys,
-} from '../src/content/locked/crypto.ts';
-import { isLockedFile, lockedFileUrl, openLockedFiles } from '../src/content/locked/files.ts';
 
-const password = 'correct horse battery';
 const siteUrl = 'https://example.com/';
-const sealedUrl = /^\/assets\/locked-[0-9a-f]{16}\.(?:bin|png|pdf)$/;
-const sealedFile = /^locked-[0-9a-f]{16}\.[a-z0-9]+$/;
-const bytes = (buffer) => new Uint8Array(buffer);
 
 function fixture(t, files) {
   const root = mkdtempSync(path.join(tmpdir(), 'alicia-locked-test-'));
@@ -60,7 +37,7 @@ function fixture(t, files) {
   return realpathSync(root);
 }
 
-// Everything a locked post holds besides its listed title: none of it may ship unsealed.
+// Everything a locked post holds besides its listed title: none of it may be in the built site.
 const secrets = [
   'CANARY-DESC',
   'canary-tag',
@@ -116,23 +93,25 @@ async function lockedSite(t) {
   return root;
 }
 
-const lockedPlugin = (options) =>
-  articlesPlugin({
+/** The content plugin with the locked posts, and the plugin that keeps their text aside. */
+function lockedPlugins(options) {
+  const articles = articlesPlugin({
     lockedDirectory: 'content/locked/blog',
     lockedLevels: 'content/locked/access.yml',
-    requirePassword: false,
     publicLog: false,
     ...options,
   });
+  return [articles, privatePlugin([articles.api])];
+}
 
-const buildSite = (root, plugin, customLogger = createLogger('silent')) =>
+const buildSite = (root, options, customLogger = createLogger('silent')) =>
   build({
     root,
     configFile: false,
     logLevel: 'silent',
     customLogger,
     cacheDir: path.join(root, 'cache'),
-    plugins: [plugin],
+    plugins: lockedPlugins(options),
     build: { rolldownOptions: { input: path.join(root, 'index.html') } },
   });
 
@@ -141,153 +120,19 @@ const builtFiles = (directory) =>
     .filter((entry) => entry.isFile())
     .map((entry) => path.join(entry.parentPath, entry.name));
 
-test('the browser opens what the build seals with the same password, and nothing else', async (t) => {
-  const lock = createLock('Crème brûlée à deux', { rounds: 1000 });
-  const data = Buffer.from([0, 1, 2, 254, 255]);
-  const sealed = lock.seal(data);
-  // Unchanged bytes seal to the same file; changed ones never share its nonce.
-  assert.deepEqual(lock.seal(data), sealed);
-  const changed = readSealed(bytes(lock.seal(Buffer.from([0, 1, 2, 254, 0]))));
-  const parts = readSealed(bytes(sealed));
-  assert.notDeepEqual(changed.nonce, parts.nonce);
-  assert.equal(parts.rounds, 1000);
-  assert.equal(Buffer.from(parts.salt).toString(), LOCK_SALT);
-  // Spaces around it, and decomposed accents, make the same password.
-  const key = await keyFromPassword('  Crème brûlée à deux ', parts);
-  assert.deepEqual(Buffer.from(await openSealed(key, parts)), data);
-  await assert.rejects(openSealed(await keyFromPassword('Crème brûlée à trois', parts), parts));
-  const document = { title: 'Title', html: '<p>Body</p>', files: { '/a': 'a.pdf' } };
-  assert.deepEqual(
-    await openDocument(key, readSealed(bytes(sealDocument(lock, document)))),
-    document,
-  );
-  for (const broken of [
-    sealed.subarray(0, 20),
-    Buffer.concat([Buffer.from([2]), sealed.subarray(1)]),
-  ])
-    assert.equal(readSealed(bytes(broken)), undefined);
+/** Fails if a file of the built site holds one of `words`, or a copy of `photo`. */
+function assertPublic(dist, words, photo) {
+  for (const file of builtFiles(dist)) {
+    const contents = readFileSync(file);
+    const text = contents.toString('utf8');
+    const label = path.relative(dist, file);
+    for (const word of words) assert.ok(!text.includes(word), `${label} holds ${word}`);
+    assert.ok(!contents.includes(photo), `${label} holds the photo`);
+    assert.ok(!text.includes(photo.toString('base64')), `${label} holds the photo`);
+  }
+}
 
-  // The key is kept on this device for files sealed like these, and only for them.
-  const store = new Map();
-  Object.defineProperty(globalThis, 'localStorage', {
-    configurable: true,
-    value: {
-      getItem: (name) => store.get(name) ?? null,
-      setItem: (name, value) => store.set(name, value),
-    },
-  });
-  t.after(() => delete globalThis.localStorage);
-  assert.deepEqual(await keptLockKeys(parts), []);
-  keepLockKeys([key]);
-  const [kept] = await keptLockKeys(parts);
-  assert.deepEqual(Buffer.from(await openSealed(kept, parts)), data);
-  const other = readSealed(bytes(createLock('Crème brûlée à deux', { rounds: 2000 }).seal(data)));
-  assert.deepEqual(await keptLockKeys(other), []);
-  store.set('alicia-locked-key', '{not json');
-  assert.deepEqual(await keptLockKeys(parts), []);
-  // A device that unlocked before there were levels kept one key, which still opens.
-  const legacy = {
-    rounds: 1000,
-    salt: key.salt,
-    master: Buffer.from(key.master).toString('base64'),
-  };
-  store.set('alicia-locked-key', JSON.stringify(legacy));
-  assert.equal((await keptLockKeys(parts)).length, 1);
-  // Keys are kept newest first, each once, and the oldest go past eight.
-  const keys = [];
-  for (let index = 0; index < 10; index++)
-    keys.push(await keyFromPassword(`Crème brûlée n° ${index}`, parts));
-  for (const each of keys) keepLockKeys([each]);
-  keepLockKeys([keys[3], key]);
-  const masters = (await keptLockKeys(parts)).map((each) =>
-    Buffer.from(each.master).toString('hex'),
-  );
-  assert.deepEqual(
-    masters,
-    [keys[3], key, keys[9], keys[8], keys[7], keys[6], keys[5], keys[4]].map((each) =>
-      Buffer.from(each.master).toString('hex'),
-    ),
-  );
-  store.set('alicia-locked-key', JSON.stringify({ ...legacy, masters: ['not base64!', 7] }));
-  assert.deepEqual(await keptLockKeys(parts), []);
-});
-
-test('each level has a key ring that holds the keys of the levels below it', async (t) => {
-  const low = createLock('Crème brûlée à deux', { rounds: 1000 });
-  const high = createLock('Tarte tatin pour trois', { rounds: 1000 });
-  const data = { title: 'Low document' };
-  const parts = readSealed(bytes(sealDocument(low, data)));
-  const lowKey = await keyFromPassword('Crème brûlée à deux', parts);
-  const highKey = await keyFromPassword('Tarte tatin pour trois', parts);
-  // The browser finds a key's ring by the same name the build gives it.
-  assert.match(low.ring, /^[0-9a-f]{16}$/);
-  assert.equal(lowKey.ring, low.ring);
-  assert.equal(highKey.ring, high.ring);
-  assert.notEqual(low.ring, high.ring);
-  const rings = new Map(
-    [sealRing(low, []), sealRing(high, [low])].map(({ fileName, source }) => [
-      '/' + fileName,
-      source,
-    ]),
-  );
-  assert.deepEqual([...rings.keys()], [`/locked/${low.ring}.bin`, `/locked/${high.ring}.bin`]);
-  const requests = [];
-  let offline = false;
-  const fetched = globalThis.fetch;
-  globalThis.fetch = async (url, init) => {
-    requests.push([url, init?.cache]);
-    if (offline) throw new TypeError('Failed to fetch');
-    const source = rings.get(new URL(url, 'https://example.com').pathname);
-    return source ? new Response(source) : new Response('Not found', { status: 404 });
-  };
-  t.after(() => {
-    globalThis.fetch = fetched;
-  });
-  const lower = await ringKeys(highKey, '/');
-  assert.equal(lower.length, 1);
-  assert.deepEqual(Buffer.from(lower[0].master), low.master);
-  const opened = await openWithAny([highKey, ...lower], parts);
-  assert.deepEqual(opened.document, data);
-  assert.equal(opened.key, lower[0]);
-  assert.deepEqual(await ringKeys(lowKey, '/'), []);
-  assert.equal(await openWithAny([highKey], parts), undefined);
-  // A wrong password has no ring; one that cannot be checked is not called wrong.
-  assert.equal(await ringKeys(await keyFromPassword('Tarte tatin pour un', parts), '/'), undefined);
-  offline = true;
-  await assert.rejects(ringKeys(highKey, '/'), /Failed to fetch/);
-  assert.deepEqual(requests[0], [`/locked/${high.ring}.bin`, 'no-cache']);
-});
-
-test('sealed files keep a plain extension, and photos wait for the reader to open them', () => {
-  const sealed = Buffer.from('sealed bytes');
-  const name = lockedFileName('assets', sealed);
-  assert.match(name, /^assets\/locked-[0-9a-f]{16}\.bin$/);
-  assert.equal(lockedFileName('assets', Buffer.from(sealed)), name);
-  assert.notEqual(lockedFileName('assets', Buffer.from('other bytes')), name);
-  assert.equal(lockedFileName('assets', sealed, '.JPG'), name.replace('.bin', '.jpg'));
-  for (const extension of ['', '.', '.j"pg', '.verylongext', '.ü', '.svg/x'])
-    assert.equal(lockedFileName('assets', sealed, extension), name, extension);
-
-  const photo = '/assets/locked-0123456789abcdef.jpg';
-  const html =
-    `<p><img src="${photo}" alt="Rain" width="2400" height="1600" ` +
-    `srcset="/assets/locked-fedcba9876543210.jpg 1724w, ${photo} 2400w" sizes="100vw">` +
-    '<img src="/images/sky.webp" alt="Sky"><img src="/assets/locked-1111111111111111.png" alt="Dot"></p>';
-  const veiled = veilImages(html, new Set([photo, '/assets/locked-1111111111111111.png']));
-  const shape = (width, height) =>
-    'data:image/svg+xml,' +
-    encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"/>`,
-    );
-  assert.equal(
-    veiled,
-    `<p><img src="${shape(2400, 1600)}" data-locked-src="${photo}" alt="Rain" width="2400" height="1600">` +
-      '<img src="/images/sky.webp" alt="Sky">' +
-      `<img src="${shape(1, 1)}" data-locked-src="/assets/locked-1111111111111111.png" alt="Dot"></p>`,
-  );
-});
-
-test('locked documents join their collection under the rules that keep them sealed', (t) => {
+test('locked documents join their collection under the rules that keep them private', (t) => {
   const read = (files) => {
     const root = fixture(t, files);
     return buildArticleCatalog(path.join(root, 'blog'), undefined, {
@@ -321,19 +166,19 @@ test('locked documents join their collection under the rules that keep them seal
     [{ 'blog/a.md': '---\nlocked: true\n---\n# A' }, /^a\.md: 公开目录里的文章任何人都能读到/],
     [
       { 'locked/b.md': '---\nlocked: false\n---\n# B' },
-      /^加密文章 b\.md: 加密文章目录里的文章总会加密/,
+      /^私密文章 b\.md: 私密文章目录里的文章总要登录才能读/,
     ],
-    [{ 'blog/a.md': '---\nunlisted: true\n---\n# A' }, /^a\.md: unlisted 只能用于加密文章/],
+    [{ 'blog/a.md': '---\nunlisted: true\n---\n# A' }, /^a\.md: unlisted 只能用于私密文章/],
     [{ 'locked/b.md': '---\nunlisted: "true"\n---\n# B' }, /必须是布尔值/],
     [
       { 'blog/same.md': '# Public', 'locked/same.md': '# Locked' },
-      /文章地址重复：same，加密文章不能与公开文章同名/,
+      /文章地址重复：same，私密文章不能与公开文章同名/,
     ],
     [
       { 'blog/a.md': '# A\n\n[Secret](trip.md)', 'locked/trip.md': '# Trip' },
-      /^a\.md: 公开文章不能用文件链接 trip\.md 指向加密文章，请改用它的网址，例如 \/blog\/<地址>\//,
+      /^a\.md: 公开文章不能用文件链接 trip\.md 指向私密文章，请改用它的网址，例如 \/blog\/<地址>\//,
     ],
-    [{ 'locked/b.md': '# B\n\n[Gone](gone.md)' }, /^加密文章 b\.md: 链接 gone\.md 指向不存在/],
+    [{ 'locked/b.md': '# B\n\n[Gone](gone.md)' }, /^私密文章 b\.md: 链接 gone\.md 指向不存在/],
   ])
     assert.throws(() => read(files), { message }, JSON.stringify(files));
 });
@@ -350,23 +195,23 @@ test('a public build log says a locked document has an error, never which one or
     // YAML quotes the lines around a problem.
     [
       { 'locked/canary-yaml.md': '---\ntitle: Trip\ndescription: CANARY-DESC: oops\n---\n# Trip' },
-      /^加密文章 canary-yaml\.md: front matter 格式有误：Nested mappings .* at line 3, column \d+:\n\ndescription: CANARY-DESC: oops\n/,
+      /^私密文章 canary-yaml\.md: front matter 格式有误：Nested mappings .* at line 3, column \d+:\n\ndescription: CANARY-DESC: oops\n/,
     ],
     [
       { 'locked/canary-tag.md': '---\ntitle: !CANARY-TITLE\n---\n# Trip' },
-      /^加密文章 canary-tag\.md: front matter 格式有误：Unresolved tag: !CANARY-TITLE at line 2/,
+      /^私密文章 canary-tag\.md: front matter 格式有误：Unresolved tag: !CANARY-TITLE at line 2/,
     ],
     [
       { 'locked/canary-photo.md': '![Rain](./canary-rain.png)' },
-      /^加密文章 canary-photo\.md: 找不到文章附件 canary-rain\.png/,
+      /^私密文章 canary-photo\.md: 找不到文章附件 canary-rain\.png/,
     ],
     [
       { 'locked/canary-link.md': '[Gone](./canary-gone.md)' },
-      /^加密文章 canary-link\.md: 链接 \.\/canary-gone\.md 指向不存在/,
+      /^私密文章 canary-link\.md: 链接 \.\/canary-gone\.md 指向不存在/,
     ],
     [
       { 'locked/canary-figure.md': '<figure data-figure="canary-figure"></figure>' },
-      /^加密文章 canary-figure\.md: 未知的交互图 canary-figure/,
+      /^私密文章 canary-figure\.md: 未知的交互图 canary-figure/,
     ],
   ]) {
     const name = Object.keys(files)[0];
@@ -377,7 +222,7 @@ test('a public build log says a locked document has an error, never which one or
       (error) => {
         assert.match(
           error.message,
-          /^加密文章有误：构建日志是公开的，这里不显示是哪一篇、错在哪里/,
+          /^私密文章有误：构建日志是公开的，这里不显示是哪一篇、错在哪里/,
         );
         // Nothing printed with it names or quotes the document either.
         assert.doesNotMatch(String(error.stack), /canary/i);
@@ -415,7 +260,6 @@ test('a locked page says only what its listing does, and an unlisted one not eve
     '    <script type="module" src="/assets/blog.js"></script>\n  </body>\n</html>\n';
   const render = createSharePage(shell, { siteUrl });
   const card = { url: '/images/share/site.bbb.jpg' };
-  const lockedUrl = '/assets/locked-0123456789abcdef.bin';
   const trip = {
     slug: 'trip',
     title: 'A walk in the rain',
@@ -427,26 +271,24 @@ test('a locked page says only what its listing does, and an unlisted one not eve
     section: 'life',
     locked: true,
   };
-  const listed = render(trip, card, lockedUrl);
+  const listed = render(trip, card);
   assert.ok(listed.includes('<title>A walk in the rain · Alicia’s Blog</title>'));
   assert.ok(listed.includes(`content="${lockedDescription('blog')}"`));
   assert.ok(listed.includes('content="https://example.com/images/share/site.bbb.jpg"'));
   assert.ok(listed.includes(`property="og:image:alt" content="${SITE_TITLE}"`));
   assert.match(listed, /<meta name="robots" content="noindex"/);
-  assert.ok(listed.includes(`<meta name="locked-article" content="${lockedUrl}"`));
+  assert.match(listed, /<meta name="locked-article" content="true"/);
   assert.match(listed, /article:published_time.*\n.*article:modified_time.*\n.*article:section/);
   assert.doesNotMatch(listed, /CANARY|canary|name="author"|article:tag/i);
 
   const unlisted = render(
     { ...trip, slug: 'x7k2q', title: 'CANARY-UNLISTED', unlisted: true },
     card,
-    lockedUrl,
   );
   assert.ok(unlisted.includes('<title>A locked post · Alicia’s Blog</title>'));
   assert.match(unlisted, /<meta name="robots" content="noindex"/);
-  assert.ok(unlisted.includes(`<meta name="locked-article" content="${lockedUrl}"`));
+  assert.match(unlisted, /<meta name="locked-article" content="true"/);
   assert.doesNotMatch(unlisted, /CANARY|canary|article:|name="author"/i);
-  assert.throws(() => render(trip, card), /加密文章缺少密文文件：trip/);
 
   // Locked documents stay out of the sitemap.
   const sitemap = renderSitemap(
@@ -457,7 +299,7 @@ test('a locked page says only what its listing does, and an unlisted one not eve
   assert.doesNotMatch(sitemap, /trip/);
 });
 
-test('a locked page fetches the form that opens it and its sealed file, not its body', () => {
+test('a locked page fetches what opens it, and nothing of what it holds', () => {
   const chunk = (fileName, facadeModuleId, imports = [], css = []) => ({
     type: 'chunk',
     fileName,
@@ -472,10 +314,10 @@ test('a locked page fetches the form that opens it and its sealed file, not its 
     chunk(
       'assets/Locked.js',
       '/site/src/content/locked/LockedArticle.tsx',
-      ['assets/shared.js', 'assets/files.js'],
+      ['assets/shared.js', 'assets/client.js'],
       ['assets/Locked.css'],
     ),
-    chunk('assets/files.js', null),
+    chunk('assets/client.js', null),
     chunk('assets/trip.js', '\0virtual:articles/entry/trip'),
     {
       type: 'asset',
@@ -496,85 +338,49 @@ test('a locked page fetches the form that opens it and its sealed file, not its 
     );
   const blog = { moduleId: 'virtual:articles', reader: 'blog/ArticleReader.tsx' };
   const article = { slug: 'trip', locked: true, hasMath: true };
-  assert.deepEqual(links(preloads(entry, blog, article, '/assets/locked-0123456789abcdef.bin')), [
+  assert.deepEqual(links(preloads(entry, blog, article)), [
     'rel="modulepreload" /assets/Reader.js',
     'rel="modulepreload" /assets/Locked.js',
-    'rel="modulepreload" /assets/files.js',
+    'rel="modulepreload" /assets/client.js',
     'rel="preload" as="style" /assets/Locked.css',
-    'rel="preload" as="fetch" /assets/locked-0123456789abcdef.bin',
   ]);
 });
 
-test('a page opens sealed files of this site only, each once, until the document closes', async (t) => {
-  Object.defineProperty(globalThis, 'location', {
-    configurable: true,
-    value: new URL('https://example.com/trip/'),
-  });
-  t.after(() => delete globalThis.location);
-  const photo = '/assets/locked-0123456789abcdef.jpg';
-  assert.equal(isLockedFile(photo), true);
-  assert.equal(isLockedFile('https://example.com' + photo), true);
-  assert.equal(isLockedFile('https://elsewhere.example' + photo), false);
-  // The shared script of the password form is not a sealed file.
-  assert.equal(isLockedFile('/assets/locked-BO7p59bj.js'), false);
-  assert.equal(isLockedFile('/assets/locked-0123456789abcdef'), false);
-  await assert.rejects(lockedFileUrl(photo), /No locked document is open/);
-  let opens = 0;
-  let fail = true;
-  const close = openLockedFiles(async () => {
-    opens++;
-    if (fail) throw new Error('Offline');
-    return new Blob(['photo'], { type: 'image/jpeg' });
-  });
-  await assert.rejects(lockedFileUrl(photo), /Offline/);
-  fail = false;
-  const shown = await lockedFileUrl(photo);
-  assert.match(shown, /^blob:/);
-  assert.equal(await lockedFileUrl('https://example.com' + photo), shown);
-  assert.equal(opens, 2);
-  close();
-  await assert.rejects(lockedFileUrl(photo), /No locked document is open/);
-});
-
-test('a build ships locked documents sealed, and nothing they hold in the open', async (t) => {
+test('a build keeps what locked documents hold out of the site, for the sign-in service', async (t) => {
   const root = await lockedSite(t);
-  await buildSite(root, lockedPlugin({ lockedPasswords: [password], feed: blogFeed }));
+  await buildSite(root, { feed: blogFeed });
   const dist = path.join(root, 'dist');
   const photo = readFileSync(path.join(root, 'content/locked/blog/assets/rain.png'));
-  for (const file of builtFiles(dist)) {
-    const contents = readFileSync(file);
-    const text = contents.toString('utf8');
-    const label = path.relative(dist, file);
-    for (const secret of secrets) assert.ok(!text.includes(secret), `${label} holds ${secret}`);
-    assert.ok(!contents.includes(photo), `${label} holds the photo`);
-    assert.ok(!text.includes(photo.toString('base64')), `${label} holds the photo`);
-  }
+  assertPublic(dist, secrets, photo);
   for (const feed of ['rss.xml', 'atom.xml']) {
     const xml = readFileSync(path.join(dist, feed), 'utf8');
     assert.match(xml, /Open post/);
     assert.doesNotMatch(xml, /A walk in the rain/);
   }
+  // The listing gives a listed one's title.
+  const scripts = builtFiles(dist)
+    .filter((file) => file.endsWith('.js'))
+    .map((file) => readFileSync(file, 'utf8'))
+    .join('\n');
+  assert.ok(scripts.includes('A walk in the rain'));
 
-  const sealedNames = readdirSync(path.join(dist, 'assets')).filter((name) =>
-    sealedFile.test(name),
+  // Beside the site: every page, the locked ones' text, and their photos and files.
+  const kept = path.join(root, 'dist-private');
+  const { manifest, documents, files } = readPrivate(kept);
+  assert.deepEqual(manifest.levels, ['friends']);
+  assert.deepEqual(
+    manifest.pages.map(({ path, title, level }) => [path, title, level]),
+    [
+      ['/blog/x7k2q/', 'CANARY-UNLISTED', 'friends'],
+      ['/blog/trip/', 'A walk in the rain', 'friends'],
+      ['/blog/open/', 'Open post', null],
+    ],
   );
-  assert.deepEqual(sealedNames.map((name) => path.extname(name)).sort(), [
-    '.bin',
-    '.bin',
-    '.pdf',
-    '.png',
-  ]);
-  const read = (url) => readSealed(bytes(readFileSync(path.join(dist, url))));
-  const first = read('assets/' + sealedNames[0]);
-  assert.equal(first.rounds, LOCK_ROUNDS);
-  const key = await keyFromPassword(password, first);
-  await assert.rejects(openSealed(await keyFromPassword('correct horse batterz', first), first));
-  const bodies = new Map();
-  for (const name of sealedNames.filter((name) => name.endsWith('.bin'))) {
-    const body = await openDocument(key, read('assets/' + name));
-    bodies.set(body.slug, { name, body });
-  }
-  const trip = bodies.get('trip').body;
+  const [hidden, trip, open] = manifest.pages.map(
+    ({ document }) => document && JSON.parse(documents.get(document)),
+  );
+  assert.equal(open, undefined);
+  assert.equal(hidden.title, 'CANARY-UNLISTED');
   assert.deepEqual(
     [trip.title, trip.description, trip.tags, trip.author],
     ['A walk in the rain', 'CANARY-DESC', ['canary-tag'], 'CanaryAuthor'],
@@ -585,69 +391,75 @@ test('a build ships locked documents sealed, and nothing they hold in the open',
   assert.match(trip.html, /class="katex/);
   assert.match(trip.html, /href="\/x7k2q\/"/);
   assert.match(trip.html, /href="\/open\/"/);
-  const [, shape, photoUrl] =
-    /<img src="(data:image\/svg\+xml,[^"]+)" data-locked-src="([^"]+)"/.exec(trip.html);
-  assert.ok(shape);
-  const planUrl = /href="(\/assets\/locked-[0-9a-f]{16}\.pdf)"/.exec(trip.html)[1];
-  for (const url of [photoUrl, planUrl]) assert.match(url, sealedUrl);
-  assert.deepEqual(trip.files, { [photoUrl]: 'rain.png', [planUrl]: 'canary-plan.pdf' });
-  assert.deepEqual(Buffer.from(await openSealed(key, read(photoUrl))), photo);
-  assert.equal(Buffer.from(await openSealed(key, read(planUrl))).toString(), '%PDF-1.4 CANARY-PDF');
-  assert.equal(bodies.get('x7k2q').body.title, 'CANARY-UNLISTED');
-
-  // The listing names the listed post and its sealed text; the unlisted one only has a page.
-  const scripts = builtFiles(dist)
-    .filter((file) => file.endsWith('.js'))
-    .map((file) => readFileSync(file, 'utf8'))
-    .join('\n');
-  assert.ok(scripts.includes('A walk in the rain'));
-  assert.ok(scripts.includes('/assets/' + bodies.get('trip').name));
-  assert.ok(!scripts.includes(bodies.get('x7k2q').name));
+  const [, rain] = /<img src="(\/api\/private\/files\/[0-9a-f]{16}\.png)"/.exec(trip.html);
+  const [, plan] = /href="(\/api\/private\/files\/[0-9a-f]{16}\.pdf)"/.exec(trip.html);
+  assert.deepEqual(trip.files, { [rain]: 'rain.png', [plan]: 'canary-plan.pdf' });
+  const named = (url) => path.basename(url);
+  assert.deepEqual(manifest.files, {
+    [named(rain)]: { type: 'image/png', level: 'friends' },
+    [named(plan)]: { type: 'application/pdf', level: 'friends' },
+  });
+  assert.deepEqual(readFileSync(files.get(named(rain))), photo);
+  assert.equal(readFileSync(files.get(named(plan)), 'utf8'), '%PDF-1.4 CANARY-PDF');
+  // No one but their owner reads them, and another build leaves nothing of this one behind.
+  for (const file of builtFiles(kept)) assert.equal(statSync(file).mode & 0o777, 0o600, file);
+  rmSync(path.join(root, 'content/locked'), { recursive: true });
+  await buildSite(root, { feed: blogFeed });
+  assert.deepEqual(
+    builtFiles(kept).map((file) => path.relative(kept, file)),
+    ['manifest.json'],
+  );
 });
 
-test('a local build without the password leaves locked documents out, and CI fails instead', async (t) => {
+test('what a site keeps from the public is never written inside it', async (t) => {
   const root = await lockedSite(t);
-  const warnings = [];
-  const logger = createLogger('silent');
-  logger.warn = (message) => warnings.push(message);
-  await buildSite(root, lockedPlugin({ lockedPasswords: [] }), logger);
-  assert.ok(warnings.some((message) => message.includes('未设置 LOCKED_PASSWORD')));
-  const files = builtFiles(path.join(root, 'dist'));
-  assert.ok(!files.some((file) => sealedFile.test(path.basename(file))));
-  for (const file of files) {
-    const text = readFileSync(file, 'utf8');
-    for (const secret of [...secrets, 'A walk in the rain'])
-      assert.ok(!text.includes(secret), `${file} holds ${secret}`);
+  for (const directory of ['dist', 'dist/private', '.']) {
+    const articles = articlesPlugin({ lockedDirectory: 'content/locked/blog', publicLog: false });
+    await assert.rejects(
+      build({
+        root,
+        configFile: false,
+        logLevel: 'silent',
+        plugins: [articles, privatePlugin([articles.api], { directory })],
+        build: { rolldownOptions: { input: path.join(root, 'index.html') } },
+      }),
+      /私有目录不能和网站的构建目录重叠/,
+      directory,
+    );
   }
-  await assert.rejects(
-    buildSite(root, lockedPlugin({ lockedPasswords: [' '], requirePassword: true }), logger),
-    /构建加密文章需要密码：请在仓库的 Actions secrets 里设置 LOCKED_PASSWORD/,
-  );
-  await assert.rejects(
-    buildSite(root, lockedPlugin({ lockedPasswords: ['too short'] }), logger),
-    /LOCKED_PASSWORD 至少需要 12 个字符/,
-  );
 });
 
-test('the dev server opens locked documents with the preview password', async (t) => {
-  const root = await lockedSite(t);
+/** The dev server of a site, with the stand-in for the sign-in service; its messages go to `notes`. */
+async function serveSite(t, root) {
   const notes = [];
   const logger = createLogger('silent');
   logger.info = (message) => notes.push(message);
+  const plugins = lockedPlugins();
   const server = await createServer({
     root,
     configFile: false,
     appType: 'custom',
     customLogger: logger,
     cacheDir: path.join(root, 'cache'),
-    plugins: [lockedPlugin({ lockedPasswords: [] })],
+    plugins: [...plugins, mockApiPlugin(plugins[1].api)],
     server: { host: '127.0.0.1', port: 0, hmr: false, ws: false, watch: null },
     optimizeDeps: { noDiscovery: true, include: [] },
   });
   await server.listen();
   t.after(() => server.close());
   const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
-  const module = async (id) => (await server.transformRequest(id)).code;
+  return {
+    module: async (id) => (await server.transformRequest(id)).code,
+    /** What the stand-in answers at `url` to one of its readers, or to no one. */
+    ask: (url, reader) =>
+      fetch(origin + url, { headers: reader ? { cookie: `mock-session=${reader}` } : {} }),
+  };
+}
+const documentUrl = (pathname) => `/api/private/document?path=${encodeURIComponent(pathname)}`;
+
+test('the dev server lists locked documents, and opens them for signed-in readers alone', async (t) => {
+  const root = await lockedSite(t);
+  const { module, ask } = await serveSite(t, root);
   const exported = async (id) => JSON.parse(/export default (.*);/.exec(await module(id))[1]);
 
   const listing = await module('virtual:articles');
@@ -656,7 +468,7 @@ test('the dev server opens locked documents with the preview password', async (t
   const [trip, open] = JSON.parse(/^const articles = (.*);$/m.exec(listing)[1]);
   assert.equal(open.slug, 'open');
   assert.equal(trip.title, 'A walk in the rain');
-  assert.match(trip.locked, sealedUrl);
+  assert.equal(trip.locked, true);
   const shown = ['slug', 'title', 'date', 'updated', 'pin', 'section', 'locked'];
   const placeholders = Object.fromEntries(
     Object.entries(trip).filter(([field]) => !shown.includes(field)),
@@ -697,26 +509,17 @@ test('the dev server opens locked documents with the preview password', async (t
       /Locked articles have no module/,
     );
 
-  const response = await fetch(origin + trip.locked);
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get('content-type'), 'application/octet-stream');
-  const sealed = readSealed(bytes(await response.arrayBuffer()));
-  const key = await keyFromPassword(PREVIEW_PASSWORD, sealed);
-  const body = await openDocument(key, sealed);
-  assert.match(body.html, /CANARY-BODY/);
-  const photo = /data-locked-src="([^"]+)"/.exec(body.html)[1];
-  const photoFile = readSealed(bytes(await (await fetch(origin + photo)).arrayBuffer()));
+  const trips = documentUrl('/blog/trip/');
+  assert.equal((await ask(trips)).status, 401);
+  assert.equal((await ask(trips, 'guest')).status, 403);
+  const { html } = await (await ask(trips, 'friend')).json();
+  assert.match(html, /CANARY-BODY/);
+  const [, photo] = /<img src="([^"]+)"/.exec(html);
+  assert.equal((await ask(photo)).status, 401);
   assert.deepEqual(
-    Buffer.from(await openSealed(key, photoFile)),
+    Buffer.from(await (await ask(photo, 'friend')).arrayBuffer()),
     readFileSync(path.join(root, 'content/locked/blog/assets/rain.png')),
   );
-  const head = await fetch(origin + trip.locked, { method: 'HEAD' });
-  assert.equal(head.status, 200);
-  assert.equal(await head.text(), '');
-  const missing = await fetch(origin + '/assets/locked-0123456789abcdef.bin');
-  assert.equal(missing.status, 404);
-  await missing.text();
-  assert.ok(notes.some((message) => message.includes(`本地预览密码：${PREVIEW_PASSWORD}`)));
 });
 
 test('locked documents pick a level, and name only the documents their readers can open', (t) => {
@@ -736,7 +539,8 @@ test('locked documents pick a level, and name only the documents their readers c
     ['levels: [canary-a, 2]', /请从低到高列出等级名/],
     ['level: [canary-a]', /请从低到高列出等级名/],
     ['levels: [canary-a, canary-b, canary-a]', /等级名不能重复/],
-    ['levels: [canary-a, b, c, d, e, f]', /最多 5 个等级/],
+    ['levels: [canary-a, Canary]', /等级名要和登录服务里的分组名相同/],
+    ['levels: [canary-a, canary b]', /等级名要和登录服务里的分组名相同/],
     ['levels: [canary-a\nb: [', /^access\.yml: 格式有误，请检查第 2 行$/],
     // YAML would warn, quoting the line, that it dropped the name's tag.
     ['levels: [canary-a, !canary-b]', /^access\.yml: 格式有误，请检查第 1 行$/],
@@ -782,10 +586,10 @@ test('locked documents pick a level, and name only the documents their readers c
   assert.deepEqual(bySlug.get('home').backlinks.sort(), ['more', 'open', 'walk']);
 
   for (const [files, message] of [
-    [{ 'blog/a.md': '---\naccess: family\n---\n# A' }, /^a\.md: access 只能用于加密文章/],
+    [{ 'blog/a.md': '---\naccess: family\n---\n# A' }, /^a\.md: access 只能用于私密文章/],
     [
       { 'locked/b.md': '---\naccess: famliy\n---\n# B' },
-      /^加密文章 b\.md: access 写的等级不在 content\/locked\/access\.yml 里/,
+      /^私密文章 b\.md: access 写的等级不在 content\/locked\/access\.yml 里/,
     ],
     [{ 'locked/b.md': '---\naccess: 2\n---\n# B' }, /access 必须是字符串/],
   ]) {
@@ -794,8 +598,6 @@ test('locked documents pick a level, and name only the documents their readers c
   }
 });
 
-const lowPassword = 'correct horse battery';
-const highPassword = 'family horse battery';
 // The levels' own names: they stay in the private repository.
 const levelNames = ['canary-friends', 'canary-family'];
 
@@ -836,130 +638,46 @@ async function levelSite(t) {
   return root;
 }
 
-test('each level ships sealed with its own password, and a higher one opens lower levels', async (t) => {
+test('each locked document and file is kept under the lowest level that may open it', async (t) => {
   const root = await levelSite(t);
-  await buildSite(root, lockedPlugin({ lockedPasswords: [lowPassword, highPassword] }));
-  const dist = path.join(root, 'dist');
+  await buildSite(root);
   const photo = readFileSync(path.join(root, 'content/locked/blog/assets/shared.png'));
-  for (const file of builtFiles(dist)) {
-    const contents = readFileSync(file);
-    const text = contents.toString('utf8');
-    const label = path.relative(dist, file);
-    for (const secret of ['LOW-BODY', 'HIGH-BODY', ...levelNames])
-      assert.ok(!text.includes(secret), `${label} holds ${secret}`);
-    assert.ok(!contents.includes(photo), `${label} holds the photo`);
-  }
+  // The site never tells one level from another, or names one.
+  assertPublic(path.join(root, 'dist'), ['LOW-BODY', 'HIGH-BODY', ...levelNames], photo);
 
-  const read = (file) => readSealed(bytes(readFileSync(path.join(dist, file))));
-  const names = readdirSync(path.join(dist, 'assets')).filter((name) => sealedFile.test(name));
-  const first = read('assets/' + names[0]);
-  const low = await keyFromPassword(lowPassword, first);
-  const high = await keyFromPassword(highPassword, first);
-  // Each level's ring is named by its key; the higher one holds the lower key.
+  const { manifest, documents } = readPrivate(path.join(root, 'dist-private'));
+  const [low, high] = levelNames;
+  assert.deepEqual(manifest.levels, levelNames);
   assert.deepEqual(
-    readdirSync(path.join(dist, 'locked')).sort(),
-    [`${high.ring}.bin`, `${low.ring}.bin`].sort(),
+    manifest.pages.map(({ path, level }) => [path, level]),
+    [
+      ['/blog/home/', high],
+      ['/blog/walk/', low],
+      ['/blog/open/', null],
+    ],
   );
-  const fetched = globalThis.fetch;
-  globalThis.fetch = async (url) => {
-    const file = path.join(dist, new URL(url, 'https://example.com').pathname);
-    try {
-      return new Response(readFileSync(file));
-    } catch {
-      return new Response('Not found', { status: 404 });
-    }
-  };
-  t.after(() => {
-    globalThis.fetch = fetched;
-  });
-  const lower = await ringKeys(high, '/');
-  assert.deepEqual(
-    lower.map((key) => Buffer.from(key.master).toString('hex')),
-    [Buffer.from(low.master).toString('hex')],
-  );
-  assert.deepEqual(await ringKeys(low, '/'), []);
-
-  // The documents and photos of each level open with its key alone.
-  const bodies = new Map();
-  for (const name of names.filter((name) => name.endsWith('.bin'))) {
-    const sealed = read('assets/' + name);
-    const opened = await openWithAny([low, high], sealed);
-    bodies.set(opened.document.slug, { ...opened, sealed });
-  }
-  const walk = bodies.get('walk');
-  const home = bodies.get('home');
-  assert.equal(walk.key, low);
-  assert.equal(home.key, high);
-  assert.equal(await openWithAny([low], home.sealed), undefined);
-  assert.equal((await openWithAny([high, ...lower], walk.sealed)).key, lower[0]);
-  assert.match(walk.document.html, /LOW-BODY/);
-  assert.match(home.document.html, /HIGH-BODY/);
-  assert.ok(!('level' in home.document));
+  const [home, walk] = manifest.pages
+    .filter(({ document }) => document)
+    .map(({ document }) => JSON.parse(documents.get(document)));
+  assert.match(home.html, /HIGH-BODY/);
+  assert.match(walk.html, /LOW-BODY/);
   // The higher document names the lower one linking to it; the lower one does not name it.
-  assert.deepEqual(home.document.backlinks, ['walk']);
-  assert.deepEqual(walk.document.backlinks, []);
-  const photoOf = ({ document }) => /data-locked-src="([^"]+)"/.exec(document.html)[1];
-  assert.notEqual(photoOf(walk), photoOf(home));
-  assert.deepEqual(Buffer.from(await openSealed(low, read(photoOf(walk)))), photo);
-  assert.deepEqual(Buffer.from(await openSealed(high, read(photoOf(home)))), photo);
-  await assert.rejects(openSealed(low, read(photoOf(home))));
+  assert.deepEqual(home.backlinks, ['walk']);
+  assert.deepEqual(walk.backlinks, []);
+  // Both show one photo, which the lower level's readers may see too.
+  assert.deepEqual(home.files, walk.files);
+  const [shared] = Object.keys(manifest.files);
+  assert.deepEqual(manifest.files, { [shared]: { type: 'image/png', level: low } });
 });
 
-test('a build without a level’s password leaves that level out, and CI fails naming its secret', async (t) => {
-  assert.deepEqual([0, 1, 4].map(passwordName), [
-    'LOCKED_PASSWORD',
-    'LOCKED_PASSWORD_2',
-    'LOCKED_PASSWORD_5',
-  ]);
-  assert.deepEqual(
-    passwordsFromEnv({ LOCKED_PASSWORD: 'a', LOCKED_PASSWORD_3: 'c', LOCKED_PASSWORD_6: 'f' }),
-    ['a', undefined, 'c', undefined, undefined],
-  );
+test('a listing never tells one level from another', async (t) => {
   const root = await levelSite(t);
-  const warnings = [];
-  const logger = createLogger('silent');
-  logger.warn = (message) => warnings.push(message);
-  await buildSite(root, lockedPlugin({ lockedPasswords: [lowPassword] }), logger);
-  assert.ok(
-    warnings.includes(`未设置 LOCKED_PASSWORD_2：这次构建不含 ${levelNames[1]} 级的加密文章`),
-    warnings.join('\n'),
-  );
-  const dist = path.join(root, 'dist');
-  const low = await keyFromPassword(lowPassword, {
-    rounds: LOCK_ROUNDS,
-    salt: bytes(Buffer.from(LOCK_SALT)),
-  });
-  const slugs = [];
-  for (const name of readdirSync(path.join(dist, 'assets')).filter((name) => name.endsWith('.bin')))
-    slugs.push(
-      (await openWithAny([low], readSealed(bytes(readFileSync(path.join(dist, 'assets', name))))))
-        .document.slug,
-    );
-  assert.deepEqual(slugs, ['walk']);
-  assert.deepEqual(readdirSync(path.join(dist, 'locked')), [`${low.ring}.bin`]);
-  for (const file of builtFiles(dist))
-    assert.ok(!readFileSync(file, 'utf8').includes('A day at home'), file);
-
-  // CI logs are public: the error names the secret, never the level.
-  const error = await buildSite(
-    root,
-    lockedPlugin({ lockedPasswords: [lowPassword], requirePassword: true }),
-    logger,
-  ).catch((error) => error);
-  assert.match(
-    error.message,
-    /构建加密文章需要密码：请在仓库的 Actions secrets 里设置 LOCKED_PASSWORD_2(?:\n|$)/,
-  );
-  for (const name of levelNames) assert.ok(!error.message.includes(name));
-  for (const [passwords, message] of [
-    [[lowPassword, lowPassword], /LOCKED_PASSWORD_2 与 LOCKED_PASSWORD 相同：每一级需要不同的密码/],
-    [[lowPassword, ` ${lowPassword} `], /LOCKED_PASSWORD_2 与 LOCKED_PASSWORD 相同/],
-    [[lowPassword, '', 'too short'], /LOCKED_PASSWORD_3 至少需要 12 个字符/],
-  ])
-    await assert.rejects(
-      buildSite(root, lockedPlugin({ lockedPasswords: passwords }), logger),
-      message,
-    );
+  const { module } = await serveSite(t, root);
+  const listing = await module('virtual:articles');
+  for (const name of levelNames) assert.ok(!listing.includes(name), name);
+  const [home, walk] = JSON.parse(/^const articles = (.*);$/m.exec(listing)[1]);
+  assert.deepEqual(Object.keys(home), Object.keys(walk));
+  assert.ok(!('level' in home));
 });
 
 test('a public build log names no level or locked photo, and no locked document with an error', async (t) => {
@@ -985,12 +703,7 @@ test('a public build log names no level or locked photo, and no locked document 
   const warnings = [];
   const logger = createLogger('silent');
   logger.warn = (message) => warnings.push(message);
-  const ci = { lockedPasswords: [lowPassword], publicLog: true };
-  await buildSite(root, lockedPlugin(ci), logger);
-  assert.ok(
-    warnings.includes('未设置 LOCKED_PASSWORD_2：这次构建不含加密文章'),
-    warnings.join('\n'),
-  );
+  await buildSite(root, { publicLog: true }, logger);
   assert.ok(
     warnings.some((message) =>
       message.includes('Showing a photo of a locked document at full size'),
@@ -1000,58 +713,7 @@ test('a public build log names no level or locked photo, and no locked document 
   for (const message of warnings) assert.doesNotMatch(message, /canary/i);
 
   writeFileSync(photos, '---\ntitle: !CANARY-TITLE\n---\n# Photos');
-  const error = await buildSite(root, lockedPlugin(ci), logger).catch((error) => error);
-  assert.match(error?.message ?? '', /加密文章有误：构建日志是公开的/);
+  const error = await buildSite(root, { publicLog: true }, logger).catch((error) => error);
+  assert.match(error?.message ?? '', /私密文章有误：构建日志是公开的/);
   assert.doesNotMatch(`${error.message}\n${error.stack}`, /canary/i);
-});
-
-test('the dev server opens each level with its own preview password', async (t) => {
-  const root = await levelSite(t);
-  const notes = [];
-  const logger = createLogger('silent');
-  logger.info = (message) => notes.push(message);
-  const server = await createServer({
-    root,
-    configFile: false,
-    appType: 'custom',
-    customLogger: logger,
-    cacheDir: path.join(root, 'cache'),
-    plugins: [lockedPlugin({ lockedPasswords: [] })],
-    server: { host: '127.0.0.1', port: 0, hmr: false, ws: false, watch: null },
-    optimizeDeps: { noDiscovery: true, include: [] },
-  });
-  await server.listen();
-  t.after(() => server.close());
-  const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
-  const listing = (await server.transformRequest('virtual:articles')).code;
-  for (const name of levelNames) assert.ok(!listing.includes(name), name);
-  const summaries = JSON.parse(/^const articles = (.*);$/m.exec(listing)[1]);
-  const [home, walk] = summaries;
-  // A listing never tells one level from another.
-  assert.deepEqual(Object.keys(home), Object.keys(walk));
-  assert.ok(!('level' in home));
-  assert.deepEqual(
-    [previewPassword(0), previewPassword(1)],
-    [PREVIEW_PASSWORD, `${PREVIEW_PASSWORD}-2`],
-  );
-  assert.ok(
-    notes.some((message) =>
-      message.includes(
-        `本地预览密码：${levelNames[0]} 用 preview，${levelNames[1]} 用 preview-2（设置 LOCKED_PASSWORD、LOCKED_PASSWORD_2 可改用正式密码）`,
-      ),
-    ),
-    notes.join('\n'),
-  );
-  const sealed = readSealed(bytes(await (await fetch(origin + home.locked)).arrayBuffer()));
-  const low = await keyFromPassword(previewPassword(0), sealed);
-  const high = await keyFromPassword(previewPassword(1), sealed);
-  assert.equal(await openWithAny([low], sealed), undefined);
-  assert.equal((await openWithAny([high], sealed)).document.title, 'A day at home');
-  const lower = await ringKeys(high, origin + '/');
-  assert.deepEqual(Buffer.from(lower[0].master), Buffer.from(low.master));
-  assert.deepEqual(await ringKeys(low, origin + '/'), []);
-  assert.equal(
-    await ringKeys(await keyFromPassword('not a password', sealed), origin + '/'),
-    undefined,
-  );
 });

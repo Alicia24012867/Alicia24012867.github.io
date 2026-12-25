@@ -21,10 +21,10 @@ export interface ArticleSummary {
   /** Static share address and card, added by the content plugin when enabled. */
   share?: { path: string; image: string };
   /**
-   * A locked document's sealed file, or on another site only that it is locked. Until the password
-   * opens it, its entry gives only its title, dates and section, with nothing for the rest.
+   * Whether only some readers may open it, once they have signed in. Until then, its entry
+   * gives its title, dates and section, with nothing for the rest.
    */
-  locked?: string;
+  locked?: true;
 }
 
 /** One of the newest documents, as a page names it that only links to it. */
@@ -34,7 +34,7 @@ export interface ArticleBody {
   html: string;
   backlinks: string[];
   headings: { id: string; text: string; level: number }[];
-  /** A locked document's attachments: each sealed file's own name, by its address. */
+  /** A locked document's photos and attachments: each one's own name, by its address. */
   files?: Record<string, string>;
 }
 
@@ -44,6 +44,6 @@ export interface Article extends ArticleSummary, ArticleBody {}
 export interface Waiting {
   /** A document on its way, or one that could not be had. */
   Loading: ComponentType<{ summary: ArticleSummary; failed: boolean }>;
-  /** A sky with the page to itself, for the form that opens a locked document. */
+  /** A sky with the page to itself, for the way to sign in to a locked document. */
   Alone: ComponentType<{ children: ReactNode }>;
 }

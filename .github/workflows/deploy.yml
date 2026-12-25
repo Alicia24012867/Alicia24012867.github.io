@@ -52,15 +52,6 @@ jobs:
         run: npm ci
       - name: Typecheck and build
         run: npm run format:check && npm run check
-        env:
-          # Seals locked documents, each level with its own password: LOCKED_PASSWORD for the
-          # lowest, then LOCKED_PASSWORD_2 and up. A build with documents of a level and no
-          # password for it fails.
-          LOCKED_PASSWORD: ${{ secrets.LOCKED_PASSWORD }}
-          LOCKED_PASSWORD_2: ${{ secrets.LOCKED_PASSWORD_2 }}
-          LOCKED_PASSWORD_3: ${{ secrets.LOCKED_PASSWORD_3 }}
-          LOCKED_PASSWORD_4: ${{ secrets.LOCKED_PASSWORD_4 }}
-          LOCKED_PASSWORD_5: ${{ secrets.LOCKED_PASSWORD_5 }}
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
@@ -75,8 +66,8 @@ jobs:
           # The server's own host key, so the build talks to no one else.
           VPS_KNOWN_HOST: '[107.170.11.167]:2222 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF0YpsbSXVJgHSbIJ95f2xnNdlxxBE6HMu4yjg9FapkX'
         # deploy/site/receive unpacks the tar beside the live site and switches to it. public/ is
-        # the site; private/ holds the locked documents in plain form, for the blog API alone.
-        # Neither is listed here: the log is public.
+        # the site; private/ holds the locked documents, which auth.nymphilia.com hands to those
+        # who may read them. Neither is listed here: the log is public.
         run: |
           install -d -m 700 ~/.ssh
           printf '%s\n' "$VPS_KNOWN_HOST" > ~/.ssh/known_hosts

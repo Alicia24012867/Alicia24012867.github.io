@@ -3,9 +3,9 @@
 nymphilia.com、blog.nymphilia.com、wiki.nymphilia.com 和 auth.nymphilia.com 由 VPS（`ssh nyc`）上的 Caddy 提供。每次推送 `main`：
 
 - **网站**：GitHub Actions 构建后，同时发布到这台服务器和 GitHub Pages。主页、博客和 wiki 在同一次构建里，后两个是其中的 `blog/` 和 `wiki/` 文件夹，所以三个站总是一起上线、一起回滚。GitHub Pages 留作主页的备用：把域名解析改回 GitHub 的地址，就回到 GitHub Pages；博客和 wiki 只在这台服务器上。
-- **博客后端**（`server/`，用 Rust 写，见 [docs/backend/](../docs/backend/README.md)）：有 `server/Dockerfile` 之后，`server/` 有改动时，Actions 运行 `cargo test`、构建镜像，再用接口测试（[docs/api/](../docs/api/README.md)）检查镜像，全部通过才交给服务器。新镜像健康才上线，否则自动退回上一版。Caddy 把 `blog.nymphilia.com/api/` 下的请求都转给它。
+- **博客后端**（`server/`，用 Rust 写，见 [docs/backend/](../docs/backend/README.md)）：有 `server/Dockerfile` 之后，`server/` 有改动时，Actions 运行 `cargo test`、构建镜像，再用接口测试（[docs/api/](../docs/api/README.md)）检查镜像，全部通过才交给服务器。新镜像健康才上线，否则自动退回上一版。Caddy 把 `blog.nymphilia.com/api/` 下不归登录服务的请求都转给它。
 
-登录服务 auth.nymphilia.com 有自己的仓库 [Alicia24012867/auth](https://github.com/Alicia24012867/auth)，它的容器、Caddy 配置和发布说明都在那里。它的镜像也由这里的 `deploy`、`image` 和 `activate` 接收和上线。
+登录服务 auth.nymphilia.com 有自己的仓库 [Alicia24012867/auth](https://github.com/Alicia24012867/auth)，它的容器、Caddy 配置和发布说明都在那里。它的镜像也由这里的 `deploy`、`image` 和 `activate` 接收和上线。博客和 wiki 的登录、登出和私密文章，都由它代为回答。
 
 ## 文件对应
 
@@ -19,7 +19,7 @@ nymphilia.com、blog.nymphilia.com、wiki.nymphilia.com 和 auth.nymphilia.com �
 | `deploy/caddy/nymphilia.caddy` | `/srv/proxy/conf/nymphilia.caddy` | 主页、博客和 wiki 的 Caddy 配置                       |
 | `deploy/site/compose.yml`      | `/srv/site/compose.yml`           | 博客后端的容器 `blog-api`                             |
 
-网站和登录服务的 Caddy 配置都由同目录的 `Caddyfile` 引入（`import`）。这些文件改动后不会自动同步，需要手动复制到服务器，再重新加载 Caddy：
+登录服务和网站的 Caddy 配置都由同目录的 `Caddyfile` 引入（`import`），先 `auth.caddy`，后 `nymphilia.caddy`：网站的配置用到前者的 `auth_service` 和 `auth_reader`。这些文件改动后不会自动同步，需要手动复制到服务器，再重新加载 Caddy：
 
 ```sh
 scp deploy/site/deploy deploy/site/receive deploy/site/image deploy/site/activate deploy/site/go-live nyc:/srv/site/bin/
@@ -30,7 +30,7 @@ ssh nyc docker exec caddy caddy reload --config /etc/caddy/Caddyfile
 
 运行 `go-live` 之前，服务器上的两个 Caddy 配置比仓库里多两行测试证书的设置（`tls internal`），这时不要用仓库里的版本覆盖它们。
 
-博客后端的数据库在 `/srv/site/api/data`，客户端密钥和发信密钥在 `/srv/site/api/.env`（见 `deploy/site/compose.yml` 开头的说明）。两处都只在服务器上，不进仓库，只有所有者可读。
+博客后端的数据库在 `/srv/site/api/data`，发信密钥在 `/srv/site/api/.env`（见 `deploy/site/compose.yml` 开头的说明）。两处都只在服务器上，不进仓库，只有所有者可读。
 
 ## 切换域名
 
@@ -53,25 +53,25 @@ ssh nyc docker exec caddy caddy reload --config /etc/caddy/Caddyfile
 3. 推送 `main`，等新的发布上线（`ssh nyc readlink /srv/site/public/current` 换成新的提交号）。从这一刻起，旧的 `/blog/` 地址和两个订阅源都转到 blog.nymphilia.com。
 4. 把仓库里的 `deploy/caddy/nymphilia.caddy` 和 `deploy/site/compose.yml` 复制到服务器并重新加载 Caddy（命令见上），转发的条件随之去掉。
 
-不推送也能检查配置写得对不对，这条命令只读取文件，不改动服务器：
+要先检查配置写得对不对，复制之后、重新加载之前运行这条命令。它只读取文件；写错了的配置也加载不上，在线的那份继续有效：
 
 ```sh
-ssh nyc docker exec -i caddy caddy adapt --config - --adapter caddyfile < deploy/caddy/nymphilia.caddy > /dev/null
+ssh nyc docker exec caddy caddy validate --config /etc/caddy/Caddyfile
 ```
 
 ## 网站的发布如何到达服务器
 
-1. Actions 的构建把 `web/dist` 和 `web/dist-private` 打包成一个 tar：`public/` 是公开的网站文件（其中的 `blog/` 和 `wiki/` 分别是 blog.nymphilia.com 和 wiki.nymphilia.com 的根目录），`private/` 是私密文章的明文和附件，只给博客后端读（格式见 [docs/api/README.md](../docs/api/README.md#私有目录)）。工作流不列出包里的文件名，因为 Actions 的日志是公开的。
+1. Actions 的构建把 `web/dist` 和 `web/dist-private` 打包成一个 tar：`public/` 是公开的网站文件（其中的 `blog/` 和 `wiki/` 分别是 blog.nymphilia.com 和 wiki.nymphilia.com 的根目录），`private/` 是私密文章的正文和附件，只给登录服务和博客后端读（格式见 [docs/api/README.md](../docs/api/README.md#私有目录)）。工作流不列出包里的文件名，因为 Actions 的日志是公开的。
 2. 用部署密钥连到服务器。私钥只存在仓库的 Actions secret `VPS_DEPLOY_KEY` 中；服务器的 `~/.ssh/authorized_keys` 用 `restrict,command="/srv/site/bin/deploy"` 限制这把钥匙：只能交付网站发布（`receive`）和服务镜像（`image`），不能登录，也不能做别的事。登录服务的仓库用自己的一把，命令写作 `/srv/site/bin/deploy auth`，只能交付登录服务的镜像。工作流里写着服务器的主机密钥，不会连到冒充的服务器。
 3. `receive` 只接受普通文件和文件夹，路径必须在 `public/` 或 `private/` 里，不能有链接或 `..`；包不能超过 1 GiB，`public/` 必须有 `index.html` 和 `404.html`。
-4. 新版本解包到 `/srv/site/public/<时间>-<提交号>/`，再把 `/srv/site/public/current` 指过去。切换是一步完成的：读者要么看到旧版，要么看到新版。`private/` 同理，放在 `/srv/site/private/`，只有所有者可读，不在 Caddy 能看到的目录里；它先于 `public/` 切换，新页面上线时，它要的私密文章已经在了。`blog-api` 以只读方式看到 `/srv/site/private`，读 `/private/current`。
+4. 新版本解包到 `/srv/site/public/<时间>-<提交号>/`，再把 `/srv/site/public/current` 指过去。切换是一步完成的：读者要么看到旧版，要么看到新版。`private/` 同理，放在 `/srv/site/private/`，只有所有者可读，不在 Caddy 能看到的目录里；它先于 `public/` 切换，新页面上线时，它要的私密文章已经在了。容器 `auth` 和 `blog-api` 以只读方式看到 `/srv/site/private`，读 `/private/current`。
 5. 保留最近 5 次发布，更早的自动删除。
 
 ## 服务的镜像如何到达服务器
 
 登录服务和博客后端 `blog-api` 都以 Docker 镜像发布：
 
-1. 各自仓库的 Actions 运行全部测试，构建镜像 `nymphilia/<服务>:<提交号>`，再按服务器的方式试运行一次（只读、没有特权），确认健康检查通过。登录服务还要确认配置信息正确；博客后端还要和测试用登录服务一起跑完接口测试。
+1. 各自仓库的 Actions 运行全部测试，构建镜像 `nymphilia/<服务>:<提交号>`，再按服务器的方式试运行一次（只读、没有特权），确认健康检查通过。登录服务还要确认配置信息正确；博客后端还要跑完接口测试。
 2. 镜像经 `docker save | gzip` 打包，用部署密钥交给 `image`。它检查：
    - 压缩后不超过 512 MiB，解压后不超过 1 GiB；
    - 只有 `docker save` 会写的文件，没有链接，也没有重名；
@@ -105,10 +105,11 @@ ssh nyc /srv/site/bin/activate auth <40 位提交号>      # 切回这一个；�
 主页、博客和 wiki 用同一套规则，登录服务的在它自己的仓库里：
 
 - `/assets/` 里的文件名带内容哈希，缓存一年（`immutable`）。
-- 页面、`sw.js`、清单、订阅源、sitemap、`robots.txt` 和加密文章的钥匙串（`/locked/`）每次都向服务器确认（`no-cache`），发布后读者立刻看到新版。
+- 页面、`sw.js`、清单、订阅源、sitemap 和 `robots.txt` 每次都向服务器确认（`no-cache`），发布后读者立刻看到新版。
 - 字体和图片沿用 GitHub Pages 的 10 分钟缓存。
 - 未知地址显示各自网站的 `404.html`，状态码保持 404。
 - `nymphilia.com/blog/` 和 `/wiki/` 下的地址，以及原来的 `/rss.xml`、`/atom.xml`，永久跳转到 blog.nymphilia.com 和 wiki.nymphilia.com 上对应的地址，查询参数保留。旧的 `/notes/` 不用在这里写规则：构建时在每个旧地址留了转发页。
 - 所有响应带 HSTS；页面和文件还带 `Access-Control-Allow-Origin: *`，与 GitHub Pages 相同。`www.nymphilia.com` 和 `http://` 一步跳转到 `https://nymphilia.com`。
-- `blog.nymphilia.com/api/` 下的请求都转给容器 `blog-api` 的 8080 端口。它的回答不带 `Access-Control-Allow-Origin`（只给本站的页面用），缓存规则由后端自己定。后端没在运行时，回答 503 和一段 JSON 错误，与接口约定里的错误格式相同。
+- 博客和 wiki 上的 `/api/auth/*`、`/api/me` 和 `/api/private/*` 交给登录服务。博客上其余的 `/api/` 转给容器 `blog-api` 的 8080 端口，转之前先问登录服务读者是谁，写进请求头 `X-Reader-Id`、`X-Reader-Name` 和 `X-Reader-Groups`；读者自己发来的同名请求头先删掉。
+- `/api/` 的回答不带 `Access-Control-Allow-Origin`（只给本站的页面用），缓存规则由回答的程序自己定。它没在运行时，回答 503 和一段 JSON 错误，与接口约定里的错误格式相同。
 - 支持 zstd 和 gzip 压缩、分段下载。

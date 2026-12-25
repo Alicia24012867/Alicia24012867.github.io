@@ -61,7 +61,7 @@ function realFolder(directory) {
 /** What a public build log says of an error in a locked document: that there is one. */
 const hiddenError = () =>
   new Error(
-    '加密文章有误：构建日志是公开的，这里不显示是哪一篇、错在哪里。请在本地运行 npm run build 查看',
+    '私密文章有误：构建日志是公开的，这里不显示是哪一篇、错在哪里。请在本地运行 npm run build 查看',
   );
 
 /** The sections of the blog, or the topics of the notes. */
@@ -70,10 +70,10 @@ const sectionsOf = { blog: blogSections, notes: noteSections };
 /**
  * Filesystem discovery and cross-file validation, independent of Vite. `lockedRoot` holds the
  * collection's locked documents, from a private repository: they join the collection under
- * their own addresses, and the content plugin seals them before they ship. `levels` names their
- * levels, lowest first; a locked document picks one with `access`, or is of the lowest. Where
- * `publicLog`, as in CI, anyone can read the build log, so an error in a locked document never
- * says which one it is or quotes it: a local build shows the error itself.
+ * their own addresses, and the content plugin keeps their text out of the built site. `levels`
+ * names their levels, lowest first; a locked document picks one with `access`, or is of the
+ * lowest. Where `publicLog`, as in CI, anyone can read the build log, so an error in a locked
+ * document never says which one it is or quotes it: a local build shows the error itself.
  */
 export function buildArticleCatalog(
   articleRoot,
@@ -183,7 +183,7 @@ export function buildArticleCatalog(
   const lockedSlugs = new Set();
   function addDocument({ root, locked, file, isFile }) {
     // Errors name the folder a locked file sits in, since its path matches a public one.
-    const owner = locked ? `加密文章 ${file}` : file;
+    const owner = locked ? `私密文章 ${file}` : file;
     const absolute = checkedFile(file, owner, root, isFile);
     visited.add(absolute);
     let compiled = cache.get(absolute);
@@ -215,7 +215,7 @@ export function buildArticleCatalog(
           { collection, basePath },
         );
       } catch (error) {
-        if (locked) error.message = `加密文章 ${error.message}`;
+        if (locked) error.message = `私密文章 ${error.message}`;
         throw error;
       }
       compiled = {
@@ -253,20 +253,20 @@ export function buildArticleCatalog(
       ),
     };
     if (!article) return;
-    // A public file is readable in the public repository whatever it says, and a locked one is
-    // always sealed: either flag in the wrong folder would promise something false.
+    // A public file is readable in the public repository whatever it says, and a locked one
+    // never is: either flag in the wrong folder would promise something false.
     if (!locked && article.locked)
       throw new Error(
-        `${file}: 公开目录里的文章任何人都能读到，不会加密；要加密，请把它移到加密文章目录 content/locked/`,
+        `${file}: 公开目录里的文章任何人都能读到；只给一部分人看，请把它移到私密文章目录 content/locked/`,
       );
     if (locked && article.locked === false)
       throw new Error(
-        `${owner}: 加密文章目录里的文章总会加密；要公开发布，请把它移到公开目录，并去掉 locked`,
+        `${owner}: 私密文章目录里的文章总要登录才能读；要公开发布，请把它移到公开目录，并去掉 locked`,
       );
     if (!locked && article.unlisted)
-      throw new Error(`${file}: unlisted 只能用于加密文章，公开文章总会出现在列表里`);
+      throw new Error(`${file}: unlisted 只能用于私密文章，公开文章总会出现在列表里`);
     if (!locked && article.access)
-      throw new Error(`${file}: access 只能用于加密文章，公开文章任何人都能读到`);
+      throw new Error(`${file}: access 只能用于私密文章，公开文章任何人都能读到`);
     const level = article.access ? levels.indexOf(article.access) : 0;
     // Build logs are public, so they name the file to check rather than any level.
     if (level < 0)
@@ -282,7 +282,7 @@ export function buildArticleCatalog(
     if (slugs.has(article.slug))
       throw new Error(
         locked || lockedSlugs.has(article.slug)
-          ? `文章地址重复：${article.slug}，加密文章不能与公开文章同名`
+          ? `文章地址重复：${article.slug}，私密文章不能与公开文章同名`
           : `文章地址重复：${article.slug}，请勿使用同名 .md 和 .html 文件`,
       );
     slugs.add(article.slug);
@@ -299,7 +299,7 @@ export function buildArticleCatalog(
     // Builds without the private repository must still find every target of a public file.
     if (!locked && lockedSlugs.has(slug))
       throw new Error(
-        `${owner}: 公开文章不能用文件链接 ${link} 指向加密文章，请改用它的网址，例如 /${collection}/<地址>/`,
+        `${owner}: 公开文章不能用文件链接 ${link} 指向私密文章，请改用它的网址，例如 /${collection}/<地址>/`,
       );
   }
   articles.sort(

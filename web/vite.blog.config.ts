@@ -33,7 +33,7 @@ const notes = articlesPlugin({
   moduleId: 'virtual:notes',
   linksOnly: true,
 });
-// Every page, and locked documents in plain form, for the blog API: written to dist-private/.
+// Every page, and the text of locked documents, for the sign-in service: in dist-private/.
 const privateDocuments = privatePlugin([posts.api], { directory: '../dist-private' });
 
 export default defineConfig(({ mode }) =>

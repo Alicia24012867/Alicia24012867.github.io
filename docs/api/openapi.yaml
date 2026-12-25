@@ -3,48 +3,57 @@ info:
   title: blog.nymphilia.com API
   version: 1.0.0
   description: |
-    What the blog's pages ask its backend (server/) for. docs/api/README.md explains each
-    part in Chinese; `npm --prefix web run api:check -- <url>` checks a backend against this file.
+    What the blog's pages ask for under /api. docs/api/README.md explains each part in Chinese;
+    `npm --prefix web run api:check -- <url>` checks the answers against this file.
+
+    Caddy sends each request to one of two programs:
+    - auth.nymphilia.com, the sign-in service, answers for signing in and for locked documents
+      (auth and private below), at the address of the blog and at that of the wiki.
+    - The blog API (server/) answers for all the rest, on the blog.
 
     Conventions:
     - JSON in and out, UTF-8, except uploads (multipart) and files.
     - Times are RFC 3339 in UTC, such as 2026-11-17T05:30:00Z.
     - A document is named by a path, /blog/<slug>/ or /notes/<slug>/, with each segment of the
       slug percent-encoded as encodeURIComponent does. The name stays, wherever its page is: a
-      post is at /<slug>/, and its name on this server leads there. The pages the backend knows
-      are those in the private bundle's manifest (PrivateManifest below).
-    - Signing in sets the backend's own session cookie (HttpOnly, SameSite=Lax; Secure over
-      https). The pages never read it. To know a reader who isn't signed in again, for likes
-      and views, the backend may set a second long-lived cookie of its own the same way.
+      post is at /<slug>/ on the blog, and its name there leads to it. The private bundle's
+      manifest (PrivateManifest below) names every page.
+    - Signing in sets a session cookie for the site (HttpOnly, SameSite=Lax; Secure over https),
+      which only the sign-in service reads.
+    - The blog API signs no one in. Each request reaches it with who is reading in headers that
+      only Caddy can set: X-Reader-Id; X-Reader-Name, percent-encoded; and X-Reader-Groups,
+      separated by commas, which someone in no group comes without. Without X-Reader-Id the
+      reader has not signed in. The admin is whoever is in the group admin.
+    - To know a reader who hasn't signed in again, for likes and views, the blog API may set a
+      long-lived cookie of its own (HttpOnly, SameSite=Lax; Secure over https).
     - Every POST, PUT, PATCH and DELETE must carry the header Origin with the site's own
-      origin, or it gets 403. The one exception is /api/auth/backchannel-logout, which the
-      sign-in service calls from its own server.
+      origin, or it gets 403.
     - Personal answers (anything that depends on who asks) carry Cache-Control: no-store.
     - A locked document's comments are for the readers who may open it, as its text is.
-    - GET /api/health lists the features the backend has; the checker tests only those.
+    - GET /api/health lists the features the blog API has; the checker tests only those.
 servers:
   - url: https://blog.nymphilia.com
 tags:
   - name: health
   - name: auth
-    description: Signing in through auth.nymphilia.com (milestone R3).
+    description: Signing in, which auth.nymphilia.com answers for.
   - name: private
-    description: Locked documents for signed-in readers (R4).
+    description: Locked documents, which auth.nymphilia.com opens for the readers they are for.
   - name: comments
-    description: Comments on documents and the guestbook (R5).
+    description: Comments on documents and the guestbook (milestone R3 of the blog API).
   - name: stats
-    description: Views and likes (R6).
+    description: Views and likes (R4).
   - name: moments
-    description: Short posts with photos (R7).
+    description: Short posts with photos (R5).
   - name: subscriptions
-    description: Email for new posts (R8).
+    description: Email for new posts (R6).
 
 paths:
   /api/health:
     get:
       tags: [health]
       operationId: health
-      summary: Whether the backend runs, its version and what it can do.
+      summary: Whether the blog API runs, its version and what it can do.
       responses:
         '200':
           description: Running.
@@ -58,17 +67,18 @@ paths:
       operationId: login
       summary: Starts signing in, and comes back to `next` afterwards.
       description: |
-        Redirects to the issuer's authorization endpoint with response_type=code, the client
-        id, redirect_uri <site>/api/auth/callback, scope "openid profile groups", a fresh
-        state and nonce, and PKCE (code_challenge with code_challenge_method=S256).
+        Redirects to the sign-in service's own address as any app of its would, with
+        response_type=code, client_id (the site's host), redirect_uri <site>/api/auth/callback,
+        scope "openid profile groups", a fresh state and nonce, and PKCE (code_challenge with
+        code_challenge_method=S256). Someone it knows comes back without seeing a page.
       parameters:
         - name: next
           in: query
           description: A path on the site, such as /a-letter/. Anything else means /.
           schema: { type: string, maxLength: 2000 }
       responses:
-        '302':
-          description: To the issuer.
+        '303':
+          description: To the sign-in service.
           headers:
             Location: { schema: { type: string, format: uri } }
 
@@ -76,12 +86,11 @@ paths:
     get:
       tags: [auth]
       operationId: callback
-      summary: Where the issuer sends the reader back to.
+      summary: Where the sign-in service sends the reader back to.
       description: |
-        Checks state, exchanges the code with the client secret and the PKCE verifier,
-        verifies the ID token (signature, issuer, audience, nonce, expiry), starts a session
-        and redirects to the `next` that login was given. If the reader cancelled
-        (error=access_denied), it redirects there without a session.
+        Checks that this browser began the sign-in, starts a session and redirects to the
+        `next` that login was given. If the reader cancelled (error=access_denied), it redirects
+        there without a session.
       parameters:
         - { name: code, in: query, schema: { type: string } }
         - { name: state, in: query, schema: { type: string } }
@@ -92,7 +101,7 @@ paths:
           headers:
             Location: { schema: { type: string } }
         '400':
-          description: An unknown or used state, or a code the issuer refused.
+          description: An unknown or used state.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -101,44 +110,17 @@ paths:
     post:
       tags: [auth]
       operationId: logout
-      summary: Ends the session here.
+      summary: Signs this browser out, here and everywhere else.
       description: |
-        The page then goes to `redirect`, the issuer's end_session_endpoint with id_token_hint
-        (or client_id) and post_logout_redirect_uri <site>/, where the reader may also sign
-        the device out.
+        The page then goes to `redirect`, which makes the browser forget the reader at the
+        sign-in service's own address too, and comes back to the site's first page.
       responses:
         '200':
-          description: Signed out here.
+          description: Signed out.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/LogoutResult' }
         '403': { $ref: '#/components/responses/Forbidden' }
-
-  /api/auth/backchannel-logout:
-    post:
-      tags: [auth]
-      operationId: backchannelLogout
-      summary: The issuer says a session has ended, for example because someone was turned off.
-      description: |
-        Verifies the logout token (signature, issuer, audience, iat, the backchannel-logout
-        event, no nonce) and ends every session with its `sid`, or every session of its `sub`
-        when it has no `sid`. No Origin is needed: the issuer's server calls it.
-      requestBody:
-        required: true
-        content:
-          application/x-www-form-urlencoded:
-            schema:
-              type: object
-              required: [logout_token]
-              properties:
-                logout_token: { type: string }
-      responses:
-        '200': { description: The sessions have ended. }
-        '400':
-          description: Not a valid logout token.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
 
   /api/me:
     get:
@@ -189,8 +171,9 @@ paths:
       responses:
         '200':
           description: |
-            The file, with its type from the manifest, `Cache-Control: private, max-age=86400`
-            (names change with contents) and `X-Content-Type-Options: nosniff`.
+            The file, with its type from the manifest, `Cache-Control: private, no-cache` (a kept
+            copy is shown only to someone who may still see it) and
+            `X-Content-Type-Options: nosniff`.
           content:
             application/octet-stream:
               schema: { type: string, format: binary }
@@ -705,7 +688,7 @@ components:
       required: [ok, version, features]
       properties:
         ok: { const: true }
-        version: { type: string, description: The commit the backend was built from, or dev. }
+        version: { type: string, description: The commit it was built from, or dev. }
         features:
           type: array
           uniqueItems: true
@@ -715,7 +698,7 @@ components:
       type: string
       maxLength: 300
       pattern: '^/(blog|notes)/[^?#\s]+/$'
-      description: A document's path on the site. The backend knows the pages from the private bundle's manifests.
+      description: A document's name, /blog/<slug>/ or /notes/<slug>/. The private bundle's manifest has them all.
 
     Thread:
       description: A document's path, or guestbook.
@@ -727,7 +710,7 @@ components:
       type: object
       required: [id, name, groups, admin]
       properties:
-        id: { type: string, description: The issuer's `sub`. }
+        id: { type: string, description: The same for this person on every site and in X-Reader-Id. }
         name: { type: string }
         groups: { type: array, items: { type: string } }
         admin: { type: boolean, description: Whether groups has admin. }
@@ -998,10 +981,10 @@ components:
 
     PrivateManifest:
       description: |
-        Not an answer of the API: manifest.json in the private bundle that each build of the
-        site writes for the backend, the release's private/ folder on the server. It names every
-        page, and the documents and files only some readers may open. docs/api/README.md
-        explains it.
+        Not an answer of the API: manifest.json in the private bundle that each build of a site
+        writes beside its public files, in the release's private/ folder on the server. It
+        names every page, and the documents and files only some readers may open.
+        docs/api/README.md explains it.
       type: object
       required: [version, levels, pages, files]
       additionalProperties: false

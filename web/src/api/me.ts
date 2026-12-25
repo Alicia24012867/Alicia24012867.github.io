@@ -35,7 +35,7 @@ export function useMe() {
   );
 }
 
-/** Signs out here, then at the sign-in service, which comes back to the homepage. */
+/** Signs out here, then at the sign-in service, which comes back to the site's first page. */
 export async function signOut() {
   const { redirect } = await api<{ redirect: string }>('/api/auth/logout', { method: 'POST' });
   set({ loading: false, user: null });

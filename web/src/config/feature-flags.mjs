@@ -3,7 +3,6 @@
  * off, and the site keeps working as it did before, until the backend's matching feature
  * passes the contract checks and is deployed; then it is added to `liveFeatures`, one at a time.
  *
- *   private        locked documents open after signing in, instead of with a password
  *   comments       comments on the blog itself, instead of giscus; the guestbook is on the
  *                  homepage's site, which the API doesn't answer yet (docs/api/README.md)
  *   stats          views and likes
@@ -15,13 +14,7 @@
  *   VITE_FEATURES=all npm run dev:blog
  *   VITE_FEATURES=comments,stats npm run dev:blog
  */
-export const allFeatures = /** @type {const} */ ([
-  'private',
-  'comments',
-  'stats',
-  'moments',
-  'subscriptions',
-]);
+export const allFeatures = /** @type {const} */ (['comments', 'stats', 'moments', 'subscriptions']);
 
 /** @type {(typeof allFeatures)[number][]} The features that are live. */
 export const liveFeatures = [];

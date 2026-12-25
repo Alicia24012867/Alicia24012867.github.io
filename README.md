@@ -32,7 +32,7 @@ npm run preview:wiki # 预览 wiki dist/wiki/，在 4183 端口
 VITE_HOME_URL=http://localhost:4173/ VITE_BLOG_URL=http://localhost:4193/ VITE_WIKI_URL=http://localhost:4183/ npm run build
 ```
 
-需要格式化时运行 `npm run format`。测试样例由测试代码创建，不依赖线上文章数量或固定分类。验证方法与测量结果见 [性能与验证](docs/performance.md)。开发服务器用 `preview` 解锁加密文章（第二级起用 `preview-2` 等）；本地构建只包含设置了密码的等级（见 [加密文章](docs/writing.md#加密文章)）。
+需要格式化时运行 `npm run format`。测试样例由测试代码创建，不依赖线上文章数量或固定分类。验证方法与测量结果见 [性能与验证](docs/performance.md)。开发服务器里点私密文章的 Sign in，选一位虚构的读者就能打开它（见 [私密文章](docs/writing.md#私密文章)）。
 
 ## 目录与职责
 
@@ -54,7 +54,7 @@ web/                 网站前端：Vite 项目，有自己的 package.json
     content/         内容路由、标题区、元信息、标签、搜索和 URL 工具
       reader/        正文增强、独立目录状态、阅读进度、继续阅读、朗读、分享、引文图片、代码复制、章节链接、图表渲染、图片查看器、脚注与链接预览
       figures/       正文交互图及其计算
-      locked/        加密文章的密码表单、解密与附件
+      locked/        私密文章：登录前的提示、登录后的正文与附件
     hooks/           URL 查询状态、页面元信息与评论组件懒加载
     styles/          字体、主题、共享样式、水彩与动效、404 样式
     lettering.ts     在画布上排中英文的换行与缩略，引文图片和明信片共用
@@ -89,7 +89,7 @@ deploy/              服务器上的脚本、Caddy 配置和容器配置
 content/
   blog/              文章和附件
   notes/             笔记和附件
-  locked/            加密文章与笔记：私有仓库的克隆，不提交到本仓库
+  locked/            私密文章与笔记：私有仓库的克隆，不提交到本仓库
 docs/                撰写说明与性能记录
 ```
 
@@ -101,7 +101,7 @@ docs/                撰写说明与性能记录
 - 版面只有几条规则，新加的内容照着用就能和别处一致。一幅画、一句话、一份短短的列表，此外都是文字；想加一样东西时，先看看用已有的字号、颜色和条目能不能写出来：
   - 所有页面共用一条左右边线：`src/styles/global.css` 的 `--widest`（960px），顶栏、标题、画框和页脚都对齐它（`.page-width`）；文章的正文窄一些，700px。
   - 页面里的每一段是一个 `Part`（`src/components/layout/Part.tsx`）：标题在左，可以带一句说明，内容在右；窄屏上下排列。段落之间用留白分开，不画线，不套框，也不配装饰画。
-  - 文章和笔记的列表只有一种条目（`src/content/Entry.tsx`）：标题，对面是日期，列表页多一句摘要。置顶和加密只写一个词，标签在搜索时才出现。整条都可以点。
+  - 文章和笔记的列表只有一种条目（`src/content/Entry.tsx`）：标题，对面是日期，列表页多一句摘要。置顶和私密的只多写一个词，标签在搜索时才出现。整条都可以点。
   - 字号只有六级：页名 44px（手机上 31px）、段名 28（手机上和文章里 25px）、条目名 20、正文 17、说明 15、小字 13，都在 `global.css`；此外只有站名、画里的名字和随机的那句话。标题用花体，一种字重，字距不加宽，数字与字母等高，免得花体的 0 和 1 看起来像 o 和 i。
   - 文字只有三种颜色：标题、说明，和可以点的蓝（文章的正文另有一种墨色）。去处写成蓝色的字（`.more-link`），不做成按钮。
 - `src/config/links.ts`：`homepageLinks` 是个人外链，列在页脚；`friendLinks` 是友情链接，列在留言簿页面的下方。空条目自动隐藏，一个友链也没有时 Friends 整段不出现。每个友链带网站图标：GitHub 使用站内线条图标，其他网站读取自己的 `/favicon.ico`，也可用 `icon` 指定图片（如头像）；图片加载失败时显示地球图标。名称下面写出网址（去掉 `https://` 与 `www.`）。
@@ -130,7 +130,7 @@ docs/                撰写说明与性能记录
 - 打开网站时先看到签名：脚本和样式还在路上，页面里就已经有一抹当前主题的天色，和一笔一笔写下的 Alicia；页面画好后它淡出，连接快时几乎看不到。超过 9 秒会多一句 Still on its way…；不运行脚本的访客看到名字和一段说明。它由 `scripts/opening.mjs` 在构建时写进每个入口（`/admin/` 除外），样子在 `src/styles/opening.css`，笔画与手写签名是同一份（`signature-strokes.ts`）。为了让它立刻出现，各页的样式表先预载、再由同一段脚本放进页面，页面等它们都到了才画（`src/pages.tsx` 的 `showPage`）；开发服务器上没有这一层。
 - 动效很少（共用的在 `src/styles/motion.css`）：打开页面时标题区的文字逐行浮现，此外内容直接在那里，不随滚动出现。一直在动的只有首页的画和海，以及星图与天文台的星星。列表条目整块都可以点：其中链接的 `::after` 铺满整块。触摸屏会把悬停的样子留在最后点过的地方，所以构建时 `scripts/hover.mjs` 把所有含 `:hover` 的规则留给能悬停的指针，点按时另有一层淡蓝。搜索框和阅读页的小卡片从所属的按钮处展开，收起时也有一小段动画：关闭后它们多留约 0.15 秒（`src/hooks/useLingering.ts`），这时已不接收点击和键盘。不停循环的动画滚出屏幕后会暂停（`src/hooks/useResting.ts` 自动找到它们，不必登记）。系统开启减少动态效果时这些全部静止，内容直接显示。
 - 关于页的 Right now 在两项近况下方显示最近推送的 GitHub 公开仓库和最新一篇 Blog 文章。仓库跳过 fork、归档和主页 README 仓库，本站仓库显示为 This website；数据在这一栏接近视口时由浏览器向 GitHub 请求。未登录的 GitHub 接口每个网络地址每小时只允许 60 次，所以每位访客半小时内最多请求一次，并在本地保存上次结果；请求失败时显示上次结果，没有结果时显示 GitHub 主页链接。最新文章在构建时确定，发布新文章后随部署更新。
-- 首页 Written along the way（`Writing`）列出最新五篇文章的标题和日期，同样在构建时确定，加密的也只有这两样。关于页最后的 Let our worlds meet（`Contact`）是一句话和邮箱：点它直接写信，旁边的 Copy 复制它。
+- 首页 Written along the way（`Writing`）列出最新五篇文章的标题和日期，同样在构建时确定，私密的也只有这两样。关于页最后的 Let our worlds meet（`Contact`）是一句话和邮箱：点它直接写信，旁边的 Copy 复制它。
 - 留言簿标题下的 write a postcard（地址 `/guestbook/#postcard`，`src/postcard/`）让访客写一张明信片：选一枚邮票，正面就是它裁自的那幅画；一开始写字，卡片就翻到背面，钢笔跟着字走；盖上当天的邮戳后，可以用访客自己的邮件程序寄出（正文就是写下的话），也可以存成图片或分享。
   - 有哪几张卡片、画下面的那行字和背面的地址都在 `src/config/postcards.ts`，每张用哪幅画、取哪一处在 `src/postcard/paintings.ts`。邮票的图案在 `src/postcard/stamps/`，都从画里裁出：想加一张卡片，先在 `scripts/stamps.py` 的 `CUTS` 里写下从哪幅画的哪一处裁，在 `web/` 里运行 `python3 scripts/stamps.py`（需要 Pillow），再把它写进这两个文件。
   - 两面都画在画布上（`draw.ts`），字写得越多越小，最多 320 个字；中文用毛笔字体，比西文略大。存下的图片把两面放在一片天空里，1500×2060，约 400–600 KB。
@@ -158,7 +158,7 @@ docs/                撰写说明与性能记录
 
 - 路径决定地址：`content/blog/test.md` → `blog.nymphilia.com/test/`，同时保留 `?post=test` 兼容旧链接；重命名或移动文件后需更新互链，旧地址没有自动重定向。新增或修改文章后运行 `npm run share:cards` 更新分享图。
 - `draft: true` 排除发布。元信息、附件和文章互链在构建时校验；删除文章前需检查引用。
-- 加密文章放在 `content/locked/`（私有仓库 `locked-articles` 的克隆）：构建时用所在等级的密码（`LOCKED_PASSWORD`、`LOCKED_PASSWORD_2`……）加密正文、图片和附件，读者输入密码后在浏览器中解密。等级写在私有仓库的 `access.yml` 里，文章用 `access` 选择；高等级的密码也能打开低等级的文章，网站上看不出等级。列表只显示标题、日期和分区，`unlisted: true` 连标题也隐藏；没有评论区，不进入订阅源和 sitemap。规则见 [文章撰写](docs/writing.md#加密文章)。
+- 私密文章放在 `content/locked/`（私有仓库 `locked-articles` 的克隆），登录后才能读：读者点 Sign in，经 [auth.nymphilia.com](https://auth.nymphilia.com/) 登录，所属的分组够得上文章的等级就能读全文。等级写在私有仓库的 `access.yml` 里，文章用 `access` 选择，网站上看不出来。列表只显示标题、日期和分区，`unlisted: true` 连标题也隐藏；没有评论区，不进入订阅源和 sitemap。规则见 [文章撰写](docs/writing.md#私密文章)。
 - 日期优先使用 YAML 的 `date` / `updated`，否则读取 Git 历史。标题下写成 `Oct 3, 2026`，列表里只写 `Oct 3`，往年的才带年份；后来改过的，文末再写一个 `Edited Oct 5, 2026`；作者不是 Alicia 时才写出名字。
 - 每篇自动统计字数并估算阅读时间，标题下写着 `5 min read`（窄屏换行时行首不出现分隔点），列表里不写：中文按汉字、英文按单词，中英混排相加；规则见 [文章撰写](docs/writing.md)。
 - 专属附件放在内容目录内并使用相对路径；共享资源使用 `/images/文件名`。
@@ -181,7 +181,7 @@ content/notes/source/ta_timestep_control.md  → wiki.nymphilia.com/source/ta_ti
 
 静态页复制入口外壳（同一份脚本、样式、订阅发现与主题设置），并逐篇写入 `canonical`、`og:title`、`og:description`、`og:type=article`、`og:url`、`og:image`、`twitter:card=summary_large_image` 以及 `article:published_time`、`article:modified_time`、`author`、`article:section`、`article:tag`；`<noscript>` 显示标题、摘要与原文链接。静态页头部还列出该篇的阅读器、正文与公式样式，浏览器与入口脚本同时下载，慢速手机上正文约早 0.57 秒显示（见 [性能与验证](docs/performance.md)）。主页站的页面使用首页分享图，星图页、博客和 wiki 各有自己的一张，并写入各自的 `canonical` 与 `og:url`。旧的 `?post=` 地址仍可阅读；浏览器执行 JavaScript 后同步标题、`og:type`、`canonical`、分享图与对应 `alt`。分享给社交平台时应使用静态地址：不执行 JavaScript 的爬虫访问查询参数地址时仍会读到列表页的元信息。所有公开链接与图片绝对地址统一使用三个站的正式域名，本地预览也一样。
 
-加密文章的静态页使用博客（加密笔记用 wiki）的分享图，只写标题（`unlisted` 时不写）、日期、分区和密文文件的地址，不写摘要、作者和标签，并标注 `noindex`；头部提前请求密码表单与密文文件，而不是正文脚本。
+私密文章的静态页使用博客（私密笔记用 wiki）的分享图，只写标题（`unlisted` 时不写）、日期和分区，不写摘要、作者和标签，并标注 `noindex`；头部只提前请求打开它要用的脚本。
 
 分享图沿用蓝天主视觉：`public/images/summer-sky.webp` 顶部对齐裁切后叠加柔和的左向渐变与底部淡出，沿用首页蓝色配色、衬线斜体标题、细线与花体署名；摘要使用常规字重无衬线字体。文件位于 `public/images/share/<集合>/<地址>.<摘要>.jpg`，摘要由标题、摘要、作者、分区、域名、卡片版本和蓝天图片内容决定。卡片不绘制 Git 日期，避免提交文章后图片立即过期；文章页和元信息仍保留发布时间与编辑时间。
 
@@ -204,7 +204,7 @@ Blog 的正文及相关阅读下方提供 [giscus](https://giscus.app/) 评论�
 - 评论标题沿用花体，配色、边框与圆角延续站点风格。`public/giscus/` 提供 iframe 内的日间与夜间主题；颜色与 `src/styles/global.css` 同步维护。主题资源从所在站的正式域名加载（文章的从 `blog.nymphilia.com`，留言簿的从 `nymphilia.com`），本地预览需先发布这些资源。
 - 讨论出现之前，那里只有一朵云和一句 Loading comments…；过了 9 秒还没来，或模块加载失败时，才多出一个到 GitHub 讨论的链接，失败时还可以重试。giscus.app 连不上时，它的框一直不露面，不会显示浏览器的错误页。浏览器处于离线状态时不加载组件，提示恢复连接后加载，连接恢复后自动加载。`giscus.json` 限定正式域名、GitHub Pages 原域名与本地预览来源。
 
-第一次评论或回应时，giscus 才创建对应讨论；没有评论的文章无需手工创建讨论。加密文章没有评论区，因为讨论公开保存在 GitHub。笔记也没有：每篇的末尾有 Suggest an edit，读者可以直接在 GitHub 上提出修改。接入方式与主题配置见 [giscus 官方文档](https://github.com/giscus/giscus/blob/main/ADVANCED-USAGE.md)。
+第一次评论或回应时，giscus 才创建对应讨论；没有评论的文章无需手工创建讨论。私密文章没有评论区，因为讨论公开保存在 GitHub。笔记也没有：每篇的末尾有 Suggest an edit，读者可以直接在 GitHub 上提出修改。接入方式与主题配置见 [giscus 官方文档](https://github.com/giscus/giscus/blob/main/ADVANCED-USAGE.md)。
 
 ## RSS / Atom 订阅
 
@@ -213,7 +213,7 @@ Blog 的正文及相关阅读下方提供 [giscus](https://giscus.app/) 评论�
 
 原来的 `nymphilia.com/rss.xml` 和 `/atom.xml` 永久跳转到这里，已经订阅的读者不用做什么。
 
-两种订阅源均包含所有已发布 Blog 文章的标题、纯文本摘要、全文、作者、标签、发布时间和原文链接，按发布时间倒序排列，不受置顶影响；不包含草稿、加密文章和笔记。主页和博客的页脚提供订阅入口，两个站所有页面的 HTML 头部都有自动发现链接。
+两种订阅源均包含所有已发布 Blog 文章的标题、纯文本摘要、全文、作者、标签、发布时间和原文链接，按发布时间倒序排列，不受置顶影响；不包含草稿、私密文章和笔记。主页和博客的页脚提供订阅入口，两个站所有页面的 HTML 头部都有自动发现链接。
 
 每次构建复用内容目录生成 XML，开发服务也提供相同地址并随内容修改刷新。Atom 保留文章更新时间；条目的 `guid` / `id` 继续使用原域名下的 `?post=` 旧地址作为稳定标识，Atom feed ID 也保留原值（由 `idBaseUrl` 配置），因此改标题或改地址规则都不会让读者重复收到旧文章，条目链接则指向静态分享地址。日期继承正文的 YAML / Git 规则，不以构建时间伪造更新；空集合仍生成有效订阅源，更新时间使用 Unix epoch。
 
@@ -221,7 +221,7 @@ Blog 的正文及相关阅读下方提供 [giscus](https://giscus.app/) 评论�
 
 ## 搜索引擎发现
 
-每个站有自己的 `/sitemap.xml`，与各页 `canonical` 保持一致：[主页的](https://nymphilia.com/sitemap.xml)包含首页、关于、留言簿、星图和天文台，[博客的](https://blog.nymphilia.com/sitemap.xml)包含列表和所有已发布文章，[wiki 的](https://wiki.nymphilia.com/sitemap.xml)包含目录和所有笔记。草稿、私有文件、加密文章、404 和搜索排序参数不进入 sitemap。内容条目的 `lastmod` 取 YAML / Git 的实际发布时间或更新时间；这些页面不填写推测的日期，但会写入各自的 `canonical` 与分享图。
+每个站有自己的 `/sitemap.xml`，与各页 `canonical` 保持一致：[主页的](https://nymphilia.com/sitemap.xml)包含首页、关于、留言簿、星图和天文台，[博客的](https://blog.nymphilia.com/sitemap.xml)包含列表和所有已发布文章，[wiki 的](https://wiki.nymphilia.com/sitemap.xml)包含目录和所有笔记。草稿、私有文件、私密文章、404 和搜索排序参数不进入 sitemap。内容条目的 `lastmod` 取 YAML / Git 的实际发布时间或更新时间；这些页面不填写推测的日期，但会写入各自的 `canonical` 与分享图。
 
 [`/robots.txt`](https://nymphilia.com/robots.txt) 允许公开页面抓取，并声明 sitemap 的绝对地址。两者在生产构建时生成，本地开发和预览也可直接访问；复用已有内容目录缓存，内容增删改后自动更新。格式遵循 [Sitemaps 协议](https://www.sitemaps.org/protocol.html)。
 
@@ -236,6 +236,7 @@ Blog 的正文及相关阅读下方提供 [giscus](https://giscus.app/) 评论�
 - `public/manifest.webmanifest` 让网站可以添加到手机主屏幕或安装为桌面应用，以独立窗口打开，图标见上文。
 - 修改缓存方式（缓存键、策略或缓存名）时，把 `sw.js` 中的 `version` 加一，并同步修改 `offline.html` 读取的缓存名 `alicia-pages-…`（测试检查两者一致）；新版本启用时删除旧版本的缓存。浏览器每次打开页面都会绕过 HTTP 缓存检查 `sw.js` 是否更新，发布后无需其他操作。
 - `offline.html` 只在 Service Worker 安装时取回一次，而 `sw.js` 有变化才会重新安装。所以修改 `offline.html` 后，把 `sw.js` 中的 `offlineEdition` 改为它的 SHA-256 前 8 位（测试失败时会给出新值），读过本站的人才会换上新的离线页。
+- `/api/` 下的回答因人而异，一律不保存。浏览器打开一页时会先自己发出请求（navigation preload），`sw.js` 总用这份回答，不再请求第二次：登录后跳回的地址只能打开一次。
 - `tests/offline.test.mjs` 在模拟的缓存与网络中运行 `sw.js`，覆盖上述保存、离线与上限规则。
 
 停用离线阅读时，把 `public/sw.js` 换成下面只做清理的版本，同时删去各入口的 `keepForOffline()` 调用。读者再打开任一页面时，浏览器取到新版本，删除保存的页面、注销自身并刷新打开的页面。清理版需要一直保留：直接删除 `sw.js` 只会让浏览器的更新检查失败，已安装的旧版本继续工作。
@@ -282,18 +283,18 @@ self.addEventListener('activate', (event) => {
 - 站内换页（`src/pages.tsx`）：点击同一个站里的页面链接（包括搜索框里按 ↵ 打开的结果）时不重新加载，而是取回新页面，换上它的标题、描述等元信息和样式，再由该页的入口重新绘制，地址栏随之更新，空中的花瓣也接着飘。鼠标移到链接上时就先取回页面及其代码和样式，点击后很快显示。浏览器的后退、前进在换过的页面间切换，并回到离开时的滚动位置；页内锚点、订阅源、图片、外部链接、新窗口链接和带 ⌘ / Ctrl / Shift 的点击仍交给浏览器。换页前发出 `alicia-page-leave` 事件（继续阅读据此记下位置），换页后的页面照常存入离线缓存；取回失败（如离线）时按普通方式打开。各页入口用 `showPage(import.meta.url, …)` 绘制，以便再次进入时重画；直接打开带位置的地址（如 `/about/#explore`）时，也由它在页面画好后滚到那一段。主题在其他标签页切换时、从浏览器缓存返回上一页时同步为最新选择（`ThemeToggle`）。
 - 过渡（`src/passage.ts`、`src/styles/passage.css`）：切换主题时，夜色或天光从按钮处向整页铺开；换页时旧页淡出、新页浮起，导航栏留在原处，当前页名下的小圆点滑到新的页名下，文章标题在列表与阅读页之间移动，空中的花瓣继续飘落。用浏览器的 View Transitions 实现；不支持的浏览器和减少动态效果时直接切换。过渡中按下鼠标或手指时，过渡立即结束，点击照常生效。
 - `scripts/content/` 统一发现文件、清洗 HTML、渲染代码和公式、校验资源及互链，并生成摘要、正文和全文索引模块。
-- 加密文章（`scripts/content/locked.mjs`、`src/content/locked/`）：构建时由每一级的密码经 PBKDF2-SHA256（60 万轮）得到这一级的主密钥，再经 HKDF 得到 AES-256-GCM 密钥；正文压缩后与每张图片、每个附件分别用所在等级的密钥加密成 `assets/locked-<哈希>.<扩展名>`，内容不变时文件名不变，浏览器缓存继续有效。每一级另有一个钥匙串 `locked/<16 位十六进制>.bin`：用这一级的密钥加密，装着所有更低等级的主密钥，文件名由主密钥经 HKDF 导出，只有持有这把密钥的人找得到。低等级换密码时钥匙串在同名下更新，所以它不放在离线缓存视为永不改变的 `assets/` 里，取用时也向服务器确认是否最新。浏览器用 Web Crypto 以同样方式解密：先试本机记住的主密钥（`localStorage` 的 `alicia-locked-key`，最多 8 把，最新的在前），打不开时取它们的钥匙串再试；输入的密码打不开正文、却打得开自己的钥匙串时，说明它属于更低的等级，页面据此提示，而不说密码错误。图片接近屏幕时才解密，附件在点击时解密，浏览器能显示的在新标签页打开，其他的以原文件名下载。密码表单与解密代码只随加密文章加载。`verify-build` 检查每个加密页面都指向真实的密文文件、标注 `noindex`、使用所在站的分享图且不提前请求正文脚本，并检查每个钥匙串都已加密。
+- 私密文章（`scripts/content/private.mjs`、`src/content/locked/`）：构建时，它们的正文、图片和附件写进 `dist-private/`（wiki 的在 `dist-private/wiki/`），不进公开的 `dist/`；公开的只有一个页面，写着列表上也有的标题、日期和分区。发布时 `dist-private/` 放到服务器上 Caddy 看不到的目录，由登录服务读取：它在博客和 wiki 自己的地址上回答 `/api/auth/*`（登录、登出）、`/api/me`（读者是谁）和 `/api/private/*`（文章和附件），先核对读者的分组，约定见 [docs/api/](docs/api/README.md)。私密文章的页面先要正文，要不到时按原因显示 Sign in，或者说明这篇是给别的读者的。`verify-build` 检查每个私密页面都标注 `noindex`、使用所在站的分享图、不提前请求正文脚本，并确认公开的文件里没有任何一篇的文字和附件名。
 - 修改依赖时同时提交 `package.json` 和锁文件；修改内容路径时同步更新文档与互链。`package.json` 的 `overrides` 让 Mermaid 与正文共用同一版 KaTeX（Mermaid 11 自带的旧版有安全公告）；升级到自身要求 KaTeX 0.18 以上的 Mermaid 后可删除该项。
 
-发布前除自动检查外，应在桌面与窄屏复核主题、主题与换页的过渡、点击时的花瓣与首页天空的花瓣、时间与天空在清晨、白天、傍晚、晚霞和夜里的样子、点击时间播放的一天、天气与白伞、夜间流星、随机的句子、首页的最新文章与留言簿的明信片、关于页的 Right now、从首页搬走的旧地址、移动导航、博客的搜索、搜索排序、返回链接、回到顶部、目录定位、章节链接、引用链接、阅读进度、继续阅读、朗读、分享、引文图片、代码复制、公式复制、图片查看器、脚注与链接预览、公式、交互图、签名、评论区与留言簿、离线阅读、加密文章的解锁、减少动态效果及 404，还有 wiki 的目录、搜索、阅读页，文章与笔记旧地址的转发，和三个站之间的来回。自动测试和构建不能代替浏览器与线上验收。
+发布前除自动检查外，应在桌面与窄屏复核主题、主题与换页的过渡、点击时的花瓣与首页天空的花瓣、时间与天空在清晨、白天、傍晚、晚霞和夜里的样子、点击时间播放的一天、天气与白伞、夜间流星、随机的句子、首页的最新文章与留言簿的明信片、关于页的 Right now、从首页搬走的旧地址、移动导航、博客的搜索、搜索排序、返回链接、回到顶部、目录定位、章节链接、引用链接、阅读进度、继续阅读、朗读、分享、引文图片、代码复制、公式复制、图片查看器、脚注与链接预览、公式、交互图、签名、评论区与留言簿、离线阅读、私密文章的登录与登出、减少动态效果及 404，还有 wiki 的目录、搜索、阅读页，文章与笔记旧地址的转发，和三个站之间的来回。自动测试和构建不能代替浏览器与线上验收。
 
-- 三个站共用昼夜主题：选过夜间主题后，选择写进 `nymphilia.com` 域名下的 cookie `alicia-sky-theme`，其他站打开时照着显示；没有这个 cookie 时读本站的 `localStorage`。cookie 里只有 `night` 或 `day`。规则在 `src/components/ThemeToggle.tsx` 和每个入口头部的小脚本里，`tests/sites.test.mjs` 检查它们一致。其余记在浏览器里的东西（文字设置、读到哪里、加密文章的密码）各站各记各的。
+- 三个站共用昼夜主题：选过夜间主题后，选择写进 `nymphilia.com` 域名下的 cookie `alicia-sky-theme`，其他站打开时照着显示；没有这个 cookie 时读本站的 `localStorage`。cookie 里只有 `night` 或 `day`。规则在 `src/components/ThemeToggle.tsx` 和每个入口头部的小脚本里，`tests/sites.test.mjs` 检查它们一致。其余记在浏览器里的东西（文字设置、读到哪里）各站各记各的。登录在博客和 wiki 上一起生效。
 
 ## 部署
 
 GitHub 仓库 **Settings → Pages → Source** 选择 **GitHub Actions**。推送 `main` 或手动运行 `.github/workflows/deploy.yml` 后检查并部署；PR 只运行检查。构建成功与部署成功分别以 Actions 和 Pages 环境为准。
 
-加密文章用到这些 Actions secrets：`LOCKED_ARTICLES_KEY` 是私有仓库 `Alicia24012867/locked-articles` 的只读部署密钥，有它时工作流把私有仓库检出到 `content/locked/`；`LOCKED_PASSWORD` 到 `LOCKED_PASSWORD_5` 是各级的加密密码（各至少 12 个字符、互不相同，只设置用到的等级），有某一级的加密文章却缺少它的密码时构建失败，不会发布未加密的内容。工作流的日志公开可见，所以加密文章出错时，日志只说有错，不写是哪一篇、错在哪里，也不写等级名和照片的文件名。私有仓库更新后运行 `gh workflow run deploy.yml --ref main` 重新部署。
+私密文章用到一个 Actions secret：`LOCKED_ARTICLES_KEY`，私有仓库 `Alicia24012867/locked-articles` 的只读部署密钥，有它时工作流把私有仓库检出到 `content/locked/`。工作流的日志公开可见，所以私密文章出错时，日志只说有错，不写是哪一篇、错在哪里，也不写等级名和照片的文件名。私有仓库更新后运行 `gh workflow run deploy.yml --ref main` 重新部署。
 
 构建产物为 `web/dist/`，发布到 [nymphilia.com](https://nymphilia.com/)；博客和 wiki 在其中的 `blog/` 和 `wiki/` 文件夹里，由服务器分别作为 [blog.nymphilia.com](https://blog.nymphilia.com/) 和 [wiki.nymphilia.com](https://wiki.nymphilia.com/) 的根目录提供，三个站因此总是同时更新。GitHub Pages 的自定义域名与 DNS 需配置为 `nymphilia.com`；仓库内的站点配置只负责生成公开链接，不会修改 DNS 或 Pages 设置。`base: '/'` 对应域名根目录；多入口与查询参数路由无需服务器 SPA 回退。
 

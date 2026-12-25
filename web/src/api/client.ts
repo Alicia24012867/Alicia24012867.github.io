@@ -1,6 +1,7 @@
 /**
- * Requests to the blog API, on this site under /api/. Its session cookie goes along by itself;
- * the browser adds the Origin header that every change must carry.
+ * Requests to what answers on this site under /api/: the sign-in service and the blog API. The
+ * session cookie goes along by itself; the browser adds the Origin header that every change
+ * must carry.
  */
 
 /** An answer other than success, with the API's own words for it. */

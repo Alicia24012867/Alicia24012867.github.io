@@ -4,9 +4,12 @@
  * page would, and never follows redirects by itself, so each step can be checked.
  */
 export class Browser {
-  /** @param {string} name tells this browser's requests apart in the backend's own logs */
-  constructor(name) {
-    this.userAgent = `nymphilia-api-check (${name})`;
+  /**
+   * @param {string} name tells this browser's requests apart in the backend's own logs
+   * @param {Record<string, string>} [headers] go along with every request
+   */
+  constructor(name, headers = {}) {
+    this.headers = { 'user-agent': `nymphilia-api-check (${name})`, ...headers };
     /** @type {{ origin: string, name: string, value: string, path: string, strict: boolean }[]} */
     this.cookies = [];
   }
@@ -59,7 +62,7 @@ export class Browser {
    */
   async request(target, { method, json, form, multipart, origin, crossSite, headers } = {}) {
     const url = new URL(target);
-    const sent = new Headers({ 'user-agent': this.userAgent, ...headers });
+    const sent = new Headers({ ...this.headers, ...headers });
     const cookies = this.cookieHeader(url, crossSite);
     if (cookies) sent.set('cookie', cookies);
     let body;

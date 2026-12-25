@@ -17,6 +17,8 @@ const offlineEdition = '39243981';
 
 /** Where the copy of an address is kept, if it is kept at all. */
 function placeOf(url, isPage) {
+  // What /api/ answers depends on who asks, and signing in passes through it: never kept.
+  if (url.pathname.startsWith('/api/')) return;
   // Filters in the query string do not make another page.
   if (isPage) return { name: names.pages, key: url.origin + url.pathname };
   if (url.pathname.startsWith('/assets/')) return { name: names.assets, key: url.href };
@@ -66,11 +68,11 @@ async function store({ name, key }, response) {
 async function page(event, place) {
   try {
     const response = (await event.preloadResponse) ?? (await fetch(event.request));
-    if (keepable(response, place)) event.waitUntil(store(place, response.clone()));
+    if (place && keepable(response, place)) event.waitUntil(store(place, response.clone()));
     return response;
   } catch {
     return (
-      (await keptCopy(place)) ??
+      (place && (await keptCopy(place))) ??
       (await caches.match(offlinePage, { cacheName: names.files })) ??
       Response.error()
     );
@@ -103,12 +105,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   // Comments, avatars and other sites are left to the browser.
   if (url.origin !== self.location.origin) return;
-  // The blog API answers each reader differently, and signing in passes through it: never kept.
-  if (url.pathname.startsWith('/api/')) return;
   const isPage = request.mode === 'navigate';
   const place = placeOf(url, isPage);
-  if (!place) return;
+  // The browser has asked for a page before it asks the worker (navigation preload), so any page
+  // left to it is asked for twice.
   if (isPage) event.respondWith(page(event, place));
+  else if (!place) return;
   else if (place.name === names.assets) event.respondWith(built(event, place));
   else event.respondWith(file(event, place));
 });
