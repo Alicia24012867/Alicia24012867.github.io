@@ -15,9 +15,9 @@ import {
   skyDigest,
 } from '../share/spec.mjs';
 
-export const SITE_TITLE = 'Alicia · Between code and blue skies';
+export const SITE_TITLE = 'Alicia · Small steps under a wide blue sky';
 export const SITE_DESCRIPTION =
-  'Alicia’s personal corner of the web. Interests, discoveries, and curiosity.';
+  'Alicia is learning numerical and parallel computing properly, from circuit simulators to processors, and keeps a blog and a wiki along the way.';
 
 /** Vite reports entry paths with and without the file name, depending on the mode. */
 export const entryRoute = (pathname) => pathname.replace(/index\.html$/, '');

@@ -31,9 +31,7 @@ export default function Hero() {
               <span className="name-dot">.</span>
             </span>
           </h1>
-          <p className="hero-subtitle">
-            <span>Between code and blue skies,</span> <span>following my curiosity.</span>
-          </p>
+          <p className="hero-subtitle">Small steps under a wide blue sky.</p>
           <p className="hero-about">{profile.interests}</p>
           <SkyNote />
         </div>

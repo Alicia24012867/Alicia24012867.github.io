@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lines } from '../src/config/lines.ts';
+import { lines, written } from '../src/config/lines.ts';
 import { drawLine, markOf, readLine, versesOf } from '../src/lines/draw.ts';
 
 const library = lines.map(readLine);
@@ -59,6 +59,20 @@ test('every line comes up in time, and none again before most of the others', ()
     if (visit > 0 && last >= 0) assert.ok(visit - last > apart, `${text} after ${visit - last}`);
   });
   assert.ok(seen.length <= apart, 'the memory grows without end');
+});
+
+test('someone new here is met by a line of Alicia’s, and by any of the library after that', () => {
+  const own = new Set(written.map((line) => readLine(line).text));
+  const others = new Set();
+  for (let place = 0; place < 1; place += 0.01) {
+    const { line, seen } = drawLine(lines, [], () => place, written);
+    assert.ok(own.has(line.text), line.text);
+    assert.deepEqual(seen, [markOf(line.text)]);
+    others.add(drawLine(lines, seen, () => place, written).line.text);
+  }
+  assert.ok(others.size > own.size);
+  // The list may be emptied, like any other.
+  assert.equal(drawLine(['One.'], [], () => 0, []).line.text, 'One.');
 });
 
 test('what is remembered may be old, foreign or empty', () => {

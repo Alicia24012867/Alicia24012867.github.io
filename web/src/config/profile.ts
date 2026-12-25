@@ -8,7 +8,7 @@ export const profile = {
   intro: 'A student curious about computing and the unknown.',
   /** What it is all about, in the one sentence that the homepage has for it. */
   interests:
-    'Interested in high-performance computing, scientific computing, and machine learning.',
+    'Learning numerical and parallel computing properly, from a circuit simulator’s time steps to a processor’s pipeline.',
   /** And how, on the page about Alicia. */
   approach:
     'I like starting with a small question and seeing where it leads. The best part of learning is the moment things finally click.',

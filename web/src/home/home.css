@@ -124,10 +124,7 @@
   margin-top: 18px;
   color: var(--heading);
   font: italic 400 var(--text-large) / 1.6 var(--font-display);
-}
-/* Where one line is too long, it breaks after the comma. */
-.hero-subtitle span {
-  display: inline-block;
+  text-wrap: balance;
 }
 .hero-about {
   max-width: 430px;

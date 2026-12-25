@@ -145,9 +145,9 @@ const siteCards = {
   home: {
     name: 'site',
     eyebrow: "ALICIA'S HOMEPAGE",
-    title: 'Between code and blue skies',
+    title: 'Small steps under a wide blue sky',
     description:
-      'Exploring high-performance computing, scientific computing, and machine learning.',
+      'Learning numerical and parallel computing properly, from circuit simulators to processors.',
   },
   blog: {
     name: 'blog',

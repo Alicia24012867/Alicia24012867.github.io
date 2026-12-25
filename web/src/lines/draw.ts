@@ -28,19 +28,26 @@ export function markOf(text: string) {
 /** How much of the library goes by before a line may come back. */
 const share = 0.6;
 
+const marked = (some: readonly LibraryLine[]) =>
+  some.map(readLine).map((line) => ({ line, mark: markOf(line.text) }));
+
 /**
- * One line of `library` at random, but none of those `seen` lately. Returns it with the marks to
- * remember, the latest first.
+ * One line of `library` at random, but none of those `seen` lately; for someone who has seen none,
+ * one of `first`, if there are any. Returns it with the marks to remember, the latest first.
  */
 export function drawLine(
   library: readonly LibraryLine[],
   seen: readonly string[] = [],
   random = Math.random,
+  first: readonly LibraryLine[] = [],
 ) {
-  const lines = library.map(readLine).map((line) => ({ line, mark: markOf(line.text) }));
+  const lines = marked(library);
   const here = new Set(lines.map(({ mark }) => mark));
   const lately = seen.filter((mark) => here.has(mark)).slice(0, Math.floor(lines.length * share));
-  const fresh = lines.filter(({ mark }) => !lately.includes(mark));
+  const fresh =
+    lately.length || !first.length
+      ? lines.filter(({ mark }) => !lately.includes(mark))
+      : marked(first);
   const { line, mark } = fresh[Math.floor(random() * fresh.length)];
   const kept = [mark, ...seen.filter((other) => other !== mark)];
   return { line, seen: kept.slice(0, Math.floor(lines.length * share)) };

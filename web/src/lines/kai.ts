@@ -20,6 +20,7 @@ export const kai = new Set<string>([
   'ebxopk',
   'ihfo6h',
   'ivx8on',
+  'j01cim',
   'l0c9qr',
   'mq1qdb',
   'npshsf',
@@ -29,6 +30,7 @@ export const kai = new Set<string>([
   'u1n7fd',
   'updxca',
   'w9kkih',
+  'wjzbrn',
   'zajluw',
   'zbqlx',
 ]);

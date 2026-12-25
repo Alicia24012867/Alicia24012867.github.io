@@ -1,4 +1,4 @@
-import { lines } from '../config/lines';
+import { lines, written } from '../config/lines';
 import { drawLine, markOf, type Line } from './draw';
 import { kai } from './kai';
 
@@ -27,7 +27,7 @@ async function script({ text }: Line) {
 
 /** Draws a line, and remembers it so that it does not come back soon. */
 export async function nextLine(): Promise<Line> {
-  const { line, seen } = drawLine(lines, seenLately());
+  const { line, seen } = drawLine(lines, seenLately(), Math.random, written);
   try {
     localStorage.setItem(key, JSON.stringify(seen));
   } catch {

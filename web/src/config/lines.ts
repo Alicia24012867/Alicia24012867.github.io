@@ -8,11 +8,55 @@
 //   { text: '一句中文', by: '作者', from: '出处', english: 'What it says, in English' }
 //
 // ` / ` in a text begins a new line, as in a verse, and `\u00a0` is a space where none may begin.
-// What is quoted is in the public domain, stands word for word as in the work named with it, and
-// ends without a full stop where its sentence goes on there. Keep an English line to 132 characters
-// and an English rendering to 90, so that every line fits the room kept for it;
+// What is quoted is Alicia's or in the public domain, stands word for word as in the work named with
+// it, and ends without a full stop where its sentence goes on there. Keep an English line to 132
+// characters and an English rendering to 90, so that every line fits the room kept for it;
 // tests/lines.test.mjs says when one does not.
 export type LibraryLine = string | { text: string; by: string; from?: string; english?: string };
+
+/**
+ * Alicia's: from the blog, with the post that each stands in, and from what the wiki and the days
+ * behind it are about. The first line that a visitor ever sees is one of these.
+ */
+export const written: readonly LibraryLine[] = [
+  {
+    text: 'There is a difference between using a tool and letting it use you.',
+    by: 'Alicia',
+    from: 'Some thoughts on the use of Artificial Intelligence',
+  },
+  {
+    text: 'In a time when everyone is impatient, we can still find the patience to learn things properly',
+    by: 'Alicia',
+    from: 'Some thoughts on the use of Artificial Intelligence',
+  },
+  {
+    text: 'To struggle with a problem, to sit with not knowing, to earn the understanding we claim to have.',
+    by: 'Alicia',
+    from: 'Some thoughts on the use of Artificial Intelligence',
+  },
+  {
+    text: 'After all, the L in LLM is for Language, rather than Logic.',
+    by: 'Alicia',
+    from: 'Some thoughts on the use of Artificial Intelligence',
+  },
+  { text: 'See you in the comments, or in my inbox!', by: 'Alicia', from: 'A gift to myself' },
+  {
+    text: '谢谢你愿意看到这里。',
+    by: 'Alicia',
+    from: '写在20岁前',
+    english: 'Thank you for reading this far.',
+  },
+  {
+    text: '那就是另一个故事了，/ 或许在之后会补上吧。',
+    by: 'Alicia',
+    from: '写在20岁前',
+    english: 'That is another story, and perhaps I will add it later.',
+  },
+  'When a step fails, a simulator goes back to the last good one and tries something smaller.',
+  'The setting says ten tries. The source code quietly allows a hundred.',
+  'I learned about pointers in class, and understood them by building a processor.',
+  'A name from my textbooks turned out to be a person, and signed my book.',
+];
 
 /** The site's own. */
 const own: LibraryLine[] = [
@@ -498,4 +542,4 @@ const chinese: LibraryLine[] = [
   },
 ];
 
-export const lines: readonly LibraryLine[] = [...own, ...quoted, ...chinese];
+export const lines: readonly LibraryLine[] = [...written, ...own, ...quoted, ...chinese];
