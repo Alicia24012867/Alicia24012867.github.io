@@ -1,14 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { sky } from '../config/sky';
 import { Fog, SkyLight } from './Sky';
 import './shore.css';
 
 /**
  * The sea that the homepage comes down to at its end: that of its picture (scripts/sea.py), with
- * waves that heave, in the light of the hour, and with the words of the site in its sky. The
- * picture is fetched once the reader is near. The page of the stars has its chart in that sky.
+ * waves that heave, in the light of the hour, and with a few words in its sky. The picture is
+ * fetched once the reader is near. The page of the stars has its chart in that sky.
  */
-export default function Shore({ words = false }: { words?: boolean }) {
+export default function Shore({ children }: { children?: ReactNode }) {
   const shore = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const place = shore.current;
@@ -39,7 +39,7 @@ export default function Shore({ words = false }: { words?: boolean }) {
       </span>
       {sky.light && <SkyLight />}
       <Fog />
-      {words && <p className="shore-words">Logic in code. Poetry in life.</p>}
+      {children && <div className="shore-words">{children}</div>}
     </div>
   );
 }

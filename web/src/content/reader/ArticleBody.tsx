@@ -8,9 +8,7 @@ import FootnotePreview from './FootnotePreview';
 import LinkPreview, { type LinkPreviewSource } from './LinkPreview';
 import ListenPlayer from './ListenPlayer';
 import HandwrittenSignature from '../../components/signature/HandwrittenSignature';
-import EndStamp from '../../stamps/EndStamp';
 import ArticleTags from '../ArticleTags';
-import { pageName } from '../../config/sharing.mjs';
 import type { Collection } from '../urls';
 import PhotoViewer from './PhotoViewer';
 import QuoteLinks from './QuoteLinks';
@@ -53,11 +51,8 @@ export default function ArticleBody({
       />
       <HandwrittenSignature />
       <footer className="reading-foot">
-        <EndStamp path={pageName(collection, article.slug)} of={article} />
-        <div>
-          <ArticleTags article={article} collection={collection} />
-          <div className="article-meta">{actions}</div>
-        </div>
+        <ArticleTags article={article} collection={collection} />
+        <div className="article-meta">{actions}</div>
       </footer>
       <ArticleFigures key={article.slug} bodyRef={bodyRef} />
       <FootnotePreview bodyRef={bodyRef} slug={article.slug} />

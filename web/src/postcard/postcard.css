@@ -124,24 +124,53 @@
   padding-top: 4px;
   container-type: inline-size;
 }
-.postcard-stamps label .post-stamp {
+/* Every part of a stamp is measured by its width, eight holes. */
+.stamp {
   --w: min(62px, 16cqi);
-  --tilt: 0deg;
+  display: block;
+  width: var(--w);
   margin-inline: auto;
+  font-size: calc(var(--w) / 10);
+  filter: drop-shadow(0 1px 1px #2047751f) drop-shadow(0 5px 10px #2047752b);
   cursor: pointer;
+  transition:
+    rotate 0.5s cubic-bezier(0.3, 1.6, 0.5, 1),
+    translate 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-.postcard-stamps label:hover .post-stamp {
+/* The holes lie on the edges, and the middle is whole. */
+.stamp > span {
+  display: block;
+  padding: 0.75em;
+  background: #fffefb;
+  mask:
+    radial-gradient(circle, transparent 0.33em, #000 0.38em) -0.625em -0.625em / 1.25em 1.25em,
+    linear-gradient(#000, #000) center / calc(100% - 1.25em) calc(100% - 1.25em) no-repeat;
+}
+.stamp img {
+  display: block;
+  width: 100%;
+  height: 9.75em;
+  object-fit: cover;
+}
+[data-theme='night'] .stamp {
+  filter: drop-shadow(0 2px 7px #0000005c);
+}
+[data-theme='night'] .stamp > span {
+  background: #dfe8f4;
+}
+[data-theme='night'] .stamp img {
+  filter: brightness(0.84) saturate(0.94);
+}
+.postcard-stamps label:hover .stamp {
   translate: 0 -3px;
 }
-.postcard-stamps label :checked + .post-stamp {
+.postcard-stamps :checked + .stamp {
+  filter: drop-shadow(0 0 0.5px var(--blue-strong)) drop-shadow(0 0 1.5px var(--blue-strong))
+    drop-shadow(0 7px 11px #20477540);
   rotate: -4deg;
   translate: 0 -5px;
 }
-.postcard-stamps :checked + .post-stamp .post-stamp-lies {
-  filter: drop-shadow(0 0 0.5px var(--blue-strong)) drop-shadow(0 0 1.5px var(--blue-strong))
-    drop-shadow(0 7px 11px #20477540);
-}
-.postcard-stamps :focus-visible + .post-stamp {
+.postcard-stamps :focus-visible + .stamp {
   outline: 2px solid var(--blue-strong);
   outline-offset: 5px;
   border-radius: 4px;
@@ -236,7 +265,7 @@
 @media (prefers-reduced-motion: reduce) {
   .postcard-turns,
   .postcard-hand,
-  .postcard-stamps label .post-stamp {
+  .stamp {
     transition: none;
   }
 }

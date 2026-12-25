@@ -5,10 +5,6 @@
   font-size: var(--text-base);
   line-height: 1.9;
 }
-.about-words > .about-tools {
-  margin-top: 14px;
-  color: var(--muted);
-}
 .about-mail {
   display: flex;
   flex-wrap: wrap;
@@ -29,21 +25,7 @@
   text-underline-offset: 4px;
 }
 .page-head > .portrait {
-  flex: none;
   width: clamp(92px, 13vw, 148px);
-}
-/* A topic opens as an entry of a list does. */
-.entry h3 > button {
-  padding: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-.entry h3 > button::after {
-  content: '';
-  position: absolute;
-  inset: -8px 0;
 }
 /* What comes first now, a line for each. */
 .right-now {
@@ -82,112 +64,4 @@
   flex: none;
   color: var(--muted);
   font-size: var(--text-sm);
-}
-.interest-dialog {
-  flex-direction: column;
-  width: min(560px, calc(100vw - 40px));
-  max-height: calc(100dvh - 48px);
-  padding: 0;
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 30px 100px #0c254533;
-  overflow: hidden;
-}
-.interest-dialog[open] {
-  display: flex;
-}
-/* Not from a basis of 0, which leaves it no height in Safari on phones. */
-.interest-details {
-  flex: 0 1 auto;
-  min-height: 0;
-  padding: 30px 40px 32px;
-  scroll-padding-block: 14px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.interest-dialog::backdrop {
-  background: var(--veil, #1b335059);
-  backdrop-filter: blur(5px);
-}
-/* It rises into place, and sinks away as it closes. */
-.interest-dialog,
-.interest-dialog::backdrop {
-  opacity: 0;
-  transition:
-    opacity 0.28s ease-out,
-    translate 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
-    scale 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
-    overlay 0.28s allow-discrete,
-    display 0.28s allow-discrete;
-}
-.interest-dialog {
-  translate: 0 14px;
-  scale: 0.97;
-}
-.interest-dialog[open],
-.interest-dialog[open]::backdrop {
-  opacity: 1;
-  translate: none;
-  scale: none;
-}
-@starting-style {
-  .interest-dialog[open],
-  .interest-dialog[open]::backdrop {
-    opacity: 0;
-  }
-  .interest-dialog[open] {
-    translate: 0 26px;
-    scale: 0.96;
-  }
-}
-.dialog-close {
-  position: absolute;
-  z-index: 1;
-  top: 14px;
-  right: 14px;
-  background: var(--ghost-bg);
-}
-.dialog-close:hover {
-  background: var(--ghost-hover);
-}
-.interest-dialog .dialog-subtitle {
-  margin-top: 4px;
-  color: var(--blue-strong);
-  font-size: var(--text-sm);
-}
-.interest-details > p:not(.dialog-subtitle) {
-  margin-top: 18px;
-  color: var(--muted);
-  font-size: var(--text-base);
-  line-height: 1.95;
-}
-.interest-dialog h3 {
-  margin-top: 26px;
-  color: var(--heading);
-  font-family: var(--font-display);
-  font-size: var(--text-large);
-  font-style: italic;
-  font-weight: 400;
-}
-.interest-dialog ul {
-  display: grid;
-  gap: 4px;
-  margin: 8px 0 0;
-  padding: 0;
-  color: var(--muted);
-  font-size: var(--text-base);
-  line-height: 1.7;
-  list-style: none;
-}
-.resource-links {
-  display: grid;
-  gap: 6px;
-  margin-top: 8px;
-}
-@media (max-width: 600px) {
-  .interest-details {
-    padding: 24px 22px 26px;
-  }
 }

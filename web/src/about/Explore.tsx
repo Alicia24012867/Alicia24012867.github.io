@@ -1,27 +1,20 @@
-import { useState } from 'react';
 import '../content/entry.css';
 import Part from '../components/layout/Part';
-import { interests, type Interest } from '../config/interests';
-import InterestDialog from './InterestDialog';
+import { interests } from '../config/interests';
+import { profile } from '../config/profile';
 
-/** Three topics, a line for each; a press on one tells more of it. */
+/** Three topics, a sentence for each, and what Alicia works with. */
 export default function Explore() {
-  const [interest, setInterest] = useState<Interest | null>(null);
   return (
-    <Part id="explore" title="What I am exploring">
+    <Part id="explore" title="What I am exploring" about={<p>{profile.skills.join(', ')}</p>}>
       <ul className="entries">
-        {interests.map((item) => (
-          <li className="entry" key={item.id}>
-            <h3>
-              <button type="button" aria-haspopup="dialog" onClick={() => setInterest(item)}>
-                {item.name}
-              </button>
-            </h3>
-            <p>{item.description}</p>
+        {interests.map(({ id, name, description }) => (
+          <li className="entry" key={id}>
+            <h3>{name}</h3>
+            <p>{description}</p>
           </li>
         ))}
       </ul>
-      <InterestDialog interest={interest} close={() => setInterest(null)} />
     </Part>
   );
 }

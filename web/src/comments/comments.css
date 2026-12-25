@@ -3,6 +3,13 @@
   display: grid;
   gap: 22px;
 }
+.thread-status {
+  color: var(--muted);
+  font-size: var(--text-base);
+}
+.thread-status .button {
+  margin-top: 12px;
+}
 .thread-hidden {
   position: absolute;
   width: 1px;

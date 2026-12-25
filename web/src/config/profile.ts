@@ -10,6 +10,7 @@ export const profile = {
   interests:
     'Interested in high-performance computing, scientific computing, and machine learning.',
   /** And how, on the page about Alicia. */
-  approach: 'I like starting with a small question and seeing where it leads.',
+  approach:
+    'I like starting with a small question and seeing where it leads. The best part of learning is the moment things finally click.',
   skills: ['C / C++', 'CUDA', 'Python', 'Parallel Computing'],
 };

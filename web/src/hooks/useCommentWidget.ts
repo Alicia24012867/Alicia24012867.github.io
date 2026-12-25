@@ -11,13 +11,14 @@ const loadGiscus = () =>
  * The giscus widget and its dependencies are fetched once `container` is about a screen and
  * a half away, so it has usually settled before the reader reaches it. The widget follows
  * the site theme, and `backlink` tells the discussion where it lives. `ready` once the
- * discussion itself shows in it.
+ * discussion itself shows in it, and `late` if that takes long, as where giscus.app is blocked.
  */
 export function useCommentWidget(container: RefObject<HTMLElement | null>, backlink: string) {
   // The widget comes from giscus.app, so without a connection it waits for one.
   const { value: Widget, failed, offline } = useNearLoad(container, loadGiscus);
   const [theme, setTheme] = useState(() => commentTheme(document.documentElement.dataset.theme));
   const [ready, setReady] = useState(false);
+  const [late, setLate] = useState(false);
 
   // The widget tells the page how tall it has to be as soon as it has something to show, and
   // stays unseen until its frame has everything.
@@ -43,6 +44,15 @@ export function useCommentWidget(container: RefObject<HTMLElement | null>, backl
   }, [backlink, container]);
 
   useEffect(() => {
+    if (!Widget || ready) return;
+    const timer = setTimeout(() => setLate(true), 9000);
+    return () => {
+      clearTimeout(timer);
+      setLate(false);
+    };
+  }, [Widget, ready]);
+
+  useEffect(() => {
     const syncTheme = () => setTheme(commentTheme(document.documentElement.dataset.theme));
     syncTheme();
     const observer = new MutationObserver(syncTheme);
@@ -61,5 +71,5 @@ export function useCommentWidget(container: RefObject<HTMLElement | null>, backl
     return () => meta.remove();
   }, [backlink]);
 
-  return { Widget, ready, failed, offline, theme };
+  return { Widget, ready, late, failed, offline, theme };
 }

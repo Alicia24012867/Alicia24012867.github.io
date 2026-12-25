@@ -40,8 +40,8 @@ export function decodeSlug(path) {
 export const sharePath = (basePath, slug) => basePath + encodeSlug(slug) + '/';
 
 /**
- * A document's name, for example /blog/moments/, as if the sites were one. Its comments, its stamp
- * and the blog API know it by this name, whatever address its page has.
+ * A document's name, for example /blog/moments/, as if the sites were one. Its comments and the
+ * blog API know it by this name, whatever address its page has.
  * @param {keyof typeof shareBases} collection
  * @param {string} slug
  */

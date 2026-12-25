@@ -8,7 +8,7 @@ import { fullDay } from '../content/day';
 import { cleanHtml } from './clean';
 
 type Shown = Comment & { waiting?: boolean };
-type Words = {
+export type Words = {
   /** comment, or note for the guestbook */
   noun: string;
   /** The button that sends one. */
@@ -88,7 +88,7 @@ export default function CommentThread({
 
   if (failed)
     return (
-      <div className="comments-status" role="status">
+      <div className="thread-status" role="status">
         <p>The {words.noun}s couldn’t load. Please try again.</p>
         <button className="button button-ghost" onClick={() => window.location.reload()}>
           Try again
@@ -97,7 +97,7 @@ export default function CommentThread({
     );
   if (!comments)
     return (
-      <p className="comments-status" role="status">
+      <p className="thread-status" role="status">
         Loading {words.noun}s…
       </p>
     );

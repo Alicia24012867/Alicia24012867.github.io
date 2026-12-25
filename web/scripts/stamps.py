@@ -1,8 +1,8 @@
-"""Cuts the pictures of the stamps (src/stamps) out of the site's paintings.
+"""Cuts the stamps of the postcards (src/postcard) out of the site's paintings.
 
 Run from web/ with Pillow: python3 scripts/stamps.py
 Run it again when one of the paintings changes. Each picture is written twice: 360 pixels wide
-for the head of an article, and 200 for the lists.
+for the card, and 200 for choosing it.
 """
 
 from pathlib import Path
@@ -10,8 +10,8 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / 'src/stamps/pictures'
-# How wide the window of a stamp is for its height (stamps.css).
+OUT = ROOT / 'src/postcard/stamps'
+# How wide the window of a stamp is for its height (drawStamp in src/postcard/draw.ts).
 SHAPE = 8.5 / 9.6
 SIZES = {'': 360, '-small': 200}
 
@@ -24,18 +24,9 @@ DESK_AT_NIGHT = 'src/postcard/desk-night.webp'
 # From which painting each is cut: the left and upper edge, and the width.
 CUTS = {
     'her': (SKY, 1090, 0, 640),
-    'gulls': (SKY, 230, 300, 415),
     'lighthouse': (ALBUM, 1215, 180, 395),
-    'cosmos': (ALBUM, 0, 520, 372),
     'observatory': (BAY, 5, 440, 425),
-    'harbour': (BAY, 1235, 515, 377),
-    'sail': (DESK, 880, 108, 292),
-    'letters': (DESK, 922, 488, 278),
     'vase': (DESK, 1368, 222, 272),
-    'book': (DESK, 795, 644, 262),
-    'headphones': (DESK, 80, 602, 298),
-    'laptop': (DESK, 335, 352, 345),
-    'crescent': (DESK_AT_NIGHT, 940, 8, 385),
     'lamp': (DESK_AT_NIGHT, 28, 232, 340),
 }
 

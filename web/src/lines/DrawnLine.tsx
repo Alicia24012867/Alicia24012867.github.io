@@ -25,11 +25,11 @@ const whole = (verse: string) =>
   );
 
 /**
- * A line from the library (src/config/lines.ts), drawn at random each time the page is opened:
- * under the homepage's clouds, or after the end of an article. It comes up softly once
- * the reader has come to it. A small button for another line shows when the pointer is near.
+ * A line from the library (src/config/lines.ts), drawn at random each time the page is opened. It
+ * comes up softly once the reader has come to it. A small button for another line shows when the
+ * pointer is near.
  */
-export default function DrawnLine({ place }: { place: 'epigraph' | 'afterword' }) {
+export default function DrawnLine() {
   const [line, setLine] = useState<Line>();
   // 'waiting' until the reader has come to it.
   const [state, setState] = useState<'waiting' | 'here' | 'leaving'>('waiting');
@@ -89,7 +89,7 @@ export default function DrawnLine({ place }: { place: 'epigraph' | 'afterword' }
 
   return (
     <figure
-      className={`drawn-line is-${place}`}
+      className="drawn-line"
       data-line={state}
       data-long={line && line.text.length > 90 ? '' : undefined}
     >

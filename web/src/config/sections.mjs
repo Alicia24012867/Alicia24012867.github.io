@@ -2,7 +2,7 @@ const collator = new Intl.Collator('en');
 
 /**
  * Shared section rules; presets supply presentation and aliases, not a whitelist.
- * @param {{ id: string, label: string, description: string, english?: string, aliases?: string[] }[]} presets
+ * @param {{ id: string, label: string, english?: string, aliases?: string[] }[]} presets
  * @param {string} defaultId
  * @param {string} prefix
  */
@@ -27,7 +27,6 @@ function defineSections(presets, defaultId, prefix, useDirectory = false) {
       id,
       label: preset?.label ?? id,
       english: preset?.english ?? '',
-      description: preset?.description ?? '',
       anchorId,
       href: `#${anchorId}`,
     };
@@ -61,14 +60,12 @@ export const blogSections = defineSections(
       id: 'learn',
       label: 'Learning',
       english: 'LEARNING',
-      description: 'Code, courses, and questions still taking shape.',
       aliases: ['study', '学习'],
     },
     {
       id: 'life',
       label: 'Life',
       english: 'LIFE',
-      description: 'Skies, everyday life, and moments that need no conclusion.',
       aliases: ['living', 'daily', '生活'],
     },
   ],
@@ -78,12 +75,8 @@ export const blogSections = defineSections(
 
 export const noteSections = defineSections(
   [
-    {
-      id: 'source',
-      label: 'Source code',
-      description: 'Call paths, data structures, and questions',
-    },
-    { id: 'other', label: 'Other notes', description: 'Ideas still taking shape' },
+    { id: 'source', label: 'Source code' },
+    { id: 'other', label: 'Other notes' },
   ],
   'other',
   'topic',

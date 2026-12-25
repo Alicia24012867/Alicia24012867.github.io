@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { postcards } from '../src/config/postcards.ts';
 import {
+  dayOf,
   draftKey,
   keepDraft,
   limits,
@@ -23,7 +24,7 @@ test('every postcard has a stamp, a painting, and a line of its own', () => {
   const paintings = read('src/postcard/paintings.ts');
   for (const { stamp } of postcards) {
     for (const size of ['', '-small'])
-      assert.ok(existsSync(file(`src/stamps/pictures/${stamp}${size}.webp`)), stamp + size);
+      assert.ok(existsSync(file(`src/postcard/stamps/${stamp}${size}.webp`)), stamp + size);
     assert.match(paintings, new RegExp(`\\b${stamp}: \\{ src:`));
   }
 });
@@ -45,6 +46,11 @@ test('a draft is kept in the tab, and what cannot be read begins an empty card',
   assert.doesNotThrow(() =>
     keepDraft({ setItem: () => assert.fail('full'), getItem: () => null }, draft),
   );
+});
+
+test('a saved card is named by the day of the visitor’s calendar', () => {
+  assert.equal(dayOf(new Date(2026, 0, 5, 0, 1)), '2026-01-05');
+  assert.equal(dayOf(new Date(2026, 11, 31, 23, 59)), '2026-12-31');
 });
 
 test('an email carries the words, the name and the hour, and nothing in them breaks its address', () => {

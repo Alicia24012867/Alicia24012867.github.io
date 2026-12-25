@@ -106,11 +106,9 @@
   text-underline-offset: 4px;
 }
 @media (max-width: 760px) {
-  .wiki .page-head {
-    flex-wrap: wrap;
-  }
   .wiki .page-head .article-search {
-    width: 100%;
+    grid-area: 3 / 1 / auto / -1;
+    margin-top: 18px;
   }
   .wiki .page-head .article-search input {
     flex: 1;

@@ -4,13 +4,11 @@ import { address, postcards, type PostcardPicture } from '../config/postcards';
 import { profile } from '../config/profile';
 import { takeFocus } from '../focus';
 import { weatherNow } from '../sky/weather';
-import { filesOf } from '../stamps/files';
-import { dayOf } from '../stamps/marks';
-import { SmallStamp } from '../stamps/Stamp';
-import { keepDraft, limits, mailOf, readDraft, writtenAt, type Draft } from './draft';
+import { dayOf, keepDraft, limits, mailOf, readDraft, writtenAt, type Draft } from './draft';
 import { drawBoth, drawPicture, drawWriting, hand, height, width, type Fonts } from './draw';
 import { paintings } from './paintings';
 import Pen from './Pen';
+import Stamp, { stampOf } from './Stamp';
 import './postcard.css';
 
 type Art = { picture: PostcardPicture; painting?: HTMLImageElement; stamp?: HTMLImageElement };
@@ -42,7 +40,7 @@ async function artOf(picture: PostcardPicture): Promise<Art> {
     load(src)
       .catch(() => load(src.replace('.avif', '.webp')))
       .catch(() => undefined),
-    load(filesOf(picture).large).catch(() => undefined),
+    load(stampOf(picture).large).catch(() => undefined),
   ]);
   return { picture, painting, stamp };
 }
@@ -268,7 +266,7 @@ export default function Postcard() {
                     change({ picture });
                   }}
                 />
-                <SmallStamp picture={picture} alt={line} />
+                <Stamp picture={picture} alt={line} />
               </label>
             ))}
           </div>

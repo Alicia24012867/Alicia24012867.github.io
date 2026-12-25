@@ -129,12 +129,7 @@ export default function ArticleIndex() {
           </div>
         ) : (
           shelves.map(({ section, entries }) => (
-            <Part
-              key={section.id}
-              id={section.anchorId}
-              title={section.label}
-              about={section.description && <p>{section.description}</p>}
-            >
+            <Part key={section.id} id={section.anchorId} title={section.label}>
               <JournalEntries
                 entries={entries}
                 onTag={setQuery}

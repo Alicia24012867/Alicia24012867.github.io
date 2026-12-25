@@ -10,7 +10,6 @@ import ReadingPage from '../src/content/ReadingPage';
 import { sortFromSearch } from '../src/content/sort';
 import type { ArticleSummary } from '../src/content/types';
 import { listingUrl, queryFromSearch } from '../src/content/urls';
-import DrawnLine from '../src/lines/DrawnLine';
 import { blogIndex } from './catalog';
 import SiteSearch from './SiteSearch';
 import Subscribe from './Subscribe';
@@ -18,7 +17,7 @@ import Subscribe from './Subscribe';
 // Both feeds are named in the head of every page; one of them is enough for the eye.
 const [feed] = feedFormats;
 
-/** Around every page of the blog. A post closes with a line from the library. */
+/** Around every page of the blog. */
 export function BlogLayout({ reading, children }: { reading: boolean; children: ReactNode }) {
   usePetals();
   const { search } = window.location;
@@ -38,12 +37,7 @@ export function BlogLayout({ reading, children }: { reading: boolean; children: 
           </a>
         </>
       }
-      after={
-        <>
-          {features.subscriptions && <Subscribe />}
-          {reading && <DrawnLine place="afterword" />}
-        </>
-      }
+      after={features.subscriptions && <Subscribe />}
     >
       {children}
     </SideLayout>

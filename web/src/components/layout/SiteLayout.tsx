@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import SiteHeader, { type SiteSection } from './SiteHeader';
-import Shore from '../../sky/Shore';
 import { usePetals } from '../petals/usePetals';
 import { feedFormats } from '../../config/feeds.mjs';
 import { homepageLinks, visibleLinks } from '../../config/links';
@@ -32,7 +31,6 @@ export default function SiteLayout({
       </a>
       <SiteHeader section={section} />
       <main id="main">{children}</main>
-      {(section === 'home' || section === 'sky') && <Shore words={section === 'home'} />}
       <footer className="site-footer page-width">
         <span>
           © {new Date().getFullYear()} {profile.fullName}

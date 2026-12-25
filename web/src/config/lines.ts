@@ -1,6 +1,6 @@
-// The library of lines: each time the homepage or an article is opened, one of them is drawn at
-// random and set down on it (src/lines/). Add a line anywhere in the lists, or take one out; that
-// is all there is to do.
+// The library of lines: each time the homepage is opened, one of them is drawn at random and written
+// in the sky over the sea (src/lines/). Add a line anywhere in the lists, or take one out; that is
+// all there is to do.
 // A list may be empty, too.
 //
 //   'A line of the site itself, which stands without a name.'
@@ -16,6 +16,7 @@ export type LibraryLine = string | { text: string; by: string; from?: string; en
 
 /** The site's own. */
 const own: LibraryLine[] = [
+  'Logic in code. Poetry in life.',
   'Writing, learning, becoming.',
   'Stay curious. Keep exploring.',
   'One step at a time.',

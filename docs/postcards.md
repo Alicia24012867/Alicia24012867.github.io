@@ -2,13 +2,13 @@
 
 Visit `/guestbook/#postcard`, or press “write a postcard” under the title of the guestbook. A visitor picks a stamp, and the front of the card shows the painting it was cut from. The words appear on the back under a pen as they are typed. Stamp it brings the postmark down, and then the card can be emailed, saved or shared.
 
-- [postcards.ts](../web/src/config/postcards.ts) lists the cards: a stamp, and the line under the picture. The lines of the address are there as well. To add a card, name a stamp from `config/stamps.ts` there, and give its painting and the point that must stay in the picture in [paintings.ts](../web/src/postcard/paintings.ts).
+- [postcards.ts](../web/src/config/postcards.ts) lists the cards: a stamp, and the line under the picture. The lines of the address are there as well. Each stamp is cut from its painting by [stamps.py](../web/scripts/stamps.py), into `src/postcard/stamps/`. To add a card, say there where to cut its stamp, run the script, and name the stamp in `postcards.ts`; its painting, and the point that must stay in the picture, go into [paintings.ts](../web/src/postcard/paintings.ts).
 - [draw.ts](../web/src/postcard/draw.ts) draws both sides on canvases of 1500×1000, so the card on the page and the saved picture are the same drawing. The words take the largest of nine sizes at which they fit.
 - The draft stays in the tab, in session storage under `alicia-postcard`. Email it opens the visitor’s own mail program with the words in the message. Nothing is sent to the site, and nobody but the visitor sees the card until they send it.
 
 ## The desk by the window
 
-Two of the cards show a desk by a window, by day and by night. The built-in ImageGen tool made the [day painting](../web/src/postcard/desk-day.webp) and used it as the reference for the [night painting](../web/src/postcard/desk-night.webp). Both are 1672 × 941 WebP files encoded with Sharp at quality 87 and effort 6. Until 25 December 2026 they were a page of their own, `/desk/`, whose things could be opened. Eight of the stamps are cut from them.
+Two of the cards show a desk by a window, by day and by night. The built-in ImageGen tool made the [day painting](../web/src/postcard/desk-day.webp) and used it as the reference for the [night painting](../web/src/postcard/desk-night.webp). Both are 1672 × 941 WebP files encoded with Sharp at quality 87 and effort 6. Until 25 December 2026 they were a page of their own, `/desk/`, whose things could be opened. Two of the stamps are cut from them.
 
 ### Day prompt
 

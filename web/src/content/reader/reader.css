@@ -1329,16 +1329,15 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
 .article-views {
   font-variant-numeric: tabular-nums;
 }
-/* The end of a text: it is signed, and under that is its stamp, with what it is about and what can
-   be done with it. */
+/* The end of a text: it is signed, and under that is what it is about, and what can be done with
+   it. */
 .reading-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 24px;
+  justify-content: space-between;
+  gap: 4px 24px;
   margin-top: 40px;
-}
-.reading-foot .article-meta {
-  margin-top: 4px;
 }
 /* The neighbours of a post. */
 .article-pager {
@@ -1376,34 +1375,10 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
      of the page still, while text above them in view still holds its place. */
   overflow-anchor: none;
 }
-.comments-heading > p {
-  margin-top: 4px;
+.article-comments > p {
+  margin-block: 4px 24px;
   color: var(--muted);
   font-size: var(--text-base);
-}
-/* giscus settles at about this height before any comments, so loading moves nothing below. */
-.comments-widget {
-  position: relative;
-  min-height: 375px;
-  margin-top: 24px;
-}
-.comments-status {
-  color: var(--muted);
-  font-size: var(--text-base);
-}
-.comments-status .button {
-  margin-top: 12px;
-}
-.comments-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 14px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.comments-link:hover {
-  color: var(--blue-strong);
 }
 /* Reading progress: a line along the header's bottom edge. */
 .reading-progress {

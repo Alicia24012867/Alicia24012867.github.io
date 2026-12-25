@@ -59,7 +59,7 @@
     #fff0 98%
   );
   position: relative;
-  height: calc(var(--tall) - var(--less));
+  min-height: calc(var(--tall) - var(--less));
   isolation: isolate;
   overflow: hidden;
   background: linear-gradient(
@@ -69,10 +69,13 @@
       #a9d7f4 82%,
       var(--page)
     )
-    0 100% / 100% var(--tall);
+    0 100% / 100% var(--tall) no-repeat;
 }
+/* It stands on the lower edge. Where the words need more room than its sky has, the page's own
+   colour is above it. */
 .shore > :is(.sea-view, .sky-light, .sky-fog) {
-  top: calc(var(--less) * -1);
+  top: auto;
+  height: var(--tall);
 }
 [data-theme='night'] .shore {
   --sea: url('./sea-night.webp');
@@ -116,21 +119,24 @@
 .shore::after {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: auto 0 0;
   z-index: -1;
+  height: var(--tall);
   background:
     linear-gradient(
-      var(--above, var(--page)),
-      color-mix(in srgb, var(--above, var(--page)) 86%, transparent) 9%,
-      color-mix(in srgb, var(--above, var(--page)) 46%, transparent) 19%,
-      transparent 33%
+      var(--above, var(--page)) var(--less),
+      color-mix(in srgb, var(--above, var(--page)) 86%, transparent)
+        calc(var(--less) + 48 * var(--u)),
+      color-mix(in srgb, var(--above, var(--page)) 46%, transparent)
+        calc(var(--less) + 100 * var(--u)),
+      transparent calc(var(--less) + 172 * var(--u))
     ),
     linear-gradient(
       0deg,
       var(--page) 1%,
-      color-mix(in srgb, var(--page) 76%, transparent) 6%,
-      color-mix(in srgb, var(--page) 26%, transparent) 13%,
-      transparent 20%
+      color-mix(in srgb, var(--page) 76%, transparent) 5%,
+      color-mix(in srgb, var(--page) 26%, transparent) 11%,
+      transparent 17%
     );
   pointer-events: none;
 }
@@ -192,16 +198,13 @@
   }
 }
 
-/* What the site is about, written in that sky. */
+/* What is written in that sky, where it is still as pale as the page, so that it can be read in
+   every light. */
 .shore-words {
-  position: absolute;
-  inset: calc(74 * var(--u)) var(--gutter) auto;
-  color: var(--heading);
-  font: italic 400 clamp(23px, 2vw, 28px) / 1.4 var(--font-display);
-  text-align: center;
+  padding: 40px var(--gutter) calc(412 * var(--u));
 }
 /* The footer stands on the sand. */
-.shore + .site-footer {
+:is(.home-site, .star-site) .site-footer {
   padding-top: 12px;
 }
 @media (max-width: 1150px) {
@@ -217,6 +220,9 @@
 @media (max-width: 600px) {
   :root {
     --shore-tall: 420px;
+  }
+  .shore-words {
+    padding-top: 18px;
   }
   .shore {
     --shine-at: 50%;

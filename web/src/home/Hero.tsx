@@ -1,5 +1,4 @@
 import { useRef } from 'react';
-import Icon from '../components/Icon';
 import PetalSky from '../components/petals/PetalSky';
 import { petals } from '../config/petals';
 import { profile } from '../config/profile';
@@ -36,17 +35,6 @@ export default function Hero() {
             <span>Between code and blue skies,</span> <span>following my curiosity.</span>
           </p>
           <p className="hero-about">{profile.interests}</p>
-          <p className="hero-links">
-            <a className="more-link" href="/about/">
-              More about me <Icon name="arrow" />
-            </a>
-            <a className="more-link" href={profile.github} target="_blank" rel="noreferrer">
-              GitHub
-            </a>
-            <a className="more-link" href={`mailto:${profile.email}`}>
-              Email
-            </a>
-          </p>
           <SkyNote />
         </div>
       </div>

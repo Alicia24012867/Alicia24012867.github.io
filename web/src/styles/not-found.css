@@ -77,10 +77,7 @@
   font-size: var(--text-base);
   line-height: 1.9;
 }
-.not-found-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 26px;
+.not-found-copy > .more-link {
   margin-top: 26px;
 }
 /* Documents a wrong address probably meant, from their slugs and titles. */

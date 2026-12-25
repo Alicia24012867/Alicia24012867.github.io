@@ -1,41 +1,58 @@
 /* A line drawn from the library (DrawnLine.tsx). */
 .drawn-line {
   position: relative;
-  margin: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  max-width: 700px;
+  /* The most that a line of the library takes. */
+  min-height: 102px;
+  margin: 0 auto;
   color: var(--heading);
+  text-align: center;
 }
 .drawn-line blockquote {
   margin: 0;
-  font-family: var(--font-display);
-  font-style: italic;
+  font: italic 400 22px / 1.6 var(--font-display);
   text-wrap: balance;
 }
+.drawn-line[data-long] blockquote {
+  font-size: var(--text-large);
+}
 /* Chinese verses are set in a regular script, each with a small font of its own (kai.ts). */
-.drawn-line blockquote:lang(zh) {
+.drawn-line :lang(zh),
+.drawn-line :lang(zh) cite {
   font-family: 'Fandol Kai', 'Kaiti SC', STKaiti, KaiTi, STXingkai, serif;
   font-style: normal;
+}
+.drawn-line blockquote:lang(zh) {
   letter-spacing: 0.08em;
 }
 .drawn-verse {
   display: block;
 }
+.drawn-verse:lang(zh) {
+  display: inline-block;
+}
 .drawn-verse .is-whole {
   white-space: nowrap;
 }
 .drawn-line figcaption {
+  margin-top: 8px;
   color: var(--muted);
+  font-size: var(--text-sm);
+  letter-spacing: 0.4px;
+  line-height: 1.8;
 }
-.drawn-from {
-  display: inline-block;
+.drawn-english {
+  display: block;
+  font-size: var(--text-base);
+  text-wrap: balance;
 }
 .drawn-from cite {
+  margin-left: 0.8em;
   font-family: var(--font-display);
   font-style: italic;
-}
-.drawn-from:lang(zh),
-.drawn-from:lang(zh) cite {
-  font-family: 'Fandol Kai', 'Kaiti SC', STKaiti, KaiTi, STXingkai, serif;
-  font-style: normal;
 }
 .drawn-line :is(blockquote, figcaption) {
   transition: opacity 0.9s ease-out;
@@ -46,7 +63,8 @@
 .drawn-line[data-line='leaving'] :is(blockquote, figcaption) {
   transition-duration: 0.26s;
 }
-/* It takes no room: the words are in the middle of theirs. */
+/* Another one can be asked for with a pointer that is near, or with the keyboard. On phones the
+   next visit brings it. */
 .drawn-another {
   position: absolute;
   top: 100%;
@@ -56,7 +74,7 @@
   width: 36px;
   height: 36px;
   padding: 0;
-  translate: -50% -8px;
+  translate: -50% -6px;
   border-radius: 50%;
   background: none;
   color: var(--accent-ink);
@@ -69,66 +87,17 @@
   width: 15px;
   height: 15px;
 }
-/* With a pointer it shows only when that is near, or when the keyboard has come to it. */
-@media (hover: hover) {
-  .drawn-line:not(:hover, :focus-within) .drawn-another {
-    opacity: 0;
-  }
+.drawn-line:not(:hover) .drawn-another:not(:focus-visible) {
+  opacity: 0;
 }
 @media (hover: none) {
   .drawn-another {
-    position: static;
-    margin-top: 2px;
-    translate: none;
+    display: none;
   }
-}
-.drawn-line {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  max-width: 700px;
-  min-height: 132px;
-  margin-inline: auto;
-  text-align: center;
-}
-.drawn-line blockquote {
-  font-size: 22px;
-  line-height: 1.6;
-}
-.drawn-line[data-long] blockquote {
-  font-size: var(--text-large);
-}
-.drawn-line blockquote:lang(zh) .drawn-verse {
-  display: inline-block;
-}
-.drawn-line figcaption {
-  margin-top: 8px;
-  font-size: var(--text-sm);
-  letter-spacing: 0.4px;
-  line-height: 1.8;
-}
-.drawn-line .drawn-english {
-  display: block;
-  font-size: var(--text-base);
-  text-wrap: balance;
-}
-.drawn-line cite {
-  margin-left: 0.8em;
-}
-.drawn-line.is-epigraph {
-  margin-top: 40px;
-}
-/* The words after an article. */
-.drawn-line.is-afterword {
-  margin-block: 24px 34px;
-  padding-inline: var(--gutter);
 }
 @media (max-width: 600px) {
   .drawn-line {
-    min-height: 168px;
-  }
-  .drawn-line.is-epigraph {
-    margin-top: 14px;
+    min-height: 132px;
   }
   .drawn-line blockquote {
     font-size: 21px;

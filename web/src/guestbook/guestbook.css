@@ -3,28 +3,6 @@
   padding-block: 22px 34px;
   overflow-anchor: none;
 }
-/* The height giscus settles at before any notes, so what is below stays still. */
-.guestbook-widget {
-  position: relative;
-  min-width: 0;
-  min-height: 375px;
-}
-.guestbook-status {
-  color: var(--muted);
-  font-size: var(--text-base);
-}
-.guestbook-status .button {
-  margin-top: 12px;
-}
-.guestbook-link {
-  display: inline-block;
-  margin-top: 14px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.guestbook-link:hover {
-  color: var(--blue-strong);
-}
 .friends {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));

@@ -45,6 +45,12 @@ export const writtenAt = (date: Date, weather: string) => [
   `${hour.format(date)} · ${weather}`,
 ];
 
+/** A day of the visitor's calendar, as the name of a saved card has it. */
+export const dayOf = (date: Date) =>
+  [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join('-');
+
 /** The address of an email with the words of the card, to be sent by the visitor. */
 export function mailOf({ words, name }: Draft, written: string[], to: string) {
   const signed = name.trim();

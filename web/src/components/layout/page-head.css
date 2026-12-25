@@ -1,8 +1,8 @@
 .page-head {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 48px;
+  column-gap: 48px;
   padding-block: calc(var(--header-height) + 62px) 34px;
 }
 .page-head h1 {
@@ -31,10 +31,15 @@
 }
 @media (max-width: 760px) {
   .page-head {
-    gap: 22px;
+    column-gap: 22px;
     padding-block: calc(var(--header-height) + 34px) 18px;
   }
+  /* What is beside the title stays there, and the words have the whole width. */
+  .page-head > div {
+    display: contents;
+  }
   .page-head p {
+    grid-area: 2 / 1 / auto / -1;
     margin-top: 8px;
   }
 }

@@ -1,5 +1,5 @@
 .hero {
-  /* Under it the first screen has room for the line drawn from the library. */
+  /* Under it the first screen has room for the beginning of the list. */
   --tall: clamp(620px, 100svh - 212px, 680px);
   background: #e9f5ff;
 }
@@ -94,11 +94,8 @@
 .hero-about {
   --turn: 6;
 }
-.hero-links {
-  --turn: 7;
-}
 .sky-note {
-  --turn: 9;
+  --turn: 8;
 }
 .hero h1 {
   width: max-content;
@@ -138,12 +135,6 @@
   color: var(--muted);
   font-size: var(--text-base);
   line-height: 1.8;
-}
-.hero-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 26px;
-  margin-top: 26px;
 }
 [data-theme='night'] .hero {
   background: #14234a;
@@ -224,9 +215,6 @@
   }
   .hero-subtitle {
     margin-top: 14px;
-  }
-  .hero-links {
-    margin-top: 20px;
   }
   [data-theme='night'] .hero-wash {
     background:

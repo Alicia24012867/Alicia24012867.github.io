@@ -14,7 +14,7 @@
 | `content/notes/零散想法.md`                   | `wiki.nymphilia.com/零散想法/`（浏览器自动编码） |
 
 - `src/config/sharing.mjs` 是唯一的地址生成规则，站点导航、构建期静态页、sitemap、订阅源和正文互链共用它；各使用方共用同一实现。
-- 每篇文档另有一个不随网址变的名字，`/blog/<地址>/` 或 `/notes/<地址>/`（`pageName`）：正文里互相引用、评论的讨论标识、邮票、后端接口和订阅源的条目标识都用它。`addressOf` 把名字换成此刻所在的站上的地址。
+- 每篇文档另有一个不随网址变的名字，`/blog/<地址>/` 或 `/notes/<地址>/`（`pageName`）：正文里互相引用、评论的讨论标识、后端接口和订阅源的条目标识都用它。`addressOf` 把名字换成此刻所在的站上的地址。
 - 构建为每篇文档输出真实的 `<地址>/index.html`；开发服务器提供相同地址并随内容修改刷新，未知地址返回该站的 `404.html`。
 - 文章原来在 `nymphilia.com/blog/` 下，服务器把那里的地址永久跳转到新地址（`deploy/caddy/nymphilia.caddy`）。笔记原来在 `nymphilia.com/notes/` 下，那里的每个旧地址都有一个转发页，把读者连同搜索词和章节转到 wiki；它的 `canonical` 也指向新地址。搜索引擎据此更新。
 - 旧的 `/blog/?post=<地址>` 与 `/notes/?post=<地址>` 继续可用，`canonical` 指向静态地址，旧书签不会失效；`q`、`sort` 仍保留列表筛选。

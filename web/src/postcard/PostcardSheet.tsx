@@ -50,7 +50,6 @@ function Sheet({ close }: { close: () => void }) {
     >
       <div>
         <header>
-          <i aria-hidden="true" />
           <h2 id="postcard-title">A Postcard to Alicia</h2>
           <button className="icon-button" aria-label="Close" onClick={close}>
             <Icon name="close" />

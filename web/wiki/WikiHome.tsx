@@ -137,12 +137,7 @@ export default function WikiHome() {
         {!pending &&
           !failed &&
           topics.map(({ topic, notes }) => (
-            <Part
-              key={topic.id}
-              id={topic.anchorId}
-              title={topic.label}
-              about={topic.description && <p>{topic.description}</p>}
-            >
+            <Part key={topic.id} id={topic.anchorId} title={topic.label}>
               <Notes notes={notes} query={deferredQuery} bodyOf={index.bodyOf} onTag={setQuery} />
             </Part>
           ))}

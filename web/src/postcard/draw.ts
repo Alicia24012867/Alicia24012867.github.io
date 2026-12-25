@@ -101,7 +101,7 @@ function perforated(w: number) {
 const petalOfFlower =
   'M0 0C1.7-.9 4.2-3.7 3.9-6.7 3.6-9 1.8-10.3.75-9.9.35-9.7.12-9.3 0-8.85-.12-9.3-.35-9.7-.75-9.9-1.8-10.3-3.6-9-3.9-6.7-4.2-3.7-1.7-.9 0 0Z';
 
-/** A stamp, as the posts have them, with its corner at the origin. */
+/** The stamp, with its corner at the origin. */
 function drawStamp(context: Context, w: number, picture: HTMLImageElement, fonts: Fonts) {
   const em = w / 10;
   context.save();
@@ -131,7 +131,7 @@ function drawStamp(context: Context, w: number, picture: HTMLImageElement, fonts
 
 const dayMonth = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' });
 
-/** The postmark, as stamps/Postmark.tsx has it, 156 across from the origin. */
+/** The postmark: a ring with words round a day, and waves. It is 156 across from the origin. */
 function drawMark(context: Context, words: string, date: Date, fonts: Fonts) {
   context.strokeStyle = context.fillStyle = inks.mark;
   context.lineCap = 'round';
