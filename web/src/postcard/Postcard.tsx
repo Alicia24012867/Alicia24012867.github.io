@@ -107,7 +107,7 @@ export default function Postcard() {
       redraw.current = () => {
         const ends = drawWriting(
           sides[1]!,
-          { ...draft, stamp: art.stamp, to: profile.fullName, address, written, date },
+          { ...draft, stamp: art.stamp, to: profile.name, address, written, date },
           fonts,
           mark.current,
         );

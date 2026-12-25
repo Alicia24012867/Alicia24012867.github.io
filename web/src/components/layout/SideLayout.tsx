@@ -58,7 +58,7 @@ export default function SideLayout({
       {after}
       <footer className="site-footer page-width">
         <span>
-          © {new Date().getFullYear()} {profile.fullName}
+          © {new Date().getFullYear()} {profile.name}
         </span>
         <nav className="footer-links" aria-label="Elsewhere">
           <a href={homeUrl}>nymphilia.com</a>

@@ -20,7 +20,7 @@ export default function ArticleMeta({
         <span className="visually-hidden">Posted on </span>
         <time dateTime={article.date}>{fullDay(article.date)}</time>
       </span>
-      {article.author && !profile.fullName.startsWith(article.author) && (
+      {article.author && article.author !== profile.name && (
         <span>
           {article.email ? (
             <a href={'mailto:' + encodeURIComponent(article.email)}>{article.author}</a>

@@ -33,7 +33,7 @@ export default function SiteLayout({
       <main id="main">{children}</main>
       <footer className="site-footer page-width">
         <span>
-          © {new Date().getFullYear()} {profile.fullName}
+          © {new Date().getFullYear()} {profile.name}
         </span>
         <nav className="footer-links" aria-label="More of the site, and elsewhere">
           <a href="/sky/">Sky</a>
