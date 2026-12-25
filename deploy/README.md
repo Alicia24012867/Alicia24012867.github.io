@@ -111,4 +111,4 @@ ssh nyc /srv/site/bin/activate auth <40 位提交号>      # 切回这一个；�
 - `nymphilia.com/blog/` 和 `/wiki/` 下的地址，以及原来的 `/rss.xml`、`/atom.xml`，永久跳转到 blog.nymphilia.com 和 wiki.nymphilia.com 上对应的地址，查询参数保留。旧的 `/notes/` 不用在这里写规则：构建时在每个旧地址留了转发页。
 - 所有响应带 HSTS；页面和文件还带 `Access-Control-Allow-Origin: *`，与 GitHub Pages 相同。`www.nymphilia.com` 和 `http://` 一步跳转到 `https://nymphilia.com`。
 - `blog.nymphilia.com/api/` 下的请求都转给容器 `blog-api` 的 8080 端口。它的回答不带 `Access-Control-Allow-Origin`（只给本站的页面用），缓存规则由后端自己定。后端没在运行时，回答 503 和一段 JSON 错误，与接口约定里的错误格式相同。
-- 支持 zstd 和 gzip 压缩、分段下载（音乐、字体）。
+- 支持 zstd 和 gzip 压缩、分段下载。

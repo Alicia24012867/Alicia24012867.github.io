@@ -9,7 +9,6 @@ import { articlesPlugin } from './scripts/content/plugin.mjs';
 import { contentRoot, repoRoot } from './scripts/content/paths.mjs';
 import { privatePlugin } from './scripts/content/private.mjs';
 import { notFoundPlugin } from './scripts/not-found.mjs';
-import { musicPlugin } from './scripts/music.mjs';
 import { hoverForPointers } from './scripts/hover.mjs';
 import { openingPlugin } from './scripts/opening.mjs';
 import { sitemapPlugin } from './scripts/content/sitemap.mjs';
@@ -54,7 +53,6 @@ export default defineConfig(({ mode }) => ({
     }),
     // For the guestbook, which can be tried with the blog API (docs/api/README.md).
     mockApiPlugin(privatePlugin([]).api),
-    musicPlugin(),
     openingPlugin(),
   ],
   base: '/',

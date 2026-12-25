@@ -439,12 +439,10 @@ h3,
   flex-wrap: wrap;
   gap: 8px 24px;
 }
-.footer-links > * {
-  padding: 0;
-  background: none;
+.footer-links a {
   transition: color 0.2s;
 }
-.footer-links > :hover {
+.footer-links a:hover {
   color: var(--blue-strong);
 }
 

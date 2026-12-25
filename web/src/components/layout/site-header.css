@@ -127,7 +127,7 @@
     height: 38px;
   }
 }
-/* Closer together where there is little room, and where the music has a button among them. */
+/* Closer together where there is little room. */
 @media (max-width: 350px) {
   .brand {
     font-size: 23px;
@@ -140,14 +140,5 @@
   }
   .header-actions {
     margin-left: 2px;
-  }
-}
-@media (max-width: 400px) {
-  .header-inner:has(.music-button) .site-navigation {
-    gap: 13px;
-  }
-  .music-control ~ .icon-button,
-  .music-button {
-    width: 32px;
   }
 }

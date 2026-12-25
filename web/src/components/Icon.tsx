@@ -12,26 +12,17 @@ export type IconName =
   | 'copy'
   | 'check'
   | 'sparkles'
-  | 'code'
   | 'book'
   | 'pen'
   | 'heart'
-  | 'pin'
   | 'globe'
   | 'link'
-  | 'headphones'
   | 'play'
   | 'pause'
   | 'share'
   | 'image'
-  | 'text'
   | 'search'
-  | 'music'
-  | 'previous'
-  | 'next'
   | 'repeat'
-  | 'repeatOne'
-  | 'shuffle'
   | 'list'
   | 'lock'
   | 'key';
@@ -79,7 +70,6 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="m20 2 .7 1.3L22 4l-1.3.7L20 6l-.7-1.3L18 4l1.3-.7Z" />
     </>
   ),
-  code: <path d="m8 7-5 5 5 5m8-10 5 5-5 5M14 4l-4 16" />,
   book: (
     <>
       <path d="M12 6c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v15" />
@@ -88,12 +78,6 @@ const paths: Record<IconName, React.ReactNode> = {
   pen: <path d="M4 20v-4L15 5a2.8 2.8 0 0 1 4 4L8 20Zm9.5-13.5 4 4M13 20h7" />,
   heart: (
     <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
-  ),
-  pin: (
-    <>
-      <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
-      <circle cx="12" cy="10" r="2.5" />
-    </>
   ),
   globe: (
     <>
@@ -107,51 +91,13 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="M14 10a4.2 4.2 0 0 0-6 0l-3.3 3.3a4.2 4.2 0 0 0 6 6L12 18" />
     </>
   ),
-  headphones: (
-    <>
-      <path d="M4 18.5V13a8 8 0 0 1 16 0v5.5" />
-      <rect x="4" y="14" width="4" height="6.5" rx="1.6" />
-      <rect x="16" y="14" width="4" height="6.5" rx="1.6" />
-    </>
-  ),
   play: <path d="M7.5 5.2v13.6L19 12Z" />,
-  previous: (
-    <>
-      <path d="M6.5 5.5v13" />
-      <path d="M18.5 5.8v12.4L9.5 12Z" />
-    </>
-  ),
-  next: (
-    <>
-      <path d="M17.5 5.5v13" />
-      <path d="M5.5 5.8v12.4l9-6.2Z" />
-    </>
-  ),
-  // Round and round the list; with a 1, the same piece again.
   repeat: (
     <>
       <path d="M4.5 11V9.5A3.5 3.5 0 0 1 8 6h11.5" />
       <path d="m16.5 3 3 3-3 3" />
       <path d="M19.5 13v1.5A3.5 3.5 0 0 1 16 18H4.5" />
       <path d="m7.5 21-3-3 3-3" />
-    </>
-  ),
-  repeatOne: (
-    <>
-      <path d="M4.5 11V9.5A3.5 3.5 0 0 1 8 6h11.5" />
-      <path d="m16.5 3 3 3-3 3" />
-      <path d="M19.5 13v1.5A3.5 3.5 0 0 1 16 18H4.5" />
-      <path d="m7.5 21-3-3 3-3" />
-      <path d="M11 10.3 12.4 9.5v5" />
-    </>
-  ),
-  shuffle: (
-    <>
-      <path d="M3.5 17H6a4 4 0 0 0 3.3-1.7l4.4-6.6A4 4 0 0 1 17 7h3.5" />
-      <path d="m17.5 4 3 3-3 3" />
-      <path d="M3.5 7H6a4 4 0 0 1 3.3 1.7l.5.8" />
-      <path d="m13.7 14.5.5.8A4 4 0 0 0 17.5 17h3" />
-      <path d="m17.5 14 3 3-3 3" />
     </>
   ),
   list: <path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" />,
@@ -187,10 +133,6 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="m4 18 5-5 3.5 3.5L15 14l5 5" />
     </>
   ),
-  // A large letter and a small one.
-  text: (
-    <path d="m2.5 19 5.5-14 5.5 14M4.6 14h6.8M15.5 19v-4.5a2.75 2.75 0 0 1 5.5 0V19m-5.5-2.5H21" />
-  ),
   search: (
     <>
       <circle cx="10.5" cy="10.5" r="6.5" />
@@ -198,12 +140,6 @@ const paths: Record<IconName, React.ReactNode> = {
     </>
   ),
   // An eighth note, its head tilted as on a stave.
-  music: (
-    <>
-      <ellipse cx="8.8" cy="17.5" rx="3.4" ry="2.7" transform="rotate(-22 8.8 17.5)" />
-      <path d="M12.1 17V3.5c.4 2.2 2.2 3.3 3.9 4.4 1.6 1 2.4 2.9 1.5 5.1" />
-    </>
-  ),
 };
 
 export default function Icon({

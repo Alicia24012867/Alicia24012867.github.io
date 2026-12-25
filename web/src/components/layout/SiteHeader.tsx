@@ -1,5 +1,4 @@
 import ThemeToggle from '../ThemeToggle';
-import MusicButton from '../music/MusicButton';
 import { blogUrl, wikiUrl } from '../../config/sites.mjs';
 import { useAtTop } from '../../hooks/useAtTop';
 import { useResting } from '../../hooks/useResting';
@@ -38,7 +37,6 @@ export default function SiteHeader({ section }: { section: SiteSection }) {
             ))}
           </nav>
           <div className="header-actions">
-            <MusicButton />
             <ThemeToggle />
           </div>
         </div>

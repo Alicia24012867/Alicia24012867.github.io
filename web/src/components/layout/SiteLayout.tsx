@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react';
 import SiteHeader, { type SiteSection } from './SiteHeader';
 import Shore from '../../sky/Shore';
-import { openMusicPanel } from '../music/MusicButton';
-import { playable } from '../music/music';
 import { usePetals } from '../petals/usePetals';
 import { feedFormats } from '../../config/feeds.mjs';
 import { homepageLinks, visibleLinks } from '../../config/links';
@@ -42,11 +40,6 @@ export default function SiteLayout({
         <nav className="footer-links" aria-label="More of the site, and elsewhere">
           <a href="/sky/">Sky</a>
           <a href="/guestbook/">Guestbook</a>
-          {playable.length > 0 && (
-            <button type="button" onClick={(event) => openMusicPanel(event.currentTarget)}>
-              Music
-            </button>
-          )}
           {elsewhere.map(({ name, url }) => (
             <a key={url} href={url.trim()} target="_blank" rel="noopener noreferrer">
               {name}

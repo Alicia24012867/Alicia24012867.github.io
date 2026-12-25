@@ -67,30 +67,6 @@
     scale: 0.82;
   }
 }
-@keyframes turns {
-  to {
-    rotate: 360deg;
-  }
-}
-@keyframes bobs {
-  50% {
-    transform: translateY(-3px);
-  }
-}
-
-/* The note sways while the music plays. */
-@keyframes sways {
-  from {
-    transform: rotate(-9deg);
-  }
-  to {
-    transform: rotate(9deg);
-  }
-}
-.music-button.is-playing > .icon {
-  transform-origin: 50% 90%;
-  animation: sways 1.4s ease-in-out infinite alternate;
-}
 
 /* Arrows lean the way they lead. */
 .button > .icon {

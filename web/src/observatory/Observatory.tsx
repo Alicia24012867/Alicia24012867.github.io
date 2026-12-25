@@ -3,7 +3,6 @@ import posts from 'virtual:articles';
 import notes from 'virtual:notes';
 import Icon from '../components/Icon';
 import '../components/layout/site-header.css';
-import MusicButton from '../components/music/MusicButton';
 import { interests } from '../config/interests';
 import { albumSlug, albumUrl } from '../config/album';
 import { textLanguage } from '../content/language.mjs';
@@ -202,7 +201,6 @@ function ObservatoryHeader() {
           <Moon />
           <span>{moon}</span>
         </a>
-        <MusicButton />
       </div>
     </header>
   );

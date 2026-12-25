@@ -77,9 +77,6 @@ main.observatory {
   height: 22px;
   filter: drop-shadow(0 0 8px #fff1c28c);
 }
-.sky-tonight .music-button {
-  margin-left: 10px;
-}
 .observatory .icon-button:hover {
   background: var(--light-blue);
 }
@@ -520,9 +517,6 @@ main.observatory {
   .sky-tonight {
     gap: 7px;
     font-size: 12px;
-  }
-  .sky-tonight .music-button {
-    margin-left: 0;
   }
   .sky-tonight .moon {
     width: 18px;
