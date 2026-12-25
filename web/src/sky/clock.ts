@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { sky as settings } from '../config/sky';
 import { loadPetals } from '../components/petals/usePetals';
-import { hoursOf, skyAt, skyPeriod } from './hours';
+import { hoursOf, skyAt, skyPeriod, type lightAt } from './hours';
 
 /**
  * The visitor's clock, which every page follows from minute to minute. While a day goes by, the
@@ -12,9 +12,26 @@ let now = new Date();
 let hours = hoursOf(now);
 /** The hour that is looked at in place of this one, as the page of the stars does. */
 let looked: number | undefined;
+/** A place whose sky is looked at in place of the one of stories over the visitor: what clocks
+ * show there at a time, and the light that it has then. */
+interface Elsewhere {
+  clock(date: Date): number;
+  light(date: Date): ReturnType<typeof lightAt>;
+}
+let elsewhere: Elsewhere | undefined;
 /** The frame that moves the hours on, while they run. */
 let running = 0;
 let timer = 0;
+
+/** The hour that clocks have come to where the sky is looked at. */
+export const hourAt = (date: Date) => (elsewhere ? elsewhere.clock(date) : hoursOf(date));
+/** The sky as it is painted at the hour that is shown. */
+function skyNow() {
+  const sky = skyAt(hours);
+  if (!elsewhere) return sky;
+  const ahead = (hours - hourAt(now) + 24) % 24;
+  return { ...sky, ...elsewhere.light(new Date(now.getTime() + ahead * 3_600_000)) };
+}
 
 const followers = new Set<() => void>();
 const tell = () => {
@@ -38,18 +55,18 @@ function paint(sky: ReturnType<typeof skyAt>, element: HTMLElement, by: Paint) {
 export const byHour = (by: Paint) => (element: HTMLElement | null) => {
   if (!element) return;
   painted.set(element, by);
-  paint(skyAt(hours), element, by);
+  paint(skyNow(), element, by);
   return () => void painted.delete(element);
 };
 function paintAll() {
-  const sky = skyAt(hours);
+  const sky = skyNow();
   for (const [element, by] of painted) paint(sky, element, by);
 }
 
 function look() {
   const before = now;
   now = new Date();
-  if (!running) hours = looked ?? hoursOf(now);
+  if (!running) hours = looked ?? hourAt(now);
   // For styles and petals that keep to a part of the day.
   root.dataset.sky = skyPeriod(now);
   window.clearTimeout(timer);
@@ -106,7 +123,7 @@ export const useClock = () => useEffect(() => follow(() => {}), []);
 
 /** The time that the sky was last looked at, and the hour that it shows. */
 export const skyTime = () => ({ now, hours });
-/** The visitor's local time, new with each minute. */
+/** The time, new with each minute. */
 export const useNow = () => useSyncExternalStore(follow, () => now);
 /** The minute of the day in the sky, that of the clock. While a day goes by, every tenth is told. */
 export const useSkyMinute = () =>
@@ -147,6 +164,11 @@ export function showHour(hour?: number) {
   delete root.dataset.dayPasses;
   looked = hour;
   look();
+}
+/** Goes by the clocks and the light of another place, or by those of the visitor again. */
+export function lookFrom(place?: Elsewhere) {
+  elsewhere = place;
+  showHour();
 }
 /** Lets the hours run by so many to one that is kept, or back to this one. */
 export function runTo(by: number, hour?: number) {

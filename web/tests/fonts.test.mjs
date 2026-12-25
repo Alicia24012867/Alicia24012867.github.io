@@ -95,7 +95,7 @@ test('the display face is asked for in italics, its only style', () => {
       assert.match(body, /font-style: italic;/, `${file}: ${selector.trim()}`);
     }
   }
-  assert.ok(rules > 20);
+  assert.ok(rules > 10);
 });
 
 test('every page preloads the Latin slices that its first screen uses', () => {

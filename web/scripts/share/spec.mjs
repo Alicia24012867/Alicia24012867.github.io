@@ -20,7 +20,7 @@ export const SKY_IMAGE = 'images/summer-sky.webp';
 export const skyCard = {
   relative: SHARE_DIRECTORY + '/sky.jpg',
   url: '/' + SHARE_DIRECTORY + '/sky.jpg',
-  alt: 'Stars over the sea at night, and among them a constellation in the shape of a blossom',
+  alt: 'Orion and the stars of a winter night over the sea',
 };
 
 const hostOf = (/** @type {keyof typeof published} */ site) => new URL(published[site]).host;

@@ -54,7 +54,7 @@ npm run share:check   # 只检查缺失或过期，CI 不需要 Python
 
 生成需要 Python 3 与 Pillow（`python3 -m pip install Pillow`），`SHARE_PYTHON` 可以指定解释器。渲染使用系统中文字体与衬线字体（macOS 上为 New York Italic、Baskerville、Songti SC、Hiragino Sans GB），`SHARE_CARD_FONT_DIR` 可以指向包含同名字体的目录；其他平台重新生成会得到不同字形，因此已提交的图片不在 CI 中重新渲染。
 
-星图页的分享图 `public/images/share/sky.jpg` 不由 Python 画，而是从星图页上拍下来的：先运行 `npm run dev`，再运行 `npm run share:sky`（`scripts/share/sky.mjs`，需要本机的 Chrome，可用 `CHROME_PATH` 指定）。脚本把时钟拨到 2026 年 12 月 23 日的台北之夜，藏起页面上的按钮，按其他卡片的版式写上标题。`npm run share:cards` 不会删除它，`npm run share:check` 会检查它在不在；星图页的样子变了，或星座里多开了几朵花，想让分享图跟上时再运行。
+星图页的分享图 `public/images/share/sky.jpg` 不由 Python 画，而是从星图页上拍下来的：先运行 `npm run dev`，再运行 `npm run share:sky`（`scripts/share/sky.mjs`，需要本机的 Chrome，可用 `CHROME_PATH` 指定）。脚本把时钟拨到 2026 年 12 月 12 日凌晨的伦敦，藏起页面上的按钮，按其他卡片的版式写上标题。`npm run share:cards` 不会删除它，`npm run share:check` 会检查它在不在；星图页的样子变了，想让分享图跟上时再运行。
 
 调整卡片文案、配色或版式时，先修改 `scripts/share/render_card.py` 或 `scripts/share/spec.mjs`，提升 `CARD_VERSION`，再运行 `npm run share:cards`。
 

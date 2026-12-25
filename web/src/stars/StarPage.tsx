@@ -1,37 +1,35 @@
 import {
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
-  type FormEvent,
+  type ReactNode,
 } from 'react';
 import Icon from '../components/Icon';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { passDay, runTo, showHour, skyTime, useNow, useSkyMinute } from '../sky/clock';
+import { hourAt, lookFrom, passDay, runTo, showHour, useNow, useSkyMinute } from '../sky/clock';
 import ClockTime, { twelve } from '../sky/ClockTime';
-import { clockText, hoursOf, lightAt } from '../sky/hours';
+import { clockIn, clockText, hoursOf } from '../sky/hours';
 import Moon from '../sky/Moon';
 import { showerOf } from '../sky/showers';
+import { lightOver, sunHeight, untilDark } from './daylight';
 import { planets } from './heavens';
-import { whereabouts } from './place';
-import { stars } from './starlight';
 import {
-  bestSeen,
-  birthdayLine,
-  birthdayStar,
-  eveningsOf,
-  heightAt,
-  placeOf,
-  tellOf,
-  whereToLook,
-  type Thing,
-} from './told';
+  findPlace,
+  keepPlace,
+  keptPlace,
+  london,
+  newestPlace,
+  placeName,
+  type Lookout,
+} from './place';
+import { stars } from './starlight';
+import { heightAt, placeOf, tellOf, type Thing } from './told';
 import { StarView } from './view';
-import { writings } from './writings';
 import './stars.css';
 
-const hueOf = writings.map(({ hue }) => hue);
 const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const ways = [
   'north',
@@ -43,52 +41,45 @@ const ways = [
   'west',
   'north-west',
 ];
-const day = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'long', year: 'numeric' });
 
 const hourText = (hours: number) => {
   const { time, half } = clockText(hours, twelve);
   return half ? `${time} ${half}` : time;
 };
-/** The time that is shown, now or within the next day, to the minute. */
-function useShownDate() {
+/** The time that is shown, by the clocks of the place: now, or within the next day. */
+function useShown() {
   const now = useNow();
   const minute = useSkyMinute();
   return useMemo(() => {
-    const ahead = (minute / 60 - hoursOf(now) + 24) % 24;
-    return new Date(now.getTime() + (ahead > 23.9 ? 0 : ahead) * 3_600_000);
+    const ahead = Math.round((minute - hourAt(now) * 60 + 1440) % 1440);
+    const away = ahead > 6 && ahead < 1434;
+    return { now, ahead, away, date: away ? new Date(now.getTime() + ahead * 60_000) : now };
   }, [now, minute]);
-}
-/** When to go out and look, to the nearest ten minutes. */
-function whenToLook(wait: number, date: Date) {
-  if (wait < 20) return 'Right now';
-  const hours = (Math.round(hoursOf(date) * 6) / 6) % 24;
-  const about = `at about ${hourText(hours)}`;
-  if (hours < 3) return `Late tonight, ${about},`;
-  return hours < 12 ? `Before dawn, ${about},` : `Tonight, ${about},`;
 }
 
 export default function StarPage() {
   const dome = useRef<HTMLDivElement>(null);
   const view = useRef<StarView>(undefined);
-  const [place] = useState(() => whereabouts());
-  const [chosen, setChosen] = useState<{ thing: Thing; lines?: string[] }>();
-  const [lit, setLit] = useState<number>();
-  const before = useRef<number>(undefined);
-  const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const [place, setPlace] = useState<Lookout>(() => keptPlace() ?? london);
+  const [chosen, setChosen] = useState<Thing>();
+  const goTo = (to: Lookout) => {
+    setChosen(undefined);
+    setPlace(to);
+  };
 
   useLayoutEffect(() => {
-    const made = new StarView(dome.current!, place, hueOf, (thing) => {
-      setChosen(thing && { thing });
-      setLit(undefined);
+    lookFrom({
+      clock: place.zone ? clockIn(place.zone) : hoursOf,
+      light: (date) => lightOver(date, place),
     });
+    const made = new StarView(dome.current!, place, setChosen);
     view.current = made;
     return () => {
       made.leave();
-      showHour();
+      lookFrom();
     };
   }, [place]);
-  useLayoutEffect(() => view.current?.choose(chosen?.thing), [chosen]);
-  useLayoutEffect(() => view.current?.light(lit), [lit]);
+  useLayoutEffect(() => view.current?.choose(chosen), [chosen]);
 
   return (
     <section className="star-sky" aria-labelledby="star-title">
@@ -103,48 +94,19 @@ export default function StarPage() {
           <h1 id="star-title">
             Look up<span>.</span>
           </h1>
-          <p>
-            The real stars over {place.city ?? 'your part of the world'} at this hour, by day too.
-            Pull the sky to look round, and press a star to hear its story. What is written here has
-            a map of its own, <a href="/observatory/">the observatory</a>.
-          </p>
+          <Whose place={place}>
+            Press a star to hear its story, or pull the sky to look round. What is written here has{' '}
+            <a href="/observatory/">a sky of its own</a>.
+          </Whose>
           <UpNow
             place={place}
             onChoose={(thing) => {
-              setChosen({ thing });
-              setLit(undefined);
+              setChosen(thing);
               view.current?.lookAt(thing);
             }}
           />
         </div>
-        <ul className="star-writings" aria-label="Flos Aliciae: everything written here">
-          {writings.map(({ path, title, lang, locked, shelf }, i) => (
-            <li key={path}>
-              <a
-                href={path}
-                draggable={false}
-                data-at={`petal:${i}`}
-                onPointerEnter={({ pointerType }) => pointerType === 'mouse' && setLit(i)}
-                onPointerLeave={({ pointerType }) => pointerType === 'mouse' && setLit(undefined)}
-                onFocus={() => setLit(i)}
-                onBlur={() => setLit(undefined)}
-                // A finger's first tap tells what it is, and the next one opens it.
-                onPointerDown={() => (before.current = lit)}
-                onClick={(event) => {
-                  if (before.current === i || matchMedia('(hover: hover)').matches) return;
-                  event.preventDefault();
-                  setLit(i);
-                }}
-              >
-                <span className="visually-hidden">
-                  {shelf}: <span lang={lang}>{title}</span>
-                  {locked && ' (locked)'}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-        <Note chosen={chosen} lit={lit} onClose={() => setChosen(undefined)} />
+        {chosen && <Note thing={chosen} onClose={() => setChosen(undefined)} />}
         <div className="star-compass" role="group" aria-label="Look round">
           {compass.map((letters, i) => (
             <button
@@ -159,80 +121,61 @@ export default function StarPage() {
             </button>
           ))}
         </div>
-        <Caption city={place.city} />
+        <Caption place={place} />
       </div>
       <div className="star-tools">
-        <Hours calm={calm} />
-        <Birthday
-          onFind={(born) => {
-            const { now } = skyTime();
-            const found = birthdayStar(born, now, place, stars);
-            if (!found) return;
-            const thing: Thing = { kind: 'star', star: found.star };
-            const { at, magnitude } = stars[found.star]!;
-            const best = bestSeen(at, now, place)!;
-            const then = new Date(now.getTime() + best.wait * 60_000);
-            const up = heightAt(at, view.current!.date, place) > 18;
-            const out =
-              magnitude > 4
-                ? 'It is a faint one, so find a dark place, and say hello.'
-                : 'Go out and say hello.';
-            const lines = [
-              birthdayLine(found, born),
-              best.dark
-                ? `${whenToLook(best.wait, then)} it stands ${whereToLook(at, then, place)}. ${out}`
-                : `At this time of the year it is up with the sun, and hidden in its light. Look for it on the evenings of ${eveningsOf(at, now, place)}.`,
-            ];
-            setChosen({ thing, lines });
-            setLit(undefined);
-            if (up) return view.current?.lookAt(thing);
-            const { hours } = skyTime();
-            const to = hoursOf(then);
-            runTo((to - hours + 24) % 24, to);
-            view.current?.lookAt(thing, then);
-          }}
-        />
+        <Hours place={place} />
+        <Whereabouts place={place} onGo={goTo} />
       </div>
     </section>
   );
 }
 
-/** What stands under the chart on paper. */
-function Caption({ city = 'your part of the world' }: { city?: string | undefined }) {
-  const date = useShownDate();
+/** Whose sky it is, and what time it is there. */
+function Whose({ place, children }: { place: Lookout; children: ReactNode }) {
+  const now = useNow();
   return (
-    <p className="star-caption">
-      The sky over {city}, {day.format(date)}, {hourText(hoursOf(date))}
+    <p>
+      The real stars over {place.city ?? 'you'}, by day too.{' '}
+      {place.city ? `It is ${hourText(hourAt(now))} there.` : `You are at ${placeName(place)}.`}{' '}
+      {children}
     </p>
   );
 }
 
-/** What the visitor would see first if they went out, or if the sun let them. */
-function UpNow({
-  place,
-  onChoose,
-}: {
-  place: ReturnType<typeof whereabouts>;
-  onChoose: (thing: Thing) => void;
-}) {
-  const date = useShownDate();
+/** What stands under the chart on paper. */
+function Caption({ place }: { place: Lookout }) {
+  const { date } = useShown();
+  const day = date.toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: place.zone });
+  return (
+    <p className="star-caption">
+      The sky over {placeName(place)}, {day}, {hourText(hourAt(date))}
+    </p>
+  );
+}
+
+/** What the visitor would see first if they went out: by day the sun and the moon only. */
+function UpNow({ place, onChoose }: { place: Lookout; onChoose: (thing: Thing) => void }) {
+  const { away, date } = useShown();
   const up = useMemo(() => {
-    const wanderers: Thing[] = [
-      { kind: 'sun' },
-      { kind: 'moon' },
-      ...planets.map((planet) => ({ kind: 'planet', planet }) as const),
-    ];
-    const fixed = Array.from({ length: 24 }, (_, star): Thing => ({ kind: 'star', star }));
-    const falling = showerOf(date);
-    const shower: Thing[] = falling ? [{ kind: 'shower', shower: falling.shower }] : [];
-    return [...shower, ...wanderers, ...fixed]
-      .filter((thing) => heightAt(placeOf(thing, date, stars), date, place) > 9)
+    const seen: Thing[] = [{ kind: 'sun' }, { kind: 'moon' }];
+    if (sunHeight(date, place) < -1) {
+      const falling = showerOf(date);
+      if (falling) seen.unshift({ kind: 'shower', shower: falling.shower });
+      seen.push(...planets.map((planet) => ({ kind: 'planet', planet }) as const));
+      for (let star = 0; star < 24; star++) seen.push({ kind: 'star', star });
+    }
+    return seen
+      .filter((thing) => {
+        const height = heightAt(placeOf(thing, date, stars), date, place);
+        return height > (thing.kind === 'sun' ? -1 : 9);
+      })
       .map((thing) => ({ thing, name: tellOf(thing, date).name }))
       .slice(0, 5);
   }, [date, place]);
   return (
     <p className="star-up" data-quiet="">
-      <span>Up now</span>
+      <span>{away ? 'Up then' : 'Up now'}</span>
       {up.map(({ thing, name }) => (
         <button key={name} type="button" onClick={() => onChoose(thing)}>
           {name}
@@ -242,48 +185,16 @@ function UpNow({
   );
 }
 
-/** What is told of a star, or of something written here, beside it in the sky. */
-function Note({
-  chosen,
-  lit,
-  onClose,
-}: {
-  chosen?: { thing: Thing; lines?: string[] } | undefined;
-  lit?: number | undefined;
-  onClose: () => void;
-}) {
-  const now = useNow();
-  if (lit !== undefined) {
-    const { title, lang, shelf, day: written, path, locked } = writings[lit]!;
-    return (
-      <div
-        className="star-note is-written"
-        data-at="note"
-        role="status"
-        // So that the petal keeps the focus, and the note stays.
-        onMouseDown={(event) => event.preventDefault()}
-      >
-        <a href={path} lang={lang} tabIndex={-1}>
-          {title}
-        </a>
-        <p className="star-facts">
-          {shelf} · {day.format(written)}
-          {locked && ' · locked'}
-        </p>
-      </div>
-    );
-  }
-  if (!chosen) return null;
-  const { name, chinese, facts, light, tale } = tellOf(chosen.thing, now);
+/** What is told of something, beside it in the sky. */
+function Note({ thing, onClose }: { thing: Thing; onClose: () => void }) {
+  const { name, chinese, facts, light, tale } = tellOf(thing, useNow());
   return (
     <div className="star-note" data-at="note" data-own="" role="status">
       <strong>
         {name} {chinese && <span lang="zh-CN">{chinese}</span>}
       </strong>
       <p className="star-facts">{facts}</p>
-      {(chosen.lines ?? (light ? [light] : [])).map((line) => (
-        <p key={line}>{line}</p>
-      ))}
+      {light && <p>{light}</p>}
       {tale && <p className="star-tale">{tale}</p>}
       <button type="button" aria-label="Close" onClick={onClose}>
         <Icon name="close" />
@@ -293,10 +204,10 @@ function Note({
 }
 
 const dayHues = { dawn: '#f6b9c8', gold: '#ffcf87', dusk: '#b98fd8', night: '#24356f' };
-/** The next day and night as a ribbon in the colours of the light. */
-function ribbon(from: number) {
-  const hues = Array.from({ length: 49 }, (_, i) => {
-    const light = lightAt((from + i / 2) % 24);
+/** The next day and night over a place, as a ribbon in the colours of its light. */
+function ribbon(from: Date, place: Lookout) {
+  const hues = Array.from({ length: 73 }, (_, i) => {
+    const light = lightOver(new Date(from.getTime() + i * 1_200_000), place);
     const [name, much] = Object.entries(light).sort((a, b) => b[1] - a[1])[0]!;
     const hue = dayHues[name as keyof typeof light];
     return `color-mix(in srgb, ${hue} ${Math.round(much * 100)}%, #8ec5f7)`;
@@ -305,15 +216,19 @@ function ribbon(from: number) {
 }
 
 /** The hour that is shown, which can be any of the next day. */
-function Hours({ calm }: { calm: boolean }) {
-  const now = useNow();
-  const minute = useSkyMinute();
-  const ahead = Math.round((minute - hoursOf(now) * 60 + 1440) % 1440);
-  const away = ahead > 6 && ahead < 1434;
+function Hours({ place }: { place: Lookout }) {
+  const { now, ahead, away, date } = useShown();
+  const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
   const running = 'dayPasses' in document.documentElement.dataset;
-  const colours = useMemo(() => ({ '--day': ribbon(hoursOf(now)) }) as CSSProperties, [now]);
+  const { dark, colours } = useMemo(
+    () => ({
+      dark: untilDark(now, place),
+      colours: { '--day': ribbon(now, place) } as CSSProperties,
+    }),
+    [now, place],
+  );
   return (
-    <div className="star-hours">
+    <>
       {!calm && (
         <button
           className="star-play"
@@ -335,63 +250,86 @@ function Hours({ calm }: { calm: boolean }) {
           step="5"
           value={away ? ahead : 0}
           aria-label="Hour of the sky"
-          aria-valuetext={hourText(minute / 60)}
+          aria-valuetext={hourText(hourAt(date))}
           style={colours}
           onChange={(event) => {
             const wait = Number(event.target.value);
-            showHour(wait ? (hoursOf(now) + wait / 60) % 24 : undefined);
+            showHour(wait ? (hourAt(now) + wait / 60) % 24 : undefined);
           }}
         />
       </label>
       <button
-        className="star-now"
         type="button"
-        disabled={!away || running}
+        disabled={running || (!away && !dark)}
         onClick={() => {
-          const { hours } = skyTime();
-          const back = (hours - hoursOf(now) + 24) % 24;
-          runTo(back > 12 ? 24 - back : -back);
+          if (!away) return runTo(dark! / 60, (hourAt(now) + dark! / 60) % 24);
+          runTo((ahead > 720 ? 1440 - ahead : -ahead) / 60);
         }}
       >
-        {away ? 'Back to now' : 'Now'}
+        {away ? 'Back to now' : dark ? 'Show tonight' : 'Now'}
       </button>
-    </div>
+    </>
   );
 }
 
-/** Asks for a year of birth, which goes nowhere. */
-function Birthday({ onFind }: { onFind: (born: number) => void }) {
-  const [year, setYear] = useState('');
-  const [wrong, setWrong] = useState('');
-  const find = (event: FormEvent) => {
-    event.preventDefault();
-    const born = Number(year);
-    const age = new Date().getFullYear() - born;
-    if (!/^\d{4}$/.test(year) || age < 0 || age > 115)
-      return setWrong('Four figures, such as 2004.');
-    if (age < 4) return setWrong('No starlight in sight is that young yet.');
-    setWrong('');
-    onFind(born);
+/** Shows the visitor the sky over them, once their browser may say where that is. */
+function Whereabouts({ place, onGo }: { place: Lookout; onGo: (to: Lookout) => void }) {
+  const [state, setState] = useState<'finding' | 'refused' | 'lost'>();
+  const own = place !== london;
+  const go = useRef(onGo);
+  useEffect(() => {
+    go.current = onGo;
+  });
+  // Those who travel take their sky along.
+  useEffect(() => {
+    const kept = keptPlace();
+    if (!kept) return;
+    let left = false;
+    newestPlace().then(
+      (found) => {
+        if (left || !found || placeName(found) === placeName(kept)) return;
+        keepPlace(found);
+        go.current(found);
+      },
+      () => {},
+    );
+    return () => void (left = true);
+  }, []);
+
+  const find = () => {
+    setState('finding');
+    findPlace().then(
+      (found) => {
+        setState(undefined);
+        keepPlace(found);
+        go.current(found);
+      },
+      ({ code }: GeolocationPositionError) => setState(code === 1 ? 'refused' : 'lost'),
+    );
   };
+  if (!('geolocation' in navigator)) return null;
   return (
-    <form className="star-birthday" onSubmit={find} noValidate>
-      <label htmlFor="star-year">Your birthday star</label>
-      <input
-        id="star-year"
-        inputMode="numeric"
-        autoComplete="off"
-        maxLength={4}
-        placeholder="Year of birth"
-        value={year}
-        aria-describedby="star-year-note"
-        onChange={(event) => setYear(event.target.value.replace(/\D/g, ''))}
-      />
-      <button type="submit" aria-label="Find it">
-        <Icon name="sparkles" />
-      </button>
-      <small id="star-year-note" role="status">
-        {wrong || 'A star whose light set out when you did.'}
-      </small>
-    </form>
+    <button
+      type="button"
+      className="star-place"
+      title={own ? undefined : 'It stays in this browser'}
+      aria-live="polite"
+      disabled={state === 'finding'}
+      onClick={() => {
+        if (!own) return find();
+        keepPlace();
+        onGo(london);
+      }}
+    >
+      {own
+        ? 'Show London'
+        : state === 'finding'
+          ? 'Finding you…'
+          : state === 'refused'
+            ? 'Location is blocked'
+            : state === 'lost'
+              ? 'Not found, try again'
+              : 'Use my location'}
+    </button>
   );
 }

@@ -6,6 +6,19 @@
 
 /** The hour a local time has come to, to the minute. */
 export const hoursOf = (date: Date) => date.getHours() + date.getMinutes() / 60;
+/** Tells the hour that the clocks of a time zone have come to, as `hoursOf` does for those here. */
+export function clockIn(timeZone: string) {
+  const clock = new Intl.DateTimeFormat('en', {
+    timeZone,
+    hour: 'numeric',
+    minute: 'numeric',
+    hourCycle: 'h23',
+  });
+  return (date: Date) => {
+    const [hour = 0, minute = 0] = clock.format(date).split(':').map(Number);
+    return hour + minute / 60;
+  };
+}
 
 /** The three parts of a day: day from 6:00, evening from 17:00 and night from 20:00. */
 export type SkyPeriod = 'day' | 'evening' | 'night';

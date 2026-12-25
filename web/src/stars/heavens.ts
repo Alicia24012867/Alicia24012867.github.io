@@ -38,12 +38,6 @@ export const turned = (matrix: Matrix, v: Vector): Vector => [
   dot(matrix[1], v),
   dot(matrix[2], v),
 ];
-/** The way back: from a direction over the ground to the one in the heavens behind it. */
-export const unturned = ([a, b, c]: Matrix, [x, y, z]: Vector): Vector => [
-  a[0] * x + b[0] * y + c[0] * z,
-  a[1] * x + b[1] * y + c[1] * z,
-  a[2] * x + b[2] * y + c[2] * z,
-];
 
 /** Degrees above the horizon and round it, from north through east, of a direction over the ground. */
 export const heightOf = ([, , up]: Vector) => Math.asin(Math.max(-1, Math.min(1, up))) / radians;

@@ -1,5 +1,4 @@
 import { homes, named } from './catalogue.ts';
-import type { Blossom } from './branch.ts';
 import {
   direction,
   dot,
@@ -32,11 +31,6 @@ export interface Scene {
   /** How far up the sky is in sight, in degrees: 90 is right overhead. */
   top: number;
   night: boolean;
-  blossoms: readonly Blossom[];
-  /** What each document's petal is painted with: a colour of `petalHues`. */
-  hueOf: readonly number[];
-  /** The document whose petal is lit up. */
-  lit?: number | undefined;
   chosen?: Thing | undefined;
   /** What the pointer is at, which gives its name. */
   near?: Thing | undefined;
@@ -52,10 +46,6 @@ interface Spot {
   up: number;
 }
 
-export const petalHues = [
-  { night: '#ffb3cf', day: '#ea7ea5' },
-  { night: '#a9c4ff', day: '#6a8fe6' },
-];
 const planetHues: Record<Planet, { night: string; day: string }> = {
   Mercury: { night: '#e6dccf', day: '#9a8f86' },
   Venus: { night: '#fffbe6', day: '#e0ab3c' },
@@ -69,14 +59,12 @@ const inks = {
     name: '184, 204, 248',
     gold: '255, 226, 160',
     dust: '212, 222, 255',
-    bloom: '255, 196, 218',
   },
   day: {
     line: '64, 104, 176',
     name: '66, 98, 158',
     gold: '201, 140, 32',
     dust: '78, 112, 190',
-    bloom: '196, 84, 126',
   },
 };
 type Ink = (typeof inks)['night'];
@@ -198,7 +186,6 @@ const theme = (night: boolean) => (night ? 'night' : 'day');
 const stamps = (night: boolean) => ({
   stars: hues.map((hue) => drop(hue[theme(night)], night ? 0.16 : 0.24)),
   milk: milkHues[theme(night)].map((colour) => drop(colour, 0)),
-  petals: petalHues.map((hue) => drop(hue[theme(night)], 0.2)),
   planets: Object.fromEntries(
     planets.map((planet) => [planet, drop(planetHues[planet][theme(night)], 0.3)]),
   ) as Record<Planet, HTMLCanvasElement>,
@@ -277,16 +264,6 @@ export class StarChart {
   foot(bearing: number) {
     return this.onChart(towards(bearing, 0));
   }
-  /** The bearing and height that a point of the chart stands for. */
-  aim(x: number, y: number) {
-    const across = (x - this.width / 2) / (2 * this.scale);
-    const up = (this.height - y) / (2 * this.scale);
-    const far = across * across + up * up;
-    return {
-      bearing: (this.scene?.bearing ?? 180) + (Math.atan2(2 * across, 1 - far) * 180) / Math.PI,
-      height: (Math.asin((2 * up) / (1 + far)) * 180) / Math.PI,
-    };
-  }
   /** Degrees of bearing for a pixel, half way up a chart that reaches up to `top` degrees. */
   degreesPerPixel(top: number) {
     return ((180 / Math.PI) * 1.12) / scaleOf(this.height, top);
@@ -359,7 +336,6 @@ export class StarChart {
     this.drawStars(stamp.stars, scene.night);
     this.drawPlanets(stamp.planets, ink);
     this.quieten(scene);
-    this.drawBranch(stamp.petals, ink, scene);
     if (scene.near) this.drawName(scene.near, ink);
     if (scene.chosen) this.drawRing(scene.chosen, ink);
     if (scene.paper) this.drawHorizon(ink);
@@ -447,18 +423,8 @@ export class StarChart {
     paint.setLineDash([]);
   }
 
-  private drawFigures(ink: Ink, { blossoms, chosen }: Scene) {
+  private drawFigures(ink: Ink, { chosen }: Scene) {
     const { paint } = this;
-    const hearts = blossoms.map(({ heart }) => this.spot(heart));
-    // Behind the blossoms and their name.
-    const under = (x: number, y: number) =>
-      hearts.some(
-        (heart) =>
-          heart &&
-          Math.abs(heart.x - x) < this.scale * 0.24 &&
-          y > heart.y - this.scale * 0.17 &&
-          y < heart.y + this.scale * 0.17 + 48,
-      );
     const home = chosen?.kind === 'star' ? homes[chosen.star] : undefined;
     paint.lineCap = 'round';
     paint.textAlign = 'center';
@@ -503,7 +469,7 @@ export class StarChart {
       paint.fillStyle = `rgba(${ink.name}, ${shown * (out ? 1 : 0.6)})`;
       const wide = paint.measureText(name).width / 2 + 10;
       // Half a name at the edge of the sky says nothing.
-      if (x > wide && x < this.width - wide && !under(x, y)) paint.fillText(name, x, y);
+      if (x > wide && x < this.width - wide) paint.fillText(name, x, y);
     });
   }
 
@@ -546,30 +512,21 @@ export class StarChart {
     paint.globalAlpha = 1;
   }
 
-  /** Lifts the sky out softly from behind words and blossoms. */
-  private quieten({ quiet, blossoms, paper }: Scene) {
+  /** Lifts the sky out softly from behind words. */
+  private quieten({ quiet, paper }: Scene) {
     const { paint } = this;
     paint.save();
     paint.globalCompositeOperation = 'destination-out';
-    const lift = (x: number, y: number, across: number, up: number, much: number) => {
+    for (const { x, y, width, height } of quiet) {
       paint.setTransform(this.dots, 0, 0, this.dots, 0, 0);
-      paint.translate(x, y);
-      paint.scale(across, up);
-      const fade = paint.createRadialGradient(0, 0, 0.5, 0, 0, 1.15);
-      fade.addColorStop(0, `rgba(0, 0, 0, ${much})`);
-      fade.addColorStop(0.55, `rgba(0, 0, 0, ${much * 0.72})`);
-      fade.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      paint.fillStyle = fade;
+      paint.translate(x + width / 2, y + height / 2);
+      paint.scale(width / 2 + 60, height / 2 + 60);
+      const lift = paint.createRadialGradient(0, 0, 0.5, 0, 0, 1.15);
+      lift.addColorStop(0, 'rgba(0, 0, 0, 0.82)');
+      lift.addColorStop(0.55, 'rgba(0, 0, 0, 0.59)');
+      lift.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      paint.fillStyle = lift;
       paint.fillRect(-1.2, -1.2, 2.4, 2.4);
-    };
-    for (const { x, y, width, height } of quiet)
-      lift(x + width / 2, y + height / 2, width / 2 + 60, height / 2 + 60, 0.82);
-    for (const { heart, petals } of blossoms) {
-      const middle = this.spot(heart);
-      const tip = this.spot(petals[0]!.tip);
-      if (!middle || !tip || middle.up < 0) continue;
-      const wide = Math.hypot(tip.x - middle.x, tip.y - middle.y) * 1.15;
-      lift(middle.x, middle.y, wide, wide, 0.6);
     }
     // The words of the header stand in the top of it.
     if (paper) return paint.restore();
@@ -581,80 +538,6 @@ export class StarChart {
     paint.fillStyle = fade;
     paint.fillRect(0, 0, this.width, 120);
     paint.restore();
-  }
-
-  private drawBranch(stamp: Stamps['petals'], ink: Ink, { blossoms, hueOf, lit, night }: Scene) {
-    const { paint } = this;
-    const trace = (line: readonly Vector[]) => {
-      const spots = line.map((at) => this.spot(at));
-      if (spots.some((spot) => !spot)) return false;
-      paint.beginPath();
-      for (const spot of spots) paint.lineTo(spot!.x, spot!.y);
-      return true;
-    };
-    paint.lineJoin = 'round';
-    let [left, right, foot, up] = [Infinity, -Infinity, 0, 0];
-    for (const { heart, petals, twig } of blossoms) {
-      const middle = this.spot(heart);
-      if (!middle || middle.up < 0) continue;
-      const shown = this.clear(middle.up + 0.05);
-      const reach = this.scale * 0.13;
-      if (twig && trace(twig)) {
-        paint.globalAlpha = shown * 0.75;
-        paint.strokeStyle = petalHues[0]![theme(night)];
-        paint.lineWidth = 1.4;
-        paint.stroke();
-      }
-      for (const { tip, outline, document: number } of petals) {
-        if (!trace(outline)) continue;
-        paint.closePath();
-        const written = number !== undefined;
-        const bright = written && number === lit;
-        const hue = petalHues[written ? hueOf[number]! : 0]![theme(night)];
-        const spot = this.spot(tip)!;
-        if (written) {
-          // As petals are: deepest at the heart.
-          const fill = paint.createRadialGradient(middle.x, middle.y, 0, middle.x, middle.y, reach);
-          fill.addColorStop(0, `${hue}${bright ? 'd0' : '96'}`);
-          fill.addColorStop(1, `${hue}${bright ? '80' : '2c'}`);
-          paint.globalAlpha = shown;
-          paint.fillStyle = fill;
-          paint.fill();
-        }
-        paint.globalAlpha = shown * (bright ? 1 : written ? 0.9 : 0.6);
-        paint.strokeStyle = hue;
-        paint.lineWidth = written ? 1.3 : 1.1;
-        paint.setLineDash(written ? [] : [1.5, 4.5]);
-        paint.stroke();
-        paint.setLineDash([]);
-        [left, right] = [Math.min(left, spot.x), Math.max(right, spot.x)];
-        [foot, up] = [Math.max(foot, spot.y), Math.max(up, spot.up)];
-        if (!written) continue;
-        const glow = bright ? 19 : 13;
-        paint.globalAlpha = shown;
-        paint.drawImage(stamp[hueOf[number]!]!, spot.x - glow, spot.y - glow, glow * 2, glow * 2);
-        paint.fillStyle = night ? '#fff' : hue;
-        sparkle(paint, spot.x, spot.y, bright ? 12 : 8.5);
-      }
-      // The heart of the blossom, a little cluster of gold.
-      paint.fillStyle = `rgb(${ink.gold})`;
-      for (let i = 0; i < 6; i++) {
-        const angle = (i * Math.PI) / 3 + 0.3;
-        const far = i ? 5 : 0;
-        paint.globalAlpha = shown * (i ? 0.8 : 1);
-        paint.beginPath();
-        const [x, y] = [middle.x + Math.cos(angle) * far, middle.y + Math.sin(angle) * far];
-        paint.arc(x, y, i ? 1.1 : 1.7, 0, 7);
-        paint.fill();
-      }
-    }
-    if (left > right) return;
-    paint.globalAlpha = this.clear(up);
-    paint.textAlign = 'center';
-    paint.font = `italic 600 ${this.width < 700 ? 14 : 16}px 'Playfair Display', serif`;
-    paint.fillStyle = `rgb(${ink.bloom})`;
-    paint.fillText('Flos Aliciae', (left + right) / 2, foot + 30);
-    paint.globalAlpha = 1;
   }
 
   private drawName(thing: Thing, ink: Ink) {
@@ -768,7 +651,8 @@ export class StarChart {
       if (!to || to.up < 0.045 || to.x < -30 || to.x > this.width + 30) continue;
       const from = this.onChart(turned(before, at));
       if (!from || Math.abs(from.x - to.x) > 90) continue;
-      glimmer.globalAlpha = this.clear(to.up) * (scene.night ? 0.62 : 0.5);
+      const shown = this.clear(to.up) * this.open(to.x, to.y);
+      glimmer.globalAlpha = shown * (scene.night ? 0.62 : 0.5);
       glimmer.strokeStyle = hues[hue]![theme(scene.night)];
       glimmer.lineWidth = sizeOf(magnitude) * 0.62;
       glimmer.beginPath();

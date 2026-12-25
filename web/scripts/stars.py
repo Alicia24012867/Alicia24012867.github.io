@@ -6,9 +6,7 @@
 It asks the table service of NASA's HEASARC for the Bright Star Catalogue (Hoffleit and Warren,
 5th edition) and for the distances that the Hipparcos satellite measured (van Leeuwen, 2007), and
 writes src/stars/catalogue.ts: every star of magnitude 5 or brighter, the figures of the
-constellations, the stars that have names, and for each age of a visitor the star whose light has
-been on its way for as long. The cities that stand for the time zones come from the zone.tab of
-this computer and go to src/stars/places.ts.
+constellations, and the stars that have names.
 
 The figures and names are set down below, by the letters of Bayer and the numbers of Flamsteed.
 Places are turned to the equinox of 2030, so that the chart need not reckon with precession: it
@@ -131,47 +129,28 @@ Zet UMa Mizar, Eta UMa Alkaid, Alp UMi Polaris, Bet UMi Kochab, Lam Vel Suhail,
 Alp Vir Spica, Eps Vir Vindemiatrix, Gam Vir Porrima
 """
 
-# All 88 constellations: what each is called, and the form in which a star is said to be of it.
+# All 88 constellations.
 LATIN = {
-    short: (name.replace("_", " "), of.replace("_", " "))
-    for short, name, of in (
+    short: name.replace("_", " ")
+    for short, name in (
         entry.split()
         for entry in """
-And Andromeda Andromedae, Ant Antlia Antliae, Aps Apus Apodis, Aqr Aquarius Aquarii,
-Aql Aquila Aquilae, Ara Ara Arae, Ari Aries Arietis, Aur Auriga Aurigae, Boo Boötes Boötis,
-Cae Caelum Caeli, Cam Camelopardalis Camelopardalis, Cnc Cancer Cancri,
-CVn Canes_Venatici Canum_Venaticorum, CMa Canis_Major Canis_Majoris,
-CMi Canis_Minor Canis_Minoris, Cap Capricornus Capricorni, Car Carina Carinae,
-Cas Cassiopeia Cassiopeiae, Cen Centaurus Centauri, Cep Cepheus Cephei, Cet Cetus Ceti,
-Cha Chamaeleon Chamaeleontis, Cir Circinus Circini, Col Columba Columbae,
-Com Coma_Berenices Comae_Berenices, CrA Corona_Australis Coronae_Australis,
-CrB Corona_Borealis Coronae_Borealis, Crv Corvus Corvi, Crt Crater Crateris, Cru Crux Crucis,
-Cyg Cygnus Cygni, Del Delphinus Delphini, Dor Dorado Doradus, Dra Draco Draconis,
-Equ Equuleus Equulei, Eri Eridanus Eridani, For Fornax Fornacis, Gem Gemini Geminorum,
-Gru Grus Gruis, Her Hercules Herculis, Hor Horologium Horologii, Hya Hydra Hydrae,
-Hyi Hydrus Hydri, Ind Indus Indi, Lac Lacerta Lacertae, Leo Leo Leonis,
-LMi Leo_Minor Leonis_Minoris, Lep Lepus Leporis, Lib Libra Librae, Lup Lupus Lupi,
-Lyn Lynx Lyncis, Lyr Lyra Lyrae, Men Mensa Mensae, Mic Microscopium Microscopii,
-Mon Monoceros Monocerotis, Mus Musca Muscae, Nor Norma Normae, Oct Octans Octantis,
-Oph Ophiuchus Ophiuchi, Ori Orion Orionis, Pav Pavo Pavonis, Peg Pegasus Pegasi,
-Per Perseus Persei, Phe Phoenix Phoenicis, Pic Pictor Pictoris, Psc Pisces Piscium,
-PsA Piscis_Austrinus Piscis_Austrini, Pup Puppis Puppis, Pyx Pyxis Pyxidis,
-Ret Reticulum Reticuli, Sge Sagitta Sagittae, Sgr Sagittarius Sagittarii, Sco Scorpius Scorpii,
-Scl Sculptor Sculptoris, Sct Scutum Scuti, Ser Serpens Serpentis, Sex Sextans Sextantis,
-Tau Taurus Tauri, Tel Telescopium Telescopii, Tri Triangulum Trianguli,
-TrA Triangulum_Australe Trianguli_Australis, Tuc Tucana Tucanae, UMa Ursa_Major Ursae_Majoris,
-UMi Ursa_Minor Ursae_Minoris, Vel Vela Velorum, Vir Virgo Virginis, Vol Volans Volantis,
-Vul Vulpecula Vulpeculae
+And Andromeda, Ant Antlia, Aps Apus, Aqr Aquarius, Aql Aquila, Ara Ara, Ari Aries, Aur Auriga, Boo
+Boötes, Cae Caelum, Cam Camelopardalis, Cnc Cancer, CVn Canes_Venatici, CMa Canis_Major, CMi
+Canis_Minor, Cap Capricornus, Car Carina, Cas Cassiopeia, Cen Centaurus, Cep Cepheus, Cet Cetus,
+Cha Chamaeleon, Cir Circinus, Col Columba, Com Coma_Berenices, CrA Corona_Australis, CrB
+Corona_Borealis, Crv Corvus, Crt Crater, Cru Crux, Cyg Cygnus, Del Delphinus, Dor Dorado, Dra
+Draco, Equ Equuleus, Eri Eridanus, For Fornax, Gem Gemini, Gru Grus, Her Hercules, Hor Horologium,
+Hya Hydra, Hyi Hydrus, Ind Indus, Lac Lacerta, Leo Leo, LMi Leo_Minor, Lep Lepus, Lib Libra, Lup
+Lupus, Lyn Lynx, Lyr Lyra, Men Mensa, Mic Microscopium, Mon Monoceros, Mus Musca, Nor Norma, Oct
+Octans, Oph Ophiuchus, Ori Orion, Pav Pavo, Peg Pegasus, Per Perseus, Phe Phoenix, Pic Pictor, Psc
+Pisces, PsA Piscis_Austrinus, Pup Puppis, Pyx Pyxis, Ret Reticulum, Sge Sagitta, Sgr Sagittarius,
+Sco Scorpius, Scl Sculptor, Sct Scutum, Ser Serpens, Sex Sextans, Tau Taurus, Tel Telescopium, Tri
+Triangulum, TrA Triangulum_Australe, Tuc Tucana, UMa Ursa_Major, UMi Ursa_Minor, Vel Vela, Vir
+Virgo, Vol Volans, Vul Vulpecula
 """.split(",")
     )
 }
-
-LETTERS = dict(
-    zip(
-        "Alp Bet Gam Del Eps Zet Eta The Iot Kap Lam Mu Nu Xi Omi Pi Rho Sig Tau Ups Phi Chi Psi Ome".split(),
-        "αβγδεζηθικλμνξοπρστυφχψω",
-    )
-)
 
 
 def ask(query):
@@ -196,8 +175,8 @@ def marks(name):
 stars = ask("SELECT hr, hd, alt_name, ra, dec, vmag, bv_color FROM bsc5p WHERE vmag < 6.6")
 stars.sort(["vmag", "hr"])
 old = ask("SELECT hip_number, hd_id, vmag, ra, dec FROM hipparcos WHERE vmag < 6.7")
-new = ask("SELECT hip_number, parallax, parallax_error FROM hipnewcat WHERE hip_mag < 7.2")
-parallaxes = {int(r["hip_number"]): (float(r["parallax"]), float(r["parallax_error"])) for r in new}
+new = ask("SELECT hip_number, parallax FROM hipnewcat WHERE hip_mag < 7.2")
+parallaxes = {int(row["hip_number"]): float(row["parallax"]) for row in new}
 by_hd = {}
 for row in old:
     digits = re.sub(r"\D", "", str(row["hd_id"]))
@@ -206,15 +185,15 @@ for row in old:
 
 
 def distance(row):
-    """Light-years, and how sure they are."""
+    """How many light-years away a star is."""
     number = by_hd.get(int(re.sub(r"\D", "", str(row["hd"])) or 0))
     if not number:
         # The two parts of a double star may go by each other's number.
         far = np.hypot((old["ra"] - row["ra"]) * math.cos(math.radians(row["dec"])), old["dec"] - row["dec"])
         near = int(np.argmin(far))
         number = int(old["hip_number"][near]) if far[near] < 0.02 else 0
-    parallax, error = parallaxes.get(number, (0, 0))
-    return (3261.564 / parallax, error / parallax) if parallax > 0 else (None, None)
+    parallax = parallaxes.get(number, 0)
+    return 3261.564 / parallax if parallax > 0 else None
 
 
 places = SkyCoord(np.array(stars["ra"]), np.array(stars["dec"]), unit="deg", frame="icrs")
@@ -249,45 +228,16 @@ used = set()
 for short, chains in FIGURES.items():
     lines = [[find(star, short) for star in chain.split("-")] for chain in chains.split()]
     used.update(star for line in lines for star in line)
-    figures.append((LATIN[short][0], lines))
+    figures.append((LATIN[short], lines))
 
 names = {}
 for entry in re.sub(r"\s+", " ", NAMES).strip().split(", "):
     letter, constellation, name = re.match(r"^(\w+(?: \d)?) (\w{3}) (.+)$", entry).groups()
     names[find(letter.replace(" ", ""), constellation)] = name
 
-# The stars for the ages of visitors: for each half year the brightest whose light has been under way
-# for that long, one for those who live in the north and one for the south. Those with a name of their
-# own go before the rest, and those with only a number in the catalogue come last.
-def rank(place):
-    named = 1.2 if place in names else 0 if marks(str(stars[place]["alt_name"])) else -1.6
-    return float(stars[place]["vmag"]) - named
-
-
-def for_ages(risen):
-    ages = {}
-    for place, row in enumerate(stars):
-        years, doubt = distance(row)
-        if risen(declination[place]) and years and 4 <= years <= 111 and doubt * years < 1.6:
-            half = round(years * 2)
-            if half not in ages or rank(place) < rank(ages[half][0]):
-                ages[half] = (place, round(years, 1))
-    # Where the neighbours are close enough, one is as good as two.
-    ages = [ages[half] for half in sorted(ages)]
-    return {
-        pair
-        for before, pair, after in zip([(0, 0), *ages], ages, [*ages[1:], (0, 999)])
-        if rank(pair[0]) < 4.2 or after[1] - before[1] > 1.1
-    }
-
-
-northern = for_ages(lambda height: height > -25)
-southern = for_ages(lambda height: height < 25)
-ages = sorted(northern | southern, key=lambda pair: pair[1])
-
 # All that the chart shows: the bright ones, and any fainter one that is spoken of.
 kept = [p for p, row in enumerate(stars) if row["vmag"] <= FAINTEST]
-kept += sorted(({p for p, _ in ages} | used | set(names)) - set(kept))
+kept += sorted((used | set(names)) - set(kept))
 order = {place: position for position, place in enumerate(kept)}
 packed = bytearray()
 for place in kept:
@@ -298,27 +248,14 @@ for place in kept:
     packed.append(int(round((float(row["vmag"]) + 1.5) * 20)))
     packed.append(int(np.clip(round((colour + 0.4) * 100), 0, 255)))
 
-
-def title(place):
-    """What a star without a name is called: 'π3 Orionis', '61 Virginis'."""
-    if not marks(str(stars[place]["alt_name"])):
-        return f"HR {stars[place]['hr']}"
-    number, letter, constellation = marks(str(stars[place]["alt_name"]))
-    plain, part = letter.rstrip("0123456789"), letter[len(letter.rstrip("0123456789")) :]
-    raised = str.maketrans("123456789", "¹²³⁴⁵⁶⁷⁸⁹")
-    first = LETTERS[plain] + part.translate(raised) if plain else number
-    return f"{first} {LATIN[constellation][1]}"
-
-
 told = []
 for place, name in sorted(names.items()):
-    years, _ = distance(stars[place])
+    years = distance(stars[place])
     told.append([order[place], name, float(f"{years:.3g}") if years else 0])
-youngest = [[order[place], names.get(place) or title(place), years] for place, years in ages]
 home = places.get_constellation(short_name=True)
 homes = {
-    order[place]: LATIN[(marks(str(stars[place]["alt_name"])) or [str(home[place])])[-1]][0]
-    for place in sorted(set(names) | {p for p, _ in ages})
+    order[place]: LATIN[(marks(str(stars[place]["alt_name"])) or [str(home[place])])[-1]]
+    for place in sorted(names)
 }
 
 text = f"""// Generated by `npm run stars` (scripts/stars.py); do not edit.
@@ -329,53 +266,13 @@ export const packed =
 export const figures: readonly (readonly [string, string])[] = {json.dumps([[name, " ".join("-".join(format(order[s], "x") for s in line) for line in lines)] for name, lines in figures], ensure_ascii=False)};
 /** The stars that have names: which, its name, and how many light-years away it is. */
 export const named: readonly (readonly [number, string, number])[] = {json.dumps(told, ensure_ascii=False)};
-/** For the ages of visitors: a star whose light has been on its way for about as many years. */
-export const byAge: readonly (readonly [number, string, number])[] = {json.dumps(youngest, ensure_ascii=False)};
 /** The constellation that each of those stars is in. */
 export const homes: Readonly<Record<number, string>> = {json.dumps(homes, ensure_ascii=False)};
 """
 (ROOT / "src/stars").mkdir(exist_ok=True)
 (ROOT / "src/stars/catalogue.ts").write_text(text, encoding="utf-8")
 
-# The city that names each time zone, and where it is, in whole degrees: north and east.
-cities = {}
-for line in Path("/usr/share/zoneinfo/zone.tab").read_text("utf-8").splitlines():
-    if line.startswith("#"):
-        continue
-    _, where, zone, *_ = line.split("\t")
-    parts = re.match(r"([+-])(\d{2})(\d{2})(?:\d{2})?([+-])(\d{3})(\d{2})", where).groups()
-    north = (int(parts[1]) + int(parts[2]) / 60) * (-1 if parts[0] == "-" else 1)
-    east = (int(parts[4]) + int(parts[5]) / 60) * (-1 if parts[3] == "-" else 1)
-    cities[zone] = (round(north), round(east))
-# Browsers still know some of them by an older name.
-OLDER = """Asia/Kolkata Calcutta,Asia/Kathmandu Katmandu,Asia/Yangon Rangoon,Asia/Ho_Chi_Minh Saigon,
-Europe/Kyiv Kiev,Atlantic/Faroe Faeroe,Africa/Asmara Asmera,America/Nuuk Godthab,
-America/Atikokan Coral_Harbour,America/Indiana/Indianapolis Indianapolis,
-America/Kentucky/Louisville Louisville,America/Argentina/Buenos_Aires Buenos_Aires,
-America/Argentina/Catamarca Catamarca,America/Argentina/Cordoba Cordoba,
-America/Argentina/Jujuy Jujuy,America/Argentina/Mendoza Mendoza,Pacific/Kanton Enderbury,
-Pacific/Pohnpei Ponape,Pacific/Chuuk Truk"""
-older = dict(pair.split() for pair in OLDER.replace("\n", "").split(","))
-regions = {}
-for zone, (north, east) in sorted(cities.items()):
-    region, city = zone.split("/", 1)
-    known = f"{city}={older[zone]}" if zone in older else city
-    regions.setdefault(region, []).append(f"{known} {north} {east}")
-(ROOT / "src/stars/places.ts").write_text(
-    "// Generated by `npm run stars` (scripts/stars.py); do not edit.\n"
-    "/** The cities that name the time zones, with their latitudes and longitudes. */\n"
-    "export const regions: Readonly<Record<string, string>> = "
-    + json.dumps({region: ",".join(cities) for region, cities in regions.items()})
-    + ";\n",
-    encoding="utf-8",
-)
-subprocess.run(
-    ["npx", "prettier", "--write", "src/stars/catalogue.ts", "src/stars/places.ts"], cwd=ROOT, check=True
-)
-print(f"{len(kept)} stars, {len(figures)} figures, {len(told)} names, {len(youngest)} for ages, {len(cities)} cities")
-for name, half in (("north", northern), ("south", southern)):
-    years = sorted(years for _, years in half)
-    gaps = [(a, b) for a, b in zip(years, years[1:]) if b - a > 1.2]
-    print(f"{name}: {len(half)} for ages, with gaps between {gaps}")
+subprocess.run(["npx", "prettier", "--write", "src/stars/catalogue.ts"], cwd=ROOT, check=True)
+print(f"{len(kept)} stars, {len(figures)} figures, {len(told)} names")
 unknown = [name for _, name, years in told if not years]
 print("of unknown distance:", unknown or "none")

@@ -1,21 +1,21 @@
 import { rest, wake } from '../sky/air';
-import { follow, skyTime } from '../sky/clock';
-import { hoursOf } from '../sky/hours';
-import { growBranch, type Petal } from './branch';
+import { follow, hourAt, skyTime } from '../sky/clock';
 import { StarChart } from './chart';
 import { bearingOf, heightOf, overhead, stepTowards, turned, type Place } from './heavens';
 import { Meteors } from './meteors';
 import { stars } from './starlight';
-import { placeOf, starDay, type Thing } from './told';
+import { placeOf, type Thing } from './told';
 
+/** How long the heavens take to turn once, in minutes. */
+const starDay = 1436;
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const root = document.documentElement;
 
 /**
  * The view over the sea into the sky: which way the visitor looks, at what hour, and what they
- * point at. React draws what stands in the sky as elements (the sun, the moon, the links, the
- * compass, the note beside a star), each with its `data-at`; they are put in their places from
- * here, past it, as often as the sky moves.
+ * point at. React draws what stands in the sky as elements (the sun, the moon, the compass, the
+ * note beside a star), each with its `data-at`; they are put in their places from here, past it,
+ * as often as the sky moves.
  */
 export class StarView {
   private readonly chart: StarChart;
@@ -39,16 +39,13 @@ export class StarView {
     | undefined;
   /** Whether the last press pulled the sky along. */
   private pulled = false;
-  /** Whether the visitor has looked round yet: until then the blossoms keep to their place. */
+  /** Whether the visitor has looked round yet. */
   private moved = false;
-  private blossoms: ReturnType<typeof growBranch> = [];
-  private petals: Petal[] = [];
   private quiet: DOMRect[] = [];
   /** Where the note stands, if there is one. */
   private note?: DOMRect | undefined;
   private chosen?: Thing | undefined;
   private near?: Thing | undefined;
-  private lit?: number | undefined;
   private passing = false;
   private paper = false;
   private seen = false;
@@ -56,8 +53,6 @@ export class StarView {
   constructor(
     private readonly dome: HTMLElement,
     private readonly place: Place,
-    /** The colour of each document's petal. */
-    private readonly hueOf: readonly number[],
     private readonly onChoose: (thing?: Thing) => void,
   ) {
     const [sky, glints] = dome.querySelectorAll('canvas');
@@ -66,6 +61,12 @@ export class StarView {
 
     const sizes = new ResizeObserver(() => this.measure());
     sizes.observe(dome);
+    // The words change with the minute and with what is up.
+    const words = new ResizeObserver(() => {
+      this.findWords();
+      this.stir();
+    });
+    for (const each of dome.querySelectorAll('[data-quiet]')) words.observe(each);
     // At once, so that the new colours are there when the page changes its theme.
     const theme = new MutationObserver(() => this.draw());
     theme.observe(root, { attributeFilter: ['data-theme'] });
@@ -101,6 +102,7 @@ export class StarView {
       () => here.abort(),
       follow(this.onHours),
       () => sizes.disconnect(),
+      () => words.disconnect(),
       () => theme.disconnect(),
       () => sight.disconnect(),
       () => rest(this.twinkle),
@@ -114,7 +116,7 @@ export class StarView {
   /** The time that is shown, from now to as long after it as the heavens take to turn once. */
   get date() {
     const { now, hours } = skyTime();
-    const ahead = (hours - hoursOf(now) + 24) % 24;
+    const ahead = (hours - hourAt(now) + 24) % 24;
     return new Date(now.getTime() + (ahead > 23.995 ? 0 : ahead) * (starDay / 24) * 60_000);
   }
 
@@ -126,10 +128,6 @@ export class StarView {
     this.chosen = thing;
     this.near = undefined;
     if (thing?.kind === 'shower') this.meteors.hurry();
-    this.stir();
-  }
-  light(document?: number) {
-    this.lit = document;
     this.stir();
   }
   /** Turns the view to a bearing, beside the words, and to as much of the sky as usual. */
@@ -169,8 +167,8 @@ export class StarView {
     return width > 800 ? width * 0.13 * this.chart.degreesPerPixel(top) : 0;
   }
 
-  /** Which way the view looks at first: where most of the sky goes by, and beside the words, with
-   * the brightest of it between them and the blossoms. */
+  /** Which way the view looks at first: where most of the sky goes by, with the brightest of it
+   * beside the words. */
   private opening() {
     const most = this.place.north < 0 ? 0 : 180;
     if (!this.aside()) return most;
@@ -214,23 +212,6 @@ export class StarView {
     this.chart.resize(box.width, box.height);
     if (!this.moved) this.bearing = this.opening();
     this.findWords();
-    if (!this.moved) {
-      // The blossoms open where there is room for them, and go with the sky from there.
-      this.chart.show(this.scene());
-      const wide = box.width > 800;
-      const at = this.chart.aim(
-        box.width * (wide ? 0.74 : 0.56),
-        box.height * (wide ? 0.44 : 0.62),
-      );
-      this.blossoms = growBranch(this.hueOf.length, {
-        ...at,
-        over: overhead(this.date, this.place),
-        size: wide ? 1 : 1.2,
-      });
-      this.petals = this.blossoms
-        .flatMap(({ petals }) => petals)
-        .filter((petal) => petal.document !== undefined);
-    }
     this.draw();
   }
   private scene() {
@@ -242,9 +223,6 @@ export class StarView {
       // On paper it is always in ink.
       night: root.dataset.theme === 'night' && !this.paper,
       paper: this.paper,
-      blossoms: this.blossoms,
-      hueOf: this.hueOf,
-      lit: this.lit,
       chosen: this.chosen,
       near: this.near,
       quiet: this.paper ? [] : this.quiet,
@@ -285,15 +263,12 @@ export class StarView {
     this.note = undefined;
     for (const element of this.dome.querySelectorAll<HTMLElement>('[data-at]')) {
       const [kind, which] = element.dataset.at!.split(':');
-      const petal = kind === 'petal' ? this.petals[Number(which)] : undefined;
       const spot =
         kind === 'to'
           ? this.chart.foot(Number(which))
-          : petal
-            ? this.chart.spot(petal.middle)
-            : kind === 'sun' || kind === 'moon'
-              ? this.chart.spotOf({ kind })
-              : this.noted();
+          : kind === 'sun' || kind === 'moon'
+            ? this.chart.spotOf({ kind })
+            : this.chosen && this.chart.spotOf(this.chosen);
       const shown =
         !!spot && spot.x > -20 && spot.x < width + 20 && (kind === 'to' || spot.up > -0.02);
       element.toggleAttribute('data-away', !shown);
@@ -304,14 +279,6 @@ export class StarView {
       if (kind === 'moon' || kind === 'sun')
         element.style.opacity = `${0.08 + 0.92 * this.chart.open(spot.x, spot.y)}`;
     }
-  }
-  /** What the note is about. */
-  private noted() {
-    if (this.lit !== undefined) {
-      const petal = this.petals[this.lit];
-      return petal && this.chart.spot(petal.tip);
-    }
-    return this.chosen && this.chart.spotOf(this.chosen);
   }
   /** The note stands beside what it tells of, where there is room, or else under or over it. */
   private putBeside(

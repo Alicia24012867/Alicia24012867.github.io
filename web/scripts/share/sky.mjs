@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The star page's own share card: the page itself, photographed on one winter night.
+ * The star page's own share card: the page itself, photographed on one winter night in London.
  *
  *   npm run dev
  *   npm run share:sky [http://127.0.0.1:5173]
@@ -17,7 +17,7 @@ import { webRoot } from '../content/paths.mjs';
 import { skyCard } from './spec.mjs';
 
 const site = process.argv[2] || 'http://127.0.0.1:5173';
-const night = '2026-12-23T21:42:00+08:00';
+const night = '2026-12-12T00:30:00Z';
 const width = 960;
 const height = 504;
 
@@ -53,7 +53,7 @@ const style = `
   .card em { top: 415px; width: 497px; color: #a9c6ec; font-size: 13.6px; font-style: normal; text-align: right; }
 `;
 const words = `<small>ALICIA'S SKY</small><h1>Look up<i>.</i></h1>
-  <p>The real stars over you at this very minute,<br />and among them a constellation<br />of everything written here.</p>
+  <p>The real stars over you<br />at this very minute, by day too,<br />with their names and their stories.</p>
   <hr /><b>Alicia</b><em>${new URL(published.home).host}/sky</em>`;
 const compose = `(async () => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(style)} }));
@@ -75,7 +75,6 @@ try {
     deviceScaleFactor: 2.5,
     mobile: false,
   });
-  await page('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Taipei' });
   // Nothing moves, nothing is in between.
   await page('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
