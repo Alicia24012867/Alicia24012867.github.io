@@ -13,6 +13,7 @@ import {
   type Vector,
 } from './heavens.ts';
 import { radiantOf } from './meteors.ts';
+import { stars as starCatalogue } from './starlight.ts';
 
 /** What can be asked about in the sky. */
 export type Thing =
@@ -30,10 +31,20 @@ export interface Told {
   facts: string;
   /** When the light that is seen now set out. */
   light?: string;
+  /** Historical and cultural lore behind it. */
   tale?: string | undefined;
+  /** Further reading on Wikipedia. */
+  more?: string | undefined;
 }
 
 const nameOf = new Map(named.map(([star, name, years]) => [star, { name, years }]));
+const wikiUrl = (article: string) => `https://en.wikipedia.org/wiki/${encodeURIComponent(article)}`;
+const magnitudeOf = (star: number) => {
+  const m = starCatalogue[star]?.magnitude;
+  if (m === undefined) return '';
+  const rounded = Math.round(m * 10) / 10;
+  return ` · mag ${rounded < 0 ? `−${Math.abs(rounded).toFixed(1)}` : rounded.toFixed(1)}`;
+};
 
 const yearsOf = (date: Date) => date.getFullYear() + date.getMonth() / 12;
 const count = new Intl.NumberFormat('en');
@@ -61,24 +72,26 @@ function setOut(years: number, date: Date) {
 export function tellOf(thing: Thing, date: Date): Told {
   if (thing.kind === 'star') {
     const { name, years } = nameOf.get(thing.star)!;
-    const [chinese, tale] = tales[name] ?? [];
+    const [chinese, tale, wiki] = tales[name] ?? [];
     return {
       name,
       chinese,
-      facts: `in ${homes[thing.star]} · ${count.format(years)} light-years away`,
+      facts: `in ${homes[thing.star]} · ${count.format(years)} light-years${magnitudeOf(thing.star)}`,
       light: setOut(years, date),
       tale,
+      more: wikiUrl(wiki ?? name.replaceAll(' ', '_')),
     };
   }
   if (thing.kind === 'planet') {
-    const [chinese, tale] = wanderers[thing.planet];
+    const [chinese, tale, wiki] = wanderers[thing.planet];
     const { away } = planetPlace(thing.planet, date);
     // Light takes 499 seconds from the sun to the earth.
     return {
       name: thing.planet,
       chinese,
-      facts: `${Math.round((away * 499) / 60)} light-minutes away`,
+      facts: `${Math.round((away * 499) / 60)} light-minutes away · ${away.toFixed(1)} AU`,
       tale,
+      more: wikiUrl(wiki),
     };
   }
   if (thing.kind === 'shower') {
@@ -90,12 +103,25 @@ export function tellOf(thing: Thing, date: Date): Told {
       facts: `up to ${hourly} shooting stars an hour`,
       light: `Most of them fall in the night after ${monthDay.format(new Date(2027, month - 1, on))}. On this page they are less patient.`,
       tale,
+      more: wikiUrl(name.replaceAll(' ', '_')),
     };
   }
-  const [chinese, tale] = wanderers[thing.kind];
+  const [chinese, tale, wiki] = wanderers[thing.kind];
   return thing.kind === 'moon'
-    ? { name: 'The moon', chinese, facts: moonName(moonPhase(date)), tale }
-    : { name: 'The sun', chinese, facts: 'a star among the others', tale };
+    ? {
+        name: 'The moon',
+        chinese,
+        facts: `${moonName(moonPhase(date))} · 1.3 light-seconds away`,
+        tale,
+        more: wikiUrl(wiki),
+      }
+    : {
+        name: 'The sun',
+        chinese,
+        facts: 'a G-type star · 8.3 light-minutes away',
+        tale,
+        more: wikiUrl(wiki),
+      };
 }
 
 /** The place in the heavens of something, at a time. */

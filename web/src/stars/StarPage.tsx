@@ -186,7 +186,7 @@ function UpNow({ place, onChoose }: { place: Lookout; onChoose: (thing: Thing) =
 
 /** What is told of something, beside it in the sky. */
 function Note({ thing, onClose }: { thing: Thing; onClose: () => void }) {
-  const { name, chinese, facts, light, tale } = tellOf(thing, useNow());
+  const { name, chinese, facts, light, tale, more } = tellOf(thing, useNow());
   return (
     <div className="star-note" data-at="note" data-own="" role="status">
       <strong>
@@ -195,6 +195,17 @@ function Note({ thing, onClose }: { thing: Thing; onClose: () => void }) {
       <p className="star-facts">{facts}</p>
       {light && <p>{light}</p>}
       {tale && <p className="star-tale">{tale}</p>}
+      {more && (
+        <a
+          className="star-more"
+          href={more}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Read more about ${name} on Wikipedia`}
+        >
+          More <span aria-hidden="true">↗</span>
+        </a>
+      )}
       <button type="button" aria-label="Close" onClick={onClose}>
         <Icon name="close" />
       </button>

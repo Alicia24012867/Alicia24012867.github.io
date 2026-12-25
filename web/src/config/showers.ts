@@ -12,7 +12,7 @@ export const showers = [
     days: 2,
     from: [230, 49],
     hourly: 110,
-    tale: 'They are named after a constellation that is on no map any more: the Quadrant.',
+    tale: 'Named for Quadrans Muralis — a mural quadrant drawn by Jérôme Lalande in 1795 and later dropped from star maps.',
   },
   {
     name: 'Lyrids',
@@ -21,7 +21,7 @@ export const showers = [
     days: 4,
     from: [271, 34],
     hourly: 18,
-    tale: 'In 687 BC they were seen in China: “at midnight, stars fell like rain.”',
+    tale: 'Recorded in China’s Zuo Zhuan in 687 BC: “at midnight, stars fell like rain.”',
   },
   {
     name: 'Eta Aquariids',
@@ -30,7 +30,7 @@ export const showers = [
     days: 6,
     from: [338, -1],
     hourly: 50,
-    tale: 'Dust of Halley’s Comet, which itself will not be back before 2061.',
+    tale: 'Dust shed by Halley’s Comet, first logged by Chinese astronomers in 401 AD; the comet itself returns in 2061.',
   },
   {
     name: 'Perseids',
@@ -39,7 +39,7 @@ export const showers = [
     days: 7,
     from: [48, 58],
     hourly: 100,
-    tale: 'The ones of warm summer nights. Each is a grain of a comet, hardly larger than sand.',
+    tale: 'Known across Europe as the “Tears of Saint Lawrence” for his August feast day — each streak a grain of comet dust.',
   },
   {
     name: 'Orionids',
@@ -48,7 +48,7 @@ export const showers = [
     days: 5,
     from: [95, 16],
     hourly: 20,
-    tale: 'Halley’s Comet again: the earth goes through its path twice a year.',
+    tale: 'Halley’s Comet again: Earth crosses its dusty wake twice a year, watched in autumn skies for two millennia.',
   },
   {
     name: 'Leonids',
@@ -57,7 +57,7 @@ export const showers = [
     days: 3,
     from: [152, 22],
     hourly: 10,
-    tale: 'Few in most years. In 1833 they fell as thick as snow, and nobody went back to bed.',
+    tale: 'Quiet in most years, yet in November 1833 they fell like snow across North America and launched modern meteor astronomy.',
   },
   {
     name: 'Geminids',
@@ -66,7 +66,7 @@ export const showers = [
     days: 4,
     from: [112, 33],
     hourly: 150,
-    tale: 'The richest of the year, and odd ones: their dust is that of an asteroid.',
+    tale: 'First noticed in 1862, and the richest shower of the year — shed not by a comet, but by the rocky asteroid Phaethon.',
   },
   {
     name: 'Ursids',
@@ -75,7 +75,7 @@ export const showers = [
     days: 3,
     from: [217, 76],
     hourly: 10,
-    tale: 'Few and quiet, just after the longest night. They come from beside Kochab, in the Little Bear.',
+    tale: 'A quiet solstice shower radiating beside Kochab in the Little Bear, first charted in 1945 by Antonín Bečvář in Slovakia.',
   },
 ] as const satisfies readonly {
   name: string;
