@@ -7,7 +7,7 @@ export const blogFeed = {
   // read one does not find it new again. Public links use siteUrl.
   idBaseUrl: 'https://alicia24012867.github.io/blog/',
   title: 'Alicia · Blog',
-  description: 'Code, learning, and little discoveries worth sharing.',
+  description: 'Essays on learning, code, and moments worth remembering.',
   author: 'Alicia',
   language: 'en',
 };

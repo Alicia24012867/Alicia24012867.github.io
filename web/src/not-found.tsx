@@ -35,7 +35,7 @@ showPage(import.meta.url, () => {
               <span className="not-found-code">404</span>
               Page not found.
             </h1>
-            <p>This page may have moved, or the address may be misspelled.</p>
+            <p>This page may have moved, or does not exist yet.</p>
             {suggestions.length > 0 && (
               <nav className="not-found-suggestions" aria-labelledby="not-found-suggestions">
                 <p id="not-found-suggestions">Perhaps you meant</p>

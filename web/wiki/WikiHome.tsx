@@ -90,7 +90,7 @@ export default function WikiHome() {
   return (
     <>
       <PageHead
-        title="Connecting the pieces"
+        title="Notebook"
         beside={
           <label className="article-search">
             <span className="visually-hidden">Search titles, text, and tags</span>
@@ -106,7 +106,7 @@ export default function WikiHome() {
           </label>
         }
       >
-        Formulas, source code, APIs, and algorithms, kept close at hand.
+        Source code readings, formulas, and algorithms kept close at hand.
       </PageHead>
       <div aria-live="polite" aria-busy={pending || query !== deferredQuery}>
         {searching && (

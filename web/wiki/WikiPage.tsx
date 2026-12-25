@@ -92,7 +92,7 @@ export const NoteMissing = () => (
   <MissingDocument
     collection="notes"
     bySlug={noteIndex.bySlug}
-    title="There is no such note yet."
+    title="No such note yet."
     all="All notes"
   />
 );

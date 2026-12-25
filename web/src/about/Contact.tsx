@@ -20,9 +20,9 @@ export default function Contact() {
   }
 
   return (
-    <Part id="contact" title="Let our worlds meet">
+    <Part id="contact" title="Say hello">
       <div className="about-words">
-        <p>Have a question about code, learning, or an interesting idea? Say hello.</p>
+        <p>Questions, ideas, or a brief hello — my inbox is open.</p>
         <p className="about-mail">
           <a href={`mailto:${profile.email}`}>{profile.email}</a>
           <button type="button" aria-label="Copy email address" onClick={copyEmail}>

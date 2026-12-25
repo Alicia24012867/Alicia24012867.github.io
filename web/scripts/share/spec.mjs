@@ -33,7 +33,7 @@ export const cardCollections = [
     host: hostOf('blog'),
     directory: 'content/blog',
     eyebrow: "ALICIA'S BLOG",
-    tagline: 'Code, learning, and little discoveries worth sharing.',
+    tagline: 'Essays on learning, code, and moments worth remembering.',
     titleSuffix: ' · Alicia’s Blog',
     sections: blogSections,
   },
@@ -43,7 +43,7 @@ export const cardCollections = [
     host: hostOf('wiki'),
     directory: 'content/notes',
     eyebrow: 'WIKI',
-    tagline: 'Formulas, source code, APIs, and algorithms.',
+    tagline: 'Source code readings, formulas, and algorithms.',
     titleSuffix: ' · Alicia’s Wiki',
     sections: noteSections,
   },
@@ -152,14 +152,14 @@ const siteCards = {
   blog: {
     name: 'blog',
     eyebrow: "ALICIA'S BLOG",
-    title: 'Stories of discovery',
-    description: 'Ideas from code, moments of understanding, and everyday memories worth keeping.',
+    title: 'Written along the way',
+    description: 'Essays on learning, code, and moments worth remembering.',
   },
   wiki: {
     name: 'wiki',
     eyebrow: "ALICIA'S WIKI",
-    title: 'Connecting the pieces',
-    description: 'Formulas, source code, APIs, and algorithms: knowledge kept close at hand.',
+    title: 'Notebook',
+    description: 'Source code readings, formulas, and algorithms kept close at hand.',
   },
 };
 /** @type {(keyof typeof siteCards)[]} */

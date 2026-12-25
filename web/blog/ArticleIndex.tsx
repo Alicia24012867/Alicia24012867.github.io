@@ -71,9 +71,7 @@ export default function ArticleIndex() {
 
   return (
     <>
-      <PageHead title="Stories of discovery">
-        Ideas from code, moments of understanding, and everyday memories worth keeping.
-      </PageHead>
+      <PageHead title="Writing">Essays on learning, code, and moments worth remembering.</PageHead>
       {tools && (
         <div className="journal-toolbar page-width">
           {shelves.length > 1 && (
@@ -103,7 +101,7 @@ export default function ArticleIndex() {
             <Icon name="search" />
             <input
               type="search"
-              placeholder="Find a story…"
+              placeholder="Search posts…"
               value={query}
               lang={textLanguage(query)}
               onChange={(event) => setQuery(event.target.value)}
@@ -116,11 +114,7 @@ export default function ArticleIndex() {
           <div className="journal-empty">
             <Icon name="cloud" />
             <h3>{hasQuery ? 'No posts found' : 'No posts yet'}</h3>
-            <p>
-              {hasQuery
-                ? 'Try another keyword or browse all categories.'
-                : 'Nothing here yet. A small question is enough to begin.'}
-            </p>
+            <p>{hasQuery ? 'Try another keyword, or view all posts.' : 'Nothing here yet.'}</p>
             {hasQuery && (
               <button className="button button-primary" onClick={clearQuery}>
                 View all posts

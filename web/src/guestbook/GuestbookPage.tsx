@@ -8,9 +8,8 @@ import './guestbook.css';
 export default function GuestbookPage() {
   return (
     <SiteLayout section="guestbook">
-      <PageHead title="Leave a note">
-        Passing through? Say hi, share a thought, or leave a few kind words for whoever visits next.
-        You can also{' '}
+      <PageHead title="Guestbook">
+        Leave a few words for whoever passes by next, or{' '}
         <a href="#postcard" id="postcard" aria-haspopup="dialog">
           write a postcard
         </a>

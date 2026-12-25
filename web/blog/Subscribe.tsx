@@ -83,7 +83,7 @@ export default function Subscribe() {
           <Icon name="mail" />
           New posts by email
         </h2>
-        <p>One email when something new goes up. Nothing else, and you can stop anytime.</p>
+        <p>One quiet email when a new post goes up. Unsubscribe anytime.</p>
       </div>
       {leaving ? (
         <div className="subscribe-leave">

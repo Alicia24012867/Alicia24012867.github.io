@@ -227,7 +227,7 @@ export default function Observatory() {
       <ObservatoryHeader />
       <div className="sky-welcome">
         <h1>The Observatory</h1>
-        <p>Choose a star to read or a constellation to explore.</p>
+        <p>Choose a star to read, or trace a constellation.</p>
       </div>
       <div className="star-map">
         {groups.map(({ topic, entries }) => (

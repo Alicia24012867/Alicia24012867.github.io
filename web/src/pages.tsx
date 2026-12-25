@@ -1,6 +1,7 @@
 import { StrictMode, useLayoutEffect, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
+import { clearOpening } from './opening';
 import { pass } from './passage';
 
 /**
@@ -37,16 +38,10 @@ function draw(page: () => ReactNode) {
 
 /**
  * Clears the opening, the sky that stood in for the page (scripts/opening.mjs), once the page is
- * there: slowly, unless it was hardly seen.
+ * there, letting the signature finish cleanly instead of cutting it off mid-stroke.
  */
 function Drawn() {
-  useLayoutEffect(() => {
-    const opening = document.querySelector('.opening');
-    if (!opening) return;
-    if (performance.now() < 500) return opening.remove();
-    opening.classList.add('is-over');
-    window.setTimeout(() => opening.remove(), 600);
-  }, []);
+  useLayoutEffect(clearOpening, []);
   return null;
 }
 

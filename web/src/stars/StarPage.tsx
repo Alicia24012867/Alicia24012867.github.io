@@ -95,8 +95,8 @@ export default function StarPage() {
             Look up<span>.</span>
           </h1>
           <Whose place={place}>
-            Press a star to hear its story, or pull the sky to look round. What is written here has{' '}
-            <a href="/observatory/">a sky of its own</a>.
+            Drag to look round, tap a star for its story, or visit{' '}
+            <a href="/observatory/">the observatory</a>.
           </Whose>
           <UpNow
             place={place}
@@ -136,8 +136,7 @@ function Whose({ place, children }: { place: Lookout; children: ReactNode }) {
   const now = useNow();
   return (
     <p>
-      The real stars over {place.city ?? 'you'}, by day too.{' '}
-      {place.city ? `It is ${hourText(hourAt(now))} there.` : `You are at ${placeName(place)}.`}{' '}
+      The sky over {place.city ? `${place.city}, ${hourText(hourAt(now))}` : placeName(place)}.{' '}
       {children}
     </p>
   );

@@ -6,10 +6,9 @@ export const interests = [
   {
     id: 'hpc',
     name: 'High-performance computing',
-    description:
-      'From a single line of code to thousands of parallel threads, exploring how hardware and algorithms work together.',
+    description: 'How algorithms meet hardware — parallelism, memory movement, and GPU execution.',
     detail:
-      'I am exploring high-performance numerical computing and GPU programming, with a focus on parallelism, data access, and performance. I start by understanding the workload, then learn how to make computing resources work together.',
+      'GPU programming and parallel workloads: memory hierarchy, concurrency, and mapping numerical work cleanly onto hardware.',
     links: [
       {
         label: 'CUDA Programming Guide',
@@ -22,9 +21,9 @@ export const interests = [
     id: 'science',
     name: 'Scientific computing',
     description:
-      'Connecting equations to the real world, using algorithms to reveal patterns we cannot see.',
+      'Turning physical equations into stable, accurate simulations, from circuit solvers up.',
     detail:
-      'I am interested in how mathematical models become computable problems, and how accuracy, stability, and computational cost shape the results.',
+      'How mathematical models become working solvers — numerical stability, time-stepping, accuracy, and computational cost.',
     links: [
       { label: 'Learn NumPy', url: 'https://numpy.org/learn/' },
       { label: 'SciPy documentation', url: 'https://docs.scipy.org/doc/scipy/' },
@@ -34,9 +33,9 @@ export const interests = [
     id: 'ml',
     name: 'Machine learning',
     description:
-      'Curious about the models, and the systems and infrastructure that make them work.',
+      'The systems and compute behind modern models, and how they meet parallel hardware.',
     detail:
-      'I am learning about ML systems and AI infrastructure: the computing, data, and runtime behind a model. I hope to connect this with high-performance computing to understand the whole system.',
+      'ML systems and AI infrastructure: the compute kernels, data flow, and runtime beneath a model, bridged with high-performance computing.',
     links: [
       { label: 'PyTorch tutorials', url: 'https://pytorch.org/tutorials/' },
       { label: 'Python documentation', url: 'https://docs.python.org/3/' },

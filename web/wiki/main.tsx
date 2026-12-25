@@ -23,7 +23,7 @@ showPage(import.meta.url, () => (
       missing: 'Not here yet · Alicia’s Wiki',
       suffix: ' · Alicia’s Wiki',
     }}
-    description="Alicia’s wiki: formulas, source code, CUDA APIs, and SPICE algorithms."
+    description="Alicia’s wiki — source code readings, formulas, and algorithms kept close at hand."
     Layout={WikiLayout}
     Listing={WikiHome}
     Loading={NoteLoading}

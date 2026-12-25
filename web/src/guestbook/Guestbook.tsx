@@ -18,7 +18,7 @@ export default function Guestbook() {
           noun: 'note',
           send: 'Sign the guestbook',
           placeholder: 'Leave a note…',
-          empty: 'No notes yet. Yours could be the first.',
+          empty: 'No notes yet — yours can be the first.',
         }}
       />
     </section>

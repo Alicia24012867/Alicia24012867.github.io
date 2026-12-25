@@ -21,7 +21,7 @@ showPage(import.meta.url, () => (
       missing: 'Not here yet · Alicia’s Blog',
       suffix: ' · Alicia’s Blog',
     }}
-    description="Alicia’s blog: code, learning, and little discoveries worth sharing."
+    description="Alicia’s blog — essays on learning, code, and moments worth remembering."
     Layout={BlogLayout}
     Listing={ArticleIndex}
     Loading={PostLoading}

@@ -75,11 +75,11 @@ export default function RightNow() {
       <dl className="right-now" ref={list}>
         <div>
           <dt>Exploring</dt>
-          <dd>GPU parallelism</dd>
+          <dd>Circuit simulation &amp; GPU parallelism</dd>
         </div>
         <div>
           <dt>Learning</dt>
-          <dd>Numerics & ML systems</dd>
+          <dd>Numerical methods &amp; ML systems</dd>
         </div>
         <div>
           <dt>Building</dt>

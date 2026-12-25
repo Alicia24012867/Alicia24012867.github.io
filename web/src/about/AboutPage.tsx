@@ -10,7 +10,7 @@ import './about.css';
 export default function AboutPage() {
   return (
     <SiteLayout section="about">
-      <PageHead title="Glad you are here" beside={<Portrait />}>
+      <PageHead title="About" beside={<Portrait />}>
         I’m {profile.name}. {profile.intro} {profile.approach}
       </PageHead>
       <Explore />

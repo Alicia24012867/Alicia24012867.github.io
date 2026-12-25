@@ -10,17 +10,17 @@
   padding-bottom: 9vh;
   color: #203b58;
   background: linear-gradient(#edf5fe, #fff 430px);
-  pointer-events: none;
 }
 /* The observatory names no theme: it is always night there. */
 :root:not([data-theme='day']) .opening {
   color: #dceafa;
   background: linear-gradient(#1b3057, #111e33 430px);
 }
-/* The pen writes on while the page comes through. */
+/* Once the signature has settled, the sky dissolves smoothly to reveal the page. */
 .opening.is-over {
   opacity: 0;
-  transition: opacity 0.45s;
+  pointer-events: none;
+  transition: opacity 0.55s ease-out;
 }
 .opening-name {
   width: min(58vw, 190px + 7vw);
@@ -35,8 +35,8 @@
 .opening-name path {
   visibility: hidden;
   stroke-dasharray: 1 2;
-  animation: opening-pen calc(var(--for) * 0.24s) cubic-bezier(0.35, 0.15, 0.65, 0.85)
-    calc(0.25s + var(--at) * 0.24s) forwards;
+  animation: opening-pen calc(var(--for) * 0.28s) cubic-bezier(0.35, 0.15, 0.65, 0.85)
+    calc(0.25s + var(--at) * 0.28s) forwards;
 }
 @keyframes opening-pen {
   from {

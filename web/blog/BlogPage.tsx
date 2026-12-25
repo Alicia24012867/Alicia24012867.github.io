@@ -56,7 +56,7 @@ export const PostMissing = () => (
   <MissingDocument
     collection="blog"
     bySlug={blogIndex.bySlug}
-    title="There is no such post yet."
+    title="No such post yet."
     all="All posts"
   />
 );
