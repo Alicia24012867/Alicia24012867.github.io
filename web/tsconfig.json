@@ -16,5 +16,5 @@
     "noUnusedParameters": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "wiki", "vite.config.ts", "vite.wiki.config.ts"]
+  "include": ["src", "blog", "wiki", "vite.config.ts", "vite.blog.config.ts", "vite.wiki.config.ts"]
 }

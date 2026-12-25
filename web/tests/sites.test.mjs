@@ -1,11 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { createServer } from 'vite';
 import { movedPage, movedPlugin } from '../scripts/content/moved.mjs';
+import { moduleOn } from './site.mjs';
 
 const read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+const pages = [
+  'index.html',
+  'about/index.html',
+  'guestbook/index.html',
+  'observatory/index.html',
+  'sky/index.html',
+  '404.html',
+  'blog/index.html',
+  'blog/admin/index.html',
+  'wiki/index.html',
+];
 const scriptIn = (html) => html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 test('an old address of a note sends its readers on, to the place they asked for', () => {
@@ -41,43 +52,39 @@ test('each public note leaves a page at its old address, and a locked one leaves
   );
 });
 
-test('each site has short addresses for its own documents, and whole ones for the other’s', async (t) => {
-  const addressesIn = async (site) => {
-    const server = await createServer({
-      configFile: false,
-      logLevel: 'silent',
-      define: site && { 'import.meta.env.VITE_SITE': JSON.stringify(site) },
-      server: { middlewareMode: true, hmr: false, ws: false, watch: null },
-      optimizeDeps: { noDiscovery: true, include: [] },
-    });
-    t.after(() => server.close());
-    const { articlePath, listingUrl, slugFromLocation } =
-      await server.ssrLoadModule('/src/content/urls.ts');
-    return {
-      post: articlePath('blog', 'moments'),
-      note: articlePath('notes', 'source/a note'),
-      notes: listingUrl('notes'),
-      slug: slugFromLocation('notes', { pathname: '/source/a%20note/', search: '' }),
-    };
+test('each site has short addresses for its own documents, and whole ones for the others’', async (t) => {
+  const addressesOn = async (site) => {
+    const urls = await moduleOn(t, site, '/src/content/urls.ts');
+    return [
+      urls.articlePath('blog', 'moments'),
+      urls.articlePath('notes', 'source/a note'),
+      urls.listingUrl('notes'),
+      urls.absoluteUrl('/'),
+    ];
   };
-  assert.deepEqual(await addressesIn('wiki'), {
-    post: 'https://nymphilia.com/blog/moments/',
-    note: '/source/a%20note/',
-    notes: '/',
-    slug: 'source/a note',
-  });
-  const { post, note, notes } = await addressesIn();
-  assert.deepEqual(
-    [post, note, notes],
-    [
-      '/blog/moments/',
-      'https://wiki.nymphilia.com/source/a%20note/',
-      'https://wiki.nymphilia.com/',
-    ],
-  );
+  const [blog, wiki] = ['https://blog.nymphilia.com/', 'https://wiki.nymphilia.com/'];
+  const note = 'source/a%20note/';
+  assert.deepEqual(await addressesOn('home'), [
+    blog + 'moments/',
+    wiki + note,
+    wiki,
+    'https://nymphilia.com/',
+  ]);
+  assert.deepEqual(await addressesOn('blog'), ['/moments/', wiki + note, wiki, blog]);
+  assert.deepEqual(await addressesOn('wiki'), [blog + 'moments/', '/' + note, '/', wiki]);
 });
 
-test('every page opens in the theme last chosen on either site', () => {
+test('every page names its script from the root, where a document’s page finds it too', () => {
+  for (const page of pages) {
+    const [, script] = read(page).match(/<script type="module" src="([^"]+)"><\/script>/);
+    assert.match(script, /^\/(?!\/)/, page);
+    // The blog and the wiki have a root of their own (scripts/side-site.mjs).
+    const [root] = page.match(/^(?:blog|wiki)\//) ?? [''];
+    assert.ok(existsSync(new URL('../' + root + script.slice(1), import.meta.url)), page);
+  }
+});
+
+test('every page opens in the theme last chosen on any of the sites', () => {
   const themeOf = (page, cookie, kept) => {
     const dataset = {};
     vm.runInNewContext(scriptIn(read(page)), {
@@ -86,19 +93,11 @@ test('every page opens in the theme last chosen on either site', () => {
     });
     return dataset.theme;
   };
-  for (const page of [
-    'index.html',
-    'about/index.html',
-    'admin/index.html',
-    'blog/index.html',
-    'guestbook/index.html',
-    'sky/index.html',
-    '404.html',
-    'public/offline.html',
-    'wiki/index.html',
-  ]) {
+  // It is always night at the observatory.
+  const themed = pages.filter((page) => !page.startsWith('observatory/'));
+  for (const page of [...themed, 'public/offline.html']) {
     assert.equal(themeOf(page, '', null), 'day', page);
-    assert.equal(themeOf(page, '', 'night'), 'night', `${page}: chosen before there were two`);
+    assert.equal(themeOf(page, '', 'night'), 'night', `${page}: chosen before there were others`);
     assert.equal(themeOf(page, 'a=b; alicia-sky-theme=night', null), 'night', page);
     assert.equal(themeOf(page, 'alicia-sky-theme=day; a=b', 'night'), 'day', page);
   }

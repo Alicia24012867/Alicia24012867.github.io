@@ -35,7 +35,7 @@ test('collections can be empty, absent, deleted and recreated without template f
   const root = fixture(t, {});
   const directory = path.join(root, 'notes');
   const cache = new Map();
-  const read = () => buildArticleCatalog(directory, undefined, { basePath: '/notes/', cache });
+  const read = () => buildArticleCatalog(directory, undefined, { collection: 'notes', cache });
   const empty = { articles: [], assets: new Map(), copies: new Map() };
   assert.deepEqual(read(), empty);
   mkdirSync(directory);
@@ -198,7 +198,7 @@ test('Notes derive sections from top-level folders regardless of YAML and refres
     '_private/secret.md': '# Hidden',
   });
   const cache = new Map();
-  const build = () => buildArticleCatalog(root, undefined, { basePath: '/notes/', cache });
+  const build = () => buildArticleCatalog(root, undefined, { collection: 'notes', cache });
   let catalog = build();
   const bySlug = new Map(catalog.articles.map((note) => [note.slug, note]));
   assert.equal(bySlug.get('cuda/api').section, 'cuda');
@@ -233,7 +233,7 @@ test('catalog validates article links, missing targets and unpublished targets',
     'a.md': '[Next](./nested/b.html#intro)',
     'nested/b.html': '<h2 id="intro">B</h2>',
   });
-  assert.match(buildArticleCatalog(good).articles[0].html, /href="\/blog\/nested\/b\/#intro"/);
+  assert.match(buildArticleCatalog(good).articles[0].html, /href="\/nested\/b\/#intro"/);
   const missing = fixture(t, { 'a.md': '[Missing](./missing.md)' });
   assert.throws(() => buildArticleCatalog(missing), /不存在或未发布/);
   const draft = fixture(t, {
@@ -281,10 +281,10 @@ test('backlinks are deduplicated, stay within their collection, and ignore self-
     'first.md': '[Target](target.md)\n\n[Again](target.md#heading)',
     'second.html': '<a href="?q=x&amp;post=target">Query link</a>',
     'third.md': '[Root](/notes/?post=target)',
-    'cross.md': '[Blog](/blog/?post=target)\n\n[External](https://example.com/notes/?post=target)',
+    'cross.md': '[Blog](/blog/target/)\n\n[External](https://example.com/notes/target/)',
     'draft.md': '---\ndraft: true\n---\n[Target](target.md)',
   });
-  const catalog = buildArticleCatalog(root, undefined, { basePath: '/notes/' });
+  const catalog = buildArticleCatalog(root, undefined, { collection: 'notes' });
   assert.deepEqual(catalog.articles.find((article) => article.slug === 'target').backlinks, [
     'first',
     'second',
@@ -394,20 +394,20 @@ test('watcher change sets reread only edited documents and still validate attach
 
 test('cached backlink targets follow source edits and collection base changes', (t) => {
   const root = fixture(t, {
-    'a.md': '# A\n\n[B](/notes/?post=b)',
+    'a.md': '# A\n\n<a href="/shelf/?post=b">B</a>',
     'b.md': '# B',
   });
   const cache = new Map();
   const build = (basePath, changedFiles) =>
     buildArticleCatalog(root, undefined, { cache, basePath, changedFiles });
   const incoming = (catalog) => catalog.articles.find((article) => article.slug === 'b').backlinks;
-  assert.deepEqual(incoming(build('/notes/')), ['a']);
-  assert.deepEqual(incoming(build('/blog/', new Set())), []);
-  assert.deepEqual(incoming(build('/notes/', new Set())), ['a']);
+  assert.deepEqual(incoming(build('/shelf/')), ['a']);
+  assert.deepEqual(incoming(build('/', new Set())), []);
+  assert.deepEqual(incoming(build('/shelf/', new Set())), ['a']);
   writeFileSync(path.join(root, 'a.md'), '# A\n\nNo link now.');
-  assert.deepEqual(incoming(build('/notes/', new Set(['a.md']))), []);
+  assert.deepEqual(incoming(build('/shelf/', new Set(['a.md']))), []);
   writeFileSync(path.join(root, 'a.md'), '# A\n\n[B](b.md)');
-  assert.deepEqual(incoming(build('/notes/')), ['a'], 'Standalone builds detect unreported edits');
+  assert.deepEqual(incoming(build('/shelf/')), ['a'], 'Standalone builds detect unreported edits');
 });
 
 test('discovery prunes private directories and retains nested and symlink file behavior', (t) => {

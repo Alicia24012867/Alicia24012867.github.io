@@ -11,8 +11,8 @@ import {
 } from './tracks';
 
 /**
- * `playing` once the reader turned the music on here; `paused` while it is on but waits, for a
- * press where the browser lets only a press start sound, or for reading aloud to end.
+ * `playing` once the reader turned the music on here; `paused` while it is on but waits for a
+ * press, where the browser lets only a press start sound.
  */
 export type MusicStatus = 'off' | 'playing' | 'paused';
 
@@ -23,8 +23,6 @@ export type MusicStatus = 'off' | 'playing' | 'paused';
 export interface Player {
   play(): void;
   stop(): void;
-  /** Rests the music while the page reads aloud (`true`), and brings it back after. */
-  hold(on: boolean): void;
   /** Goes to the next piece (`1`) or the one before (`-1`), as the order has them. */
   skip(step: number): void;
   /** Plays piece `index` of the list from its start. */
@@ -91,7 +89,6 @@ const listeners = new Set<() => void>();
 let player: Player | undefined;
 let loading: Promise<Player> | undefined;
 let prepared: Prepared | undefined;
-let held = false;
 // What the last press asked for while the player was still on its way.
 let pressed = false;
 
@@ -194,8 +191,6 @@ export const music = {
     status = next;
     listeners.forEach((listener) => listener());
   },
-  /** Whether the page is reading aloud. */
-  held: () => held,
   /**
    * Fetches the player as a press approaches, so it is there for the press. With the music left
    * on, it plays once here; failing that, the music is off on this page.
@@ -245,16 +240,6 @@ export const music = {
     );
   },
 };
-
-/** Rests the music while the page reads aloud; the function returned brings it back. */
-export function holdMusic() {
-  const hold = (on: boolean) => {
-    held = on;
-    player?.hold(on);
-  };
-  hold(true);
-  return () => hold(false);
-}
 
 if (playable.length) {
   // A page shown again, from the back button or from another tab, joins the music as it is now.

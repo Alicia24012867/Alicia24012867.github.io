@@ -9,82 +9,84 @@ import {
   slugFromLocation,
 } from '../src/content/urls.ts';
 import { contentPageMeta } from '../src/content/meta.ts';
-import { decodeSlug, encodeSlug } from '../src/config/sharing.mjs';
+import { addressOf, decodeSlug, encodeSlug, pageName } from '../src/config/sharing.mjs';
 
 test('articles use their own static address while list filters stay in the query string', () => {
-  assert.equal(articlePath('blog', 'test'), '/blog/test/');
+  // Posts and notes are on sites of their own, so the homepage names them by whole addresses.
+  assert.equal(articlePath('blog', 'test'), 'https://blog.nymphilia.com/test/');
   assert.equal(
     articlePath('notes', 'nested/中文 note'),
     'https://wiki.nymphilia.com/nested/%E4%B8%AD%E6%96%87%20note/',
-    'A note is on the wiki, a site of its own',
   );
-  for (const [collection, base] of [
-    ['blog', '/blog/'],
-    ['notes', '/'],
-  ]) {
+  for (const collection of ['blog', 'notes']) {
     for (const query of ['stream', '站点记录', ' C++ & GPU? #1 / 100% ', '']) {
       const reader = new URL(
         articleUrl(collection, 'nested/中文 note', query),
-        'https://example.com' + base,
+        'https://nymphilia.com/',
       );
-      assert.equal(reader.pathname, base + 'nested/%E4%B8%AD%E6%96%87%20note/');
+      assert.equal(reader.pathname, '/nested/%E4%B8%AD%E6%96%87%20note/');
       assert.equal(queryFromSearch(reader.search), query);
       assert.equal(reader.searchParams.has('post'), false);
       reader.hash = '#section-heading';
       const back = new URL(listingUrl(collection, queryFromSearch(reader.search)), reader);
-      assert.equal(back.pathname, base);
+      assert.equal(back.pathname, '/');
       assert.equal(queryFromSearch(back.search), query);
       assert.equal(back.hash, '');
       const next = new URL(
         articleUrl(collection, 'another', queryFromSearch(reader.search)),
         reader,
       );
-      assert.equal(next.pathname, base + 'another/');
+      assert.equal(next.pathname, '/another/');
       assert.equal(queryFromSearch(next.search), query);
     }
   }
 });
 
 test('filters and sorting stay in the address without trusting external return URLs', () => {
-  assert.equal(articleUrl('blog', 'test', '', 'oldest'), '/blog/test/?sort=oldest');
-  assert.equal(listingUrl('blog', 'gpu'), '/blog/?q=gpu');
+  const blog = 'https://blog.nymphilia.com/';
+  assert.equal(articleUrl('blog', 'test', '', 'oldest'), blog + 'test/?sort=oldest');
+  assert.equal(listingUrl('blog', 'gpu'), blog + '?q=gpu');
   assert.equal(
     listingUrl('notes', queryFromSearch('?post=test&returnTo=https://external.invalid/')),
     'https://wiki.nymphilia.com/',
   );
   const query = 'https://external.invalid/?post=other#fragment';
-  const kept = new URL(listingUrl('blog', query), 'https://example.com/blog/test/');
-  assert.equal(kept.origin, 'https://example.com');
-  assert.equal(kept.pathname, '/blog/');
+  const kept = new URL(listingUrl('blog', query));
+  assert.equal(kept.origin + '/', blog);
+  assert.equal(kept.pathname, '/');
   assert.equal(queryFromSearch(kept.search), query);
   assert.equal(kept.hash, '');
 });
 
 test('the static path decides the document while ?post= links keep working', () => {
-  assert.equal(slugFromLocation('blog', { pathname: '/blog/moments/', search: '' }), 'moments');
-  assert.equal(
-    slugFromLocation('notes', { pathname: '/source/ta_timestep_control/', search: '' }, '/'),
-    'source/ta_timestep_control',
-  );
-  assert.equal(
-    slugFromLocation('notes', { pathname: '/source/%E4%B8%AD%E6%96%87/', search: '' }, '/'),
-    'source/中文',
-  );
-  assert.equal(slugFromLocation('notes', { pathname: '/', search: '' }, '/'), undefined);
-  assert.equal(slugFromLocation('notes', { pathname: '/', search: '?post=old' }, '/'), 'old');
-  assert.equal(slugFromLocation('blog', { pathname: '/blog/', search: '' }), undefined);
-  assert.equal(
-    slugFromLocation('blog', { pathname: '/blog/', search: '?post=legacy&q=gpu' }),
-    'legacy',
-  );
-  assert.equal(
-    slugFromLocation('blog', { pathname: '/blog/moments/', search: '?post=other' }),
-    'moments',
-  );
-  assert.equal(slugFromLocation('notes', { pathname: '/blog/moments/', search: '' }), undefined);
-  assert.equal(slugFromLocation('blog', { pathname: '/blog/%E0%A4%A/', search: '' }), undefined);
-  assert.equal(absoluteUrl('/blog/moments/'), 'https://nymphilia.com/blog/moments/');
+  const slugAt = (pathname, search = '') => slugFromLocation('blog', { pathname, search }, '/');
+  assert.equal(slugAt('/moments/'), 'moments');
+  assert.equal(slugAt('/source/ta_timestep_control/'), 'source/ta_timestep_control');
+  assert.equal(slugAt('/source/%E4%B8%AD%E6%96%87/'), 'source/中文');
+  assert.equal(slugAt('/'), undefined);
+  assert.equal(slugAt('/', '?post=legacy&q=gpu'), 'legacy');
+  assert.equal(slugAt('/moments/', '?post=other'), 'moments');
+  assert.equal(slugAt('/%E0%A4%A/'), undefined);
+  // On the homepage, which has no documents, no path is one.
+  assert.equal(slugFromLocation('blog', { pathname: '/moments/', search: '' }), undefined);
+  assert.equal(absoluteUrl('/about/'), 'https://nymphilia.com/about/');
 });
+
+test('a document has one name, and an address that depends on where it is read', () => {
+  const name = pageName('blog', 'nested/中文 note');
+  assert.equal(name, '/blog/nested/%E4%B8%AD%E6%96%87%20note/');
+  const path = 'nested/%E4%B8%AD%E6%96%87%20note/';
+  assert.equal(addressOf(name, 'blog'), '/' + path);
+  assert.equal(addressOf(name, 'wiki'), 'https://blog.nymphilia.com/' + path);
+  assert.equal(addressOf(name), 'https://blog.nymphilia.com/' + path);
+  assert.equal(addressOf('/notes/?q=x', 'wiki'), '/?q=x');
+  assert.equal(addressOf('/notes/a/#b', 'blog'), 'https://wiki.nymphilia.com/a/#b');
+  assert.equal(addressOf('/guestbook/'), '/guestbook/');
+  assert.equal(addressOf('/guestbook/', 'blog'), 'https://nymphilia.com/guestbook/');
+  // Only the two collections have sites of their own.
+  assert.equal(addressOf('/blogs/'), '/blogs/');
+});
+
 test('both addresses of one document share its canonical and card', () => {
   const summary = {
     slug: 'nested/中文 note',
@@ -100,14 +102,14 @@ test('both addresses of one document share its canonical and card', () => {
     readingMinutes: 2,
     hasMath: false,
     share: {
-      path: '/blog/nested/中文 note/',
+      path: '/nested/中文 note/',
       image: '/images/share/blog/nested/中文 note.abc.jpg',
     },
   };
   const titles = {
-    listing: 'Blog · Alicia',
-    missing: 'Post not found · Alicia Blog',
-    suffix: ' · Alicia Blog',
+    listing: 'Alicia’s Blog',
+    missing: 'Not here yet · Alicia’s Blog',
+    suffix: ' · Alicia’s Blog',
   };
   const options = {
     section: 'blog',
@@ -120,9 +122,9 @@ test('both addresses of one document share its canonical and card', () => {
   const meta = contentPageMeta(options);
   assert.deepEqual(meta, {
     type: 'article',
-    title: 'A < B · Alicia Blog',
+    title: 'A < B · Alicia’s Blog',
     description: 'Summary',
-    canonical: 'https://example.com/blog/nested/%E4%B8%AD%E6%96%87%20note/',
+    canonical: 'https://blog.nymphilia.com/nested/%E4%B8%AD%E6%96%87%20note/',
     image: 'https://example.com/images/share/blog/nested/%E4%B8%AD%E6%96%87%20note.abc.jpg',
     imageAlt: 'Share card for A < B',
   });
@@ -140,9 +142,9 @@ test('both addresses of one document share its canonical and card', () => {
     }),
     {
       type: 'website',
-      title: 'Blog · Alicia',
+      title: 'Alicia’s Blog',
       description: 'List description',
-      canonical: 'https://example.com/blog/',
+      canonical: 'https://blog.nymphilia.com/',
     },
   );
   assert.deepEqual(
@@ -155,14 +157,10 @@ test('both addresses of one document share its canonical and card', () => {
     }),
     {
       type: 'website',
-      title: 'Post not found · Alicia Blog',
+      title: 'Not here yet · Alicia’s Blog',
       description: 'List description',
-      canonical: 'https://example.com/blog/',
+      canonical: 'https://blog.nymphilia.com/',
     },
-  );
-  assert.equal(
-    contentPageMeta({ ...options, origin: undefined }).canonical,
-    'https://nymphilia.com/blog/nested/%E4%B8%AD%E6%96%87%20note/',
   );
   assert.equal(
     contentPageMeta({ ...options, summary: { ...summary, share: undefined } }).image,
@@ -178,15 +176,9 @@ test('slug paths decode what they encode and reject malformed escapes', () => {
 });
 
 test('explicit index documents resolve like their directory addresses', () => {
-  for (const [collection, base] of [
-    ['blog', '/blog/'],
-    ['notes', '/'],
-  ]) {
-    const slugAt = (pathname, search = '') =>
-      slugFromLocation(collection, { pathname: base + pathname, search }, base);
-    assert.equal(slugAt('index.html'), undefined);
-    assert.equal(slugAt('nested/post/index.html'), 'nested/post');
-    assert.equal(slugAt('index.html', '?post=legacy'), 'legacy');
-    assert.equal(slugAt('literal%2520name/'), 'literal%20name');
-  }
+  const slugAt = (pathname, search = '') => slugFromLocation('notes', { pathname, search }, '/');
+  assert.equal(slugAt('/index.html'), undefined);
+  assert.equal(slugAt('/nested/post/index.html'), 'nested/post');
+  assert.equal(slugAt('/index.html', '?post=legacy'), 'legacy');
+  assert.equal(slugAt('/literal%2520name/'), 'literal%20name');
 });

@@ -1,5 +1,5 @@
 import { decodeSlug, shareBases, sharePath } from '../config/sharing.mjs';
-import { blogFeed } from '../config/feeds.mjs';
+import { published, site } from '../config/sites.mjs';
 import type { ArticleSort } from './sort';
 
 export type Collection = keyof typeof shareBases;
@@ -17,8 +17,8 @@ const filterSearch = (query = '', sort: ArticleSort = 'newest') => {
   return params.length ? '?' + params.join('&') : '';
 };
 
-/** Independent static address of one document, for example /blog/moments/. A note's is on the
- * wiki, and to every other site it is whole. */
+/** Independent static address of one document: /moments/ on the blog itself, and whole from any
+ * other site. */
 export const articlePath = (collection: Collection, slug: string) =>
   sharePath(collectionBase[collection], slug);
 
@@ -52,5 +52,5 @@ export function slugFromLocation(
 }
 
 /** Canonical links keep the production origin even in local previews. */
-export const absoluteUrl = (path: string, origin: string = blogFeed.siteUrl) =>
+export const absoluteUrl = (path: string, origin: string = published[site]) =>
   new URL(path, origin).href;

@@ -1,10 +1,10 @@
 # The album
 
-Visit `/blog/moments/#album`. The painting stays still while a canvas draws the boat, reflection, gulls, petals and sunlight ([coverScene.ts](../web/src/blog/coverScene.ts)). In the night theme it is another painting of the same place, [summer-night.webp](../web/src/blog/summer-night.webp): the lighthouse turns its beam, the boat carries a lantern, and the moon over the water has tonight’s real phase. The scene pauses offscreen or when requested, and honours reduced motion. New photos in the Moments post automatically join the album. The photo links use the date heading and image alt text to find the photograph. Keep that pair unique and stable so saved links continue to work after reordering.
+Visit `https://blog.nymphilia.com/moments/#album`. The painting stays still while a canvas draws the boat, reflection, gulls, petals and sunlight ([coverScene.ts](../web/blog/coverScene.ts)). In the night theme it is another painting of the same place, [summer-night.webp](../web/src/postcard/summer-night.webp): the lighthouse turns its beam, the boat carries a lantern, and the moon over the water has tonight’s real phase. The scene pauses offscreen or when requested, and honours reduced motion. New photos in the Moments post automatically join the album. The photo links use the date heading and image alt text to find the photograph. Keep that pair unique and stable so saved links continue to work after reordering.
 
 ## Artwork
 
-The built-in ImageGen tool made the [summer coast](../web/src/blog/summer.webp), and Sharp encoded it as WebP. [night.py](../web/scripts/night.py) makes the night painting of it from the day painting. After changing the coast, look over the moon, the lamp and the horizon at the top of the script, run `python3 scripts/night.py` in `web/`, and keep the same places in `cover.css` and `coverScene.ts`.
+The built-in ImageGen tool made the [summer coast](../web/src/postcard/summer.webp), and Sharp encoded it as WebP. [night.py](../web/scripts/night.py) makes the night painting of it from the day painting. After changing the coast, look over the moon, the lamp and the horizon at the top of the script, run `python3 scripts/night.py` in `web/`, and keep the same places in `web/blog/cover.css` and `coverScene.ts`.
 
 ### Original prompt
 

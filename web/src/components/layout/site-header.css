@@ -151,8 +151,3 @@
     width: 32px;
   }
 }
-@media (max-width: 350px) {
-  .music-control ~ .search-button {
-    display: none;
-  }
-}

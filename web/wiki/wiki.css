@@ -1,20 +1,5 @@
 /* The wiki: the paper, the colours and the letters of the homepage, and little else. */
 
-/* Two names in the header: the first goes home, the second to the contents. */
-.wiki-brand {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  margin-right: auto;
-}
-.wiki-name {
-  color: var(--muted);
-  font: italic 400 19px / 1.3 var(--font-display);
-  transition: color 0.2s;
-}
-.wiki-name:hover {
-  color: var(--blue-strong);
-}
 /* On a phone, a way to the search in place of its field. */
 .wiki-find {
   display: none;
@@ -97,8 +82,7 @@
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.wiki-foot > p > a,
-.wiki .missing-article p a {
+.wiki-foot > p > a {
   color: var(--blue-strong);
   text-decoration: underline;
   text-underline-offset: 4px;

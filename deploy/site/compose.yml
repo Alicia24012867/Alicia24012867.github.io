@@ -1,6 +1,6 @@
 # The blog API, in /srv/site/compose.yml on the server. CI hands over each image of server/ and
 # /srv/site/bin/image tags it nymphilia/blog-api:live before starting it. Caddy, on the same
-# network, sends it everything under nymphilia.com/api/.
+# network, sends it everything under blog.nymphilia.com/api/.
 #
 # Secrets stay in /srv/site/api/.env, which only the server has:
 #
@@ -23,7 +23,7 @@ services:
         required: false
     environment:
       BLOG_LISTEN: 0.0.0.0:8080
-      BLOG_SITE_ORIGIN: https://nymphilia.com
+      BLOG_SITE_ORIGIN: https://blog.nymphilia.com
       BLOG_OIDC_ISSUER: https://auth.nymphilia.com
       BLOG_OIDC_CLIENT_ID: blog
       BLOG_DATA_DIR: /data

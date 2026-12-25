@@ -1,6 +1,5 @@
 import path from 'node:path';
-import { sharePath } from '../../src/config/sharing.mjs';
-import { homeUrl, wikiUrl } from '../../src/config/sites.mjs';
+import { addressOf, sharePath } from '../../src/config/sharing.mjs';
 import { slugFromFile } from './text.mjs';
 
 /** Other pages can read the static address; the parser keeps ?post= links working. */
@@ -11,26 +10,15 @@ function queryTarget(value) {
   return target ? { target, params, hash } : undefined;
 }
 
-// The pages of the homepage's site that a note may name from the root.
-const homePages = /^\/(?:blog|about|guestbook|observatory|sky)\//;
-const notesRoot = '/notes/';
-
-/**
- * A path from the root names a page as if posts and notes were still one site: /notes/… is on
- * the wiki, and the pages above are at home. From the other of the two, it gets the whole address.
- */
-function fromRoot(value, basePath) {
-  const inPosts = basePath === '/blog/';
-  if (value.startsWith(notesRoot))
-    return (inPosts ? wikiUrl : basePath) + value.slice(notesRoot.length);
-  return !inPosts && homePages.test(value) ? homeUrl + value.slice(1) : value;
-}
+// The pages that a document may name from the root, as if the sites were one (addressOf).
+const pages = /^\/(?:blog|notes|about|guestbook|observatory|sky)\//;
+const siteOf = { blog: 'blog', notes: 'wiki' };
 
 export function createReferenceResolver(
   filename,
   resolveAsset,
   onArticleLink,
-  basePath = '/blog/',
+  { collection = 'blog', basePath = '/' } = {},
 ) {
   return (value, image = false) => {
     if (!value || /^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(value)) return value;
@@ -47,7 +35,8 @@ export function createReferenceResolver(
       );
     }
     // Root-relative paths already resolve from the site root at any page depth.
-    if (value.startsWith('/')) return image ? value : fromRoot(value, basePath);
+    if (value.startsWith('/'))
+      return !image && pages.test(value) ? addressOf(value, siteOf[collection]) : value;
     const match = /^([^?#]*)([?#].*)?$/.exec(value);
     if (!match || !match[1]) return value;
     let decoded;

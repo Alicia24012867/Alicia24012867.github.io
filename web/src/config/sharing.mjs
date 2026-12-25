@@ -1,11 +1,18 @@
-import { homeUrl, inWiki, wikiUrl } from './sites.mjs';
+import { blogUrl, homeUrl, site, wikiUrl } from './sites.mjs';
 
-// Static share addresses stay identical in the site, the build and the content pipeline.
-// Every published document lives at <base><slug>/ instead of a query parameter: a post on the
-// homepage's site, a note on the wiki. To the other of the two, its base is a whole address.
-export const shareBases = inWiki
-  ? { blog: `${homeUrl}blog/`, notes: '/' }
-  : { blog: '/blog/', notes: wikiUrl };
+// Static share addresses stay identical in the sites, the builds and the content pipeline.
+// Every published document lives at <base><slug>/ instead of a query parameter.
+
+/**
+ * Where the posts and the notes are, seen from one of the sites: at the root of their own, and at
+ * a whole address from any other.
+ * @param {typeof site} from
+ */
+const basesFrom = (from) => ({
+  blog: from === 'blog' ? '/' : blogUrl,
+  notes: from === 'wiki' ? '/' : wikiUrl,
+});
+export const shareBases = basesFrom(site);
 
 /** @param {string} slug */
 export const encodeSlug = (slug) =>
@@ -31,3 +38,22 @@ export function decodeSlug(path) {
 
 /** @param {string} basePath @param {string} slug */
 export const sharePath = (basePath, slug) => basePath + encodeSlug(slug) + '/';
+
+/**
+ * A document's name, for example /blog/moments/, as if the sites were one. Its comments, its stamp
+ * and the blog API know it by this name, whatever address its page has.
+ * @param {keyof typeof shareBases} collection
+ * @param {string} slug
+ */
+export const pageName = (collection, slug) => sharePath(`/${collection}/`, slug);
+
+/**
+ * Where the page of a name is, seen from one of the sites: /blog/moments/ on the blog, /notes/… on
+ * the wiki, and any other, such as /about/, on the homepage's.
+ * @param {string} name
+ */
+export function addressOf(name, from = site) {
+  const [, collection, rest] = /^\/(blog|notes)\/(.*)$/s.exec(name) ?? [];
+  if (collection) return basesFrom(from)[/** @type {'blog' | 'notes'} */ (collection)] + rest;
+  return from === 'home' ? name : homeUrl + name.slice(1);
+}

@@ -1,9 +1,9 @@
 # 服务器部署
 
-nymphilia.com、wiki.nymphilia.com 和 auth.nymphilia.com 由 VPS（`ssh nyc`）上的 Caddy 提供。每次推送 `main`：
+nymphilia.com、blog.nymphilia.com、wiki.nymphilia.com 和 auth.nymphilia.com 由 VPS（`ssh nyc`）上的 Caddy 提供。每次推送 `main`：
 
-- **网站**：GitHub Actions 构建后，同时发布到这台服务器和 GitHub Pages。主页和 wiki 在同一次构建里，wiki 是其中的 `wiki/` 文件夹，所以总是一起上线、一起回滚。GitHub Pages 留作主页的备用：把域名解析改回 GitHub 的地址，就回到 GitHub Pages；wiki 只在这台服务器上。
-- **博客后端**（`server/`，用 Rust 写，见 [docs/backend/](../docs/backend/README.md)）：有 `server/Dockerfile` 之后，`server/` 有改动时，Actions 运行 `cargo test`、构建镜像，再用接口测试（[docs/api/](../docs/api/README.md)）检查镜像，全部通过才交给服务器。新镜像健康才上线，否则自动退回上一版。Caddy 把 `nymphilia.com/api/` 下的请求都转给它。
+- **网站**：GitHub Actions 构建后，同时发布到这台服务器和 GitHub Pages。主页、博客和 wiki 在同一次构建里，后两个是其中的 `blog/` 和 `wiki/` 文件夹，所以三个站总是一起上线、一起回滚。GitHub Pages 留作主页的备用：把域名解析改回 GitHub 的地址，就回到 GitHub Pages；博客和 wiki 只在这台服务器上。
+- **博客后端**（`server/`，用 Rust 写，见 [docs/backend/](../docs/backend/README.md)）：有 `server/Dockerfile` 之后，`server/` 有改动时，Actions 运行 `cargo test`、构建镜像，再用接口测试（[docs/api/](../docs/api/README.md)）检查镜像，全部通过才交给服务器。新镜像健康才上线，否则自动退回上一版。Caddy 把 `blog.nymphilia.com/api/` 下的请求都转给它。
 
 登录服务 auth.nymphilia.com 有自己的仓库 [Alicia24012867/auth](https://github.com/Alicia24012867/auth)，它的容器、Caddy 配置和发布说明都在那里。它的镜像也由这里的 `deploy`、`image` 和 `activate` 接收和上线。
 
@@ -16,7 +16,7 @@ nymphilia.com、wiki.nymphilia.com 和 auth.nymphilia.com 由 VPS（`ssh nyc`）
 | `deploy/site/image`            | `/srv/site/bin/image`             | 接收一个服务的镜像，检查、载入后交给 `activate`       |
 | `deploy/site/activate`         | `/srv/site/bin/activate`          | 列出保留的网站发布或服务镜像，或切换到其中一个        |
 | `deploy/site/go-live`          | `/srv/site/bin/go-live`           | 域名指向服务器后运行，换上正式证书                    |
-| `deploy/caddy/nymphilia.caddy` | `/srv/proxy/conf/nymphilia.caddy` | 主页和 wiki 的 Caddy 配置                             |
+| `deploy/caddy/nymphilia.caddy` | `/srv/proxy/conf/nymphilia.caddy` | 主页、博客和 wiki 的 Caddy 配置                       |
 | `deploy/site/compose.yml`      | `/srv/site/compose.yml`           | 博客后端的容器 `blog-api`                             |
 
 网站和登录服务的 Caddy 配置都由同目录的 `Caddyfile` 引入（`import`）。这些文件改动后不会自动同步，需要手动复制到服务器，再重新加载 Caddy：
@@ -42,17 +42,16 @@ ssh nyc docker exec caddy caddy reload --config /etc/caddy/Caddyfile
    - 新增 `auth` 的 A 记录，指向 `107.170.11.167`。
 2. 运行 `ssh nyc /srv/site/bin/go-live`。已经指过来的域名换上正式证书，Caddy 在一分钟内取得；还没指过来的，它会说明原因，改好后再运行一次即可。
 
-要切回 GitHub Pages，把网站的两条记录改回原样：4 条 A 记录 `185.199.108.153` 到 `185.199.111.153`，`www` 的 CNAME 指向 `alicia24012867.github.io`。auth.nymphilia.com 只在这台服务器上。
+要切回 GitHub Pages，把网站的两条记录改回原样：4 条 A 记录 `185.199.108.153` 到 `185.199.111.153`，`www` 的 CNAME 指向 `alicia24012867.github.io`。博客、wiki 和 auth.nymphilia.com 只在这台服务器上。
 
-## 让 wiki.nymphilia.com 上线
+## 让 blog.nymphilia.com 上线
 
-只需做一次，按这个顺序：
+只需做一次。博客原来在 `nymphilia.com/blog/`，新旧地址要在同一时刻交接，所以 Caddy 的配置分两次放：
 
-1. 在 Cloudflare 新增 `wiki` 的 A 记录，指向 `107.170.11.167`，保持“仅 DNS”（灰色云朵）。
-2. `dig +short @pat.ns.cloudflare.com wiki.nymphilia.com` 返回这个地址后（直接问 Cloudflare，本地的 DNS 可能还记着旧答案），把 `deploy/caddy/nymphilia.caddy` 复制到服务器并重新加载 Caddy（命令见上）。Caddy 在一分钟内取得证书。
-3. 推送 `main`。新的发布里有 `wiki/`，网站随即出现；主页上旧的 `/notes/` 地址从这时起转到 wiki。
-
-域名和证书要在推送之前准备好，否则旧地址会把读者带到一个打不开的网站。推送之前打开 wiki.nymphilia.com，看到的是空白的 404，这是正常的。
+1. 在 Cloudflare 新增 `blog` 的 A 记录，指向 `107.170.11.167`，保持“仅 DNS”（灰色云朵）。
+2. `dig +short @pat.ns.cloudflare.com blog.nymphilia.com` 返回这个地址后（直接问 Cloudflare，本地的 DNS 可能还记着旧答案），先放一份过渡用的配置并重新加载 Caddy：在线上那份之外，多出 `blog.nymphilia.com` 这一段，以及 `/blog/` 和两个订阅源的转发，转发只在服务器的发布里有 `blog/sw.js` 时生效（只有博客独立成站以后的发布才有）。Caddy 在一分钟内取得证书，旧地址暂时照旧。
+3. 推送 `main`，等新的发布上线（`ssh nyc readlink /srv/site/public/current` 换成新的提交号）。从这一刻起，旧的 `/blog/` 地址和两个订阅源都转到 blog.nymphilia.com。
+4. 把仓库里的 `deploy/caddy/nymphilia.caddy` 和 `deploy/site/compose.yml` 复制到服务器并重新加载 Caddy（命令见上），转发的条件随之去掉。
 
 不推送也能检查配置写得对不对，这条命令只读取文件，不改动服务器：
 
@@ -62,7 +61,7 @@ ssh nyc docker exec -i caddy caddy adapt --config - --adapter caddyfile < deploy
 
 ## 网站的发布如何到达服务器
 
-1. Actions 的构建把 `web/dist` 和 `web/dist-private` 打包成一个 tar：`public/` 是公开的网站文件（其中的 `wiki/` 是 wiki.nymphilia.com 的根目录），`private/` 是私密文章的明文和附件，只给博客后端读（格式见 [docs/api/README.md](../docs/api/README.md#私有目录)）。工作流不列出包里的文件名，因为 Actions 的日志是公开的。
+1. Actions 的构建把 `web/dist` 和 `web/dist-private` 打包成一个 tar：`public/` 是公开的网站文件（其中的 `blog/` 和 `wiki/` 分别是 blog.nymphilia.com 和 wiki.nymphilia.com 的根目录），`private/` 是私密文章的明文和附件，只给博客后端读（格式见 [docs/api/README.md](../docs/api/README.md#私有目录)）。工作流不列出包里的文件名，因为 Actions 的日志是公开的。
 2. 用部署密钥连到服务器。私钥只存在仓库的 Actions secret `VPS_DEPLOY_KEY` 中；服务器的 `~/.ssh/authorized_keys` 用 `restrict,command="/srv/site/bin/deploy"` 限制这把钥匙：只能交付网站发布（`receive`）和服务镜像（`image`），不能登录，也不能做别的事。登录服务的仓库用自己的一把，命令写作 `/srv/site/bin/deploy auth`，只能交付登录服务的镜像。工作流里写着服务器的主机密钥，不会连到冒充的服务器。
 3. `receive` 只接受普通文件和文件夹，路径必须在 `public/` 或 `private/` 里，不能有链接或 `..`；包不能超过 1 GiB，`public/` 必须有 `index.html` 和 `404.html`。
 4. 新版本解包到 `/srv/site/public/<时间>-<提交号>/`，再把 `/srv/site/public/current` 指过去。切换是一步完成的：读者要么看到旧版，要么看到新版。`private/` 同理，放在 `/srv/site/private/`，只有所有者可读，不在 Caddy 能看到的目录里；它先于 `public/` 切换，新页面上线时，它要的私密文章已经在了。`blog-api` 以只读方式看到 `/srv/site/private`，读 `/private/current`。
@@ -103,13 +102,13 @@ ssh nyc /srv/site/bin/activate auth <40 位提交号>      # 切回这一个；�
 
 ## Caddy 的规则
 
-主页和 wiki 用同一套规则，登录服务的在它自己的仓库里：
+主页、博客和 wiki 用同一套规则，登录服务的在它自己的仓库里：
 
 - `/assets/` 里的文件名带内容哈希，缓存一年（`immutable`）。
 - 页面、`sw.js`、清单、订阅源、sitemap、`robots.txt` 和加密文章的钥匙串（`/locked/`）每次都向服务器确认（`no-cache`），发布后读者立刻看到新版。
 - 字体和图片沿用 GitHub Pages 的 10 分钟缓存。
 - 未知地址显示各自网站的 `404.html`，状态码保持 404。
-- `nymphilia.com/wiki/` 下的地址跳转到 wiki.nymphilia.com，那里才是它们的正式地址。旧的 `/notes/` 不用在这里写规则：构建时在每个旧地址留了转发页。
+- `nymphilia.com/blog/` 和 `/wiki/` 下的地址，以及原来的 `/rss.xml`、`/atom.xml`，永久跳转到 blog.nymphilia.com 和 wiki.nymphilia.com 上对应的地址，查询参数保留。旧的 `/notes/` 不用在这里写规则：构建时在每个旧地址留了转发页。
 - 所有响应带 HSTS；页面和文件还带 `Access-Control-Allow-Origin: *`，与 GitHub Pages 相同。`www.nymphilia.com` 和 `http://` 一步跳转到 `https://nymphilia.com`。
-- `/api/` 下的请求都转给容器 `blog-api` 的 8080 端口。它的回答不带 `Access-Control-Allow-Origin`（只给本站的页面用），缓存规则由后端自己定。后端没在运行时，回答 503 和一段 JSON 错误，与接口约定里的错误格式相同。
+- `blog.nymphilia.com/api/` 下的请求都转给容器 `blog-api` 的 8080 端口。它的回答不带 `Access-Control-Allow-Origin`（只给本站的页面用），缓存规则由后端自己定。后端没在运行时，回答 503 和一段 JSON 错误，与接口约定里的错误格式相同。
 - 支持 zstd 和 gzip 压缩、分段下载（音乐、字体）。

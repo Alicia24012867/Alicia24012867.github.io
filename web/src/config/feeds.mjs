@@ -1,8 +1,11 @@
+import { published } from './sites.mjs';
+
 // Canonical production URLs stay stable in local previews and feed readers.
 export const blogFeed = {
-  siteUrl: 'https://nymphilia.com/',
-  // Feed identities survive the domain migration; public links use siteUrl.
-  idBaseUrl: 'https://alicia24012867.github.io/',
+  siteUrl: published.blog,
+  // The posts keep the names they had in the first feed, through every move: a reader that has
+  // read one does not find it new again. Public links use siteUrl.
+  idBaseUrl: 'https://alicia24012867.github.io/blog/',
   title: 'Alicia · Blog',
   description: 'Code, learning, and little discoveries worth sharing.',
   author: 'Alicia',

@@ -5,7 +5,7 @@ import { useCommentWidget } from '../../hooks/useCommentWidget';
 import { useNearLoad } from '../../hooks/useNearLoad';
 import ThreadWaiting from '../../comments/ThreadWaiting';
 import { commentIdentity } from './comments';
-import type { Collection } from '../urls';
+import { articlePath, type Collection } from '../urls';
 
 type Props = { collection: Collection; slug: string };
 
@@ -38,7 +38,7 @@ function SiteComments({ collection, slug }: Props) {
           <Thread
             key={path}
             thread={path}
-            back={`${path}#comments`}
+            back={`${articlePath(collection, slug)}#comments`}
             words={{
               noun: 'comment',
               send: 'Post',

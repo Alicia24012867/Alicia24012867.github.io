@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { features } from '../config/features';
-import { inWiki } from '../config/sites.mjs';
+import { site } from '../config/sites.mjs';
 import { contentPageMeta } from './meta';
 import { unlistedSummary } from './locked/unlisted';
 import { slugFromLocation, type Collection } from './urls';
@@ -17,7 +17,7 @@ type Locked = typeof import('./locked/LockedArticle').default;
 // The page that opens locked documents loads only for them: with the blog API, signing in
 // opens them; before it, and on the wiki, which has no such API, a password does.
 const loadLocked = (): Promise<{ default: Locked }> =>
-  features.private && !inWiki
+  features.private && site === 'blog'
     ? import('./locked/PrivateArticle')
     : import('./locked/LockedArticle');
 
@@ -30,7 +30,6 @@ export default function ContentPage({
   bySlug,
   titles,
   description,
-  origin,
   Layout,
   Listing,
   Loading,
@@ -44,8 +43,6 @@ export default function ContentPage({
     bySlug: ReadonlyMap<string, ArticleSummary>;
     titles: { listing: string; missing: string; suffix: string };
     description: string;
-    /** Where the site is published, if not at the homepage's address. */
-    origin?: string;
     Layout: ComponentType<{ reading: boolean; children: ReactNode }>;
     Listing: ComponentType;
     Missing: ComponentType;
@@ -56,7 +53,7 @@ export default function ContentPage({
     [slug, bySlug, section],
   );
   // Both addresses of one document share the same title, canonical and share card.
-  usePageMeta(contentPageMeta({ section, slug, summary, titles, description, origin }));
+  usePageMeta(contentPageMeta({ section, slug, summary, titles, description }));
   return (
     <Layout reading={Boolean(slug)}>
       {!slug ? (

@@ -1,6 +1,6 @@
-# nymphilia.com and wiki.nymphilia.com: the two built sites, unpacked together by
-# /srv/site/bin/receive. The Caddyfile in /srv/proxy/conf imports this file beside the git, cloud
-# and vpn sites.
+# nymphilia.com, blog.nymphilia.com and wiki.nymphilia.com: the three built sites, unpacked
+# together by /srv/site/bin/receive, so that they change in the same step. The Caddyfile in
+# /srv/proxy/conf imports this file beside the git, cloud and vpn sites.
 (secure_headers) {
 	header {
 		Strict-Transport-Security "max-age=31556952"
@@ -41,7 +41,31 @@
 	}
 }
 
+# On from /blog/… or /wiki/… to the site of that name, which lies in this folder of the build.
+(own_site) {
+	redir /{args[0]} https://{args[0]}.nymphilia.com/ permanent
+	handle_path /{args[0]}/* {
+		import site_headers
+		redir https://{args[0]}.nymphilia.com{uri} permanent
+	}
+}
+
 nymphilia.com {
+	encode zstd gzip
+
+	# The posts were pages of this site, in /blog/, and the feeds were beside them.
+	import own_site blog
+	import own_site wiki
+	redir /rss.xml https://blog.nymphilia.com/rss.xml permanent
+	redir /atom.xml https://blog.nymphilia.com/atom.xml permanent
+
+	handle {
+		import built_site /srv/site/public/current
+	}
+	import missing_page /srv/site/public/current
+}
+
+blog.nymphilia.com {
 	encode zstd gzip
 
 	# The blog API, blog-api in /srv/site/compose.yml, answers everything under /api/. Its
@@ -51,17 +75,13 @@ nymphilia.com {
 		reverse_proxy blog-api:8080
 	}
 
-	# The wiki lies in a folder of this site's build, and has an address of its own.
-	redir /wiki https://wiki.nymphilia.com/ permanent
-	handle_path /wiki/* {
-		import site_headers
-		redir https://wiki.nymphilia.com{uri} permanent
-	}
+	# The API names a post by its old path, /blog/…/ (docs/api/README.md).
+	import own_site blog
 
 	handle {
-		import built_site /srv/site/public/current
+		import built_site /srv/site/public/current/blog
 	}
-	import missing_page /srv/site/public/current
+	import missing_page /srv/site/public/current/blog
 
 	# While the blog API is away, pages hear it in the API's own words.
 	handle_errors 502 503 504 {
@@ -75,7 +95,6 @@ nymphilia.com {
 	}
 }
 
-# Alicia's notes. They come with the homepage's site, so both change in the same step.
 wiki.nymphilia.com {
 	encode zstd gzip
 	import built_site /srv/site/public/current/wiki

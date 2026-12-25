@@ -2,8 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { blogSections, noteSections } from '../../src/config/sections.mjs';
-import { blogFeed } from '../../src/config/feeds.mjs';
-import { wikiUrl } from '../../src/config/sites.mjs';
+import { published } from '../../src/config/sites.mjs';
 import { encodeSlug, sharePath as encodeSharePath } from '../../src/config/sharing.mjs';
 
 /**
@@ -24,27 +23,24 @@ export const skyCard = {
   alt: 'Stars over the sea at night, and among them a constellation in the shape of a blossom',
 };
 
-export const siteHost = new URL(blogFeed.siteUrl).host;
-const wikiHost = new URL(wikiUrl).host;
+const hostOf = (/** @type {keyof typeof published} */ site) => new URL(published[site]).host;
 
-/** The posts are on the homepage's site; the notes are all there is on the wiki's. */
+/** What each collection says of itself on its cards and pages. Each has a site of its own. */
 export const cardCollections = [
   {
     id: 'blog',
-    site: 'home',
-    host: siteHost,
-    basePath: '/blog/',
+    site: 'blog',
+    host: hostOf('blog'),
     directory: 'content/blog',
     eyebrow: "ALICIA'S BLOG",
     tagline: 'Code, learning, and little discoveries worth sharing.',
-    titleSuffix: ' · Alicia Blog',
+    titleSuffix: ' · Alicia’s Blog',
     sections: blogSections,
   },
   {
     id: 'notes',
     site: 'wiki',
-    host: wikiHost,
-    basePath: '/',
+    host: hostOf('wiki'),
     directory: 'content/notes',
     eyebrow: 'WIKI',
     tagline: 'Formulas, source code, APIs, and algorithms.',
@@ -52,7 +48,6 @@ export const cardCollections = [
     sections: noteSections,
   },
 ];
-export const collectionByBase = new Map(cardCollections.map((item) => [item.basePath, item]));
 export const collectionById = new Map(cardCollections.map((item) => [item.id, item]));
 
 /** Slugs become real directories: refuse names that could escape the share root. */
@@ -63,20 +58,16 @@ export function shareSegments(slug) {
   return segments;
 }
 
-/** Site-absolute share address, for example /blog/moments/. */
+/** Site-absolute share address, for example /moments/. */
 export function sharePath(basePath, slug) {
   shareSegments(slug);
   return encodeSharePath(basePath, slug);
 }
 
 /** Path inside public/ that holds the rendered card. */
-export function cardRelative(basePath, slug, digest, format = CARD_FORMAT) {
+export function cardRelative(collection, slug, digest, format = CARD_FORMAT) {
   return (
-    [
-      SHARE_DIRECTORY,
-      collectionByBase.get(basePath).id,
-      ...shareSegments(slug).map(encodeURIComponent),
-    ].join('/') +
+    [SHARE_DIRECTORY, collection, ...shareSegments(slug).map(encodeURIComponent)].join('/') +
     '.' +
     digest +
     '.' +
@@ -92,16 +83,16 @@ export function skyDigest(publicRoot) {
 }
 
 /** Text drawn on the card; also the digest input, so any wording change regenerates it. */
-export function cardSpec(article, basePath, { host } = {}) {
-  const collection = collectionByBase.get(basePath);
-  const section = collection.sections.byId(article.section);
+export function cardSpec(article, collection, { host } = {}) {
+  const { eyebrow, tagline, sections, host: own } = collectionById.get(collection);
+  const section = sections.byId(article.section);
   return {
-    eyebrow: collection.eyebrow + ' / ' + (section.english || section.label).toUpperCase(),
+    eyebrow: eyebrow + ' / ' + (section.english || section.label).toUpperCase(),
     title: article.title,
-    description: article.description || collection.tagline,
+    description: article.description || tagline,
     // Git dates change at commit time, after cards have already been rendered.
     signature: article.author || 'Alicia',
-    footer: host ?? collection.host,
+    footer: host ?? own,
   };
 }
 
@@ -115,12 +106,12 @@ export function cardDigest(spec, sky) {
 /** Card location for one article, without touching the filesystem. */
 export function articleCard(
   article,
-  basePath,
+  collection,
   { publicRoot, sky = skyDigest(publicRoot), host } = {},
 ) {
-  const spec = cardSpec(article, basePath, { host });
+  const spec = cardSpec(article, collection, { host });
   const digest = cardDigest(spec, sky);
-  const relative = cardRelative(basePath, article.slug, digest);
+  const relative = cardRelative(collection, article.slug, digest);
   return {
     spec,
     digest,
@@ -131,15 +122,19 @@ export function articleCard(
 }
 
 /** Listing entries carry their card so client-rendered routes can update their own preview. */
-export function summaryShare(article, basePath, { publicRoot, sky = skyDigest(publicRoot) } = {}) {
+export function summaryShare(
+  article,
+  { collection, basePath },
+  { publicRoot, sky = skyDigest(publicRoot) } = {},
+) {
   return {
     path: sharePath(basePath, article.slug),
-    image: articleCard(article, basePath, { publicRoot, sky }).url,
+    image: articleCard(article, collection, { publicRoot, sky }).url,
   };
 }
 
-export function requireCard(article, basePath, options) {
-  const card = articleCard(article, basePath, options);
+export function requireCard(article, collection, options) {
+  const card = articleCard(article, collection, options);
   if (!fs.existsSync(card.file))
     throw new Error('缺少分享图 ' + card.relative + '，请运行 npm run share:cards 重新生成分享图');
   return card;
@@ -153,20 +148,26 @@ const siteCards = {
     title: 'Between code and blue skies',
     description:
       'Exploring high-performance computing, scientific computing, and machine learning.',
-    host: siteHost,
+  },
+  blog: {
+    name: 'blog',
+    eyebrow: "ALICIA'S BLOG",
+    title: 'Stories of discovery',
+    description: 'Ideas from code, moments of understanding, and everyday memories worth keeping.',
   },
   wiki: {
     name: 'wiki',
     eyebrow: "ALICIA'S WIKI",
     title: 'Connecting the pieces',
     description: 'Formulas, source code, APIs, and algorithms: knowledge kept close at hand.',
-    host: wikiHost,
   },
 };
+/** @type {(keyof typeof siteCards)[]} */
+export const cardSites = ['home', 'blog', 'wiki'];
 
 export function siteCardSpec({ site = 'home', host } = {}) {
-  const { eyebrow, title, description, host: own } = siteCards[site];
-  return { eyebrow, title, description, signature: 'Alicia', footer: host ?? own };
+  const { eyebrow, title, description } = siteCards[site];
+  return { eyebrow, title, description, signature: 'Alicia', footer: host ?? hostOf(site) };
 }
 
 export function siteCard({ publicRoot, sky = skyDigest(publicRoot), site = 'home', host } = {}) {

@@ -10,7 +10,8 @@ import ListenPlayer from './ListenPlayer';
 import HandwrittenSignature from '../../components/signature/HandwrittenSignature';
 import EndStamp from '../../stamps/EndStamp';
 import ArticleTags from '../ArticleTags';
-import { articlePath, type Collection } from '../urls';
+import { pageName } from '../../config/sharing.mjs';
+import type { Collection } from '../urls';
 import PhotoViewer from './PhotoViewer';
 import QuoteLinks from './QuoteLinks';
 import ReadingProgress from './ReadingProgress';
@@ -52,7 +53,7 @@ export default function ArticleBody({
       />
       <HandwrittenSignature />
       <footer className="reading-foot">
-        <EndStamp path={articlePath(collection, article.slug)} of={article} />
+        <EndStamp path={pageName(collection, article.slug)} of={article} />
         <div>
           <ArticleTags article={article} collection={collection} />
           <div className="article-meta">{actions}</div>

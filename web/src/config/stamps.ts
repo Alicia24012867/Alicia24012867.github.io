@@ -21,7 +21,8 @@ export const pictures = [
 ] as const;
 export type StampPicture = (typeof pictures)[number];
 
-/** Pictures chosen by hand, by address. Any other text gets one by itself, always the same. */
+/** Pictures chosen by hand, by the text's name (sharing.mjs). Any other text gets one by itself,
+ * always the same. */
 export const chosen: Record<string, StampPicture> = {
   '/blog/go_live/': 'letters',
   '/blog/before_20th_birthday/': 'sail',

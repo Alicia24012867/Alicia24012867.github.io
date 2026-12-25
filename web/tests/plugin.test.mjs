@@ -17,9 +17,9 @@ test('an absent content folder loads empty and refreshes when files are added or
     configFile: false,
     plugins: [
       articlesPlugin({
+        collection: 'notes',
         directory: 'content/notes',
         moduleId: 'virtual:notes',
-        basePath: '/notes/',
       }),
     ],
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
@@ -85,9 +85,9 @@ test('Notes and Blog stay isolated while note links and math compile within Note
     plugins: [
       articlesPlugin(),
       articlesPlugin({
+        collection: 'notes',
         directory: 'content/notes',
         moduleId: 'virtual:notes',
-        basePath: '/notes/',
       }),
     ],
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
@@ -103,7 +103,7 @@ test('Notes and Blog stay isolated while note links and math compile within Note
     assert.doesNotMatch(notes.code, /<p>|<span|katex/);
     const first = await server.transformRequest('virtual:notes/entry/formulas%2Ffirst');
     const second = await server.transformRequest('virtual:notes/entry/formulas%2Fsecond');
-    assert.match(first.code, /\/notes\/formulas\/second\//);
+    assert.match(first.code, /\/formulas\/second\//);
     assert.match(second.code, /katex/);
     assert.doesNotMatch(first.code, /katex/);
   } finally {
@@ -156,7 +156,7 @@ test('watched edits refresh section metadata, lazy bodies and search text', asyn
     assert.match(updatedListing, /"section":"AI Research"/);
     assert.doesNotMatch(updatedListing, /读书笔记/);
     const revised = (await server.transformRequest('virtual:articles/entry/note')).code;
-    assert.match(revised, /\/blog\/added\//);
+    assert.match(revised, /href=\\"\/added\/\\"/);
     assert.match(revised, /backlinks.*added/);
     rmSync(added);
     writeFileSync(file, '# Original without link');
@@ -347,7 +347,7 @@ test('listing entries expose their static address and card when sharing is enabl
   const shared = await listing(articlesPlugin({ share: true }));
   assert.match(
     shared,
-    /"share":\{"path":"\/blog\/post\/","image":"\/images\/share\/blog\/post\.[0-9a-f]{10}\.jpg"\}/,
+    /"share":\{"path":"\/post\/","image":"\/images\/share\/blog\/post\.[0-9a-f]{10}\.jpg"\}/,
   );
   assert.doesNotMatch(shared, /ALICIA_ARTICLE_ASSET|begin edit/);
   assert.doesNotMatch(await listing(articlesPlugin()), /"share"/);
@@ -375,9 +375,9 @@ test('the latest-post module carries only the newest published document', async 
     return JSON.parse(code.match(/export default (.*);/)[1]);
   };
   assert.deepEqual(await latest(), {
+    slug: '2026/newest',
     title: 'Newest post',
     date: '2026-10-03',
-    path: '/blog/2026/newest/',
   });
   rmSync(blog, { recursive: true });
   server.watcher.emit('unlink', path.join(blog, '2026/newest.md'));
@@ -412,9 +412,9 @@ test('the home page lists the newest published documents by title and day', asyn
   };
   const listed = await recent();
   assert.deepEqual(listed[0], {
+    slug: '2026/newest',
     title: 'Newest',
     date: '2026-10-03',
-    path: '/blog/2026/newest/',
   });
   // Five of them; a pinned post stays first in the list of posts, not among the newest.
   assert.deepEqual(
@@ -440,9 +440,9 @@ test('the titles module lists each published document by slug and title only', a
     configFile: false,
     plugins: [
       articlesPlugin({
+        collection: 'notes',
         moduleId: 'virtual:notes',
         directory: 'content/notes',
-        basePath: '/notes/',
       }),
     ],
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },

@@ -1,12 +1,12 @@
-import ContentPage from '../content/ContentPage';
+import { loadArticle } from 'virtual:articles';
+import ContentPage from '../src/content/ContentPage';
+import { keepForOffline } from '../src/offline';
+import { showPage } from '../src/pages';
 import ArticleIndex from './ArticleIndex';
 import { BlogLayout, PostAlone, PostLoading, PostMissing } from './BlogPage';
 import { blogIndex } from './catalog';
-import { loadArticle } from 'virtual:articles';
-import { keepForOffline } from '../offline';
-import { showPage } from '../pages';
-import '../styles/global.css';
-import '../styles/content.css';
+import '../src/styles/global.css';
+import '../src/styles/content.css';
 
 const loadReader = () => import('./ArticleReader');
 
@@ -17,11 +17,11 @@ showPage(import.meta.url, () => (
     section="blog"
     bySlug={blogIndex.bySlug}
     titles={{
-      listing: 'Blog · Alicia',
-      missing: 'Post not found · Alicia Blog',
-      suffix: ' · Alicia Blog',
+      listing: 'Alicia’s Blog',
+      missing: 'Not here yet · Alicia’s Blog',
+      suffix: ' · Alicia’s Blog',
     }}
-    description="Alicia’s blog. Code, learning, and little discoveries worth sharing."
+    description="Alicia’s blog: code, learning, and little discoveries worth sharing."
     Layout={BlogLayout}
     Listing={ArticleIndex}
     Loading={PostLoading}

@@ -192,15 +192,13 @@ export function createPlayer(prepared?: Prepared): Player {
   };
 
   /** Fades out and pauses: off for good, or `paused` to go on later. */
-  const stop = (next: 'off' | 'paused', duration = fadeOut) => {
+  const stop = () => {
     const mine = ++turn;
     playing = false;
-    music.show(next);
-    if (next === 'off') {
-      on = false;
-      save();
-    }
-    fade(0, duration).then((done) => {
+    on = false;
+    music.show('off');
+    save();
+    fade(0, fadeOut).then((done) => {
       if (!done || mine !== turn) return;
       audio.pause();
       letGo();
@@ -210,9 +208,9 @@ export function createPlayer(prepared?: Prepared): Player {
   const shown = () => document.visibilityState === 'visible';
   // A page shown with the music on goes on from where the last page left it.
   const goOn = () => {
-    if (!shown() || music.held()) return;
+    if (!shown()) return;
     if (!keptMusic().on) {
-      if (on) stop('off');
+      if (on) stop();
       else music.show('off');
     } else if (!playing || !ours) play(false);
   };
@@ -362,7 +360,7 @@ export function createPlayer(prepared?: Prepared): Player {
   // The system's media controls (keys, headphones, the lock screen) work as the button does.
   try {
     navigator.mediaSession?.setActionHandler('play', () => play(true));
-    navigator.mediaSession?.setActionHandler('pause', () => stop('off'));
+    navigator.mediaSession?.setActionHandler('pause', stop);
     navigator.mediaSession?.setActionHandler('previoustrack', () => skip(-1));
     navigator.mediaSession?.setActionHandler('nexttrack', () => skip(1));
   } catch {
@@ -374,11 +372,7 @@ export function createPlayer(prepared?: Prepared): Player {
   if (music.get() === 'paused') goOn();
   return {
     play: () => play(true),
-    stop: () => stop('off'),
-    hold(rest) {
-      if (!rest) goOn();
-      else if (playing) stop('paused', fadeOut / 2);
-    },
+    stop,
     skip,
     choose,
     seek,

@@ -13,7 +13,7 @@ import { xml, declaration } from './xml.mjs';
  */
 export function renderFeeds(
   articles,
-  { siteUrl, idBaseUrl = siteUrl, title, description, author, language, basePath = '/blog/' },
+  { siteUrl, idBaseUrl = siteUrl, title, description, author, language, basePath = '/' },
   contentOf = () => undefined,
 ) {
   const origin = new URL(siteUrl);
@@ -33,7 +33,7 @@ export function renderFeeds(
       return {
         ...article,
         // ?post= stays the stable entry id; the link points at the static address.
-        id: xml(new URL(`${basePath}?post=${encodeURIComponent(article.slug)}`, idBaseUrl).href),
+        id: xml(new URL(`?post=${encodeURIComponent(article.slug)}`, idBaseUrl).href),
         url: xml(url),
         lang,
         content:

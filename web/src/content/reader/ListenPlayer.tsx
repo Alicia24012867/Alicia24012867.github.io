@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import Icon from '../../components/Icon';
-import { holdMusic } from '../../components/music/music';
 import { useLingering } from '../../hooks/useLingering';
 import { textLanguage } from '../language.mjs';
 import type { Article } from '../types';
@@ -309,10 +308,7 @@ export default function ListenPlayer({
     };
   }, [bodyRef, article]);
 
-  // The background music rests while the page reads aloud, paused or not.
   const reading = status !== 'off';
-  useEffect(() => (reading ? holdMusic() : undefined), [reading]);
-
   const shown = useLingering(reading);
   if (!shown) return null;
   const changeRate = () => {

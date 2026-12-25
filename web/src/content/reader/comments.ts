@@ -1,9 +1,12 @@
+import { pageName } from '../../config/sharing.mjs';
 import { absoluteUrl, articlePath, type Collection } from '../urls.ts';
 
-/** A stable term merges legacy/query/index URLs into one discussion per document. */
+/** One discussion for each document, under its name: whatever address its page has, or had. */
 export function commentIdentity(collection: Collection, slug: string) {
-  const term = articlePath(collection, slug);
-  return { term, backlink: absoluteUrl(term) + '#comments' };
+  return {
+    term: pageName(collection, slug),
+    backlink: absoluteUrl(articlePath(collection, slug)) + '#comments',
+  };
 }
 
 export const commentTheme = (theme: string | undefined) =>

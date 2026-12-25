@@ -1,4 +1,4 @@
-import summer from '../blog/summer.webp';
+import summer from './summer.webp';
 import type { PostcardPicture } from '../config/postcards';
 import bay from '../observatory/bay.webp';
 import deskDay from './desk-day.webp';

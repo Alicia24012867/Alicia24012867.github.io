@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import Icon from '../components/Icon';
-import { api, failure } from '../api/client';
-import type { PageStats as Stats } from '../api/types';
-import { articlePath, type Collection } from '../content/urls';
+import Icon from '../src/components/Icon';
+import { api, failure } from '../src/api/client';
+import type { PageStats as Stats } from '../src/api/types';
+import { pageName } from '../src/config/sharing.mjs';
+import type { Collection } from '../src/content/urls';
 
 const counted = (count: number, one: string) =>
   `${count.toLocaleString('en-US')} ${one}${count === 1 ? '' : 's'}`;
@@ -12,7 +13,7 @@ const counted = (count: number, one: string) =>
  * page counts one view; the blog API counts each reader once a day.
  */
 export default function PageStats({ collection, slug }: { collection: Collection; slug: string }) {
-  const path = articlePath(collection, slug);
+  const path = pageName(collection, slug);
   const [stats, setStats] = useState<Stats>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();

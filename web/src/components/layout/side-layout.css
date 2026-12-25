@@ -1,0 +1,15 @@
+/* Two names in the header of the blog and the wiki: the first goes home, the second to the list. */
+.side-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-right: auto;
+}
+.side-name {
+  color: var(--muted);
+  font: italic 400 19px / 1.3 var(--font-display);
+  transition: color 0.2s;
+}
+.side-name:hover {
+  color: var(--blue-strong);
+}

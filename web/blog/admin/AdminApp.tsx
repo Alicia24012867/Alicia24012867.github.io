@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import Icon from '../components/Icon';
-import '../components/layout/site-header.css';
-import ThemeToggle from '../components/ThemeToggle';
-import { signInUrl } from '../api/client';
-import { signOut, useMe } from '../api/me';
+import Icon from '../../src/components/Icon';
+import '../../src/components/layout/site-header.css';
+import ThemeToggle from '../../src/components/ThemeToggle';
+import { signInUrl } from '../../src/api/client';
+import { signOut, useMe } from '../../src/api/me';
 import CommentsPanel from './CommentsPanel';
 import MomentsPanel from './MomentsPanel';
 import StatsPanel from './StatsPanel';

@@ -18,6 +18,7 @@ import {
   articleCard,
   cardCollections,
   CARD_FORMAT,
+  cardSites,
   SHARE_DIRECTORY,
   siteCard,
   SKY_IMAGE,
@@ -35,16 +36,16 @@ function collectCards() {
   const cards = [];
   for (const collection of cardCollections) {
     const catalog = buildArticleCatalog(path.join(repoRoot, collection.directory), () => {}, {
-      basePath: collection.basePath,
+      collection: collection.id,
     });
     for (const article of catalog.articles)
       cards.push({
         article,
         collection,
-        ...articleCard(article, collection.basePath, { publicRoot, sky }),
+        ...articleCard(article, collection.id, { publicRoot, sky }),
       });
   }
-  return { cards, sites: ['home', 'wiki'].map((site) => siteCard({ publicRoot, sky, site })) };
+  return { cards, sites: cardSites.map((site) => siteCard({ publicRoot, sky, site })) };
 }
 
 function readTree(directory) {
@@ -90,7 +91,7 @@ if (check) {
     console.error('缺少星图页的分享图 ' + skyCard.relative + '，请运行 npm run share:sky');
     process.exit(1);
   }
-  console.log('分享图齐全：' + cards.length + ' 篇文章 + 两个站点的首页 + 星图页');
+  console.log('分享图齐全：' + cards.length + ' 篇文章 + 三个站点的首页 + 星图页');
   process.exit(0);
 }
 
@@ -120,7 +121,7 @@ if (render.status !== 0) {
 const rendered = new Map(JSON.parse(render.stdout).cards.map((card) => [card.output, card.bytes]));
 const keep = new Set([...request.jobs.map((job) => job.output), stars]);
 const removed = pruneStale(keep);
-console.log('Pillow ' + probe.stdout.trim() + ' · ' + cards.length + ' 篇文章 + 两个站点的首页');
+console.log('Pillow ' + probe.stdout.trim() + ' · ' + cards.length + ' 篇文章 + 三个站点的首页');
 for (const card of [...cards, ...sites]) {
   const label = card.article ? card.article.title : card.spec.title;
   console.log(

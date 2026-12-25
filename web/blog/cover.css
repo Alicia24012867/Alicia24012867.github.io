@@ -17,7 +17,7 @@
   height: 100%;
   bottom: 0;
   left: min(0px, 80% - 100.8svh);
-  background: url('./summer.webp') center/100% 100%;
+  background: url('../src/postcard/summer.webp') center/100% 100%;
 }
 .album-cover::before {
   content: '';
@@ -41,7 +41,7 @@
     radial-gradient(ellipse 38% 27% at 50% 33%, #0c18438c, transparent);
 }
 [data-theme='night'] .summer-scene {
-  background-image: url('./summer-night.webp');
+  background-image: url('../src/postcard/summer-night.webp');
 }
 .cover-moon {
   position: absolute;

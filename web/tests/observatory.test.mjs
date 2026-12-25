@@ -17,7 +17,10 @@ test('the star map merges the public collections by date and preserves nested pa
   const stars = makeStars([entry, locked], [locked, { ...entry, date: '2026-10-02' }]);
   assert.deepEqual(
     stars.map((star) => star.path),
-    ['https://wiki.nymphilia.com/field%20notes/day%20one/', '/blog/field%20notes/day%20one/'],
+    [
+      'https://wiki.nymphilia.com/field%20notes/day%20one/',
+      'https://blog.nymphilia.com/field%20notes/day%20one/',
+    ],
   );
   assert.deepEqual(makeStars([locked], []), []);
 });

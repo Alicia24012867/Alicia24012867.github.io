@@ -3,10 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { decodeHTML } from 'entities';
-import { blogFeed, feedFormats } from '../src/config/feeds.mjs';
+import { feedFormats } from '../src/config/feeds.mjs';
 import { lockedFilePrefix, lockedRingDirectory } from '../src/config/locked.mjs';
-import { decodeSlug } from '../src/config/sharing.mjs';
-import { wikiUrl } from '../src/config/sites.mjs';
+import { decodeSlug, pageName } from '../src/config/sharing.mjs';
+import { published } from '../src/config/sites.mjs';
 import { readContract } from './api/contract.mjs';
 import { privateName, readPrivate } from './content/private.mjs';
 import { jpegSize } from './share/jpeg.mjs';
@@ -14,8 +14,9 @@ import { jpegSize } from './share/jpeg.mjs';
 const report = process.argv.includes('--report');
 const out = path.resolve(process.argv.slice(2).find((arg) => arg !== '--report') || 'dist');
 const sizes = {};
+const giscusThemes = ['day', 'night', 'shared'].map((theme) => `giscus/${theme}.css`);
 const deferred =
-  /virtual:|ArticleReader|WikiNote|ArticleBody|ArticleComments|ListenButton|ListenPlayer|ShareButton|TextButton|SearchResults|MusicPlayer|LockedArticle|PetalField|sky\/(?:wind|canopy|falling|sights|pour|festive|fireworks|lanterns)\.|giscus|renderMermaid|katex|content\/figures\//i;
+  /virtual:|ArticleReader|WikiNote|ArticleBody|ArticleComments|ListenButton|ListenPlayer|ShareButton|TextButton|SearchResults|MusicPlayer|LockedArticle|PetalField|sky\/(?:wind|canopy|falling|sights|festive|fireworks|lanterns)\.|giscus|renderMermaid|katex|content\/figures\//i;
 // Entry pages share most chunks: read and compress each file once for the whole report.
 const fileSizes = new Map();
 function fileSize(file) {
@@ -28,8 +29,12 @@ function fileSize(file) {
   return size;
 }
 
-/** Checks one of the two sites; returns the addresses of its public documents. */
-function verifySite({ name, root, siteUrl, pages, basePath, moduleId, files, feeds = false }) {
+/**
+ * Checks one of the sites; returns the slugs of its public documents. `moduleId` is that of its
+ * documents, if it has any; `feeds` says where the feeds named in its pages are.
+ */
+function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
+  const siteUrl = published[name];
   const manifest = JSON.parse(fs.readFileSync(path.join(root, '.vite/manifest.json'), 'utf8'));
   for (const page of pages) {
     const visited = new Set();
@@ -47,7 +52,7 @@ function verifySite({ name, root, siteUrl, pages, basePath, moduleId, files, fee
       }
       for (const dependency of chunk.imports ?? []) visit(dependency);
     }
-    // The wiki's missing page is its first one under another name (vite.wiki.config.ts).
+    // The missing page of a side site is its first one under another name (side-site.mjs).
     visit(manifest[page] ? page : 'index.html');
     if (report) {
       const total = { js: 0, jsGzip: 0, css: 0, cssGzip: 0 };
@@ -64,14 +69,14 @@ function verifySite({ name, root, siteUrl, pages, basePath, moduleId, files, fee
     pages.map((page) => [page, fs.readFileSync(path.join(root, page), 'utf8')]),
   );
   if (feeds)
-    for (const { path: pathname, type } of feedFormats) {
-      const xml = fs.readFileSync(path.join(root, pathname), 'utf8');
-      assert.ok(xml.startsWith('<?xml version="1.0"'), `Missing XML declaration: ${pathname}`);
+    for (const { path: pathname, type } of feedFormats)
       for (const [page, html] of entries) {
         assert.ok(html.includes(`type="${type}"`), `${page} does not discover ${type}`);
-        assert.ok(html.includes(`href="${pathname}"`), `${page} does not link to ${pathname}`);
+        assert.ok(
+          html.includes(`href="${feeds}${pathname}"`),
+          `${page} does not link to ${pathname}`,
+        );
       }
-    }
   const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
   assert.match(sitemap, /<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
   assert.doesNotMatch(sitemap, /404\.html|[?&](?:q|sort)=/);
@@ -94,11 +99,11 @@ function verifySite({ name, root, siteUrl, pages, basePath, moduleId, files, fee
   assert.match(notFound, /<meta name="robots" content="noindex"/);
   assert.doesNotMatch(notFound, /<link rel="canonical"/);
   // What a page names of its own site is there. The missing page is shown at any depth, so it
-  // names things from the root. The wiki, in a folder of the homepage's site, has its own root.
+  // names things from the root. The side sites, in folders of the homepage's, have their own root.
   const htmlIn = (directory) =>
     fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
       const file = path.join(directory, entry.name);
-      if (entry.isDirectory()) return file === path.join(out, 'wiki') ? [] : htmlIn(file);
+      if (entry.isDirectory()) return sides.includes(path.relative(out, file)) ? [] : htmlIn(file);
       return /^(?:index|404)\.html$/.test(entry.name) ? [file] : [];
     });
   const pageFiles = htmlIn(root);
@@ -134,8 +139,8 @@ function verifySite({ name, root, siteUrl, pages, basePath, moduleId, files, fee
     .map((match) => new URL(decodeHTML(match[1])))
     .filter((url) => url.origin === new URL(siteUrl).origin)
     .map((url) => url.pathname)
-    .filter((pathname) => pathname.startsWith(basePath) && pathname !== basePath)
     .filter((pathname) => !pages.includes(pathname.slice(1) + 'index.html'));
+  assert.ok(moduleId || !sharePages.length, `${name} has documents: ${sharePages}`);
   for (const pathname of sharePages) {
     const file = path.join(root, decodeURIComponent(pathname).slice(1), 'index.html');
     assert.ok(fs.existsSync(file), 'Missing static share page: ' + pathname);
@@ -155,7 +160,7 @@ function verifySite({ name, root, siteUrl, pages, basePath, moduleId, files, fee
     assert.match(html, /<meta name="twitter:card" content="summary_large_image"\s*\/?>/, pathname);
     assert.match(html, /<meta property="article:published_time" content="[^"]+"\s*\/?>/, pathname);
     assert.match(html, /<script type="module"/, pathname + ' does not boot the site');
-    const slug = decodeSlug(pathname.slice(basePath.length, -1));
+    const slug = decodeSlug(pathname.slice(1, -1));
     const own = `${moduleId}/entry/${encodeURIComponent(slug)}`;
     const early = [...html.matchAll(/<link rel="modulepreload" crossorigin href="([^"]+)">/g)]
       .map((match) => documentScripts.get(decodeHTML(match[1])))
@@ -219,56 +224,66 @@ function verifySite({ name, root, siteUrl, pages, basePath, moduleId, files, fee
     assert.deepEqual(early, [], label + ' fetches a document script');
     const card = html.match(/<meta property="og:image" content="([^"]+)"\s*\/?>/)?.[1];
     assertCard(card, label);
-    assert.match(new URL(decodeHTML(card)).pathname, /^\/images\/share\/(?:site|wiki)\./, label);
+    assert.match(new URL(decodeHTML(card)).pathname, /^\/images\/share\/(?:blog|wiki)\./, label);
   }
   assert.ok(!sealedFiles.length || lockedPages, 'Sealed files without locked pages');
   for (const [key, chunk] of Object.entries(manifest)) {
     if (!/virtual:.*\/entry\//.test(key)) continue;
+    assert.ok(moduleId && key.includes(moduleId), `${name} ships ${key}`);
     assert.ok(chunk.isDynamicEntry, `${key} is not lazy`);
     for (const dependency of chunk.imports ?? [])
       assert.ok(!/virtual:.*\/entry\//.test(dependency), `${key} loads another document`);
   }
-  return sharePages;
+  return sharePages.map((pathname) => decodeSlug(pathname.slice(1, -1)));
 }
 
-const posts = verifySite({
+// The sites in folders of the homepage's, each with an address of its own.
+const sides = ['blog', 'wiki'];
+verifySite({
   name: 'home',
   root: out,
-  siteUrl: blogFeed.siteUrl,
   pages: [
     'index.html',
-    'blog/index.html',
     'about/index.html',
     'guestbook/index.html',
     'observatory/index.html',
     'sky/index.html',
     '404.html',
   ],
-  basePath: '/blog/',
-  moduleId: 'virtual:articles',
   files: [
     'manifest.webmanifest',
     'icon-192.png',
     'icon-512.png',
     'icon-maskable-512.png',
-    ...['day', 'night', 'shared'].map((theme) => `giscus/${theme}.css`),
+    ...giscusThemes,
   ],
-  feeds: true,
+  // The feeds are the blog's, and the homepage only says where.
+  feeds: published.blog.replace(/\/$/, ''),
+});
+const posts = verifySite({
+  name: 'blog',
+  root: path.join(out, 'blog'),
+  pages: ['index.html', '404.html'],
+  moduleId: 'virtual:articles',
+  files: [...giscusThemes, ...feedFormats.map((format) => format.path)],
+  feeds: '',
 });
 const notes = verifySite({
   name: 'wiki',
   root: path.join(out, 'wiki'),
-  siteUrl: wikiUrl,
   pages: ['index.html', '404.html'],
-  basePath: '/',
   moduleId: 'virtual:notes',
-  files: [],
 });
+for (const { path: pathname } of feedFormats) {
+  const xml = fs.readFileSync(path.join(out, 'blog', pathname), 'utf8');
+  assert.ok(xml.startsWith('<?xml version="1.0"'), `Missing XML declaration: ${pathname}`);
+  assert.ok(xml.includes(new URL(pathname, published.blog).href), `${pathname} names another site`);
+}
 // The notes were pages of the homepage's site: each old address still leads to the new one.
-for (const pathname of ['/', ...notes]) {
-  const file = path.join(out, 'notes', decodeURIComponent(pathname), 'index.html');
-  assert.ok(fs.existsSync(file), 'No way on from the old address of ' + pathname);
-  assert.match(fs.readFileSync(file, 'utf8'), /location\.replace\("https?:/, pathname);
+for (const slug of ['', ...notes]) {
+  const file = path.join(out, 'notes', slug, 'index.html');
+  assert.ok(fs.existsSync(file), 'No way on from the old address of ' + slug);
+  assert.match(fs.readFileSync(file, 'utf8'), /location\.replace\("https?:/, slug);
 }
 // The blog API's bundle sits beside the site, never in it: every page, and locked documents in
 // plain form with their files, named by their contents. Failures name only those names, since
@@ -283,7 +298,7 @@ assert.deepEqual(
 const openPages = privatePages.filter((page) => page.level === null).map((page) => page.path);
 assert.deepEqual(
   new Set(openPages),
-  new Set(posts),
+  new Set(posts.map((slug) => pageName('blog', slug))),
   'The private manifest and the sitemap name different public pages',
 );
 for (const page of privatePages) {

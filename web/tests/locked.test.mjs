@@ -291,7 +291,6 @@ test('locked documents join their collection under the rules that keep them seal
   const read = (files) => {
     const root = fixture(t, files);
     return buildArticleCatalog(path.join(root, 'blog'), undefined, {
-      basePath: '/blog/',
       lockedRoot: path.join(root, 'locked'),
     });
   };
@@ -343,7 +342,6 @@ test('a public build log says a locked document has an error, never which one or
   const read = (files, publicLog) => () => {
     const root = fixture(t, files);
     return buildArticleCatalog(path.join(root, 'blog'), undefined, {
-      basePath: '/blog/',
       lockedRoot: path.join(root, 'locked'),
       publicLog,
     });
@@ -400,22 +398,22 @@ test('a locked page says only what its listing does, and an unlisted one not eve
     '<!doctype html>\n<html lang="en">\n  <head>\n    ' +
     [
       '<meta name="description" content="Listing" />',
-      '<meta property="og:title" content="Blog · Alicia" />',
+      '<meta property="og:title" content="Alicia’s Blog" />',
       '<meta property="og:description" content="Listing" />',
       '<meta property="og:type" content="website" />',
-      '<link rel="canonical" href="https://example.com/blog/" />',
-      '<meta property="og:url" content="https://example.com/blog/" />',
+      '<link rel="canonical" href="https://example.com/" />',
+      '<meta property="og:url" content="https://example.com/" />',
       '<meta property="og:image" content="https://example.com/images/share/site.aaa.jpg" />',
       '<meta property="og:image:alt" content="Alicia" />',
-      '<meta name="twitter:title" content="Blog · Alicia" />',
+      '<meta name="twitter:title" content="Alicia’s Blog" />',
       '<meta name="twitter:description" content="Listing" />',
       '<meta name="twitter:image" content="https://example.com/images/share/site.aaa.jpg" />',
       '<meta name="twitter:image:alt" content="Alicia" />',
     ].join('\n    ') +
-    '\n    <title>Blog · Alicia</title>\n  </head>\n  <body>\n    <div id="root"></div>\n' +
+    '\n    <title>Alicia’s Blog</title>\n  </head>\n  <body>\n    <div id="root"></div>\n' +
     '    <noscript>Please enable JavaScript to read the blog.</noscript>\n' +
     '    <script type="module" src="/assets/blog.js"></script>\n  </body>\n</html>\n';
-  const render = createSharePage(shell, { siteUrl, basePath: '/blog/' });
+  const render = createSharePage(shell, { siteUrl });
   const card = { url: '/images/share/site.bbb.jpg' };
   const lockedUrl = '/assets/locked-0123456789abcdef.bin';
   const trip = {
@@ -430,7 +428,7 @@ test('a locked page says only what its listing does, and an unlisted one not eve
     locked: true,
   };
   const listed = render(trip, card, lockedUrl);
-  assert.ok(listed.includes('<title>A walk in the rain · Alicia Blog</title>'));
+  assert.ok(listed.includes('<title>A walk in the rain · Alicia’s Blog</title>'));
   assert.ok(listed.includes(`content="${lockedDescription('blog')}"`));
   assert.ok(listed.includes('content="https://example.com/images/share/site.bbb.jpg"'));
   assert.ok(listed.includes(`property="og:image:alt" content="${SITE_TITLE}"`));
@@ -444,7 +442,7 @@ test('a locked page says only what its listing does, and an unlisted one not eve
     card,
     lockedUrl,
   );
-  assert.ok(unlisted.includes('<title>A locked post · Alicia Blog</title>'));
+  assert.ok(unlisted.includes('<title>A locked post · Alicia’s Blog</title>'));
   assert.match(unlisted, /<meta name="robots" content="noindex"/);
   assert.ok(unlisted.includes(`<meta name="locked-article" content="${lockedUrl}"`));
   assert.doesNotMatch(unlisted, /CANARY|canary|article:|name="author"/i);
@@ -452,10 +450,10 @@ test('a locked page says only what its listing does, and an unlisted one not eve
 
   // Locked documents stay out of the sitemap.
   const sitemap = renderSitemap(
-    [{ basePath: '/blog/', articles: [{ slug: 'open', date: '2026-01-01', updated: '' }, trip] }],
+    [{ basePath: '/', articles: [{ slug: 'open', date: '2026-01-01', updated: '' }, trip] }],
     siteUrl,
   );
-  assert.ok(sitemap.includes('<loc>https://example.com/blog/open/</loc>'));
+  assert.ok(sitemap.includes('<loc>https://example.com/open/</loc>'));
   assert.doesNotMatch(sitemap, /trip/);
 });
 
@@ -470,7 +468,7 @@ test('a locked page fetches the form that opens it and its sealed file, not its 
   const outputs = [
     chunk('assets/blog.js', '/site/blog/index.html', ['assets/shared.js']),
     chunk('assets/shared.js', null),
-    chunk('assets/Reader.js', '/site/src/blog/ArticleReader.tsx', ['assets/shared.js']),
+    chunk('assets/Reader.js', '/site/blog/ArticleReader.tsx', ['assets/shared.js']),
     chunk(
       'assets/Locked.js',
       '/site/src/content/locked/LockedArticle.tsx',
@@ -496,7 +494,7 @@ test('a locked page fetches the form that opens it and its sealed file, not its 
     [...html.matchAll(/\n {4}<link ([^>]*) crossorigin href="([^"]+)">/g)].map(
       ([, attributes, href]) => attributes + ' ' + href,
     );
-  const blog = { moduleId: 'virtual:articles', reader: 'src/blog/ArticleReader.tsx' };
+  const blog = { moduleId: 'virtual:articles', reader: 'blog/ArticleReader.tsx' };
   const article = { slug: 'trip', locked: true, hasMath: true };
   assert.deepEqual(links(preloads(entry, blog, article, '/assets/locked-0123456789abcdef.bin')), [
     'rel="modulepreload" /assets/Reader.js',
@@ -510,7 +508,7 @@ test('a locked page fetches the form that opens it and its sealed file, not its 
 test('a page opens sealed files of this site only, each once, until the document closes', async (t) => {
   Object.defineProperty(globalThis, 'location', {
     configurable: true,
-    value: new URL('https://example.com/blog/trip/'),
+    value: new URL('https://example.com/trip/'),
   });
   t.after(() => delete globalThis.location);
   const photo = '/assets/locked-0123456789abcdef.jpg';
@@ -585,8 +583,8 @@ test('a build ships locked documents sealed, and nothing they hold in the open',
     assert.ok(!(field in trip), field);
   assert.match(trip.html, /CANARY-BODY/);
   assert.match(trip.html, /class="katex/);
-  assert.match(trip.html, /href="\/blog\/x7k2q\/"/);
-  assert.match(trip.html, /href="\/blog\/open\/"/);
+  assert.match(trip.html, /href="\/x7k2q\/"/);
+  assert.match(trip.html, /href="\/open\/"/);
   const [, shape, photoUrl] =
     /<img src="(data:image\/svg\+xml,[^"]+)" data-locked-src="([^"]+)"/.exec(trip.html);
   assert.ok(shape);
@@ -680,16 +678,16 @@ test('the dev server opens locked documents with the preview password', async (t
     ['open', 'Open post'],
   ]);
   assert.deepEqual(await exported('virtual:articles/latest'), {
+    slug: 'trip',
     title: 'A walk in the rain',
     date: '2026-02-01',
-    path: '/blog/trip/',
   });
   // The home page's short list says no more of a locked document than the list of posts does.
   const [newest] = await exported('virtual:articles/recent');
   assert.deepEqual(newest, {
+    slug: 'trip',
     title: 'A walk in the rain',
     date: '2026-02-01',
-    path: '/blog/trip/',
   });
   for (const secret of secrets)
     assert.ok(!(await module('virtual:articles/recent')).includes(secret), secret);
@@ -758,7 +756,6 @@ test('locked documents pick a level, and name only the documents their readers c
   const read = (files, levels = ['friends', 'family']) => {
     const root = fixture(t, files);
     return buildArticleCatalog(path.join(root, 'blog'), undefined, {
-      basePath: '/blog/',
       lockedRoot: path.join(root, 'locked'),
       levels,
     });

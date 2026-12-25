@@ -1,6 +1,6 @@
 # The Observatory
 
-Open `/observatory/` from the words on the star map (`/sky/`). The map uses the public posts and the notes, whose stars open the wiki. Locked entries stay off the map.
+Open `/observatory/` from the words on the star map (`/sky/`). The map uses the public posts and the notes, whose stars open the blog and the wiki. Locked entries stay off the map.
 
 Each piece gets one star. Matching tags take priority over the title, then the section. Tags such as `ngspice`, `ML` and `CUDA` put a piece in Scientific computing, Machine learning and Parallel computing respectively. Other pieces appear in Life & learning. Edit the matching rules in [catalog.ts](../web/src/observatory/catalog.ts). Each constellation shows up to three pieces at a time, newest first. The star index lists all of them.
 

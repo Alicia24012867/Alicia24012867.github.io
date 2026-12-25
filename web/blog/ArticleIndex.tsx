@@ -1,21 +1,21 @@
 import { memo, useDeferredValue, useMemo } from 'react';
 import { articleSections, blogIndex } from './catalog';
-import ArticleTags from '../content/ArticleTags';
-import Icon from '../components/Icon';
-import PageHead from '../components/layout/PageHead';
-import Part from '../components/layout/Part';
-import type { ArticleSummary } from '../content/types';
-import { postDay } from '../content/day';
-import Entry from '../content/Entry';
-import { articleUrl } from '../content/urls';
-import { textLanguage } from '../content/language.mjs';
-import { useListingQuery } from '../hooks/useListingQuery';
+import ArticleTags from '../src/content/ArticleTags';
+import Icon from '../src/components/Icon';
+import PageHead from '../src/components/layout/PageHead';
+import Part from '../src/components/layout/Part';
+import type { ArticleSummary } from '../src/content/types';
+import { postDay } from '../src/content/day';
+import Entry from '../src/content/Entry';
+import { articleUrl } from '../src/content/urls';
+import { textLanguage } from '../src/content/language.mjs';
+import { useListingQuery } from '../src/hooks/useListingQuery';
 import {
   articleSortOptions,
   parseArticleSort,
   sortArticles,
   type ArticleSort,
-} from '../content/sort';
+} from '../src/content/sort';
 
 /** Up to how many posts the list is without tools. */
 const shortList = 8;

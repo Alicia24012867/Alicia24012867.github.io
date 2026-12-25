@@ -12,10 +12,10 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import Icon from '../Icon';
-import { textLanguage } from '../../content/language.mjs';
-import { useLingering } from '../../hooks/useLingering';
-import { openPage, pageLeave } from '../../pages';
+import Icon from '../src/components/Icon';
+import { textLanguage } from '../src/content/language.mjs';
+import { useLingering } from '../src/hooks/useLingering';
+import { openPage, pageLeave } from '../src/pages';
 import './site-search.css';
 
 /** One result the keyboard can choose, and where it leads. */
@@ -25,7 +25,7 @@ export type SearchOption = { id: string; href: string };
 // fails stays failed until the page reloads, so none is tried without a connection.
 const loadResults = () =>
   navigator.onLine
-    ? import('../../content/SearchResults')
+    ? import('./SearchResults')
     : Promise.reject(new Error('Search needs a connection'));
 const preloadResults = () => void loadResults().catch(() => {});
 let SearchResults = lazy(loadResults);

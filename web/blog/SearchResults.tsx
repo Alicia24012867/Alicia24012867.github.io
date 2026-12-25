@@ -1,15 +1,15 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import Icon from '../components/Icon';
-import type { SearchOption } from '../components/layout/SiteSearch';
-import { blogSections, noteSections } from '../config/sections.mjs';
-import { blogIndex } from '../blog/catalog';
-import { loadSearchIndex, noteIndex } from '../notes/catalog';
-import { fullDay } from './day';
-import { textLanguage } from './language.mjs';
-import Marked from './Marked';
-import { byFit, excerptOf, matchesIn, searchTerm } from './search';
-import type { ArticleSummary } from './types';
-import { articleUrl, listingUrl, type Collection } from './urls';
+import Icon from '../src/components/Icon';
+import type { SearchOption } from './SiteSearch';
+import { blogSections, noteSections } from '../src/config/sections.mjs';
+import { blogIndex } from './catalog';
+import { loadSearchIndex, noteIndex } from '../src/notes/catalog';
+import { fullDay } from '../src/content/day';
+import { textLanguage } from '../src/content/language.mjs';
+import Marked from '../src/content/Marked';
+import { byFit, excerptOf, matchesIn, searchTerm } from '../src/content/search';
+import type { ArticleSummary } from '../src/content/types';
+import { articleUrl, listingUrl, type Collection } from '../src/content/urls';
 
 type Index = typeof noteIndex;
 

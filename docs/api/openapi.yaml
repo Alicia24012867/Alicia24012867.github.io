@@ -1,17 +1,18 @@
 openapi: 3.1.0
 info:
-  title: nymphilia.com blog API
+  title: blog.nymphilia.com API
   version: 1.0.0
   description: |
-    What the site's pages ask the blog backend (server/) for. docs/api/README.md explains each
+    What the blog's pages ask its backend (server/) for. docs/api/README.md explains each
     part in Chinese; `npm --prefix web run api:check -- <url>` checks a backend against this file.
 
     Conventions:
     - JSON in and out, UTF-8, except uploads (multipart) and files.
     - Times are RFC 3339 in UTC, such as 2026-11-17T05:30:00Z.
-    - A page is named by its path on the site, /blog/<slug>/ or /notes/<slug>/, with each
-      segment of the slug percent-encoded as encodeURIComponent does. The pages the backend
-      knows are those in the private bundle's manifest (PrivateManifest below).
+    - A document is named by a path, /blog/<slug>/ or /notes/<slug>/, with each segment of the
+      slug percent-encoded as encodeURIComponent does. The name stays, wherever its page is: a
+      post is at /<slug>/, and its name on this server leads there. The pages the backend knows
+      are those in the private bundle's manifest (PrivateManifest below).
     - Signing in sets the backend's own session cookie (HttpOnly, SameSite=Lax; Secure over
       https). The pages never read it. To know a reader who isn't signed in again, for likes
       and views, the backend may set a second long-lived cookie of its own the same way.
@@ -22,7 +23,7 @@ info:
     - A locked document's comments are for the readers who may open it, as its text is.
     - GET /api/health lists the features the backend has; the checker tests only those.
 servers:
-  - url: https://nymphilia.com
+  - url: https://blog.nymphilia.com
 tags:
   - name: health
   - name: auth
@@ -63,7 +64,7 @@ paths:
       parameters:
         - name: next
           in: query
-          description: A path on the site, such as /blog/a-letter/. Anything else means /.
+          description: A path on the site, such as /a-letter/. Anything else means /.
           schema: { type: string, maxLength: 2000 }
       responses:
         '302':

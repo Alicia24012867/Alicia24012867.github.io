@@ -3,6 +3,7 @@ import Icon from '../components/Icon';
 import Part from '../components/layout/Part';
 import { postDay } from '../content/day';
 import Entry from '../content/Entry';
+import { articlePath, listingUrl } from '../content/urls';
 
 /** The newest posts, a line for each. */
 export default function Writing() {
@@ -13,14 +14,14 @@ export default function Writing() {
       id="writing"
       title="Written along the way"
       about={
-        <a className="more-link" href="/blog/">
+        <a className="more-link" href={listingUrl('blog')}>
           All posts <Icon name="arrow" />
         </a>
       }
     >
       <ol className="entries">
-        {posts.map(({ title, date, path }) => (
-          <Entry key={path} href={path} title={title}>
+        {posts.map(({ slug, title, date }) => (
+          <Entry key={slug} href={articlePath('blog', slug)} title={title}>
             <time dateTime={date}>{postDay(date, now)}</time>
           </Entry>
         ))}

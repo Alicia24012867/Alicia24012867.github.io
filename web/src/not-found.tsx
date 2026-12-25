@@ -3,7 +3,7 @@ import noteTitles from 'virtual:notes/titles';
 import SiteLayout from './components/layout/SiteLayout';
 import PetalSky from './components/petals/PetalSky';
 import Icon from './components/Icon';
-import { wikiUrl } from './config/sites.mjs';
+import { blogUrl, wikiUrl } from './config/sites.mjs';
 import { textLanguage } from './content/language.mjs';
 import { suggestionsFor } from './content/suggest';
 import { keepForOffline } from './offline';
@@ -56,7 +56,7 @@ showPage(import.meta.url, () => {
               <a className="more-link" href="/">
                 Home <Icon name="arrow" />
               </a>
-              <a className="more-link" href="/blog/">
+              <a className="more-link" href={blogUrl}>
                 Blog
               </a>
               <a className="more-link" href={wikiUrl}>

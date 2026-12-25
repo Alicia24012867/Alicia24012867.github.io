@@ -1,28 +1,22 @@
 import ThemeToggle from '../ThemeToggle';
 import MusicButton from '../music/MusicButton';
-import SiteSearch from './SiteSearch';
-import { wikiUrl } from '../../config/sites.mjs';
-import { listingUrl, queryFromSearch, slugFromLocation } from '../../content/urls';
-import { sortFromSearch } from '../../content/sort';
+import { blogUrl, wikiUrl } from '../../config/sites.mjs';
 import { useAtTop } from '../../hooks/useAtTop';
 import { useResting } from '../../hooks/useResting';
 import './site-header.css';
 
-/** What the site is made of. The other pages are named at the foot of every page. */
+/** What there is to go on to: two sites of their own, and the page about Alicia. The other pages
+ * are named at the foot of every page. */
 const pages = [
-  { id: 'blog', label: 'Blog', href: '/blog/' },
+  { id: 'blog', label: 'Blog', href: blogUrl },
   { id: 'wiki', label: 'Wiki', href: wikiUrl },
   { id: 'about', label: 'About', href: '/about/' },
 ] as const;
-export type SiteSection = (typeof pages)[number]['id'] | 'home' | 'sky' | 'guestbook' | 'not-found';
+export type SiteSection = 'home' | 'about' | 'sky' | 'guestbook' | 'not-found';
 
 export default function SiteHeader({ section }: { section: SiteSection }) {
   const { top, atTop } = useAtTop();
   useResting(!atTop);
-  // A post returns to the list, keeping the active filters.
-  const query = queryFromSearch(window.location.search);
-  const list = listingUrl('blog', query, sortFromSearch(window.location.search));
-  const reading = section === 'blog' && !!slugFromLocation('blog');
 
   return (
     <>
@@ -36,7 +30,7 @@ export default function SiteHeader({ section }: { section: SiteSection }) {
             {pages.map((page) => (
               <a
                 key={page.id}
-                href={page.id === 'blog' && reading ? list : page.href}
+                href={page.href}
                 aria-current={page.id === section ? 'page' : undefined}
               >
                 {page.label}
@@ -45,7 +39,6 @@ export default function SiteHeader({ section }: { section: SiteSection }) {
           </nav>
           <div className="header-actions">
             <MusicButton />
-            <SiteSearch />
             <ThemeToggle />
           </div>
         </div>

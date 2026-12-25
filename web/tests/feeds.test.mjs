@@ -32,7 +32,12 @@ const article = {
 const config = { ...blogFeed, siteUrl: 'https://example.com/', idBaseUrl: undefined };
 
 test('moving the public domain preserves feed and entry identities', () => {
-  const before = renderFeeds([article], { ...blogFeed, siteUrl: blogFeed.idBaseUrl });
+  // Entries keep the ids of the blog's first address, on GitHub Pages.
+  const before = renderFeeds([article], {
+    ...blogFeed,
+    siteUrl: 'https://alicia24012867.github.io/',
+    basePath: '/blog/',
+  });
   const after = renderFeeds([article], blogFeed);
   for (const format of ['/rss.xml', '/atom.xml']) {
     const identities = (xml) =>
@@ -40,7 +45,7 @@ test('moving the public domain preserves feed and entry identities', () => {
     assert.deepEqual(identities(after[format]), identities(before[format]));
     assert.ok(
       after[format].includes(
-        new URL(sharePath('/blog/', article.slug), 'https://nymphilia.com/').href,
+        new URL(sharePath('/', article.slug), 'https://blog.nymphilia.com/').href,
       ),
     );
   }
@@ -48,8 +53,8 @@ test('moving the public domain preserves feed and entry identities', () => {
 
 test('feeds escape XML, keep summaries inert, and link to static article addresses', () => {
   const feeds = renderFeeds([article], config);
-  const url = new URL(sharePath('/blog/', article.slug), 'https://example.com/').href;
-  const id = `https://example.com/blog/?post=${encodeURIComponent(article.slug)}`;
+  const url = new URL(sharePath('/', article.slug), 'https://example.com/').href;
+  const id = `https://example.com/?post=${encodeURIComponent(article.slug)}`;
   const rss = feeds['/rss.xml'];
   const atom = feeds['/atom.xml'];
   for (const source of Object.values(feeds)) {
@@ -63,8 +68,8 @@ test('feeds escape XML, keep summaries inert, and link to static article address
   }
   assert.match(rss, /&amp;lt;strong&amp;gt;not markup&amp;lt;\/strong&amp;gt;/);
   assert.match(atom, /<summary type="text">Text &lt;strong&gt;not markup&lt;\/strong&gt;/);
-  assert.match(rss, /<link>https:\/\/example.com\/blog\/nested\//);
-  assert.match(rss, /<guid isPermaLink="false">https:\/\/example.com\/blog\/\?post=/);
+  assert.match(rss, /<link>https:\/\/example.com\/nested\//);
+  assert.match(rss, /<guid isPermaLink="false">https:\/\/example.com\/\?post=/);
   assert.match(atom, /<published>2026-01-02T00:00:00.000Z<\/published>/);
   assert.match(atom, /<updated>2026-02-03T04:00:00.000Z<\/updated>/);
   assert.match(rss, /<pubDate>Fri, 02 Jan 2026 00:00:00 GMT<\/pubDate>/);
@@ -170,8 +175,8 @@ for (const mode of ['development', 'preview']) {
       if (mode === 'development') assert.ok(response.headers.get('content-type').startsWith(type));
       const xml = await response.text();
       assert.match(xml, /Published/);
-      assert.match(xml, /https:\/\/example.com\/blog\/post\//);
-      assert.match(xml, /https:\/\/example.com\/blog\/\?post=post/);
+      assert.match(xml, /https:\/\/example.com\/post\//);
+      assert.match(xml, /https:\/\/example.com\/\?post=post/);
       assert.doesNotMatch(xml, /Secret draft|Note exclusive|localhost/);
       if (mode === 'preview')
         assert.equal(xml, readFileSync(path.join(root, 'dist', pathname), 'utf8'));
@@ -252,7 +257,7 @@ test('feed entries carry the whole post as plain HTML with full addresses', asyn
   const assetUrl = (marker) => `/assets/${path.basename(files.get(marker))}`;
   const contentOf = (article, url) => feedHtml(article.html, { url, assetUrl, copies: resized });
   const post = catalog.articles.find((article) => article.slug === 'post');
-  const html = contentOf(post, 'https://example.com/blog/post/');
+  const html = contentOf(post, 'https://example.com/post/');
 
   // Photos load at full size, from addresses that work outside the site.
   assert.match(
@@ -261,8 +266,8 @@ test('feed entries carry the whole post as plain HTML with full addresses', asyn
   );
   assert.match(html, /<img src="https:\/\/example.com\/images\/sky.jpg"/);
   assert.doesNotMatch(html, /srcset|sizes=|data-full-src|--ratio|__ALICIA_ARTICLE_ASSET_/);
-  assert.match(html, /href="https:\/\/example.com\/blog\/other\/"/);
-  assert.match(html, /href="https:\/\/example.com\/blog\/other\/#end"/);
+  assert.match(html, /href="https:\/\/example.com\/other\/"/);
+  assert.match(html, /href="https:\/\/example.com\/other\/#end"/);
   assert.match(html, /href="https:\/\/example.com\/assets\/notes.pdf"/);
   // Links within the entry, such as footnotes, stay within it.
   assert.match(html, /href="#notes"/);
@@ -276,12 +281,12 @@ test('feed entries carry the whole post as plain HTML with full addresses', asyn
   assert.match(html, /<table>/);
   assert.match(html, /☑ done[\s\S]*☐ todo/);
   // The site draws diagrams and interactive figures with scripts, so readers get the post.
-  assert.equal(html.match(/<a href="https:\/\/example.com\/blog\/post\/">/g).length, 2);
+  assert.equal(html.match(/<a href="https:\/\/example.com\/post\/">/g).length, 2);
   assert.doesNotMatch(html, /mermaid|flowchart|data-figure/);
 
   const zh = contentOf(
     catalog.articles.find((article) => article.slug === 'zh'),
-    'https://example.com/blog/zh/',
+    'https://example.com/zh/',
   );
   // Code keeps its English typesetting inside Chinese writing.
   assert.match(zh, /<pre lang="en"><code class="hljs">/);

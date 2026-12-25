@@ -30,7 +30,8 @@ import { withoutCopies, writePhotoCopy } from './resize.mjs';
 import { serveGenerated } from './serve.mjs';
 import { feedFormats } from '../../src/config/feeds.mjs';
 import { lockedFilePrefix, lockedRingDirectory } from '../../src/config/locked.mjs';
-import { collectionByBase, sharePath, siteCard, summaryShare, skyDigest } from '../share/spec.mjs';
+import { pageName } from '../../src/config/sharing.mjs';
+import { collectionById, sharePath, siteCard, summaryShare, skyDigest } from '../share/spec.mjs';
 
 /**
  * A dev server opens a level whose password is not set with a known one: `preview` for the
@@ -50,21 +51,25 @@ function lockWith(password) {
 const told = new Set();
 
 /**
- * `directory`, `lockedDirectory` and `lockedLevels` are paths from `sourceRoot`, the Vite root
- * unless given. `reader` is the module that draws a document page, so its static page can fetch
- * it early.
+ * The posts or the notes, as `collection` says. `directory`, `lockedDirectory` and `lockedLevels`
+ * are paths from `sourceRoot`, the Vite root unless given. `reader` is the module that draws a
+ * document page, so its static page can fetch it early.
+ * With `linksOnly`, the documents are pages of another site: this one knows their titles and
+ * addresses, and ships none of their texts, files or feeds.
  * `lockedDirectory` holds the collection's locked documents and `lockedLevels` the file that
  * names their levels. Each level's documents ship sealed with its password in
  * `lockedPasswords`, lowest level first; without it a build leaves them out, or fails where
  * `requirePassword`. Where `publicLog`, the build log never shows which locked document has an
  * error, what it says, its photos or its levels.
- * @param {{ sourceRoot?: string, directory?: string, moduleId?: string, basePath?: string, reader?: string, feed?: typeof import('../../src/config/feeds.mjs').blogFeed, share?: boolean, lockedDirectory?: string, lockedLevels?: string, lockedPasswords?: (string | undefined)[], requirePassword?: boolean, publicLog?: boolean }} options
+ * @param {{ collection?: 'blog' | 'notes', sourceRoot?: string, directory?: string, moduleId?: string, basePath?: string, linksOnly?: boolean, reader?: string, feed?: typeof import('../../src/config/feeds.mjs').blogFeed, share?: boolean, lockedDirectory?: string, lockedLevels?: string, lockedPasswords?: (string | undefined)[], requirePassword?: boolean, publicLog?: boolean }} options
  */
 export function articlesPlugin({
+  collection = 'blog',
   sourceRoot,
   directory = 'content/blog',
   moduleId = 'virtual:articles',
-  basePath = '/blog/',
+  basePath = '/',
+  linksOnly = false,
   reader,
   feed,
   share = false,
@@ -170,6 +175,7 @@ export function articlesPlugin({
       const levels = levelsFile ? readLevels(levelsFile, named(levelsFile)) : [];
       if (levels.length) watched.add(levelsFile);
       catalog = buildArticleCatalog(articleRoot, (file) => watched.add(file), {
+        collection,
         basePath,
         cache: compiled,
         changedFiles,
@@ -188,12 +194,12 @@ export function articlesPlugin({
         shareCards ??= {
           publicRoot: publicDir,
           sky: skyDigest(publicDir),
-          site: collectionByBase.get(basePath)?.site,
+          site: collectionById.get(collection)?.site,
         };
         for (const article of catalog.articles)
           article.share = article.locked
             ? { path: sharePath(basePath, article.slug), image: siteCard(shareCards).url }
-            : summaryShare(article, basePath, shareCards);
+            : summaryShare(article, { collection, basePath }, shareCards);
       }
       changedFiles = new Set();
       bySlug = new Map(catalog.articles.map((article) => [article.slug, article]));
@@ -339,7 +345,7 @@ export function articlesPlugin({
   };
   /**
    * The catalog's documents as the blog API needs them (scripts/content/private.mjs): each one's
-   * address, title, date and level, and for a locked one its reading payload, in plain form,
+   * name, title, date and level, and for a locked one its reading payload, in plain form,
    * whose photos, their copies and attachments are at `filesBase` under names made from their
    * contents. `files` holds the file behind each such name.
    */
@@ -353,7 +359,12 @@ export function articlesPlugin({
       : warn;
     for (const article of current.articles) {
       const { slug, title, date, locked, level } = article;
-      const entry = { path: sharePath(basePath, slug), title, date, level: locked ? level : null };
+      const entry = {
+        path: pageName(collection, slug),
+        title,
+        date,
+        level: locked ? level : null,
+      };
       if (locked) {
         const shown = await shownHtml(
           article,
@@ -396,7 +407,16 @@ export function articlesPlugin({
 
   return {
     name: `local-${directory}`,
-    api: { basePath, moduleId, reader, readCatalog, readArticle, readLocked, readPrivate },
+    api: {
+      collection,
+      basePath,
+      moduleId,
+      reader,
+      readCatalog,
+      readArticle,
+      readLocked,
+      readPrivate,
+    },
     configResolved(config) {
       root = config.root;
       documentsRoot = path.resolve(config.root, sourceRoot ?? '.');
@@ -442,12 +462,14 @@ export function articlesPlugin({
       readCatalog();
       if (id === resolvedId) {
         for (const file of watched) this.addWatchFile(file);
+        // Its sealed file is on the other site: here a locked document only says that it is.
+        if (linksOnly) return listingModule(catalog, moduleId, () => 'elsewhere');
         const sealed = await readSealed((message) => this.warn(message));
         return listingModule(sealed.catalog, moduleId, (slug) => sealed.bodies.get(slug));
       }
       if (id === `${resolvedId}/search`) return searchModule(catalog);
-      if (id === `${resolvedId}/latest`) return latestModule(catalog, basePath);
-      if (id === `${resolvedId}/recent`) return recentModule(catalog, basePath);
+      if (id === `${resolvedId}/latest`) return latestModule(catalog);
+      if (id === `${resolvedId}/recent`) return recentModule(catalog);
       if (id === `${resolvedId}/titles`) return titlesModule(catalog);
       const prefix = `${resolvedId}/entry/`;
       if (!id.startsWith(prefix)) return null;
@@ -461,11 +483,17 @@ export function articlesPlugin({
       if (!feed) return;
       return feedFormats.map(({ path, type, label }) => ({
         tag: 'link',
-        attrs: { rel: 'alternate', type, title: `${feed.title} · ${label}`, href: path },
+        attrs: {
+          rel: 'alternate',
+          type,
+          title: `${feed.title} · ${label}`,
+          href: linksOnly ? new URL(path, feed.siteUrl).href : path,
+        },
         injectTo: 'head',
       }));
     },
     async generateBundle(_options, bundle) {
+      if (linksOnly) return;
       const { files } = await readSealed((message) => this.warn(message));
       // Blog and Notes may seal the same photo, which seals to the same file.
       for (const [fileName, source] of files)
@@ -494,7 +522,7 @@ export function articlesPlugin({
       for (const file of watched) this.addWatchFile(file);
     },
     configureServer(server) {
-      if (feed)
+      if (feed && !linksOnly)
         server.middlewares.use((req, res, next) => {
           const pathname = new URL(req.url, 'http://localhost').pathname;
           const format = feedFormats.find((format) => format.path === pathname);

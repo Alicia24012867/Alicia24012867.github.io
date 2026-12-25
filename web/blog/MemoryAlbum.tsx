@@ -1,11 +1,11 @@
 import AlbumCover from './AlbumCover';
-import { markOf } from '../lines/draw';
+import { markOf } from '../src/lines/draw';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import Icon from '../components/Icon';
-import PhotoViewer from '../content/reader/PhotoViewer';
-import { isImageFile, swipeStep } from '../content/reader/photos';
-import type { Article } from '../content/types';
-import { takeFocus } from '../focus';
+import Icon from '../src/components/Icon';
+import PhotoViewer from '../src/content/reader/PhotoViewer';
+import { isImageFile, swipeStep } from '../src/content/reader/photos';
+import type { Article } from '../src/content/types';
+import { takeFocus } from '../src/focus';
 import PressedFlowers from './PressedFlowers';
 import './album.css';
 

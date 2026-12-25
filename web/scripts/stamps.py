@@ -16,7 +16,7 @@ SHAPE = 8.5 / 9.6
 SIZES = {'': 360, '-small': 200}
 
 SKY = 'public/images/summer-sky.webp'
-ALBUM = 'src/blog/summer.webp'
+ALBUM = 'src/postcard/summer.webp'
 BAY = 'src/observatory/bay.webp'
 DESK = 'src/postcard/desk-day.webp'
 DESK_AT_NIGHT = 'src/postcard/desk-night.webp'

@@ -3,6 +3,7 @@ import latestPost from 'virtual:articles/latest';
 import Part from '../components/layout/Part';
 import { profile } from '../config/profile';
 import { postDay } from '../content/day';
+import { articlePath } from '../content/urls';
 import { latestRepo, repoActivity, repoLabel, timeAgo } from './activity';
 
 const user = new URL(profile.github).pathname.split('/')[1] ?? '';
@@ -101,7 +102,10 @@ export default function RightNow() {
           <div>
             <dt>Writing</dt>
             <dd>
-              <a href={latestPost.path} aria-label={`Newest post: ${latestPost.title}`}>
+              <a
+                href={articlePath('blog', latestPost.slug)}
+                aria-label={`Newest post: ${latestPost.title}`}
+              >
                 {latestPost.title}
               </a>
               <time dateTime={latestPost.date}>{postDay(latestPost.date, new Date())}</time>

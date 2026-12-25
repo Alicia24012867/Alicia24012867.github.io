@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
-import { api, failure } from '../api/client';
-import type { AdminComment, CommentStatus } from '../api/types';
-import { cleanHtml } from '../comments/clean';
+import { api, failure } from '../../src/api/client';
+import type { AdminComment, CommentStatus } from '../../src/api/types';
+import { addressOf } from '../../src/config/sharing.mjs';
+import { cleanHtml } from '../../src/comments/clean';
 import { Status, useLoad, when } from './shared';
 
 type Page = { comments: AdminComment[]; next: string | null };
@@ -13,7 +14,7 @@ const filters = [
 ] as const;
 
 const threadLink = (thread: string) =>
-  thread === 'guestbook' ? '/guestbook/' : `${thread}#comments`;
+  addressOf(thread === 'guestbook' ? '/guestbook/' : `${thread}#comments`);
 
 /** Comments from readers who weren't signed in wait here until they're published. */
 export default function CommentsPanel() {

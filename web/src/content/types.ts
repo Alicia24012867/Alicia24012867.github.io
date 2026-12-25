@@ -21,18 +21,14 @@ export interface ArticleSummary {
   /** Static share address and card, added by the content plugin when enabled. */
   share?: { path: string; image: string };
   /**
-   * A locked document's sealed file. Until the password opens it, its entry gives only its
-   * title, dates and section, with nothing for the rest.
+   * A locked document's sealed file, or on another site only that it is locked. Until the password
+   * opens it, its entry gives only its title, dates and section, with nothing for the rest.
    */
   locked?: string;
 }
 
 /** One of the newest documents, as a page names it that only links to it. */
-export interface RecentDocument {
-  title: string;
-  date: string;
-  path: string;
-}
+export type RecentDocument = Pick<ArticleSummary, 'slug' | 'title' | 'date'>;
 
 export interface ArticleBody {
   html: string;

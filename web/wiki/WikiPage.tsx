@@ -1,10 +1,9 @@
-import { Fragment, type ReactNode } from 'react';
-import Icon from '../src/components/Icon';
+import type { ReactNode } from 'react';
 import { noteSections } from '../src/config/sections.mjs';
 import { fullDay } from '../src/content/day';
 import { textLanguage } from '../src/content/language.mjs';
+import MissingDocument from '../src/content/MissingDocument';
 import ReadingPage from '../src/content/ReadingPage';
-import { suggestionsFor } from '../src/content/suggest';
 import { tied } from '../src/content/title';
 import type { ArticleSummary } from '../src/content/types';
 import { listingUrl } from '../src/content/urls';
@@ -89,30 +88,11 @@ export const NoteAlone = ({ children }: { children: ReactNode }) => (
   <ReadingPage heading={children} />
 );
 
-/** At an address that no note has: what it may have meant, and the way to them all. */
-export function NoteMissing() {
-  const titles = [...noteIndex.bySlug.values()].map(({ slug, title }) => [slug, title] as const);
-  const meant = suggestionsFor(window.location.pathname, { notes: titles });
-  return (
-    <NoteAlone>
-      <div className="journal-empty missing-article">
-        <h1>There is no such note yet.</h1>
-        <p>
-          {meant.length ? 'Perhaps you meant ' : 'It may have moved, or may still be a draft.'}
-          {meant.map(({ path, title }, index) => (
-            <Fragment key={path}>
-              {index > 0 && ' or '}
-              <a href={path} lang={textLanguage(title)}>
-                {title}
-              </a>
-              {index === meant.length - 1 && '?'}
-            </Fragment>
-          ))}
-        </p>
-        <a className="more-link" href={listingUrl('notes')}>
-          All notes <Icon name="arrow" />
-        </a>
-      </div>
-    </NoteAlone>
-  );
-}
+export const NoteMissing = () => (
+  <MissingDocument
+    collection="notes"
+    bySlug={noteIndex.bySlug}
+    title="There is no such note yet."
+    all="All notes"
+  />
+);

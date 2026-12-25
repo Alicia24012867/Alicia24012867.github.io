@@ -75,20 +75,21 @@ test('sort and search survive reading, paging and returning while unknown sort v
     const query = ' C++ & 中文 ';
     const reader = new URL(
       articleUrl('blog', 'nested/post', query, sort),
-      'https://example.com/blog/',
+      'https://nymphilia.com/',
     );
-    assert.equal(reader.pathname, '/blog/nested/post/');
+    assert.equal(reader.host, 'blog.nymphilia.com');
+    assert.equal(reader.pathname, '/nested/post/');
     assert.equal(sortFromSearch(reader.search), sort);
     const next = new URL(
       articleUrl('blog', 'another', queryFromSearch(reader.search), sortFromSearch(reader.search)),
       reader,
     );
-    assert.equal(next.pathname, '/blog/another/');
+    assert.equal(next.pathname, '/another/');
     const back = new URL(
       listingUrl('blog', queryFromSearch(next.search), sortFromSearch(next.search)),
       next,
     );
-    assert.equal(back.pathname, '/blog/');
+    assert.equal(back.pathname, '/');
     assert.equal(sortFromSearch(back.search), sort);
     assert.equal(queryFromSearch(back.search), query);
     assert.equal(back.searchParams.has('post'), false);

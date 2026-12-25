@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
-import { api } from '../api/client';
-import type { AdminStats } from '../api/types';
+import { api } from '../../src/api/client';
+import type { AdminStats } from '../../src/api/types';
+import { addressOf } from '../../src/config/sharing.mjs';
 import { Status, useLoad } from './shared';
 
 const spans = [7, 30, 90] as const;
@@ -63,7 +64,7 @@ export default function StatsPanel() {
                 {stats.pages.map((page) => (
                   <tr key={page.path}>
                     <th scope="row">
-                      <a href={page.path}>{page.path}</a>
+                      <a href={addressOf(page.path)}>{page.path}</a>
                     </th>
                     <td>{number(page.views)}</td>
                     <td>{number(page.likes)}</td>

@@ -12,7 +12,7 @@ const shellArg = process.argv.slice(2).find((arg, index, args) => {
 const shellFile = path.resolve(shellArg || 'dist/blog/index.html');
 if (!fs.existsSync(shellFile)) throw new Error(`Missing ${shellFile}; run npm run build first`);
 const shell = fs.readFileSync(shellFile, 'utf8');
-const options = { siteUrl: 'https://nymphilia.com/', basePath: '/blog/' };
+const options = { siteUrl: 'https://blog.nymphilia.com/' };
 
 const variants = [{ name: 'current', render: createSharePage(shell, options) }];
 const compareArg = process.argv.indexOf('--compare-ref');

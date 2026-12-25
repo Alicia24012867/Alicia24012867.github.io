@@ -1,6 +1,6 @@
 # 博客后端的接口约定
 
-网站的页面通过 `nymphilia.com/api/` 向博客后端（`server/`，用 Rust 写，见 [docs/backend/](../backend/README.md)）要数据。这里约定后端该怎么回答：
+博客的页面通过 `blog.nymphilia.com/api/` 向博客后端（`server/`，用 Rust 写，见 [docs/backend/](../backend/README.md)）要数据。这里约定后端该怎么回答：
 
 - [`openapi.yaml`](openapi.yaml)：完整的接口约定（OpenAPI 3.1）。以它为准，本页用中文逐条解释。
 - [`fixtures/private/`](fixtures/private/)：一份虚构的私有目录，接口测试和模拟后端都用它。
@@ -9,15 +9,15 @@
 
 ## 三件工具
 
-| 工具           | 命令（在 `web/` 里运行）                                           | 用途                                                       |
-| -------------- | ------------------------------------------------------------------ | ---------------------------------------------------------- |
-| 模拟后端       | `npm run api:mock`（单独运行，端口 8787），或者 `npm run dev` 自带 | 按约定返回假数据。前端不用等真正的后端，就能先做完、先测好 |
-| 接口测试       | `npm run api:check -- <后端地址>`                                  | 逐条检查一个后端是否符合约定                               |
-| 测试用登录服务 | `npm run api:issuer`                                               | 本机上的 auth.nymphilia.com，接口测试用它登录              |
+| 工具           | 命令（在 `web/` 里运行）                                                | 用途                                                       |
+| -------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
+| 模拟后端       | `npm run api:mock`（单独运行，端口 8787），或者 `npm run dev:blog` 自带 | 按约定返回假数据。前端不用等真正的后端，就能先做完、先测好 |
+| 接口测试       | `npm run api:check -- <后端地址>`                                       | 逐条检查一个后端是否符合约定                               |
+| 测试用登录服务 | `npm run api:issuer`                                                    | 本机上的 auth.nymphilia.com，接口测试用它登录              |
 
 ### 模拟后端
 
-`npm run dev` 启动开发服务器时，`/api/` 由模拟后端回答。它有：
+`npm run dev:blog` 启动博客的开发服务器时，`/api/` 由模拟后端回答。它有：
 
 - 4 位虚构的读者，在 `/api/auth/login` 跳转到的页面里选一位就算登录：
   - Alicia：管理员（`admin`）
@@ -32,7 +32,7 @@
 想让开发服务器改用你自己的后端，启动时设置 `BLOG_API`：
 
 ```bash
-BLOG_API=http://localhost:8080 npm run dev
+BLOG_API=http://localhost:8080 npm run dev:blog
 ```
 
 这时 `/api/` 原样转给 `http://localhost:8080`，页面和后端看起来同源，Cookie 照常工作。
@@ -44,11 +44,13 @@ BLOG_API=http://localhost:8080 npm run dev
 开发时用 `VITE_FEATURES` 临时打开，配合模拟后端或你自己的后端试用：
 
 ```bash
-VITE_FEATURES=all npm run dev
-VITE_FEATURES=comments,stats BLOG_API=http://localhost:8080 npm run dev
+VITE_FEATURES=all npm run dev:blog
+VITE_FEATURES=comments,stats BLOG_API=http://localhost:8080 npm run dev:blog
 ```
 
 你的后端某个功能通过接口测试、部署上线后，Claude 把它加进 `liveFeatures`，线上就换成新的做法。
+
+留言簿是例外：它在主页 nymphilia.com 上，而后端只认博客这一个源（见下文的“防跨站请求”）。打开 `comments` 之前要先定下来：让主页也转发 `/api/`、后端多认一个源，还是让留言簿继续用 giscus。
 
 ### 接口测试
 
@@ -127,7 +129,7 @@ CI 每次推送都这样检查一遍：`server/` 的镜像、测试用登录服�
 | 变量                      | 服务器上                     | 本机检查时                  | 含义                                                                               |
 | ------------------------- | ---------------------------- | --------------------------- | ---------------------------------------------------------------------------------- |
 | `BLOG_LISTEN`             | `0.0.0.0:8080`               | 默认即可                    | 监听的地址和端口                                                                   |
-| `BLOG_SITE_ORIGIN`        | `https://nymphilia.com`      | `http://localhost:8080`     | 网站的源。用来检查 `Origin`，拼出 `redirect_uri` 和邮件里的链接                    |
+| `BLOG_SITE_ORIGIN`        | `https://blog.nymphilia.com` | `http://localhost:8080`     | 博客的源。用来检查 `Origin`，拼出 `redirect_uri` 和邮件里的链接                    |
 | `BLOG_OIDC_ISSUER`        | `https://auth.nymphilia.com` | `http://localhost:3999`     | 登录服务                                                                           |
 | `BLOG_OIDC_CLIENT_ID`     | `blog`                       | `blog`                      | 在登录服务登记的应用                                                               |
 | `BLOG_OIDC_CLIENT_SECRET` | 在 `/srv/site/api/.env` 里   | `contract-test-secret`      | 应用的客户端密钥                                                                   |
@@ -150,7 +152,7 @@ BLOG_MAIL_KEY=…
 
 - **格式：** 请求和回答都是 UTF-8 的 JSON，上传照片（multipart）和文件除外。
 - **时间：** RFC 3339 格式的 UTC 时间，例如 `2026-11-17T05:30:00Z`。
-- **页面：** 用它在网站上的路径表示，例如 `/blog/before_20th_birthday/`、`/notes/source/ta_timestep_control/`。路径的每一段都按 `encodeURIComponent` 编码，以 `/` 结尾。后端认识的页面，就是私有目录清单里列出的那些，公开和私密的都在里面。
+- **页面：** 每篇文章有一个固定的名字，写成路径的样子：文章是 `/blog/<slug>/`，笔记是 `/notes/<slug>/`，例如 `/blog/before_20th_birthday/`。路径的每一段都按 `encodeURIComponent` 编码，以 `/` 结尾。名字不随网址变：文章的网址是 `https://blog.nymphilia.com/before_20th_birthday/`，把名字直接接在 `BLOG_SITE_ORIGIN` 后面也打得开，Caddy 会转到它的网址。后端认识的页面，就是私有目录清单里列出的那些，公开和私密的都在里面。
 - **错误：** 一律是 `{"error": "…", "message": "…"}`。`error` 是固定的几个词之一（`bad_request`、`unauthorized`、`forbidden`、`not_found`、`too_many_requests`、`payload_too_large`、`server_error`），`message` 是给人看的英文说明。
 - **会话：** 登录后，后端设置自己的会话 Cookie，要带 `HttpOnly` 和 `SameSite=Lax`，经 https 时还要 `Secure`。页面不读它。
 - **访客 Cookie：** 为了记住没登录的读者点过的赞、一天只算一次阅读，后端可以再设一个长期的 Cookie，规则同上。
@@ -217,7 +219,7 @@ private/
 
 | 接口                                | 作用                                                              |
 | ----------------------------------- | ----------------------------------------------------------------- |
-| `GET /api/auth/login?next=/blog/…/` | 302 跳到登录服务的授权地址                                        |
+| `GET /api/auth/login?next=/…/`      | 302 跳到登录服务的授权地址                                        |
 | `GET /api/auth/callback`            | 登录服务跳回这里；成功后 303 回到 `next`                          |
 | `POST /api/auth/logout`             | 结束会话，回答 `{"redirect": "…"}`，页面再跳过去                  |
 | `POST /api/auth/backchannel-logout` | 登录服务通知某人已登出或被停用                                    |
@@ -250,7 +252,7 @@ private/
 | `PATCH /api/admin/comments/<id>`                  | 管理：`{"status": "published" 或 "hidden"}` |
 | `DELETE /api/admin/comments/<id>`                 | 管理：删除评论和它的回复                    |
 
-- **讨论串：** 文章的路径，或者 `guestbook`（留言簿）。
+- **讨论串：** 文章的名字，或者 `guestbook`（留言簿）。
 - **写评论：** `{"thread", "body", "parentId"?, "name"?, "email"?, "website"?}`。
   - `body` 是 Markdown，1 到 4000 个字符。后端保存原文，回答清洗后的 HTML：不能有脚本、样式、`javascript:` 链接等能在页面里运行的东西。
   - 没登录的读者必须填 `name`，评论等待审核（`status: pending`），不立刻显示；`email` 选填，只有管理员看得到。
@@ -311,9 +313,9 @@ private/
 
 - 后端以 Docker 镜像发布，容器名 `blog-api`，Caddy 把 `/api/` 转给它的 8080 端口。容器只读运行，用户 uid 1000，内存上限 128 MB，只能写 `/data` 和 `/tmp`。详见 [deploy/README.md](../../deploy/README.md)。
 - 上线前，在 https://auth.nymphilia.com/admin 登记应用 `blog`：
-  - 跳回地址 `https://nymphilia.com/api/auth/callback`
-  - 登出后地址 `https://nymphilia.com/`
-  - back-channel logout 地址 `https://nymphilia.com/api/auth/backchannel-logout`
+  - 跳回地址 `https://blog.nymphilia.com/api/auth/callback`
+  - 登出后地址 `https://blog.nymphilia.com/`
+  - back-channel logout 地址 `https://blog.nymphilia.com/api/auth/backchannel-logout`
   - 机密客户端，允许刷新令牌
 
   把显示一次的客户端密钥写进服务器的 `/srv/site/api/.env`。

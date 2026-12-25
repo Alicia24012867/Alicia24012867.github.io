@@ -5,7 +5,8 @@ import { api, ApiError, signInUrl } from '../../api/client';
 import { signOut, useMe } from '../../api/me';
 import { textLanguage } from '../language.mjs';
 import type { Article, ArticleBody, ArticleSummary, Waiting } from '../types';
-import { articlePath, listingUrl, type Collection } from '../urls';
+import { pageName } from '../../config/sharing.mjs';
+import { listingUrl, type Collection } from '../urls';
 
 type Reader = ComponentType<{ article: Article }>;
 type Status = 'loading' | 'signed-out' | 'not-for-you' | 'failed';
@@ -37,7 +38,7 @@ export default function PrivateArticle({
 
   useEffect(() => {
     let cancelled = false;
-    const path = articlePath(section, summary.slug);
+    const path = pageName(section, summary.slug);
     Promise.all([
       api<ArticleBody & Partial<ArticleSummary>>(
         `/api/private/document?path=${encodeURIComponent(path)}`,

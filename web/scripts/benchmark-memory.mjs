@@ -1,7 +1,7 @@
 // Page memory in headless Chrome, read from Chrome's own memory dumps.
 // Start a production preview first, then measure it:
-//   npm run build && npm run preview
-//   node scripts/benchmark-memory.mjs [http://127.0.0.1:4173] [--runs 5] [--pages /,/blog/]
+//   npm run build && npm run preview:blog
+//   node scripts/benchmark-memory.mjs [http://127.0.0.1:4193] [--runs 5] [--pages /,/moments/]
 // Each sample opens a fresh browser, scrolls through the page, collects garbage and
 // dumps the page's renderer. Comments are blocked, widget included: giscus runs in
 // its own process with third-party data, and the page stays the only renderer drawing.
@@ -13,9 +13,9 @@ const option = (name, fallback) => {
   return index === -1 ? fallback : args.splice(index, 2)[1];
 };
 const runs = Number(option('--runs', 5));
-const pages = option('--pages', '/,/blog/,/blog/moments/').split(',');
+const pages = option('--pages', '/,/moments/').split(',');
 const chromePath = option('--chrome', ownChrome);
-const base = args[0] || 'http://127.0.0.1:4173';
+const base = args[0] || 'http://127.0.0.1:4193';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const scroll = `(async () => {

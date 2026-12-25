@@ -81,12 +81,14 @@ test('the faces match the fonts the styles ask for', () => {
 
 test('the display face is asked for in italics, its only style', () => {
   // Safari sets a text in the next font of the list otherwise.
-  const sources = readdirSync(new URL('../src', import.meta.url), { recursive: true }).filter(
-    (file) => file.endsWith('.css'),
+  const sources = ['src', 'blog', 'wiki'].flatMap((folder) =>
+    readdirSync(new URL('../' + folder, import.meta.url), { recursive: true })
+      .filter((file) => file.endsWith('.css'))
+      .map((file) => `${folder}/${file}`),
   );
   let rules = 0;
   for (const file of sources) {
-    const css = read('src/' + file).replace(/\/\*[^]*?\*\//g, '');
+    const css = read(file).replace(/\/\*[^]*?\*\//g, '');
     for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       if (!body.includes('font-family: var(--font-display)')) continue;
       rules++;

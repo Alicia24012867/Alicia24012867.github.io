@@ -12,8 +12,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { openBrowser } from '../chrome.mjs';
+import { published } from '../../src/config/sites.mjs';
 import { webRoot } from '../content/paths.mjs';
-import { siteHost, skyCard } from './spec.mjs';
+import { skyCard } from './spec.mjs';
 
 const site = process.argv[2] || 'http://127.0.0.1:5173';
 const night = '2026-12-23T21:42:00+08:00';
@@ -53,7 +54,7 @@ const style = `
 `;
 const words = `<small>ALICIA'S SKY</small><h1>Look up<i>.</i></h1>
   <p>The real stars over you at this very minute,<br />and among them a constellation<br />of everything written here.</p>
-  <hr /><b>Alicia</b><em>${siteHost}/sky</em>`;
+  <hr /><b>Alicia</b><em>${new URL(published.home).host}/sky</em>`;
 const compose = `(async () => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(style)} }));
   document.body.append(Object.assign(document.createElement('div'), { className: 'card', innerHTML: ${JSON.stringify(words)} }));

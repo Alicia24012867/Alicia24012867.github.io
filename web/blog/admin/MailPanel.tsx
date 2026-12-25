@@ -1,9 +1,9 @@
 import blogTitles from 'virtual:articles/titles';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import Icon from '../components/Icon';
-import { api, failure } from '../api/client';
-import type { Newsletter, Subscriber } from '../api/types';
-import { articlePath } from '../content/urls';
+import Icon from '../../src/components/Icon';
+import { api, failure } from '../../src/api/client';
+import type { Newsletter, Subscriber } from '../../src/api/types';
+import { addressOf, pageName } from '../../src/config/sharing.mjs';
 import { Status, useLoad, when } from './shared';
 
 type Subscribers = {
@@ -12,7 +12,7 @@ type Subscribers = {
 };
 
 // What an email can be about: any post.
-const documents = blogTitles.map(([slug, title]) => ({ path: articlePath('blog', slug), title }));
+const documents = blogTitles.map(([slug, title]) => ({ path: pageName('blog', slug), title }));
 
 /** Who gets an email for new posts, and the emails sent to them. */
 export default function MailPanel() {
@@ -113,7 +113,7 @@ function Newsletters() {
               {newsletter.path && (
                 <>
                   {' · '}
-                  <a href={newsletter.path}>{newsletter.path}</a>
+                  <a href={addressOf(newsletter.path)}>{newsletter.path}</a>
                 </>
               )}
               {' · '}

@@ -229,3 +229,8 @@
 .journal-empty :is(.button, .more-link) {
   margin-top: 22px;
 }
+.missing-article p a {
+  color: var(--blue-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

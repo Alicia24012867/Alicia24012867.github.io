@@ -1,7 +1,7 @@
 import './subscribe.css';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import Icon from '../components/Icon';
-import { api, failure } from '../api/client';
+import Icon from '../src/components/Icon';
+import { api, failure } from '../src/api/client';
 
 type Said = { text: string; wrong?: boolean };
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { nearestBox, popoverPlacement } from '../src/content/reader/popover.ts';
-import { linkedDocument } from '../src/content/reader/links.ts';
+import { moduleOn } from './site.mjs';
 
 const desktop = { width: 1280, height: 800 };
 const preview = { width: 340, height: 120 };
@@ -42,20 +42,21 @@ test('on a phone it stays inside the 16px gutters and the caret still points at 
   assert.equal(left.caret, 14);
 });
 
-test('link previews pick out other documents of the same collection', () => {
-  const page = 'https://nymphilia.com/blog/before_20th_birthday/';
+test('link previews pick out other documents of the same collection', async (t) => {
+  const { linkedDocument } = await moduleOn(t, 'blog', '/src/content/reader/links.ts');
+  const page = 'https://blog.nymphilia.com/before_20th_birthday/';
   for (const [href, expected] of [
-    ['/blog/moments/', 'moments'],
-    ['/blog/moments/#december-11-2025', 'moments'],
+    ['/moments/', 'moments'],
+    ['/moments/#december-11-2025', 'moments'],
     ['./?post=moments', undefined],
-    ['/blog/?post=moments', 'moments'],
-    ['/blog/2026/note/', '2026/note'],
-    // The page itself, its sections, listings, other collections and other sites.
+    ['/?post=moments', 'moments'],
+    ['/2026/note/', '2026/note'],
+    // The page itself, its sections, the list, other collections and other sites.
     ['#fn-1', undefined],
-    ['/blog/before_20th_birthday/#intro', undefined],
-    ['/blog/', undefined],
+    ['/before_20th_birthday/#intro', undefined],
+    ['/', undefined],
     ['https://wiki.nymphilia.com/source/ta_timestep_control/', undefined],
-    ['https://example.com/blog/moments/', undefined],
+    ['https://example.com/moments/', undefined],
     ['mailto:alicia@example.com', undefined],
   ])
     assert.equal(linkedDocument(href, page, 'blog'), expected, href);

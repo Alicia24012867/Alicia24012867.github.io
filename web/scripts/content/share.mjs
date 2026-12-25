@@ -6,7 +6,7 @@ import { decodeSlug } from '../../src/config/sharing.mjs';
 import { lastModified } from './metadata.mjs';
 import { escapeHtml } from './text.mjs';
 import {
-  collectionByBase,
+  collectionById,
   requireCard,
   requireSiteCard,
   sharePath,
@@ -113,9 +113,12 @@ function compileShell(shell) {
  * A locked document's page says only what its listing entry does, with the site's card, and
  * names its sealed file, `lockedUrl`; an unlisted one's page does not even give its title.
  */
-export function createSharePage(shell, { siteUrl, basePath, preload = () => '' }) {
-  const collection = collectionByBase.get(basePath);
-  if (!collection) throw new Error('未知的分享目录：' + basePath);
+export function createSharePage(
+  shell,
+  { siteUrl, collection: id = 'blog', basePath = '/', preload = () => '' },
+) {
+  const collection = collectionById.get(id);
+  if (!collection) throw new Error('未知的文章集合：' + id);
   const site = new URL(siteUrl);
   const { text, renders } = compileShell(shell);
   const dates = (article) => [
@@ -212,8 +215,8 @@ export function pagePreloads(bundle, { root, base = '/', lockedReader }) {
 }
 
 /** One document from one shell; builds reuse createSharePage across a collection. */
-export const sharePageHtml = (shell, article, { siteUrl, basePath, card, lockedUrl }) =>
-  createSharePage(shell, { siteUrl, basePath })(article, card, lockedUrl);
+export const sharePageHtml = (shell, article, { card, lockedUrl, ...options }) =>
+  createSharePage(shell, options)(article, card, lockedUrl);
 
 /**
  * Every published document gets a real static page and a matching title card, so
@@ -228,7 +231,7 @@ export function sharePlugin(
     site: whole = 'home',
     name = 'Alicia',
     title: siteTitle = SITE_TITLE,
-    lockedReader,
+    lockedReader = /** @type {string | undefined} */ (undefined),
     extraPages = /** @type {string[]} */ ([]),
   },
 ) {
@@ -247,8 +250,6 @@ export function sharePlugin(
   const readSky = () => (sky ??= skyDigest(publicRoot));
   const readSiteCard = () =>
     (siteCard ??= requireSiteCard({ publicRoot, sky: readSky(), site: whole }));
-  const collectionFor = (basePath) => collections.find((item) => item.basePath === basePath);
-
   const cardTags = (html, route) => {
     const { url, alt = siteTitle } = route === '/sky/' ? skyCard : readSiteCard();
     const image = new URL(url, site).href;
@@ -274,23 +275,23 @@ export function sharePlugin(
 
   /** Only the addresses of documents; every other path keeps Vite's behaviour. */
   const matchShare = (pathname) => {
-    for (const { basePath } of collections) {
+    for (const collection of collections) {
+      const { basePath } = collection;
       if (!pathname.startsWith(basePath)) continue;
       const rest = pathname.slice(basePath.length).replace(/(^|\/)index\.html$/, '$1');
       const encoded = rest.slice(0, -1);
       if (!rest.endsWith('/') || !encoded) continue;
       const slug = decodeSlug(encoded);
-      return slug === undefined ? undefined : { basePath, slug };
+      return slug === undefined ? undefined : { collection, slug };
     }
     return undefined;
   };
 
-  const readArticle = (match) => collectionFor(match.basePath)?.readArticle(match.slug);
   // A locked document shows the site's card: its own would show what it is about.
-  const cardFor = (article, basePath) =>
+  const cardFor = (article, { collection }) =>
     article.locked
       ? readSiteCard()
-      : requireCard(article, basePath, { publicRoot, sky: readSky() });
+      : requireCard(article, collection, { publicRoot, sky: readSky() });
   const lockedUrlOf = (collection, article) =>
     article.locked ? collection.readLocked(article.slug) : undefined;
 
@@ -326,16 +327,17 @@ export function sharePlugin(
     async generateBundle(_options, bundle) {
       const preloads = pagePreloads(bundle, { root, base, lockedReader });
       for (const collection of collections) {
-        const { basePath, readCatalog } = collection;
+        const { collection: id, basePath, readCatalog } = collection;
         const shell = bundle[basePath.slice(1) + 'index.html']?.source;
         if (typeof shell !== 'string')
           throw new Error('分享页需要先构建 ' + basePath + 'index.html 入口');
         // Compiled after the first card check, so a missing card is still reported first.
         let render;
         for (const article of readCatalog().articles) {
-          const card = cardFor(article, basePath);
+          const card = cardFor(article, collection);
           render ??= createSharePage(shell, {
             siteUrl,
+            collection: id,
             basePath,
             preload: (document, lockedUrl) => preloads(shell, collection, document, lockedUrl),
           });
@@ -356,22 +358,25 @@ export function sharePlugin(
         } catch {
           return next();
         }
-        const match = matchShare(pathname);
-        if (!match) return next();
+        const { collection, slug } = matchShare(pathname) ?? {};
+        if (!collection) return next();
         try {
-          const article = readArticle(match);
+          const article = collection.readArticle(slug);
           if (!article) return next();
+          const { collection: id, basePath } = collection;
           const shell = await fs.promises.readFile(
-            path.join(server.config.root, match.basePath, 'index.html'),
+            path.join(server.config.root, basePath, 'index.html'),
             'utf8',
           );
-          const card = cardFor(article, match.basePath);
-          const lockedUrl = await lockedUrlOf(collectionFor(match.basePath), article);
-          const html = sharePageHtml(
-            await server.transformIndexHtml(match.basePath, shell),
-            article,
-            { siteUrl, basePath: match.basePath, card, lockedUrl },
-          );
+          const card = cardFor(article, collection);
+          const lockedUrl = await lockedUrlOf(collection, article);
+          const html = sharePageHtml(await server.transformIndexHtml(basePath, shell), article, {
+            siteUrl,
+            collection: id,
+            basePath,
+            card,
+            lockedUrl,
+          });
           res.statusCode = 200;
           res.setHeader('Content-Type', 'text/html; charset=utf-8');
           res.setHeader('Cache-Control', 'no-cache');

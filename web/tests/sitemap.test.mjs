@@ -59,8 +59,9 @@ for (const mode of ['development', 'preview']) {
     writeFileSync(post, '---\ndate: 2026-01-01\n---\n# Post');
     writeFileSync(note, '---\ndate: 2026-01-02\n---\n# Note');
     writeFileSync(path.join(root, 'content/blog/draft.md'), '---\ndraft: true\n---\n# Draft');
-    const blog = articlesPlugin();
+    const blog = articlesPlugin({ basePath: '/blog/' });
     const notes = articlesPlugin({
+      collection: 'notes',
       directory: 'content/notes',
       moduleId: 'virtual:notes',
       basePath: '/notes/',

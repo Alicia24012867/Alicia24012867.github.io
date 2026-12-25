@@ -1,9 +1,9 @@
 import { flushSync } from 'react-dom';
-import { spreadFrom } from '../passage';
+import { spreadFrom } from '../src/passage';
 import { useEffect, useRef, useState } from 'react';
-import Icon from '../components/Icon';
-import { useMediaQuery } from '../hooks/useMediaQuery';
-import Moon from '../sky/Moon';
+import Icon from '../src/components/Icon';
+import { useMediaQuery } from '../src/hooks/useMediaQuery';
+import Moon from '../src/sky/Moon';
 import { drawCover } from './coverScene';
 import './cover.css';
 

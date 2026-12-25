@@ -1,12 +1,9 @@
 import { useEffect, type FormEvent, type ReactNode } from 'react';
 import Icon from '../src/components/Icon';
-import '../src/components/layout/site-header.css';
-import ThemeToggle from '../src/components/ThemeToggle';
+import SideLayout from '../src/components/layout/SideLayout';
 import { comments } from '../src/config/comments';
-import { profile } from '../src/config/profile';
-import { homeUrl } from '../src/config/sites.mjs';
+import { blogUrl } from '../src/config/sites.mjs';
 import { listingUrl } from '../src/content/urls';
-import { useAtTop } from '../src/hooks/useAtTop';
 import { openPage } from '../src/pages';
 
 /** Takes the reader to the search field with `/`, as on many sites. */
@@ -35,7 +32,7 @@ function find(event: FormEvent<HTMLFormElement>) {
   openPage(listingUrl('notes', String(new FormData(event.currentTarget).get('q')).trim()));
 }
 
-/** Around every page of the wiki: a way home, a search, and the light. */
+/** Around every page of the wiki. */
 export default function WikiLayout({
   reading,
   children,
@@ -43,53 +40,35 @@ export default function WikiLayout({
   reading: boolean;
   children: ReactNode;
 }) {
-  const { top, atTop } = useAtTop();
   useSearchKey();
   return (
-    <div className="wiki paper">
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
-      <span ref={top} className="page-top" />
-      <header className={`site-header${atTop ? ' is-in-the-sky' : ''}`}>
-        <div className="header-inner">
-          <div className="wiki-brand">
-            <a className="brand" href={homeUrl} aria-label="Alicia’s homepage">
-              Alicia<span className="brand-dot">.</span>
+    <SideLayout
+      name="Wiki"
+      reading={reading}
+      tools={
+        reading && (
+          <>
+            <a className="icon-button wiki-find" href={listingUrl('notes')}>
+              <Icon name="search" />
+              <span className="visually-hidden">Search the wiki</span>
             </a>
-            <a className="wiki-name" href="/" aria-current={reading ? undefined : 'page'}>
-              Wiki
-            </a>
-          </div>
-          <div className="header-actions">
-            {reading && (
-              <a className="icon-button wiki-find" href={listingUrl('notes')}>
-                <Icon name="search" />
-                <span className="visually-hidden">Search the wiki</span>
-              </a>
-            )}
-            {reading && (
-              <form className="article-search" role="search" action="/" onSubmit={find}>
-                <Icon name="search" />
-                <input type="search" name="q" placeholder="Search" aria-label="Search the wiki" />
-              </form>
-            )}
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
-      <main id="main">{children}</main>
-      <footer className="site-footer page-width">
-        <span>
-          © {new Date().getFullYear()} {profile.fullName}
-        </span>
-        <nav className="footer-links" aria-label="Elsewhere">
-          <a href={homeUrl}>nymphilia.com</a>
+            <form className="article-search" role="search" action="/" onSubmit={find}>
+              <Icon name="search" />
+              <input type="search" name="q" placeholder="Search" aria-label="Search the wiki" />
+            </form>
+          </>
+        )
+      }
+      links={
+        <>
+          <a href={blogUrl}>Blog</a>
           <a href={`https://github.com/${comments.repo}`} target="_blank" rel="noopener noreferrer">
             Source
           </a>
-        </nav>
-      </footer>
-    </div>
+        </>
+      }
+    >
+      {children}
+    </SideLayout>
   );
 }

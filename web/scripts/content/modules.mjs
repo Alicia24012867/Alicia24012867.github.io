@@ -1,5 +1,3 @@
-import { sharePath } from '../../src/config/sharing.mjs';
-
 /**
  * What a listing may say about a locked document: its address, title, dates and section. The
  * rest is in its sealed file, at `url`, with placeholders here so every reader keeps one shape.
@@ -65,22 +63,18 @@ export default articles;`;
 }
 
 /** What a page needs that only links to a document. */
-const linkTo = ({ slug, title, date }, basePath) => ({
-  title,
-  date,
-  path: sharePath(basePath, slug),
-});
+const linkTo = ({ slug, title, date }) => ({ slug, title, date });
 
 /** The newest document alone. */
-export function latestModule({ articles }, basePath) {
+export function latestModule({ articles }) {
   const latest = articles.find((article) => !article.unlisted);
-  return `export default ${JSON.stringify(latest ? linkTo(latest, basePath) : null)};`;
+  return `export default ${JSON.stringify(latest ? linkTo(latest) : null)};`;
 }
 
 /** The newest few, for the short list of the home page. */
-export function recentModule({ articles }, basePath, count = 5) {
+export function recentModule({ articles }, count = 5) {
   const recent = articles.filter((article) => !article.unlisted).slice(0, count);
-  return `export default ${JSON.stringify(recent.map((article) => linkTo(article, basePath)))};`;
+  return `export default ${JSON.stringify(recent.map(linkTo))};`;
 }
 
 /** Each document's slug and title, for suggesting one to a page that got its address wrong. */

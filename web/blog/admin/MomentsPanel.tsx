@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import Icon from '../components/Icon';
-import { api, failure } from '../api/client';
-import { useMe } from '../api/me';
-import type { Moment } from '../api/types';
-import { cleanHtml } from '../comments/clean';
+import Icon from '../../src/components/Icon';
+import { api, failure } from '../../src/api/client';
+import { useMe } from '../../src/api/me';
+import type { Moment } from '../../src/api/types';
+import { cleanHtml } from '../../src/comments/clean';
 import { Status, useLoad, when } from './shared';
 
 type Page = { moments: Moment[]; next: string | null };

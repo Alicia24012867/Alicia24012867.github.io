@@ -65,7 +65,7 @@ const hiddenError = () =>
   );
 
 /** The sections of the blog, or the topics of the notes. */
-const sectionsOf = (basePath) => (basePath === '/blog/' ? blogSections : noteSections);
+const sectionsOf = { blog: blogSections, notes: noteSections };
 
 /**
  * Filesystem discovery and cross-file validation, independent of Vite. `lockedRoot` holds the
@@ -79,7 +79,8 @@ export function buildArticleCatalog(
   articleRoot,
   watch = () => {},
   {
-    basePath = '/blog/',
+    collection = 'blog',
+    basePath = '/',
     cache = new Map(),
     changedFiles,
     publicDir,
@@ -98,7 +99,7 @@ export function buildArticleCatalog(
     cache.clear();
     return { articles: [], assets: new Map(), copies: new Map() };
   }
-  const sections = sectionsOf(basePath);
+  const sections = sectionsOf[collection];
   const dateResolvers = new Map(roots.map(({ root }) => [root, createArticleDateResolver(root)]));
   const articles = [];
   const assets = new Map();
@@ -211,7 +212,7 @@ export function buildArticleCatalog(
             return localAssets.get(asset);
           },
           (slug, link) => localLinks.push({ owner, slug, link, locked }),
-          { basePath },
+          { collection, basePath },
         );
       } catch (error) {
         if (locked) error.message = `加密文章 ${error.message}`;
@@ -298,7 +299,7 @@ export function buildArticleCatalog(
     // Builds without the private repository must still find every target of a public file.
     if (!locked && lockedSlugs.has(slug))
       throw new Error(
-        `${owner}: 公开文章不能用文件链接 ${link} 指向加密文章，请改用它的网址，例如 ${basePath}<地址>/`,
+        `${owner}: 公开文章不能用文件链接 ${link} 指向加密文章，请改用它的网址，例如 /${collection}/<地址>/`,
       );
   }
   articles.sort(

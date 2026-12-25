@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import SiteHeader, { type SiteSection } from './SiteHeader';
-import DrawnLine from '../../lines/DrawnLine';
 import Shore from '../../sky/Shore';
 import { openMusicPanel } from '../music/MusicButton';
 import { playable } from '../music/music';
@@ -8,8 +7,7 @@ import { useBlossoms } from '../petals/useBlossoms';
 import { feedFormats } from '../../config/feeds.mjs';
 import { homepageLinks, visibleLinks } from '../../config/links';
 import { profile } from '../../config/profile';
-import { features } from '../../config/features';
-import Subscribe from '../../subscribe/Subscribe';
+import { blogUrl } from '../../config/sites.mjs';
 
 /** Three pages are painted from edge to edge. All others are paper, for words. */
 const painted: Partial<Record<SiteSection, string>> = {
@@ -23,12 +21,9 @@ const [feed] = feedFormats;
 
 export default function SiteLayout({
   section,
-  reading = false,
   children,
 }: {
   section: SiteSection;
-  /** Whether the page is a document to read, which closes with a line from the library. */
-  reading?: boolean;
   children: ReactNode;
 }) {
   useBlossoms();
@@ -39,8 +34,6 @@ export default function SiteLayout({
       </a>
       <SiteHeader section={section} />
       <main id="main">{children}</main>
-      {features.subscriptions && section !== 'not-found' && section !== 'sky' && <Subscribe />}
-      {reading && <DrawnLine place="afterword" />}
       {(section === 'home' || section === 'sky') && <Shore words={section === 'home'} />}
       <footer className="site-footer page-width">
         <span>
@@ -59,7 +52,11 @@ export default function SiteLayout({
               {name}
             </a>
           ))}
-          <a href={feed.path} type={feed.type} aria-label={`Subscribe to Blog via ${feed.label}`}>
+          <a
+            href={new URL(feed.path, blogUrl).href}
+            type={feed.type}
+            aria-label={`Subscribe to the blog via ${feed.label}`}
+          >
             {feed.label}
           </a>
         </nav>

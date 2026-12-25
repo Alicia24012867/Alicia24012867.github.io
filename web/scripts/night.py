@@ -1,8 +1,8 @@
-"""The album's cover by night (src/blog/summer-night.webp), from the painting of it by day.
+"""The album's cover by night (src/postcard/summer-night.webp), from the painting of it by day.
 
 Run from web/ with Pillow, numpy and scipy: python3 scripts/night.py
 Run it again when the painting changes. The moon, the stars that twinkle and the beam of the
-lighthouse are drawn over it (src/blog/coverScene.ts).
+lighthouse are drawn over it (blog/coverScene.ts).
 """
 
 from pathlib import Path
@@ -11,13 +11,13 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
-BLOG = Path(__file__).resolve().parent.parent / 'src/blog'
+PAINTINGS = Path(__file__).resolve().parent.parent / 'src/postcard'
 HORIZON = 549
 # As in cover.css and coverScene.ts.
 MOON = (306, 176)
 LAMP = (1377, 396)
 
-day = np.asarray(Image.open(BLOG / 'summer.webp').convert('RGB'), float) / 255
+day = np.asarray(Image.open(PAINTINGS / 'summer.webp').convert('RGB'), float) / 255
 high, wide = day.shape[:2]
 y, x = np.mgrid[0:high, 0:wide].astype(float)
 light = day @ [0.299, 0.587, 0.114]
@@ -130,6 +130,6 @@ for _ in range(330):
     tone = colour(255, 244, 224) if chance.random() < 0.25 else colour(222, 233, 255)
     out[box] = 1 - (1 - out[box]) * (1 - star[..., None] * shine * tone)
 
-file = BLOG / 'summer-night.webp'
+file = PAINTINGS / 'summer-night.webp'
 Image.fromarray((np.clip(out, 0, 1) * 255).round().astype('uint8')).save(file, quality=84, method=6)
 print(f'{file.name}: {file.stat().st_size / 1024:.0f} KB')

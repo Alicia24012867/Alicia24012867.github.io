@@ -1,6 +1,6 @@
 import articles from 'virtual:articles';
-import { createContentIndex } from '../content/search';
-import { blogSections } from '../config/sections.mjs';
+import { createContentIndex } from '../src/content/search';
+import { blogSections } from '../src/config/sections.mjs';
 
 export const articleSections = blogSections.collect(articles);
 

@@ -1,5 +1,5 @@
 import type { ArticleSummary } from './types';
-import { blogFeed } from '../config/feeds.mjs';
+import { published, site } from '../config/sites.mjs';
 import { lockedDescription } from '../config/locked.mjs';
 // The .ts extension keeps this module importable by the Node test runner.
 import { absoluteUrl, articlePath, collectionBase, type Collection } from './urls.ts';
@@ -20,7 +20,7 @@ export function contentPageMeta({
   summary,
   titles,
   description,
-  origin = blogFeed.siteUrl,
+  origin = published[site],
 }: {
   section: Collection;
   slug?: string;

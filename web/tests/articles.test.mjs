@@ -104,7 +104,7 @@ test('nested article links and attachments resolve under the article directory',
     '2026/note.md',
     (asset) => `../bundled/${asset}`,
   );
-  assert.match(article.html, /href="\/blog\/test\/#section-intro"/);
+  assert.match(article.html, /href="\/test\/#section-intro"/);
   assert.match(article.html, /src="\.\.\/bundled\/assets\/sky.webp"/);
   assert.match(article.html, /href="\.\.\/bundled\/2026\/notes.pdf"/);
   assert.match(article.html, /src="\/images\/summer-sky.webp"/);
@@ -112,11 +112,11 @@ test('nested article links and attachments resolve under the article directory',
 
 test('links use the static address of their own collection and ?post= links stay reachable', () => {
   const note = compileArticle('[Next](./other.md#top)', 'source/first.md', undefined, undefined, {
-    basePath: '/notes/',
+    basePath: '/shelf/',
   });
-  assert.match(note.html, /href="\/notes\/source\/other\/#top"/);
+  assert.match(note.html, /href="\/shelf\/source\/other\/#top"/);
   const legacy = compileArticle('[Old](?post=nested%2Fold#intro)\n\n[Keep](?q=sky)', 'note.md');
-  assert.match(legacy.html, /href="\/blog\/nested\/old\/#intro"/);
+  assert.match(legacy.html, /href="\/nested\/old\/#intro"/);
   assert.match(legacy.html, /href="\?q=sky"/);
 });
 
@@ -274,24 +274,24 @@ test('math and footnotes produce readable titles, summaries and stable heading i
   assert.match(article.html, /<math\b/); // Accessible MathML accompanies the visual formula.
 });
 
-test('a path from the root leads to the one of the two sites that has the page', () => {
+test('a path from the root leads to the one of the three sites that has the page', () => {
   const source =
     '[Post](/blog/moments/#album) [Me](/about/) [Note](/notes/source/other/?q=x) [Notes](/notes/) [Card](/images/sky.webp)';
-  const hrefs = (basePath) =>
+  const hrefs = (collection) =>
     [
       ...compileArticle(source, 'source/first.md', undefined, undefined, {
-        basePath,
+        collection,
       }).html.matchAll(/href="([^"]*)"/g),
     ].map((match) => match[1]);
-  assert.deepEqual(hrefs('/blog/'), [
-    '/blog/moments/#album',
-    '/about/',
+  assert.deepEqual(hrefs('blog'), [
+    '/moments/#album',
+    'https://nymphilia.com/about/',
     'https://wiki.nymphilia.com/source/other/?q=x',
     'https://wiki.nymphilia.com/',
     '/images/sky.webp',
   ]);
-  assert.deepEqual(hrefs('/'), [
-    'https://nymphilia.com/blog/moments/#album',
+  assert.deepEqual(hrefs('notes'), [
+    'https://blog.nymphilia.com/moments/#album',
     'https://nymphilia.com/about/',
     '/source/other/?q=x',
     '/',

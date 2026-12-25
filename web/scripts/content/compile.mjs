@@ -23,7 +23,7 @@ export function compileArticle(
   filename,
   resolveAsset = (file) => `../articles/${file}`,
   onArticleLink,
-  { basePath = '/blog/' } = {},
+  { collection = 'blog', basePath = '/' } = {},
 ) {
   const parsed = parseArticleSource(source, filename);
   if (!parsed) return null;
@@ -31,7 +31,10 @@ export function compileArticle(
   const format = filename.toLowerCase().endsWith('.md') ? 'Markdown' : 'HTML';
   const rendered =
     format === 'Markdown' ? renderMarkdown(body) : { html: body, footnotes: '', mathHtml: [] };
-  const resolveReference = createReferenceResolver(filename, resolveAsset, onArticleLink, basePath);
+  const resolveReference = createReferenceResolver(filename, resolveAsset, onArticleLink, {
+    collection,
+    basePath,
+  });
   let html = sanitizeArticleHtml(rendered.html, resolveReference);
   const firstTitle = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
   const headingTitle = firstTitle ? plainText(firstTitle[1]) : '';
