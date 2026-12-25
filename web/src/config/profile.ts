@@ -12,4 +12,12 @@ export const profile = {
   approach:
     'I prefer sitting with a problem until I truly understand it, then writing down what stays clear.',
   skills: ['C / C++', 'CUDA', 'Python'],
+  education: [
+    {
+      period: '2024–2028',
+      school: 'Tsinghua University',
+      url: 'https://www.tsinghua.edu.cn/en/',
+      degree: 'Bachelor of Science / Engineering',
+    },
+  ],
 };
