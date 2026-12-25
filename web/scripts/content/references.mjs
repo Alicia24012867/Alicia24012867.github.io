@@ -12,7 +12,7 @@ function queryTarget(value) {
 }
 
 // The pages of the homepage's site that a note may name from the root.
-const homePages = /^\/(?:blog|about|desk|guestbook|observatory|sky)\//;
+const homePages = /^\/(?:blog|about|guestbook|observatory|sky)\//;
 const notesRoot = '/notes/';
 
 /**

@@ -91,7 +91,6 @@ test('every page opens in the theme last chosen on either site', () => {
     'about/index.html',
     'admin/index.html',
     'blog/index.html',
-    'desk/index.html',
     'guestbook/index.html',
     'sky/index.html',
     '404.html',

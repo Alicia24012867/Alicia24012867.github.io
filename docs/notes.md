@@ -92,7 +92,7 @@ tags: [优化, 机器学习]
 [步长控制](/notes/source/ta_timestep_control/)
 ```
 
-构建时，`/notes/…` 换成 wiki 的地址；笔记里的 `/blog/`、`/about/`、`/desk/`、`/guestbook/`、`/observatory/` 和 `/sky/` 换成 nymphilia.com 的地址。
+构建时，`/notes/…` 换成 wiki 的地址；笔记里的 `/blog/`、`/about/`、`/guestbook/`、`/observatory/` 和 `/sky/` 换成 nymphilia.com 的地址。
 
 ## 搜索与阅读
 

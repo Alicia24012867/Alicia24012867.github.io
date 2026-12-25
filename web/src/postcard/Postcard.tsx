@@ -80,7 +80,7 @@ export default function Postcard() {
     keepDraft(store(), next);
   };
 
-  // A card with another picture is laid on the desk once the picture is there.
+  // A card with another picture is laid down once the picture is there.
   useEffect(() => {
     let current = true;
     void artOf(draft.picture).then((next) => {

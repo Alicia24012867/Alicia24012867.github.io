@@ -26,9 +26,6 @@ function subscribe(changed: () => void) {
 
 const all = () => (marks ??= keptMarks(store()));
 
-/** The days of all that was read to its end in this browser. */
-export const useMarks = () => useSyncExternalStore(subscribe, all);
-
 /** The day the text at `path` was read to its end, if it was. */
 export const useMark = (path: string): string | undefined =>
   useSyncExternalStore(subscribe, () => all()[path]);

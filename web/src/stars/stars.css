@@ -21,7 +21,7 @@
 }
 /* The sun and the moon are in the chart. Here it is always clear: a map of the sky is of no use
    behind clouds. */
-.star-site :is(.low-sky, .is-cloudy, .is-rainbow, .sky-fog, .rainfall) {
+.star-site :is(.low-sky, .is-cloudy, .is-rainbow, .sky-fog) {
   display: none;
 }
 /* All of the picture is there, with the chart over its sky. */
@@ -111,12 +111,14 @@
   min-height: 32px;
   padding: 0;
   background: none;
-  color: var(--sky-ink);
   font-size: var(--text-sm);
+}
+.star-words :is(button, a) {
+  color: var(--sky-ink);
   pointer-events: auto;
   transition: color 0.2s;
 }
-.star-up > button:hover {
+.star-words :is(button, a):hover {
   color: var(--blue-strong);
 }
 

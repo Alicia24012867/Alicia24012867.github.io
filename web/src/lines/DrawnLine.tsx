@@ -1,6 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon';
-import Save from '../study/Save';
 import type { Line } from './draw';
 import './drawn-line.css';
 
@@ -28,8 +27,7 @@ const whole = (verse: string) =>
 /**
  * A line from the library (src/config/lines.ts), drawn at random each time the page is opened:
  * under the homepage's clouds, or after the end of an article. It comes up softly once
- * the reader has come to it. Two small buttons, for another line and for keeping this one, show
- * when the pointer is near.
+ * the reader has come to it. A small button for another line shows when the pointer is near.
  */
 export default function DrawnLine({ place }: { place: 'epigraph' | 'afterword' }) {
   const [line, setLine] = useState<Line>();
@@ -113,23 +111,16 @@ export default function DrawnLine({ place }: { place: 'epigraph' | 'afterword' }
         )}
       </figcaption>
       {line && (
-        <span className="drawn-tools" data-no-blossoms="">
-          <button
-            type="button"
-            aria-label="Another line"
-            title="Another line"
-            onClick={() => void another()}
-          >
-            <Icon name="repeat" />
-          </button>
-          <Save
-            item={{
-              kind: 'Line',
-              title: line.verses.join(' '),
-              detail: [line.english, line.by, line.from].filter(Boolean).join(' · '),
-            }}
-          />
-        </span>
+        <button
+          type="button"
+          className="drawn-another"
+          aria-label="Another line"
+          title="Another line"
+          data-no-blossoms=""
+          onClick={() => void another()}
+        >
+          <Icon name="repeat" />
+        </button>
       )}
       <span className="visually-hidden" role="status">
         {spoken}

@@ -13,7 +13,7 @@ const option = (name, fallback) => {
   return index === -1 ? fallback : args.splice(index, 2)[1];
 };
 const runs = Number(option('--runs', 5));
-const pages = option('--pages', '/,/blog/,/desk/,/blog/moments/').split(',');
+const pages = option('--pages', '/,/blog/,/blog/moments/').split(',');
 const chromePath = option('--chrome', ownChrome);
 const base = args[0] || 'http://127.0.0.1:4173';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

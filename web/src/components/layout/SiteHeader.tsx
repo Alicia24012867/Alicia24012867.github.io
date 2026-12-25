@@ -14,13 +14,7 @@ const pages = [
   { id: 'wiki', label: 'Wiki', href: wikiUrl },
   { id: 'about', label: 'About', href: '/about/' },
 ] as const;
-export type SiteSection =
-  | (typeof pages)[number]['id']
-  | 'home'
-  | 'desk'
-  | 'sky'
-  | 'guestbook'
-  | 'not-found';
+export type SiteSection = (typeof pages)[number]['id'] | 'home' | 'sky' | 'guestbook' | 'not-found';
 
 export default function SiteHeader({ section }: { section: SiteSection }) {
   const { top, atTop } = useAtTop();

@@ -1340,9 +1340,6 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
 .reading-foot .article-meta {
   margin-top: 4px;
 }
-.reading-foot .save-flower .icon {
-  display: none;
-}
 /* The neighbours of a post. */
 .article-pager {
   display: flex;

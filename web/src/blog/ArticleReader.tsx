@@ -1,4 +1,3 @@
-import Save from '../study/Save';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { albumSlug, isAlbumHash } from '../config/album';
 import { blogIndex } from './catalog';
@@ -94,15 +93,6 @@ export default function ArticleReader({ article }: { article: Article }) {
               </span>
             )}
             <ShareButton article={article} />
-            {!article.locked && (
-              <Save
-                item={{
-                  kind: 'Post',
-                  title: article.title,
-                  href: articleUrl('blog', article.slug),
-                }}
-              />
-            )}
             {features.stats && <PageStats collection="blog" slug={article.slug} />}
           </>
         }

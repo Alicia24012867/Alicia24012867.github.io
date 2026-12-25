@@ -18,30 +18,21 @@ function saveTheme(theme: 'day' | 'night') {
   if (theme === 'night' || chosen())
     document.cookie = `${themeKey}=${theme}; path=/; max-age=31536000; samesite=lax${domain}`;
 }
-const switchEvent = 'alicia-switch-theme';
 
-/** The header and the lamp share a theme. The light spreads from whichever was pressed. */
-export function switchTheme(from: HTMLElement) {
-  window.dispatchEvent(new CustomEvent(switchEvent, { detail: from }));
-}
-
+/** The day and the night theme. The new light spreads from the button. */
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<'day' | 'night'>(() =>
     document.documentElement.dataset.theme === 'night' ? 'night' : 'day',
   );
   const [turned, setTurned] = useState(false);
 
-  useEffect(() => {
-    const toggle = (event: Event) =>
-      spreadFrom((event as CustomEvent<HTMLElement>).detail, () =>
-        flushSync(() => {
-          setTheme((shown) => (shown === 'day' ? 'night' : 'day'));
-          setTurned(true);
-        }),
-      );
-    window.addEventListener(switchEvent, toggle);
-    return () => window.removeEventListener(switchEvent, toggle);
-  }, []);
+  const toggle = (button: HTMLElement) =>
+    spreadFrom(button, () =>
+      flushSync(() => {
+        setTheme((shown) => (shown === 'day' ? 'night' : 'day'));
+        setTurned(true);
+      }),
+    );
 
   useEffect(() => {
     // The theme may have changed elsewhere since this page set it: in another tab, on the other
@@ -98,7 +89,7 @@ export default function ThemeToggle() {
   return (
     <button
       className={`icon-button theme-toggle${turned ? ' is-turned' : ''}`}
-      onClick={(event) => switchTheme(event.currentTarget)}
+      onClick={(event) => toggle(event.currentTarget)}
       aria-label={label}
       title={label}
     >

@@ -36,7 +36,7 @@ const notes = articlesPlugin({
 });
 // Every page, and locked documents in plain form, for the blog API: written to dist-private/.
 const privateDocuments = privatePlugin([blog.api]);
-const extraPages = ['/about/', '/desk/', '/guestbook/', '/observatory/', '/sky/'];
+const extraPages = ['/about/', '/guestbook/', '/observatory/', '/sky/'];
 
 // The homepage's site, at the domain root. The wiki is built into dist/wiki/ after it.
 export default defineConfig(({ mode }) => ({
@@ -75,7 +75,6 @@ export default defineConfig(({ mode }) => ({
         home: resolve(import.meta.dirname, 'index.html'),
         blog: resolve(import.meta.dirname, 'blog/index.html'),
         about: resolve(import.meta.dirname, 'about/index.html'),
-        desk: resolve(import.meta.dirname, 'desk/index.html'),
         guestbook: resolve(import.meta.dirname, 'guestbook/index.html'),
         observatory: resolve(import.meta.dirname, 'observatory/index.html'),
         sky: resolve(import.meta.dirname, 'sky/index.html'),

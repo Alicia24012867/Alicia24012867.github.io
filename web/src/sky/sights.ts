@@ -39,19 +39,15 @@ export function sights() {
 
   const draws = {
     /** One flash in a long while, that lights up the clouds round it twice, softly. */
-    lightning(
-      { paint, width, height, horizon: sky = height, night }: Air,
-      strength: number,
-      dt: number,
-    ) {
+    lightning({ paint, width, height, night }: Air, strength: number, dt: number) {
       if ((wait -= dt) < 0) {
         wait = 7 + random() * 11;
         const x = width * (0.08 + random() * 0.84);
-        const foot: Point = [x + (random() - 0.5) * width * 0.16, sky * (0.5 + random() * 0.2)];
-        const way: Point[] = [[x, -10], ...bolt([x, -10], foot, sky * 0.22)];
+        const foot: Point = [x + (random() - 0.5) * width * 0.16, height * (0.5 + random() * 0.2)];
+        const way: Point[] = [[x, -10], ...bolt([x, -10], foot, height * 0.22)];
         const fork = way[Math.floor(way.length * (0.3 + random() * 0.3))]!;
-        const end: Point = [fork[0] + (random() - 0.5) * sky * 0.34, fork[1] + sky * 0.2];
-        flash = { ways: [way, [fork, ...bolt(fork, end, sky * 0.1)]], x, age: 0 };
+        const end: Point = [fork[0] + (random() - 0.5) * height * 0.34, fork[1] + height * 0.2];
+        flash = { ways: [way, [fork, ...bolt(fork, end, height * 0.1)]], x, age: 0 };
       }
       if (!flash) return;
       flash.age += dt;
@@ -65,7 +61,7 @@ export function sights() {
       clouds.addColorStop(1, night ? '#8c9bff00' : '#ffffff00');
       paint.globalAlpha = 0.42 * bright;
       paint.fillStyle = clouds;
-      paint.fillRect(0, 0, width, sky);
+      paint.fillRect(0, 0, width, height);
       paint.lineJoin = 'round';
       ways.forEach((way, fork) => {
         paint.beginPath();
@@ -121,12 +117,7 @@ export function sights() {
       paint.setTransform(scale, 0, 0, scale, 0, 0);
     },
     /** Curtains of light, painted small and hung up large: that alone makes them soft. */
-    aurora(
-      { paint, width, height, horizon: sky = height, night }: Air,
-      strength: number,
-      _: number,
-      time: number,
-    ) {
+    aurora({ paint, width, height, night }: Air, strength: number, _: number, time: number) {
       const [across, down] = [128, 40];
       silk ??= Object.assign(document.createElement('canvas'), {
         width: across,
@@ -165,7 +156,7 @@ export function sights() {
       }
       silk.putImageData(sheet, 0, 0);
       paint.globalAlpha = strength * (night ? 0.62 : 0.5);
-      paint.drawImage(silk.canvas, 0, 0, width, sky * 0.74);
+      paint.drawImage(silk.canvas, 0, 0, width, height * 0.74);
     },
   };
 

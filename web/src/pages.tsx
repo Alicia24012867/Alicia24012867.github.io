@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { pass } from './passage';
 
 /**
- * Each page of the site (home, blog, desk, the missing page) is its own document, and opens as
+ * Each page of the site (home, blog, about, the missing page) is its own document, and opens as
  * one from an address. A link from one page to another swaps the page in place instead, so that
  * the background music plays on: the new page's address, head and styles come in, and its entry
  * draws it. The back and forward buttons step through the swapped pages, back to their places.

@@ -4,7 +4,7 @@ import { lightAt } from './hours';
 import { box, hold, lean, middle } from './umbrella';
 import her from './umbrella-her.webp';
 import umbrella from './umbrella.webp';
-import { tracesNow, weatherNow } from './weather';
+import { snowNow, weatherNow } from './weather';
 import windMap from './wind.webp';
 
 /**
@@ -95,7 +95,7 @@ export async function canopyIn(place: HTMLElement, open: boolean) {
       hold(far);
       if (!wanted && far < 0.01) return false;
       const sways = 0.008 * Math.sin(time * 0.9) + 0.01 * strength * Math.sin(time * 1.7);
-      chip.tell('shade', [far, sways, tracesNow().snow]);
+      chip.tell('shade', [far, sways, snowNow()]);
       chip.tell('light', lightNow());
       chip.draw(swing);
       return true;

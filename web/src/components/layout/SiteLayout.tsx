@@ -47,7 +47,6 @@ export default function SiteLayout({
           © {new Date().getFullYear()} {profile.fullName}
         </span>
         <nav className="footer-links" aria-label="More of the site, and elsewhere">
-          <a href="/desk/">Desk</a>
           <a href="/sky/">Sky</a>
           <a href="/guestbook/">Guestbook</a>
           {playable.length > 0 && (

@@ -1,6 +1,6 @@
 import type { Spell } from './weather';
 
-/** A sky, or the sea, that weather is painted into: a canvas over it, in CSS pixels. */
+/** A sky that weather is painted into: a canvas over it, in CSS pixels. */
 export interface Air {
   paint: CanvasRenderingContext2D;
   /** Pixels of the canvas to one of the page. */
@@ -10,10 +10,6 @@ export interface Air {
   /** The breeze, in pixels a second to the right. */
   wind: number;
   night: boolean;
-  /** How much plainer than usual everything is drawn, where the view behind it would hide it. */
-  bold?: number;
-  /** Where the water begins, in a view of the sea. */
-  horizon?: number;
   /** The umbrella in the picture, when it is up (umbrella.ts). */
   umbrella?: Umbrella;
 }
@@ -42,7 +38,6 @@ export function falling() {
   const drops: Drop[] = [];
   const flakes: Drop[] = [];
   let splashes: Splash[] = [];
-  let rings: Splash[] = [];
   let drips: Drip[] = [];
   let [rain, snow] = [0, 0];
 
@@ -66,7 +61,7 @@ export function falling() {
   };
 
   function drawRain(air: Air, dt: number) {
-    const { paint, width, wind, night, bold = 1, horizon, umbrella } = air;
+    const { paint, width, height, wind, night, umbrella } = air;
     keep(drops, crowd(660 * rain ** 1.25, air), air);
     paint.lineCap = 'round';
     for (const depth of depths) {
@@ -80,16 +75,13 @@ export function falling() {
         drop.y += speed * dt;
         drop.x += speed * slant * dt;
         const cloth = umbrella?.topAt(drop.x);
-        // It ends on the umbrella, or in the sea: the nearer, the closer to the shore.
+        // It ends on the umbrella, if that is under it.
         if (cloth !== undefined && from < cloth && drop.y >= cloth) {
           if (splashes.length < 50) splashes.push({ x: drop.x, y: cloth, age: 0, size: depth });
           again(drop, air);
           continue;
         }
-        const ground = horizon
-          ? horizon + (air.height - horizon) * (0.04 + 0.7 * depth)
-          : air.height;
-        if (drop.y - long > ground || drop.x > width * 1.16) {
+        if (drop.y - long > height || drop.x > width * 1.16) {
           again(drop, air);
           continue;
         }
@@ -100,40 +92,15 @@ export function falling() {
       // A line of water: its shade, and beside it the light in it.
       paint.lineWidth = 0.7 + 0.75 * depth;
       paint.strokeStyle = night ? '#a9c4f5' : '#5f86b4';
-      paint.globalAlpha = Math.min(1, ((night ? 0.16 : 0.13) + 0.24 * depth) * bold);
+      paint.globalAlpha = (night ? 0.16 : 0.13) + 0.24 * depth;
       paint.stroke(line);
       if (depth < 0.5) continue;
       paint.translate(0.9, 0);
       paint.lineWidth = 0.6 + 0.3 * depth;
       paint.strokeStyle = '#fff';
-      paint.globalAlpha = Math.min(1, (night ? 0.16 : 0.5) * depth * bold);
+      paint.globalAlpha = (night ? 0.16 : 0.5) * depth;
       paint.stroke(line);
       paint.translate(-0.9, 0);
-    }
-  }
-
-  /** The rings that drops leave on the water, flat as it lies: small far out, and larger near. */
-  function drawRings(air: Air, dt: number) {
-    const { paint, width, height, night } = air;
-    const horizon = air.horizon!;
-    const often = crowd(150 * rain, air);
-    for (let left = often * dt; Math.random() < left; left--) {
-      const near = Math.random();
-      rings.push({
-        x: Math.random() * width,
-        y: horizon + (height - horizon) * (0.04 + 0.72 * near ** 1.2),
-        age: 0,
-        size: 0.3 + near,
-      });
-    }
-    paint.strokeStyle = night ? '#d5e2ff' : '#fff';
-    rings = rings.filter((ring) => (ring.age += dt / 0.85) < 1);
-    for (const { x, y, age, size } of rings) {
-      paint.globalAlpha = 0.75 * (1 - age);
-      paint.lineWidth = 0.6 + 0.7 * size;
-      paint.beginPath();
-      paint.ellipse(x, y, (2 + 15 * age) * size, (0.6 + 4.2 * age) * size, 0, 0, circle);
-      paint.stroke();
     }
   }
 
@@ -169,7 +136,7 @@ export function falling() {
   }
 
   function drawSnow(air: Air, dt: number, time: number) {
-    const { paint, width, height, wind, night, bold = 1, horizon, umbrella } = air;
+    const { paint, width, height, wind, night, umbrella } = air;
     keep(flakes, crowd(640 * snow ** 1.2, air), air);
     for (const depth of depths) {
       const shape = new Path2D();
@@ -182,8 +149,7 @@ export function falling() {
         flake.x += (wind * (0.5 + 0.5 * depth) + 20 * Math.sin(time * 1.1 + flake.swing)) * dt;
         const cloth = umbrella?.topAt(flake.x);
         const lands = cloth !== undefined && from < cloth && flake.y >= cloth;
-        const ground = horizon ? horizon + (height - horizon) * (0.04 + 0.75 * depth) : height;
-        if (lands || flake.y > ground || flake.x > width * 1.16) {
+        if (lands || flake.y > height || flake.x > width * 1.16) {
           again(flake, air);
           continue;
         }
@@ -201,7 +167,7 @@ export function falling() {
         paint.stroke(shape);
       }
       paint.fillStyle = '#fff';
-      paint.globalAlpha = night ? Math.min(0.95, (0.35 + 0.45 * depth) * bold) : 0.95;
+      paint.globalAlpha = night ? 0.35 + 0.45 * depth : 0.95;
       paint.fill(shape);
     }
   }
@@ -220,8 +186,7 @@ export function falling() {
       paint.setTransform(scale, 0, 0, scale, 0, 0);
       if (snow >= 0.004) drawSnow(air, dt, time);
       if (rain >= 0.004) drawRain(air, dt);
-      if (air.horizon && (rings.length || rain > 0.01)) drawRings(air, dt);
-      if (!air.horizon) drawSplashes(air, dt);
+      drawSplashes(air, dt);
       begun = true;
       return true;
     },

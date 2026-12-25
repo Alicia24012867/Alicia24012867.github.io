@@ -1,7 +1,5 @@
 import AlbumCover from './AlbumCover';
-import { albumPath } from '../config/album';
 import { markOf } from '../lines/draw';
-import Save from '../study/Save';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import Icon from '../components/Icon';
 import PhotoViewer from '../content/reader/PhotoViewer';
@@ -175,17 +173,6 @@ export default function MemoryAlbum({ article, backUrl }: { article: Article; ba
     if (step) turn(index + step);
   };
 
-  const save = current && (
-    <Save
-      item={{
-        kind: 'Photo',
-        title: current.caption || current.alt,
-        detail: current.date,
-        href: albumPath + hashes[index],
-        image: new URL(current.src, location.href).pathname,
-      }}
-    />
-  );
   if (count && index < 0)
     return (
       <AlbumCover
@@ -274,21 +261,21 @@ export default function MemoryAlbum({ article, backUrl }: { article: Article; ba
               <span>Next</span> <Icon name="arrow" />
             </button>
           </nav>
-          <div className="album-extras" data-no-blossoms="">
-            <button
-              onClick={() => {
-                show(-1);
-                window.scrollTo({ top: 0, behavior: 'instant' });
-                requestAnimationFrame(() =>
-                  takeFocus(document.querySelector('.cover-open'), { preventScroll: true }),
-                );
-              }}
-            >
-              Back to cover
-            </button>
-            {save}
-          </div>
-          <PhotoViewer bodyRef={book} slug={article.slug} onStep={show} action={save} />
+          <button
+            type="button"
+            className="album-cover-back"
+            data-no-blossoms=""
+            onClick={() => {
+              show(-1);
+              window.scrollTo({ top: 0, behavior: 'instant' });
+              requestAnimationFrame(() =>
+                takeFocus(document.querySelector('.cover-open'), { preventScroll: true }),
+              );
+            }}
+          >
+            Back to cover
+          </button>
+          <PhotoViewer bodyRef={book} slug={article.slug} onStep={show} />
         </section>
       ) : (
         <p className="journal-empty">

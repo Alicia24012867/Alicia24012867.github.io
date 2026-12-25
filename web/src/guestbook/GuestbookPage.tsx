@@ -1,15 +1,11 @@
-import { lazy } from 'react';
 import PageHead from '../components/layout/PageHead';
 import SiteLayout from '../components/layout/SiteLayout';
-import Room, { useRoom } from '../study/Room';
+import PostcardSheet from '../postcard/PostcardSheet';
 import Friends from './Friends';
 import Guestbook from './Guestbook';
 import './guestbook.css';
 
-const rooms = [{ id: 'postcard', Content: lazy(() => import('../postcard/Postcard')) }];
-
 export default function GuestbookPage() {
-  const [room, leave] = useRoom(rooms);
   return (
     <SiteLayout section="guestbook">
       <PageHead title="Leave a note">
@@ -22,11 +18,7 @@ export default function GuestbookPage() {
       </PageHead>
       <Guestbook />
       <Friends />
-      {room && (
-        <Room id={room.id} title="A Postcard to Alicia" close={() => leave(location.pathname)}>
-          <room.Content />
-        </Room>
-      )}
+      <PostcardSheet />
     </SiteLayout>
   );
 }

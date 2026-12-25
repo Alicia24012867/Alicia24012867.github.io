@@ -1,13 +1,19 @@
-# A desk by the window
+# Postcards
 
-The built-in ImageGen tool made the [day painting](../web/src/desk/desk-day.webp) and used it as the reference for the [night painting](../web/src/desk/desk-night.webp). Both are 1672 × 941 WebP files encoded with Sharp at quality 87 and effort 6. Keep their framing aligned with the six interactive areas in [desk.css](../web/src/desk/desk.css).
+Visit `/guestbook/#postcard`, or press “write a postcard” under the title of the guestbook. A visitor picks a stamp, and the front of the card shows the painting it was cut from. The words appear on the back under a pen as they are typed. Stamp it brings the postmark down, and then the card can be emailed, saved or shared.
 
-The weather of the site is to be seen outside the window, and stays there: [desk-window.webp](../web/src/desk/desk-window.webp) says where the room ends. When the paintings change, look over the places at the top of [window.py](../web/scripts/window.py) and run `python3 scripts/window.py` in `web/`.
+- [postcards.ts](../web/src/config/postcards.ts) lists the cards: a stamp, and the line under the picture. The lines of the address are there as well. To add a card, name a stamp from `config/stamps.ts` there, and give its painting and the point that must stay in the picture in [paintings.ts](../web/src/postcard/paintings.ts).
+- [draw.ts](../web/src/postcard/draw.ts) draws both sides on canvases of 1500×1000, so the card on the page and the saved picture are the same drawing. The words take the largest of nine sizes at which they fit.
+- The draft stays in the tab, in session storage under `alicia-postcard`. Email it opens the visitor’s own mail program with the words in the message. Nothing is sent to the site, and nobody but the visitor sees the card until they send it.
 
-## Day prompt
+## The desk by the window
+
+Two of the cards show a desk by a window, by day and by night. The built-in ImageGen tool made the [day painting](../web/src/postcard/desk-day.webp) and used it as the reference for the [night painting](../web/src/postcard/desk-night.webp). Both are 1672 × 941 WebP files encoded with Sharp at quality 87 and effort 6. Until 25 December 2026 they were a page of their own, `/desk/`, whose things could be opened. Eight of the stamps are cut from them.
+
+### Day prompt
 
 Create a single original full-bleed landscape illustration, 16:9 wide, 2048x1152, for a clickable illustrated study desk on a personal website. No text, UI, labels, logos, watermarks or people. A sunlit, nostalgic summer anime background painted with delicate clean fine linework and luminous translucent watercolour washes, saturated azure sea and sky, powder blues, cream, blush pink and soft lilac shadows. First-person seated viewpoint looking slightly down across an elegant pale honey wood desk beside a large open white casement window high above a beautiful seaside village. Top 45% is a magnificent sparkling blue bay with a paper white sailboat and billowing clouds, coastal hillside with a white lighthouse to the right, distant green mountains. Wispy white curtain at left, a tiny glass wind chime at top right. Sunlight and soft dappled window shadows cross the wood. Lower 55% is a tidy study desk with SIX large distinctly separated objects, each easy to click and fully visible. From left to right: a powder blue angled desk lamp at far left, a pair of lavender over-ear headphones lying on the desk in the lower left, an open silver laptop left of center with a dreamy blue sky wallpaper and no text, an open cream ruled notebook with a fountain pen in the center foreground, a neat little stack of pale blue letters tied with a pink ribbon at center right, and a closed blue cloth photo album with a taped white polaroid of the sea on its cover, brass rings and a pink bookmark in the lower right. A small glass vase of pink cosmos on the far right windowsill. Leave comfortable margins around all objects. Clear silhouettes, subtle detailed textures, airy, serene, sophisticated hand-painted Japanese animation background art, exquisite natural lighting.
 
-## Night prompt
+### Night prompt
 
 Relight the supplied desk illustration for night in exactly the same watercolor style. Preserve the exact framing, all object silhouettes and positions, furniture geometry and pixel alignment so it can be swapped on theme change on a website with registered interactive controls. Outside, a deep cobalt and periwinkle starry sky with a small waxing crescent moon, silvery moonlit water, tiny warm lights along the distant shore and in the village windows, and light from the lighthouse. Indoors the existing powder-blue lamp is turned on, with warm amber light pooling on the desk, gentle contrasting blue shadows and a luminous laptop with a moonlit sky wallpaper. Keep every object clearly readable. No text. No change to the composition. Same wide 16:9 aspect ratio.

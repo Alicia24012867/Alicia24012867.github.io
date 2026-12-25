@@ -46,50 +46,37 @@
 .drawn-line[data-line='leaving'] :is(blockquote, figcaption) {
   transition-duration: 0.26s;
 }
-/* They take no room: the words are in the middle of theirs. */
-.drawn-tools {
+/* It takes no room: the words are in the middle of theirs. */
+.drawn-another {
   position: absolute;
   top: 100%;
   left: 50%;
-  display: flex;
-  gap: 2px;
-  translate: -50% -8px;
-  transition: opacity 0.25s;
-}
-.drawn-tools > button,
-.drawn-tools .save-flower button {
   display: grid;
   place-items: center;
-  min-width: 36px;
-  min-height: 36px;
+  width: 36px;
+  height: 36px;
   padding: 0;
+  translate: -50% -8px;
   border-radius: 50%;
   background: none;
   color: var(--accent-ink);
+  transition: opacity 0.25s;
 }
-.drawn-tools button:hover {
+.drawn-another:hover {
   background: var(--light-blue);
 }
-.drawn-tools .icon {
+.drawn-another .icon {
   width: 15px;
   height: 15px;
 }
-.drawn-tools .save-flower button span {
-  display: none;
-}
-.drawn-tools .save-flower small {
-  right: auto;
-  left: 50%;
-  translate: -50% 0;
-}
-/* With a pointer they show only when it is near, or when the keyboard has come to them. */
+/* With a pointer it shows only when that is near, or when the keyboard has come to it. */
 @media (hover: hover) {
-  .drawn-line:not(:hover, :focus-within) .drawn-tools {
+  .drawn-line:not(:hover, :focus-within) .drawn-another {
     opacity: 0;
   }
 }
 @media (hover: none) {
-  .drawn-tools {
+  .drawn-another {
     position: static;
     margin-top: 2px;
     translate: none;
@@ -148,7 +135,7 @@
   }
 }
 @media print {
-  .drawn-tools {
+  .drawn-another {
     display: none;
   }
   .drawn-line :is(blockquote, figcaption) {

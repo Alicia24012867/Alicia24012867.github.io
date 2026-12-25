@@ -183,19 +183,15 @@
     animation: album-enter 0.55s ease-out;
   }
 }
-.album-extras {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 22px;
-  margin-top: 15px;
-}
-.album-extras > button {
+.album-cover-back {
+  display: block;
+  min-height: 40px;
+  margin: 15px auto 0;
+  padding: 0;
+  background: none;
   color: var(--accent-ink);
   font-size: var(--text-sm);
-  background: none;
-  min-height: 40px;
 }
-.album-extras > button:hover {
+.album-cover-back:hover {
   text-decoration: underline;
 }

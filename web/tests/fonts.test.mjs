@@ -9,7 +9,6 @@ const entries = [
   'blog/index.html',
   'wiki/index.html',
   'about/index.html',
-  'desk/index.html',
   'guestbook/index.html',
   'observatory/index.html',
   'sky/index.html',

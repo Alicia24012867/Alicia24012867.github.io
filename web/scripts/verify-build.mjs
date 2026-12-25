@@ -239,7 +239,6 @@ const posts = verifySite({
     'index.html',
     'blog/index.html',
     'about/index.html',
-    'desk/index.html',
     'guestbook/index.html',
     'observatory/index.html',
     'sky/index.html',

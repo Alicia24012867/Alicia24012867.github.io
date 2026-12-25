@@ -1,11 +1,3 @@
-/* The room is wider than the others of the desk, for the card beside the words. */
-.study-panel.room-postcard {
-  width: min(1120px, 100% - 32px);
-}
-/* The pen may reach over the edge of the card, and no further than the sheet. */
-.room-postcard .room-sheet {
-  overflow-x: clip;
-}
 .postcard {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);

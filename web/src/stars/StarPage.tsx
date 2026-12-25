@@ -105,7 +105,8 @@ export default function StarPage() {
           </h1>
           <p>
             The real stars over {place.city ?? 'your part of the world'} at this hour, by day too.
-            Pull the sky to look round, and press a star to hear its story.
+            Pull the sky to look round, and press a star to hear its story. What is written here has
+            a map of its own, <a href="/observatory/">the observatory</a>.
           </p>
           <UpNow
             place={place}

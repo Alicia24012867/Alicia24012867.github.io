@@ -20,7 +20,7 @@ const hoverClose = 350;
 const margin = 16;
 const panelEvent = 'alicia-open-music';
 
-/** Opens the panel for one who asks from elsewhere: the foot of a page, or the desk. */
+/** Opens the panel for one who asks from elsewhere: the foot of a page. */
 export function openMusicPanel(from: HTMLElement) {
   window.dispatchEvent(new CustomEvent(panelEvent, { detail: from }));
 }

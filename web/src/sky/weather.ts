@@ -5,7 +5,7 @@ import { festivalOf } from './festivals';
 import { drawWeather, isWeather, stays, suits, type Moment } from './forecast';
 import { skyPeriod } from './hours';
 import { seasonOf } from './seasons';
-import { dry, restoreTraces, tracesAt, type Traces } from './traces';
+import { bare, restoreSnow, snowAt, type Snow } from './snow';
 
 /**
  * The weather in the skies of the site, the same on every page of a visit: drawn from the library of
@@ -13,7 +13,8 @@ import { dry, restoreTraces, tracesAt, type Traces } from './traces';
  */
 export interface Spell extends Weather {
   id: WeatherName;
-  traces: Traces;
+  /** What lay on the umbrella as it began. */
+  lay: Snow;
   /** When it goes over into another. */
   until: number;
 }
@@ -32,8 +33,8 @@ function moment(): Moment {
     festive: !!festivalOf(now),
   };
 }
-function begin(id: WeatherName, traces: Traces, until = Date.now() + stays()): Spell {
-  const spell = { id, until, traces, ...weathers[id] };
+function begin(id: WeatherName, lay: Snow, until = Date.now() + stays()): Spell {
+  const spell = { id, until, lay, ...weathers[id] };
   // For the styles (weather.css), which have three degrees of clouds and of fog.
   const degree = (part = 0) => (part < 0.1 ? '' : part < 0.4 ? '1' : part < 0.7 ? '2' : '3');
   const say = (name: string, value = '') => {
@@ -45,7 +46,7 @@ function begin(id: WeatherName, traces: Traces, until = Date.now() + stays()): S
   say('fog', degree(spell.fog));
   say('sight', spell.sight);
   try {
-    sessionStorage.setItem(key, JSON.stringify([id, until, traces]));
+    sessionStorage.setItem(key, JSON.stringify([id, until, lay]));
   } catch {
     // Without storage every page begins with a weather of its own.
   }
@@ -53,35 +54,30 @@ function begin(id: WeatherName, traces: Traces, until = Date.now() + stays()): S
 }
 function initial(): Spell {
   const now = Date.now();
-  let traces = dry(now);
+  let lay = bare(now);
   try {
     const [id, until, saved] = JSON.parse(sessionStorage.getItem(key) ?? '[]') as unknown[];
     if (isWeather(id) && (typeof until === 'number' || until === null)) {
       // A preview URL holds its weather indefinitely (Infinity is stored as null).
-      traces = restoreTraces(saved, weathers[id], until ?? now, now);
+      lay = restoreSnow(saved, weathers[id], until ?? now, now);
       if (!isWeather(wished) && until && until > now && suits(id, moment()))
-        return begin(id, traces, until);
+        return begin(id, lay, until);
     }
   } catch {
-    // Older visits and storage-free browsers can start dry.
+    // Without storage it begins with none.
   }
-  return isWeather(wished) ? begin(wished, traces, Infinity) : begin(drawWeather(moment()), traces);
+  return isWeather(wished) ? begin(wished, lay, Infinity) : begin(drawWeather(moment()), lay);
 }
 
 let spell = initial();
-export const tracesNow = () => tracesAt(spell.traces, spell, Date.now());
+/** How deep the snow lies on the umbrella now. */
+export const snowNow = () => snowAt(spell.lay, spell, Date.now()).depth;
 
-/** Only repaint while something is accumulating or drying. */
-function showTraces() {
-  const { glass, water, snow, at } = tracesNow();
-  root.toggleAttribute('data-wet', water > 0);
-  root.toggleAttribute('data-misted', glass > 0.05 || !!(spell.fog || spell.rain || spell.snow));
-  root.style.setProperty('--snow-depth', String(snow));
-  const sunny = !spell.rain && !spell.snow && !spell.fog && (spell.clouds ?? 0) < 0.4;
-  root.toggleAttribute('data-dew', sunny && !!(water || glass));
-  root.style.setProperty('--dew', String(sunny ? Math.min(1, water * 2 + glass) : 0));
-  const next = tracesAt(spell.traces, spell, at + 1000);
-  return glass !== next.glass || water !== next.water || snow !== next.snow;
+/** Shows it, and says whether there will be more or less of it in a moment. */
+function showSnow() {
+  const depth = snowNow();
+  root.style.setProperty('--snow-depth', String(depth));
+  return depth !== snowAt(spell.lay, spell, Date.now() + 1000).depth;
 }
 let timer = 0;
 const followers = new Set<() => void>();
@@ -89,8 +85,8 @@ const themes = new MutationObserver(() => look());
 
 /** Lets another weather come, as it does by itself after a while. */
 export function changeWeather() {
-  const traces = restoreTraces(spell.traces, spell, spell.until, Date.now());
-  spell = begin(drawWeather(moment(), spell.id), traces);
+  const lay = restoreSnow(spell.lay, spell, spell.until, Date.now());
+  spell = begin(drawWeather(moment(), spell.id), lay);
   look();
   for (const follower of followers) follower();
 }
@@ -100,7 +96,7 @@ function look() {
   if (document.hidden) return;
   if (spell.until !== Infinity && (Date.now() >= spell.until || !suits(spell.id, moment())))
     return changeWeather();
-  const changing = showTraces();
+  const changing = showSnow();
   if (changing || spell.until !== Infinity)
     timer = window.setTimeout(
       look,
