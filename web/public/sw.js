@@ -13,7 +13,7 @@ const limits = { [names.pages]: 50, [names.assets]: 400, [names.files]: 160 };
 const offlinePage = '/offline.html';
 // That page is fetched as the worker is installed, which happens anew when this file changes:
 // the beginning of the page's SHA-256 stands here, so that a new edition reaches everyone.
-const offlineEdition = 'bb0ef143';
+const offlineEdition = 'fec596a1';
 
 /** Where the copy of an address is kept, if it is kept at all. */
 function placeOf(url, isPage) {

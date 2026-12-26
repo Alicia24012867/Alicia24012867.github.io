@@ -155,7 +155,7 @@ export async function drawQuoteCard(
   if (!context) throw new Error('No canvas to draw the card on');
   const body = (size: number, weight = 400) => `${weight} ${size}px ${fonts.body}`;
   // Playfair Display comes in italics only, which its Latin letters take, and which Safari has
-  // to be asked for; Chinese titles keep the upright brush script the site shows them in.
+  // to be asked for; Chinese titles stand upright in Noto Serif SC so canvas does not slant them.
   const display = (size: number, words: string) =>
     `${cjk.test(words) ? '' : 'italic '}400 ${size}px ${fonts.display}`;
   const [image] = await Promise.all([

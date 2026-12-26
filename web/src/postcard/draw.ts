@@ -24,17 +24,12 @@ const inks = {
   mark: '#1f4b80',
 };
 
-/** Whether words are Chinese or Japanese for the most part. */
-const brushed = (words: string) => {
-  const letters = [...words.replace(/\s/g, '')];
-  return letters.filter((letter) => cjk.test(letter)).length > letters.length / 2;
-};
 /**
- * The hand a card is written in: Latin letters lean, and Chinese ones stand in a brush script,
- * a little larger, as its strokes are finer.
+ * The hand a card is written in: Latin letters lean in Playfair Display, while lines with Chinese
+ * stand upright in Noto Serif SC so canvas does not faux-slant CJK glyphs.
  */
 export const hand = (fonts: Fonts, size: number, words: string) =>
-  `${cjk.test(words) ? '' : 'italic '}400 ${brushed(words) ? Math.round(size * 1.18) : size}px ${fonts.display}`;
+  `${cjk.test(words) ? '' : 'italic '}400 ${size}px ${fonts.display}`;
 
 function sheet(context: Context) {
   context.clearRect(0, 0, width, height);

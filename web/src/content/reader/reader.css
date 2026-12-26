@@ -106,7 +106,7 @@
    scales or spaces the text from its usual value; with none chosen, every value is the usual. */
 :root {
   --font-serif:
-    'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Songti SC', 'Noto Serif SC',
+    'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Noto Serif SC', 'Songti SC',
     'Noto Serif CJK SC', 'Source Han Serif SC', STSong, SimSun, serif;
 }
 :root[data-reading-size='90'] {

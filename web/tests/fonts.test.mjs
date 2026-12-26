@@ -32,8 +32,11 @@ test('pages load their fonts from the site, never from a font service', () => {
   // Every page shares the global stylesheet, which brings the fonts with it, but for the rules of
   // the Chinese slices: they come in last (scripts/opening.mjs), and would hold up every page.
   assert.match(read('src/styles/global.css'), /^@import '\.\/fonts\.css';/);
-  assert.doesNotMatch(read('src/styles/fonts.css'), /noto-sans-sc\/\d/);
-  assert.doesNotMatch(read('src/styles/slices.css'), /url\('(?!\/fonts\/noto-sans-sc\/\d+\.woff2)/);
+  assert.doesNotMatch(read('src/styles/fonts.css'), /noto-(?:sans|serif)-sc\/\d/);
+  assert.doesNotMatch(
+    read('src/styles/slices.css'),
+    /url\('(?!\/fonts\/noto-(?:sans|serif)-sc\/\d+\.woff2)/,
+  );
 });
 
 test('each font slice has one face, one file, and swaps in once loaded', () => {
@@ -71,10 +74,15 @@ test('the script face of the Chinese lines has a small file for each, and none l
 
 test('the faces match the fonts the styles ask for', () => {
   const global = read('src/styles/global.css');
+  const offline = read('public/offline.html');
   assert.match(global, /--font-body:\s*'Noto Sans SC',/);
-  assert.match(global, /--font-display: 'Playfair Display',/);
+  assert.match(global, /--font-display:\s*'Playfair Display',\s*'Noto Serif SC',/);
+  assert.match(offline, /--font-display:\s*'Playfair Display',\s*'Noto Serif SC',/);
+  assert.doesNotMatch(global, /STXingkai|Xingkai SC|华文行楷/);
+  assert.doesNotMatch(offline, /STXingkai|Xingkai SC|华文行楷/);
   assert.deepEqual([...new Set(faces.map((face) => face.family))].sort(), [
     'Noto Sans SC',
+    'Noto Serif SC',
     'Playfair Display',
   ]);
 });
@@ -99,8 +107,12 @@ test('the display face is asked for in italics, its only style', () => {
 });
 
 test('every page preloads the Latin slices that its first screen uses', () => {
-  const latin = faces.filter((face) => face.url.endsWith('/latin.woff2')).map((face) => face.url);
-  assert.equal(latin.length, 2);
+  const latin = ['/fonts/noto-sans-sc/latin.woff2', '/fonts/playfair-display-italic/latin.woff2'];
+  for (const url of latin)
+    assert.ok(
+      faces.some((face) => face.url === url),
+      url,
+    );
   for (const entry of entries) {
     const preloaded = [
       ...read(entry).matchAll(/<link\s+rel="preload"\s+href="%BASE_URL%([^"]+)"\s+as="font"/g),
