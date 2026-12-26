@@ -1,6 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
 import { starFlight, starKeyframes } from '../src/home/shootingStar.ts';
+
+test('the stars stay in the styles and off the girl, the gulls and the shore', async () => {
+  const svg = readFileSync(new URL('../src/sky/stars.svg', import.meta.url));
+  assert.ok(svg.length < 4096, 'Vite would make a separate request for the stars');
+  const { data, info } = await sharp(svg)
+    .extractChannel('alpha')
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  assert.deepEqual([info.width, info.height], [1536, 1024]);
+  const sky = await sharp(readFileSync(new URL('../src/sky/figure.webp', import.meta.url)))
+    .resize(info.width, info.height, { fit: 'fill' })
+    .extractChannel('alpha')
+    .raw()
+    .toBuffer();
+  assert.ok(data.some(Boolean));
+  for (let i = 0; i < data.length; i++) {
+    if (!data[i]) continue;
+    const x = i % info.width;
+    const y = Math.floor(i / info.width);
+    assert.ok(sky[i] >= 250, `star on her at ${x}, ${y}`);
+    assert.ok(y < (x > 1320 ? 560 : 670), `star on the shore at ${x}, ${y}`);
+    assert.ok(x < 465 || x > 590 || y < 305 || y > 345, `star on a gull at ${x}, ${y}`);
+  }
+});
 
 const motion = ({ transform }) => {
   const [, x, y, rotate, stretch] = transform

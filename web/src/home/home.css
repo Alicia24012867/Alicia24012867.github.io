@@ -50,24 +50,32 @@
   position: absolute;
   top: 0;
   left: 0;
-  height: 2px;
-  border-radius: 2px;
+  height: 1px;
   transform-origin: 0 50%;
-  background: linear-gradient(90deg, #fff, #4f95d6d9 18%, #6fa9dc00);
   opacity: 0;
 }
-.shooting-star::before {
+.shooting-star::before,
+.shooting-star::after {
   content: '';
   position: absolute;
-  top: -2px;
-  left: -2px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow:
-    0 0 0 1px #6fa9dc80,
-    0 0 10px 3px #4f95d6b3;
+}
+.shooting-star::before {
+  top: -6px;
+  left: -6.5px;
+  width: 13px;
+  height: 13px;
+  background: radial-gradient(
+    circle closest-side,
+    #fff 9%,
+    #eef6ff99 20%,
+    #c1deff33 45%,
+    transparent
+  );
+}
+.shooting-star::after {
+  inset: 0;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  background: linear-gradient(90deg, #fff, #cfe4ffb3 28%, #b9d8ff00);
 }
 .hero-inner {
   min-height: var(--tall);
@@ -148,16 +156,6 @@
       #13224200 74%
     ),
     linear-gradient(0deg, #111e33b3, transparent 24%), var(--haze);
-}
-/* Over the light theme's night, which the clock brings. */
-[data-sky='night'] .shooting-star {
-  background: linear-gradient(90deg, #fff, #b3cdf6e6 22%, #8fb6ee00);
-}
-[data-theme='night'] .shooting-star {
-  background: linear-gradient(90deg, #fff, #cfe0ffa6 28%, #cfe0ff00);
-}
-[data-theme='night'] .shooting-star::before {
-  box-shadow: 0 0 10px 3px #d8e6ffcc;
 }
 [data-theme='night'] .hero h1 {
   color: #a4c9ed;

@@ -25,7 +25,7 @@
     "share:sky": "node scripts/share/sky.mjs",
     "fonts:fetch": "node scripts/fonts.mjs",
     "fonts:lines": "python3 scripts/kai.py",
-    "stars": "python3 scripts/stars.py",
+    "stars": "python3 scripts/catalogue.py",
     "api:mock": "node scripts/api/mock.mjs",
     "api:check": "node scripts/api/check.mjs",
     "api:issuer": "node scripts/api/issuer.mjs"
