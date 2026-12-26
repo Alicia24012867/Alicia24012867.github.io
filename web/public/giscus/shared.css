@@ -83,7 +83,12 @@ main {
   text-decoration: underline !important;
   text-underline-offset: 4px;
 }
+/* On one line with whose work it is. */
+.gsc-left-header {
+  align-items: baseline;
+}
 .gsc-comments-count {
+  color: inherit;
   font-size: inherit;
   font-weight: 400;
 }
