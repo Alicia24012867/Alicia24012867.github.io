@@ -24,6 +24,11 @@
 .page-head > .portrait {
   width: clamp(84px, 9vw, 112px);
 }
+@media print {
+  .page-head > .portrait {
+    display: none;
+  }
+}
 /* The school's emblem hangs in the margin, so that the names keep to the edge of the column. */
 .entry > .education-emblem {
   position: absolute;

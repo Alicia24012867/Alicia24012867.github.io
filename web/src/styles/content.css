@@ -48,10 +48,13 @@
     margin: 20px 0 0;
     clip-path: none;
   }
-  .reading-header > .article-meta > * {
+  .reading-header .article-actions {
+    display: contents;
+  }
+  .reading-header :is(.article-meta, .article-actions) > :not(.article-actions) {
     padding-inline-start: 0;
   }
-  .reading-header > .article-meta > *::before {
+  .reading-header :is(.article-meta, .article-actions) > :not(.article-actions)::before {
     display: none;
   }
 }
@@ -82,14 +85,21 @@
   font-size: var(--text-sm);
   line-height: 1.8;
 }
-.article-meta > * {
+.article-meta > :not(.article-actions),
+.article-actions > * {
   position: relative;
   padding-inline-start: var(--meta-sep);
 }
-.article-meta > * :is(a, button) {
+/* What can be done goes to a line of its own together, where the facts leave no room. */
+.article-actions {
+  display: flex;
+}
+.article-meta > :not(.article-actions) :is(a, button),
+.article-actions > * :is(a, button) {
   padding-inline: 0;
 }
-.article-meta > *::before {
+.article-meta > :not(.article-actions)::before,
+.article-actions > *::before {
   content: '·';
   position: absolute;
   left: 0;

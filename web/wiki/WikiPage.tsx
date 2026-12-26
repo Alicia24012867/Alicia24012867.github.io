@@ -13,7 +13,8 @@ import { historyOf } from './source';
 /** When a note was last looked over, which says more here than when it was begun. */
 const Updated = ({ note }: { note: ArticleSummary }) => (
   <span>
-    Updated <time dateTime={note.updated || note.date}>{fullDay(note.updated || note.date)}</time>
+    <span className="updated-word">Updated </span>
+    <time dateTime={note.updated || note.date}>{fullDay(note.updated || note.date)}</time>
   </span>
 );
 

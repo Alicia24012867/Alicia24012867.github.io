@@ -30,7 +30,7 @@ export default function ArticleMeta({
         </span>
       )}
       <span>{article.readingMinutes} min read</span>
-      {children}
+      {children && <div className="article-actions">{children}</div>}
     </div>
   );
 }

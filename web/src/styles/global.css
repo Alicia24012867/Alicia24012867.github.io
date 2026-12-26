@@ -15,7 +15,7 @@
   /* The title of one thing among others. */
   --text-large: 1.3125rem;
   /* The title of a page, and of a text. */
-  --title: clamp(30px, 3vw, 40px);
+  --title: clamp(1.875rem, 3vw, 2.5rem);
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 16px;
@@ -148,10 +148,14 @@ button {
 }
 button,
 a {
-  outline-offset: 5px;
+  outline-offset: 4px;
 }
 :focus-visible {
   outline: 2px solid var(--blue);
+}
+/* Round, where what it is about has no corners of its own. */
+:where(:focus-visible) {
+  border-radius: var(--radius-sm);
 }
 /* For those who hear the page. */
 .visually-hidden {
@@ -372,7 +376,7 @@ picture {
 /* The title of a part of a page. The dot in colour is left to the page's own title. */
 h2 {
   color: var(--heading);
-  font: italic 400 clamp(25px, 2.2vw, 28px) / 1.4 var(--font-display);
+  font: italic 400 clamp(1.5625rem, 2.2vw, 1.75rem) / 1.4 var(--font-display);
 }
 /* Figures as high as letters: the older ones of this face look like o and i in a title. */
 h1,
@@ -440,7 +444,7 @@ h3,
 .conversation {
   position: relative;
   min-width: 0;
-  min-height: 375px;
+  min-height: 200px;
 }
 /* Where giscus.app cannot be reached, its frame holds nothing but the browser's own error. Not by
    visibility: a frame that is hidden in that way never tells that it is ready. */
@@ -452,12 +456,11 @@ h3,
   position: absolute;
   inset: 0;
   display: grid;
-  place-content: center;
-  justify-items: center;
+  place-content: start;
+  justify-items: start;
   gap: 6px;
   color: var(--muted);
   font-size: var(--text-sm);
-  text-align: center;
   pointer-events: none;
 }
 .conversation-waits > :is(a, button) {

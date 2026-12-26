@@ -105,3 +105,9 @@
     display: grid;
   }
 }
+/* On phones the facts about a note have one line, and a day says enough there. */
+@media (max-width: 600px) {
+  .updated-word {
+    display: none;
+  }
+}

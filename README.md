@@ -201,8 +201,8 @@ Blog 的正文及相关阅读下方提供 [giscus](https://giscus.app/) 评论�
 - `src/config/comments.ts` 保存公开的仓库与分类 ID，不需要前端 token；首次接入需启用仓库 Discussions，并将 [giscus App](https://github.com/apps/giscus/installations/new) 安装到该仓库。
 - 留言簿固定使用标题为 `Guestbook` 的讨论，与文章评论是同一个组件（`src/comments/Conversation.tsx`），加载、主题同步和回链都在 `useCommentWidget`。
 - 使用文章的名字 `/blog/<地址>/` 作为严格匹配的讨论标识，旧的 `?post=`、显式 `index.html`、搜索与排序参数共用同一个评论区。重命名文章地址时需迁移对应讨论的标题与 giscus 严格匹配摘要，避免分出新讨论。
-- 距评论区或留言簿约 1200 px（一屏半）时才加载官方 React 组件，通常在读者到达前就已显示完毕，iframe 继续使用懒加载；两处预留 giscus 尚无评论时的高度（375 px），加载时下方内容不会跳动；已有评论时，若读者已滑过评论区开头，评论向上展开，页面末尾的链接保持不动（两处都不作为浏览器的滚动锚点；Safari 不支持滚动锚定，仍会下移）。文章正文加载完成前，占位区至少一屏高，页脚不会先闪现再被推开；首页和列表页不加载评论客户端。主题切换通过 giscus 配置消息更新，保留输入中的评论。
-- 评论标题沿用花体，配色、边框与圆角延续站点风格。`public/giscus/` 提供 iframe 内的日间与夜间主题；颜色与 `src/styles/global.css` 同步维护。主题资源从所在站的正式域名加载（文章的从 `blog.nymphilia.com`，留言簿的从 `nymphilia.com`），本地预览需先发布这些资源。
+- 距评论区或留言簿约 1200 px（一屏半）时才加载官方 React 组件，通常在读者到达前就已显示完毕，iframe 继续使用懒加载；两处预留 giscus 尚无评论、读者未登录时的高度（200 px，与 `shared.css` 里的 `min-height` 一致），加载时下方内容不会跳动；已有评论时，若读者已滑过评论区开头，评论向上展开，页面末尾的链接保持不动（两处都不作为浏览器的滚动锚点；Safari 不支持滚动锚定，仍会下移）。文章正文加载完成前，占位区至少一屏高，页脚不会先闪现再被推开；首页和列表页不加载评论客户端。主题切换通过 giscus 配置消息更新，保留输入中的评论。
+- 评论标题沿用花体，框里的样子由 `public/giscus/` 的日间与夜间主题决定，和正文一样靠左、不用方框，字体也是本站的：未登录时只有一个登录按钮，旁边是表情回应，登录后才有输入框。`shared.css` 依赖 giscus 的类名，其中标了 `!important` 的几处是因为对方也标了；颜色与 `src/styles/global.css` 同步维护。主题资源从所在站的正式域名加载（文章的从 `blog.nymphilia.com`，留言簿的从 `nymphilia.com`），本地预览需先发布这些资源。
 - 讨论出现之前，那里只有一句 Loading comments…；过了 9 秒还没来，或模块加载失败时，才多出一个到 GitHub 讨论的链接，失败时还可以重试。giscus.app 连不上时，它的框一直不露面，不会显示浏览器的错误页。浏览器处于离线状态时不加载组件，提示恢复连接后加载，连接恢复后自动加载。`giscus.json` 限定正式域名、GitHub Pages 原域名与本地预览来源。
 
 第一次评论或回应时，giscus 才创建对应讨论；没有评论的文章无需手工创建讨论。私密文章没有评论区，因为讨论公开保存在 GitHub。笔记也没有：每篇的末尾有 Suggest an edit，读者可以直接在 GitHub 上提出修改。接入方式与主题配置见 [giscus 官方文档](https://github.com/giscus/giscus/blob/main/ADVANCED-USAGE.md)。

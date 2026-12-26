@@ -1,4 +1,14 @@
-/* Match the site's body type, spacing and controls inside the giscus iframe. */
+/* The conversation inside the giscus frame, set as the rest of the site is: its letters, one edge
+   at the left, space in place of boxes, and blue only for what can be pressed. */
+@font-face {
+  font-family: 'Noto Sans SC';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../fonts/noto-sans-sc/latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 main {
   font-family: 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 14px;
@@ -9,19 +19,203 @@ main {
   --color-btn-primary-inset-shadow: 0 0 transparent;
   --color-primer-shadow-inset: 0 0 transparent;
 }
+
+/* The way in comes first, with the reactions beside it; then what has been said. */
 .gsc-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 22px 14px;
+  /* The reactions open over what is below them, and the frame ends where this does. */
+  min-height: 200px;
+  align-content: start;
   background: transparent;
 }
-.gsc-comment-box-textarea {
-  border-radius: 8px;
-  line-height: 1.7;
+.gsc-comments {
+  display: contents;
 }
-.gsc-comment-box-buttons .btn {
-  border-radius: 8px;
+.gsc-comments > * {
+  grid-column: 1 / -1;
+}
+.gsc-comments > .gsc-comment-box {
+  order: -2;
+}
+.gsc-reactions {
+  order: -1;
+  grid-column: 1 / -1;
+}
+/* Each reaction has its own number. What is !important here is so in giscus. */
+.gsc-reactions-count {
+  display: none;
+}
+.gsc-reactions > div {
+  justify-content: flex-start !important;
+  margin-top: 0 !important;
+}
+/* Nothing can be written before signing in, so there is only the button for that. */
+.gsc-comment-box:has(.btn-primary[href*='/oauth/']) {
+  grid-column: 1;
+  width: auto;
+  border: 0;
+  background: none;
+}
+.gsc-comment-box:has(.btn-primary[href*='/oauth/']) > :not(.gsc-comment-box-bottom) {
+  display: none;
+}
+.gsc-comment-box:has(.btn-primary[href*='/oauth/']) > .gsc-comment-box-bottom,
+.gsc-comment-box:has(.btn-primary[href*='/oauth/']) .btn {
+  margin: 0 !important;
+}
+.gsc-main:has(> .gsc-comments > .gsc-comment-box .btn-primary[href*='/oauth/']) > .gsc-reactions {
+  grid-column: 2;
+}
+
+/* How many, whose work the frame is, and their order, in small words on one line. */
+.gsc-header {
+  color: var(--color-fg-muted);
+  font-size: 14px;
+}
+.gsc-header a {
+  color: inherit;
+  text-decoration: none !important;
+}
+.gsc-header a:hover {
+  text-decoration: underline !important;
+  text-underline-offset: 4px;
+}
+.gsc-comments-count {
+  font-size: inherit;
+  font-weight: 400;
+}
+.gsc-left-header em {
+  font-style: normal;
+}
+.gsc-right-header {
+  gap: 14px;
+  background: none;
+}
+.gsc-right-header .BtnGroup-item {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.gsc-right-header .btn,
+.gsc-right-header .btn:hover {
+  padding: 0;
+  background: none;
+  color: var(--color-fg-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.gsc-right-header .btn:hover {
+  color: var(--color-accent-fg);
+}
+.gsc-right-header .BtnGroup-item--selected .btn {
+  color: var(--color-fg-default);
+}
+
+/* What was said: no box, and answers a step to the right. */
+.gsc-timeline {
+  gap: 34px;
 }
 .gsc-comment,
-.gsc-comment-box {
-  border-radius: 16px;
+.gsc-comment > div {
+  border: 0 !important;
+  background: none !important;
+  font-size: 14px;
+}
+.gsc-comment-header,
+.gsc-comment-content {
+  padding: 0;
+}
+.gsc-comment-content {
+  margin-block: 8px 10px;
+}
+.gsc-comment-content.markdown,
+.gsc-reply-content.markdown {
+  color: var(--color-fg-default);
+  font-size: 16px;
+  line-height: 1.75;
+}
+.gsc-comment-content.minimized {
+  padding: 0;
+  border: 0;
+}
+.gsc-comment-author span.font-semibold,
+.gsc-reply-author span.font-semibold {
+  font-weight: 500;
+}
+.gsc-comment-author .color-box-border-info,
+.gsc-reply-author .color-box-border-info {
+  padding: 0 !important;
+  border: 0 !important;
+  color: var(--color-fg-muted) !important;
+  font-weight: 400 !important;
+}
+.gsc-comment-author .link-secondary,
+.gsc-reply-author .link-secondary {
+  text-decoration: none !important;
+}
+.gsc-comment-footer {
+  margin-bottom: 0;
+}
+.gsc-comment-reactions,
+.gsc-reply-reactions {
+  margin-inline: 0;
+}
+.gsc-comment-replies-count {
+  margin-inline-end: 0;
+}
+.gsc-replies {
+  margin-top: 14px;
+  padding: 0 0 0 38px;
+  border: 0;
+  background: none;
+}
+.gsc-reply {
+  padding: 8px 0;
+}
+.gsc-tl-line {
+  display: none;
+}
+.gsc-reply-box {
+  padding: 12px 0 0 38px;
+  border: 0;
+  background: none;
+}
+@media (max-width: 480px) {
+  .gsc-replies,
+  .gsc-reply-box {
+    padding-left: 20px;
+  }
+}
+
+/* What is pressed, and written in. */
+.gsc-reactions-button,
+.gsc-social-reaction-summary-item {
+  background: none;
+}
+.gsc-comment-box .btn {
+  border-radius: 8px !important;
+  font-weight: 500;
+}
+.gsc-comment-box:has(.btn-primary[href*='/oauth/']) .btn {
+  min-height: 42px;
+  padding-inline: 20px;
+}
+.gsc-comment-box:not(.gsc-comment-box-is-reply) {
+  border-radius: 8px;
+}
+.gsc-comment-box-tabs {
+  border-radius: 8px 12px 0 0;
+}
+.gsc-comment-box-textarea {
+  border-radius: 8px 8px 0 0;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.gsc-reactions-popover {
+  border-radius: 8px;
 }
 ::selection {
   background: var(--color-accent-muted);
