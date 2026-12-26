@@ -2,7 +2,10 @@ import { breeze } from '../components/petals/flight';
 import { pointer, rest, wake, type Layer } from './air';
 import type { canopyIn } from './canopy';
 import { chipFor, type Swing } from './chip';
+import { skyTime } from './clock';
+import figure from './figure.webp';
 import { asPainted, high, wide } from './framed';
+import { lightAt } from './hours';
 import { hold } from './umbrella';
 import { weatherNow } from './weather';
 import windMap from './wind.webp';
@@ -13,9 +16,8 @@ import windMap from './wind.webp';
  * where the wind goes. It is the breeze that the petals ride on, and a pointer that passes her hair
  * stirs it.
  */
-const main = `
+const sampling = `
 uniform sampler2D picture;
-uniform vec4 clouds;   // how far on they are as they billow, and as they drift
 
 // The picture between its pixels, as sharp as at them (Catmull-Rom).
 vec3 at(vec2 place) {
@@ -34,6 +36,9 @@ vec3 at(vec2 place) {
   return sum.rgb / sum.a;
 }
 
+`;
+const main = `${sampling}
+uniform vec4 clouds;   // how far on they are as they billow, and as they drift
 void main() {
   look();
   float shown = smoothstep(.1, .9, length(goes) + sky * 4.);
@@ -58,6 +63,31 @@ void main() {
   }
 }`;
 
+// The foreground and the moving picture underneath the light sample the same painted
+// pixel. Its coverage goes with it. The light that reaches the figure shows through.
+const foreground = `${sampling}
+uniform sampler2D outline;
+uniform vec2 light; // night theme, strength of the moon
+void main() {
+  look();
+  vec2 p = swung();
+  vec2 uv = p / vec2(${wide}., ${high}.);
+  float alpha = 1. - texture(outline, uv).a;
+  if (alpha <= 0.) discard;
+  vec3 ink = at(p);
+  if (light.x > 0.) {
+    float grey = dot(ink, vec3(.213, .715, .072));
+    ink = (mix(vec3(grey), ink, .76) - .5) * 1.06 + .5;
+    ink *= mix(vec3(.49,.56,.75), vec3(.62,.68,.85), min(1., uv.y * 2.));
+  }
+  // A narrow highlight on the inside of the hair, never on the sky or ribbons.
+  float crown = 1. - smoothstep(90., 200., length(p - vec2(1440., 93.)));
+  float locks = smoothstep(430., 560., p.y) * (1. - smoothstep(690., 880., p.y));
+  float rim = texture(outline, uv - vec2(1., 2.) / vec2(${wide}., ${high}.)).a - (1. - alpha);
+  ink = mix(ink, vec3(.83,.92,1.), max(0.,rim) * max(crown, locks) * light.y * .38);
+  colour = vec4(ink, 1.) * alpha;
+}`;
+
 /** Lets the wind blow through a picture, until the returned call. */
 export async function blow(under: HTMLImageElement) {
   // Without it, offline for one, the picture stays as it is painted.
@@ -65,14 +95,22 @@ export async function blow(under: HTMLImageElement) {
     () => true,
     () => false,
   );
-  const chip =
-    decoded &&
-    (await chipFor('painting-wind', main, {
-      wind: [windMap, { colorSpaceConversion: 'none' }],
-      picture: [under.currentSrc],
-    }));
-  if (!chip) return;
+  if (!decoded) return;
+  const textures = {
+    wind: [windMap, { colorSpaceConversion: 'none' }],
+    picture: [under.currentSrc],
+  } as const;
+  const [chip, front] = await Promise.all([
+    chipFor('painting-wind', main, textures),
+    chipFor('figure-wind', foreground, { ...textures, outline: [figure] }),
+  ]);
+  if (!chip || !front) {
+    chip?.end();
+    front?.end();
+    return;
+  }
   const { canvas } = chip;
+  const scene = under.closest('.painted-sky')!;
 
   // Her umbrella is brought for the first drops, and put away after the last.
   type Canopy = Awaited<ReturnType<typeof canopyIn>>;
@@ -81,7 +119,7 @@ export async function blow(under: HTMLImageElement) {
   let over = false;
   const bring = async (open: boolean) => {
     brought = true;
-    const place = under.closest('.painted-sky')!.querySelector<HTMLElement>('.umbrella')!;
+    const place = scene.querySelector<HTMLElement>('.umbrella')!;
     canopy = await import('./canopy').then(
       ({ canopyIn }) => canopyIn(place, open),
       () => undefined,
@@ -101,6 +139,11 @@ export async function blow(under: HTMLImageElement) {
     scale = one.scale;
     from = { x: left, y: top };
     chip.lay([left, top, across, down]);
+    // Even at the peak of a gust her hair stays to the right of x=900. Skip
+    // the open sky on wide screens, without changing the sampling scale.
+    const skip = Math.max(0, Math.floor((900 - left) * scale));
+    front.canvas.style.width = `calc(100% - ${skip}px)`;
+    front.lay([left + skip / scale, top, across - skip / scale, down]);
   });
   measure.observe(canvas);
 
@@ -152,6 +195,9 @@ export async function blow(under: HTMLImageElement) {
     };
     chip.tell('clouds', [time * 0.3, time * -0.37, time * 0.26, time / 20]);
     chip.draw(swing);
+    const night = document.documentElement.dataset.theme === 'night';
+    front.tell('light', [+night, night ? 1 : lightAt(skyTime().hours).night]);
+    front.draw(swing);
     if (spell.umbrella && !brought) void bring(false);
     if (canopy && !canopy.draw(by, time, strength, swing)) {
       canopy.end();
@@ -167,17 +213,21 @@ export async function blow(under: HTMLImageElement) {
   watch.observe(canvas);
   // Right over the picture, and under the light on it.
   under.parentElement!.after(canvas);
+  scene.querySelector('.moving-figure')!.append(front.canvas);
 
   const end = () => {
+    if (over) return;
     over = true;
     rest(layer);
     measure.disconnect();
     watch.disconnect();
     canopy?.end();
     hold();
+    front.end();
     chip.end();
   };
   // Whoever takes the graphics chip away leaves the picture as it is painted.
+  front.canvas.addEventListener('webglcontextlost', end, { once: true });
   canvas.addEventListener('webglcontextlost', end, { once: true });
   return end;
 }

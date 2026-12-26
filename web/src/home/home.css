@@ -7,7 +7,7 @@
    its sky. */
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .hero > :is(.painting, .distant-snow, .umbrella, .sky-light, .sun-and-moon) {
+    .hero > :is(.painting, .moving-figure, .distant-snow, .umbrella, .sky-light, .sun-and-moon) {
       animation:
         sky-settles 2.6s cubic-bezier(0.2, 0.6, 0.2, 1) backwards,
         sky-sinks linear both;

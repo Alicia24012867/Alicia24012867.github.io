@@ -2,6 +2,7 @@ import { chipFor, type Swing } from './chip';
 import { skyTime } from './clock';
 import { lightAt } from './hours';
 import { box, hold, lean, middle } from './umbrella';
+import reflection from './umbrella-behind.webp';
 import her from './umbrella-her.webp';
 import umbrella from './umbrella.webp';
 import { snowNow, weatherNow } from './weather';
@@ -12,7 +13,7 @@ import windMap from './wind.webp';
  * behind her hair as that waves in the wind.
  */
 const main = `
-uniform sampler2D umbrella, her;
+uniform sampler2D umbrella, her, reflection;
 uniform vec3 light;    // that falls on it
 uniform vec3 shade;    // how far it is open, how it sways and the depth of snow
 
@@ -45,8 +46,13 @@ void main() {
     colour = mix(colour, vec4(snow, 1.), cap * min(1., depth*5.));
   }
   // She is before it, wherever her hair is now.
-  colour *= smoothstep(0., .16, shade.x) * (1. - texture(her, (swung() - box.xy) / box.zw).a);
+  vec2 strand = (swung() - box.xy) / box.zw;
+  float cover = texture(her, strand).a;
+  colour *= smoothstep(0., .16, shade.x) * (1. - cover);
   colour.rgb *= light;
+  // Light reflected by the open cloth follows the same strand as the cutout.
+  float bounce = .19 * smoothstep(.85, 1., shade.x) * texture(reflection, strand).a * cover;
+  colour += vec4(.776, .863, 1., 1.) * bounce * (1. - colour.a);
 }`;
 
 /** What is left of white in the lights of a day, and under the moon. */
@@ -74,6 +80,7 @@ export async function canopyIn(place: HTMLElement, open: boolean) {
     wind: [windMap, { colorSpaceConversion: 'none' }],
     umbrella: [umbrella, { premultiplyAlpha: 'premultiply' }],
     her: [her, { premultiplyAlpha: 'premultiply' }],
+    reflection: [reflection],
   });
   if (!chip) return;
   place.append(chip.canvas);

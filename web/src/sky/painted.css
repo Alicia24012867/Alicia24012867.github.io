@@ -37,6 +37,7 @@
 }
 /* The picture settles as the page opens, with the light on it and all in its sky. */
 .painting,
+.moving-figure,
 .distant-snow,
 .umbrella,
 .painted-sky > .sky-light,
@@ -60,6 +61,7 @@
   height: calc(100% - var(--above));
   background: url('./above.webp') var(--framed) / cover no-repeat;
 }
+.moving-figure canvas,
 .painting :is(img, canvas) {
   position: absolute;
   top: var(--above);
@@ -84,6 +86,7 @@
 /* On paper the picture has another size, and no wind. */
 @media print {
   .painting-wind,
+  .moving-figure,
   .distant-snow,
   .umbrella {
     display: none;
@@ -124,6 +127,26 @@
       intersect,
     var(--behind-her);
 }
+/* In motion the figure is composited over the continuous sky. A stationary cutout
+   would leave a second outline wherever a ribbon or lock has just been. */
+.moving-figure {
+  z-index: -2;
+  pointer-events: none;
+}
+.moving-figure canvas {
+  right: 0;
+}
+@media screen {
+  .painted-sky:has(.figure-wind[data-blows]) :is(.sky-light, .moonlight.is-on-the-sky) {
+    --behind-her: linear-gradient(#000 0 0);
+  }
+  .painted-sky:has(.figure-wind[data-blows]) .hair-light {
+    display: none;
+  }
+  .painted-sky:has(.figure-wind[data-blows]) .distant-snow {
+    mask: none;
+  }
+}
 /* What has its place in the picture, but lies over it: --one is as long as a pixel of the picture, and
    --left and --top are where that begins. */
 .umbrella::before,
@@ -158,12 +181,12 @@
     radial-gradient(13% 14% at 72% 9%, #d9eeff 22%, transparent),
     radial-gradient(15% 19% at 57% 43%, #a2cdff, transparent),
     radial-gradient(12% 27% at 87% 41%, #a2cdff, transparent);
-  --lit-side: var(--figure) calc(3 * var(--one)) calc(4 * var(--one)) / 100% 100% no-repeat;
+  --lit-side: var(--figure) var(--one) calc(2 * var(--one)) / 100% 100% no-repeat;
   mask:
     var(--lit-side),
     var(--lit-side),
     linear-gradient(#000 0 0),
-    var(--figure) calc(-5 * var(--one)) calc(-7 * var(--one)) / 100% 100% no-repeat;
+    var(--figure) 0 0 / 100% 100% no-repeat;
   mask-composite: intersect, intersect, subtract;
 }
 /* A second pass through the silhouette leaves only a trace of the distant snow on her.
@@ -209,7 +232,7 @@
 }
 /* A little light bounces off the open cloth onto the outer locks. Intersect the
    soft reflection with her actual outline instead of cutting a hole in the sky. */
-.umbrella:not(:empty)::before {
+.umbrella:not(:empty):not(:has([data-blows]))::before {
   content: '';
   background: #c6dcff;
   mask:
@@ -219,7 +242,7 @@
   opacity: 0;
   transition: opacity 0.45s;
 }
-[data-umbrella] .umbrella::before {
+[data-umbrella] .painted-sky > .umbrella::before {
   opacity: 0.19;
   transition-duration: 1.8s;
 }
@@ -359,7 +382,8 @@
     --picture: 470px;
   }
   /* The picture ends above the foot of the sky, and melts into it. */
-  .painting {
+  .painting,
+  .moving-figure {
     mask: linear-gradient(#000 76%, transparent);
   }
   /* The words are below the sky on phones, and the light ends above them. */

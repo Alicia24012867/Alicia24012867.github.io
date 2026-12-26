@@ -117,7 +117,7 @@ export async function chipFor(
       for (const [name, numbers] of Object.entries(swing)) tell(name, numbers);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       // It is shown from the first drawing on (painted.css).
-      canvas.dataset.blows = '';
+      if (!canvas.hasAttribute('data-blows')) canvas.dataset.blows = '';
     },
     end() {
       canvas.remove();

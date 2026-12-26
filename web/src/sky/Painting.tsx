@@ -31,6 +31,7 @@ export default function Painting({ alt }: { alt: string }) {
       <div className="distant-snow" aria-hidden="true">
         <canvas width="0" height="0" />
       </div>
+      <div className="moving-figure" aria-hidden="true" />
       <div className="umbrella" aria-hidden="true" ref={byNight}>
         {umbrella && <i />}
       </div>

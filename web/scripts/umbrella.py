@@ -34,9 +34,6 @@ BACK, AWAY = np.radians(27), np.radians(44)
 # How far one of the ribs is turned from straight up, and how much the hem draws in between two.
 TURN, HEM = np.radians(9), 0.115
 
-# Right of here, at the size that she is traced at, the ribbons blow free of her hair.
-RIBBONS_LEAVE, RIBBON_BLUES = 1246, (0.25, 0.37)
-
 LINE = np.array([139, 146, 205])
 # From the shade to the light.
 SHADE = np.array([[190, 199, 242], [219, 225, 252], [241, 243, 255], [255, 255, 255]], float)
@@ -192,53 +189,6 @@ def paint():
     return out * (1 - rods[..., 3:]) + rods
 
 
-def her(picture):
-    """How much of each pixel is her, along the lines that she is painted with."""
-    size = (sky_figure.WIDTH, sky_figure.HEIGHT)
-    rough = np.asarray(picture.resize(size, Image.LANCZOS)).astype(float)
-    figure, gaps = sky_figure.figure_and_gaps(rough)
-    figure &= ~gaps
-    guide = np.asarray(picture).astype(float) / 255
-    deep = 1 - guide.min(-1) / np.maximum(guide.max(-1), 1e-3)
-
-    def large(area):
-        image = Image.fromarray((area * 255).astype('uint8'))
-        return np.asarray(image.resize(picture.size, Image.BICUBIC)).astype(float) / 255
-
-    # The ribbons are only roughly traced. Where they have left her hair they are told by their blue,
-    # which is deeper than that of the clouds behind each.
-    mask = figure.copy()
-    blues = []
-    for ribbon, blue in zip(sky_figure.RIBBONS, RIBBON_BLUES):
-        traced = sky_figure.inside(ribbon)
-        traced[:, :RIBBONS_LEAVE] = False
-        near = ndimage.binary_dilation(traced, iterations=3)
-        mask &= ~near
-        area = ndimage.binary_closing((deep > blue) & (large(near) > 0.5), iterations=2)
-        area = ndimage.binary_opening(ndimage.binary_fill_holes(area), iterations=1)
-        parts, count = ndimage.label(area)
-        sizes = ndimage.sum(area, parts, range(1, count + 1))
-        blues.append(parts == 1 + int(np.argmax(sizes)))
-    mask = np.maximum(large(mask), np.logical_or.reduce(blues))
-    # Drawn to the picture by a guided filter: where the painting changes, so does the edge.
-    guide = ndimage.gaussian_filter(guide, (0.6, 0.6, 0))
-    reach, still = 7, 2e-4
-    mean = lambda a: ndimage.uniform_filter(a, reach * 2 + 1)
-    means = np.stack([mean(guide[..., c]) for c in range(3)], -1)
-    covers = np.stack([mean(guide[..., c] * mask) for c in range(3)], -1)
-    covers -= means * mean(mask)[..., None]
-    spread = np.empty(mask.shape + (3, 3))
-    for a in range(3):
-        for b in range(3):
-            product = mean(guide[..., a] * guide[..., b])
-            spread[..., a, b] = product - means[..., a] * means[..., b] + (a == b) * still
-    slope = np.linalg.solve(spread, covers[..., None])[..., 0]
-    rest = mean(mask) - (slope * means).sum(-1)
-    slope = np.stack([mean(slope[..., c]) for c in range(3)], -1)
-    fine = (slope * guide).sum(-1) + mean(rest)
-    return np.clip((fine - 0.14) / 0.6, 0, 1)
-
-
 def well_within(area, start, end):
     """Goes from 0 to 1 between two distances from the edge of an area, on its inner side."""
     part = np.clip((ndimage.distance_transform_edt(area) - start) / (end - start), 0, 1)
@@ -260,7 +210,7 @@ def main(picture_path, folder, look_path=None):
     colour = np.where(alpha[..., None] > 1e-3, piece[..., :3] / np.maximum(piece[..., 3:], 1e-3), 0.94)
     umbrella = save(colour, alpha, f'{folder}/umbrella.webp', 84)
     figure = np.zeros(alpha.shape)
-    figure[-TOP:, : picture.width - LEFT] = her(picture)[:BOTTOM, LEFT:]
+    figure[-TOP:, : picture.width - LEFT] = sky_figure.her(picture)[:BOTTOM, LEFT:]
     save(np.zeros_like(colour), figure, f'{folder}/umbrella-her.webp', 72)
     behind = well_within(alpha > 0.5, 12, 34) * (1 - well_within(figure > 0.5, 2, 14))
     # It is soft all over: a quarter of the size will do.

@@ -7,9 +7,9 @@ hour (src/sky/), and the sun and the moon pass behind her. Both go through a mas
     python3 scripts/sky_figure.py public/images/summer-sky.webp src/sky/figure.webp [look.jpg]
 
 OUTLINE is traced by hand on that picture at 1536 x 1024, and is drawn here to the lines of the
-painting, so a rough one will do. A new picture needs a new OUTLINE, RIBBONS and TRESSES, a new place
-for the sky that shows through her hair (LOOSE_HAIR), and stars that keep off her and the sea in
-src/sky/stars.svg. The third file, if one is named, shows the result: the sky darkened, and her as
+painting, so a rough one will do. RIBBONS, TRESSES, ALONG_THE_INK and GAPS follow the ink itself, where
+her colours and those of the sky are too much alike. A new picture needs new ones of all of these, and
+stars that keep off her and the sea in src/sky/stars.svg. The third file, if one is named, shows the result: the sky darkened, and her as
 she was. Requires Pillow, numpy and scipy (python3 -m pip install pillow numpy scipy).
 """
 
@@ -40,25 +40,35 @@ OUTLINE = [
     (985, 370), (1002, 346), (1018, 326), (1030, 308), (1034, 290), (1030, 270), (1018, 254),
     (1014, 238), (1007, 220), (1011, 206), (1005, 194), (1018, 184), (1014, 172),
 ]
+# Her ribbons, traced to their ink on the picture as it is, at 2000 x 1333, from where they leave her.
 RIBBONS = [
-    [(1200, 232), (1240, 246), (1262, 232), (1290, 238), (1322, 258), (1306, 268), (1284, 248),
-     (1262, 244), (1242, 258)],
-    [(1222, 262), (1262, 272), (1290, 292), (1318, 312), (1306, 332), (1290, 308), (1260, 284),
-     (1228, 276)],
+    [(1600, 319), (1606.7, 320.8), (1611, 322.2), (1618.3, 325.5), (1624.4, 322.4), (1634.4, 318.6),
+     (1636.7, 317), (1641.7, 310.2), (1646, 306), (1654, 306), (1660.5, 308.2), (1671, 311.3),
+     (1680.5, 314.9), (1690.5, 319.3), (1700, 324), (1709.4, 329.7), (1715, 334.7), (1719.2, 340),
+     (1709.4, 339.3), (1705, 340.8), (1700.3, 346), (1696, 340.8), (1690.5, 334), (1682.8, 326.7),
+     (1674, 320.2), (1665, 314.4), (1658.3, 313.8), (1649.4, 315.2), (1639.4, 318.6),
+     (1631.7, 324), (1626.7, 328), (1620, 333), (1615.5, 335.4), (1603, 335), (1600, 333)],
+    [(1600, 349), (1607, 350.3), (1624.4, 352.4), (1631.7, 355.4), (1640, 359.3), (1647, 365.8),
+     (1654, 372), (1662.8, 380.2), (1669.4, 386.3), (1675, 391), (1680.5, 394.9), (1691.7, 399.7),
+     (1700.5, 404), (1707.8, 410.2), (1712.8, 416.3), (1715.8, 421.5), (1709.4, 420.5),
+     (1706.7, 421.9), (1702.8, 427.4), (1699.7, 435.2), (1697.8, 429), (1694.4, 418.5),
+     (1690, 409), (1682.8, 398.6), (1672.8, 393.6), (1660.5, 387), (1649.4, 380.2),
+     (1639.4, 372), (1630.5, 364), (1625, 359.4), (1620, 358.3), (1610, 356), (1600, 353.5)],
 ]
 # The locks that the wind blows away from her look like the clouds behind them, so they are traced to
-# their ends, on the picture as it is, at 2000 x 1333; what the outline has of them goes.
+# their ends in the same way; what the outline has of them goes.
 TRESSES = [
     [(1330, 420), (1312, 440), (1296, 463), (1281, 478), (1262, 493), (1245, 501), (1232, 503),
      (1215, 501), (1200, 497), (1186, 492), (1172, 486), (1160, 480), (1145, 478), (1130, 478),
-     (1115, 481), (1100, 486), (1089, 494), (1081, 505), (1075, 518), (1072, 533), (1075, 541),
-     (1078, 533), (1080, 518), (1086, 506), (1094, 497), (1104, 490), (1118, 486), (1135, 486),
-     (1150, 490), (1158, 493), (1146, 494), (1132, 499), (1118, 507), (1108, 518), (1102, 529),
-     (1101, 541), (1106, 555), (1117, 566), (1127, 569), (1118, 561), (1113, 550), (1113, 538),
-     (1118, 525), (1128, 513), (1140, 505), (1155, 501), (1170, 501), (1183, 506), (1197, 515),
-     (1210, 522), (1225, 526), (1243, 526), (1260, 515), (1330, 480)],
-    [(1073, 520), (1066, 522), (1061, 535), (1066, 546), (1078, 552), (1087, 551), (1079, 544),
-     (1073, 534)],
+     (1115, 481), (1100, 486), (1089, 494), (1081, 505), (1075, 518), (1072, 533), (1074, 540),
+     (1079, 545), (1077, 534), (1078, 520), (1081, 512), (1085, 505), (1092, 498), (1101, 490),
+     (1115, 487), (1125, 486), (1136, 486), (1146, 489), (1156, 492), (1147, 494), (1132, 499),
+     (1118, 507), (1108, 518), (1102, 529), (1100, 542), (1101, 550), (1106, 557), (1117, 566),
+     (1127, 569), (1118, 561), (1113, 550), (1113, 538), (1118, 525), (1128, 513), (1140, 505),
+     (1155, 501), (1170, 501), (1183, 506), (1197, 515), (1210, 522), (1225, 526), (1243, 526),
+     (1260, 515), (1330, 480)],
+    [(1069, 519), (1064, 521), (1061, 528), (1061, 535), (1066, 545), (1075, 551), (1087, 551),
+     (1079, 546), (1073, 535), (1073, 524)],
     [(1262, 575), (1240, 590), (1228, 598), (1215, 608), (1200, 616), (1185, 620), (1170, 619),
      (1155, 614), (1140, 607), (1125, 599), (1110, 591), (1095, 585), (1080, 581), (1065, 581),
      (1050, 583), (1038, 589), (1026, 600), (1016, 616), (1010, 632), (1009, 648), (1014, 660),
@@ -90,18 +100,160 @@ TRESSES = [
 ]
 # fmt: on
 OF_THE_TRESSES = (0, 351, 955, 520)
-# Where the sky shows through her hair, as (left, top, right, bottom), and how blue it is there.
-LOOSE_HAIR, LOOSE_BLUE = [(1237, 331, WIDTH, 735), (1197, 561, 1260, 640)], 58
+# Of the picture, as (left, top, right, bottom): here there is nothing of her but those.
+BLOWN = [(980, 457, 1225, 677), (980, 677, 1120, 770)]
+# Along her face the line is as thin as a pixel, and behind her white hair lies on white clouds. There
+# the ink is followed too: each line, with what is sky on one side of it, and what is her on the other.
+# fmt: off
+ALONG_THE_INK = [
+    # Her front hair and her face, down to the lock that blows from under her chin.
+    ([(1357.7, 115.8), (1353, 120), (1340.8, 131), (1330.3, 142.2), (1323, 152.7), (1318.5, 163.5),
+      (1315.4, 172.7), (1313.4, 180.4), (1312.6, 189.6), (1312.8, 198.8), (1314.6, 206.5),
+      (1318.5, 215.5), (1319.2, 210.4), (1320, 206.5), (1322.6, 204.2), (1324.6, 210.4),
+      (1329.2, 217.3), (1336.2, 222.7), (1336.6, 224.5), (1336.2, 230), (1335, 235.5),
+      (1333, 240), (1330, 244.2), (1326, 247.2), (1321, 249.3), (1316, 250.4), (1312.5, 251.6),
+      (1311.8, 253.5), (1311.8, 265), (1312.2, 274), (1310.8, 278.5), (1311.2, 283), (1313, 288),
+      (1316.2, 293), (1316.6, 299), (1319, 304.5), (1321.2, 309), (1322.5, 315), (1322.8, 321),
+      (1323.5, 324.5), (1326, 327.5), (1330, 329.5), (1340, 332.2), (1350.5, 334.4),
+      (1350.4, 345.7), (1348.6, 354.3), (1345.7, 364.3), (1341.4, 375), (1333.6, 388.6),
+      (1323.6, 401.4), (1313.6, 412), (1307.9, 417.4), (1299.3, 421.2), (1285, 423.6)],
+     [(1270, 424), (1270, 115.8)],
+     [(1285, 424.6), (1299.3, 426), (1313.6, 419.3), (1314.6, 423), (1317, 431), (1330, 436),
+      (1345, 434), (1375, 420), (1368, 390), (1395, 365), (1400, 115.8)]),
+    # The little loop at her crown.
+    ([(1472.6, 79), (1478, 72.4), (1486.5, 69), (1493.5, 71.7), (1497.7, 78.3), (1499.5, 82.4)],
+     [(1505, 82), (1505, 60), (1466, 60), (1466, 77)],
+     [(1496, 84), (1491, 88), (1476, 86)]),
+    # The curls beside the bow, down to the upper ribbon.
+    ([(1599.8, 163), (1603.9, 170), (1610.9, 179.4), (1617.9, 189.4), (1620.5, 196), (1622, 201),
+      (1622.6, 207), (1621.4, 212),
+      (1620.6, 215.4), (1622.6, 220.6), (1624.4, 227.5), (1624.8, 232.5), (1626.4, 241),
+      (1627.4, 250), (1626.4, 255.2), (1624.2, 260), (1620.7, 264.7), (1615.8, 268.7),
+      (1619.5, 272), (1622.6, 279), (1625, 285.4), (1625.4, 289.6), (1622.6, 284.4),
+      (1620.2, 283), (1617, 287), (1612, 290), (1605.7, 293.4), (1606.1, 297.6), (1607.2, 301),
+      (1608.4, 304.5), (1609.6, 310), (1611, 316.7), (1611.5, 321)],
+     [(1618, 324.5), (1624, 321.5), (1634, 317.5), (1640, 309), (1645, 304.5), (1655, 304),
+      (1655, 163)],
+     [(1600, 321), (1590, 290), (1590, 163)]),
+    # Between the ribbons.
+    ([(1602, 335.5), (1604.6, 341), (1607.3, 346.7), (1609, 350)],
+     [(1616, 350), (1628, 352), (1640, 357.6), (1650, 367), (1656, 340), (1636, 322.6),
+      (1628, 329), (1621, 334.4), (1615.5, 336.4), (1604, 336.4)],
+     [(1599, 350), (1597, 335.5)]),
+    # Below them, along the long lock and the crescent under it.
+    ([(1610.8, 357), (1615.6, 370), (1621.6, 377), (1630.6, 387.5), (1638.6, 398), (1640.6, 398.4),
+      (1645.7, 402.2), (1650.8, 419), (1653.8, 430), (1655.2, 437.5), (1654.4, 452),
+      (1657.7, 455.7), (1666.2, 462.2), (1670.8, 465.6), (1680.2, 470.2), (1690, 474.6),
+      (1700.2, 479.3), (1710.3, 485.2), (1720.4, 493.3), (1727.8, 501.7), (1732.8, 505.6),
+      (1740.4, 514.8), (1744.8, 525), (1746, 532.5), (1744.1, 540.2), (1739, 547.4),
+      (1732.8, 552.4), (1729.2, 555.8), (1729, 558), (1726, 570), (1721.4, 583.7)],
+     [(1760, 583), (1760, 480), (1690, 455), (1683, 430), (1682, 397.5), (1665, 390), (1652, 383),
+      (1642, 376.5), (1633, 370), (1626, 363), (1620, 360), (1613, 358)],
+     [(1707.5, 579), (1713, 567), (1721.7, 559.5), (1726.5, 551), (1724.6, 543.7), (1718.4, 531),
+      (1712, 520), (1704.6, 507.5), (1695.6, 494), (1687, 482.5), (1679.6, 475), (1669.7, 468.7),
+      (1660, 463), (1650, 461), (1647, 455), (1649.5, 450), (1647, 436), (1645, 430),
+      (1640, 420), (1630, 408.7), (1620, 395), (1609, 381), (1604, 357)]),
+]
+# What the lines leave out of her: the tip of her sleeve, as white as the cloud behind it.
+SLEEVE = [
+    (1181.5, 758.5), (1192, 751), (1208, 744), (1217, 733), (1230, 722), (1230, 758), (1213, 757),
+    (1214, 764), (1205, 768.5), (1198, 767), (1193, 763.5),
+]
+# The sky that shows through her loose hair.
+GAPS = [
+    [(1481, 78.5), (1486, 75.5), (1491, 77.5), (1495, 83), (1491, 84), (1483, 81.5)],
+    [(1611, 385), (1620, 395), (1630, 409), (1639.5, 420), (1645, 431), (1646.2, 437),
+     (1646.5, 446.5), (1640, 440.5), (1631.5, 430), (1625.5, 420), (1621, 409.5), (1616, 399),
+     (1612.5, 390)],
+    [(1647.5, 470.6), (1649.5, 462), (1660, 463.4), (1669.7, 469), (1679.6, 475.3), (1687, 482.8),
+     (1695.6, 494.3), (1704.6, 508), (1712, 520.5), (1718.4, 531.5), (1724.6, 544),
+     (1726.5, 551), (1721.7, 559.5), (1713, 567), (1707.5, 578.7), (1705.6, 578), (1701, 567.5),
+     (1698, 560), (1697, 545), (1695.6, 538.7), (1693.7, 530), (1687.5, 521), (1680, 512.5),
+     (1675, 502.5), (1667.5, 492.5), (1657.5, 481)],
+    [(1596, 600), (1610, 596.8), (1612.7, 605), (1612.7, 621.4), (1611, 628.6), (1603.6, 636.8),
+     (1596.4, 640), (1591, 640), (1584.5, 626.5), (1591, 617.7), (1594.5, 608.6)],
+    [(1592.4, 641.4), (1597.3, 640.8), (1604.5, 638), (1610, 632.6), (1613.3, 624),
+     (1615.6, 628.6), (1617, 639.5), (1617, 648.6), (1615.5, 659.5), (1612.7, 670.5),
+     (1611.3, 673.7), (1603.6, 665), (1599, 658.6), (1594.5, 651.4)],
+    [(1614.5, 609.5), (1618.2, 630.5), (1619.6, 646.8), (1618.5, 661.4), (1614.5, 674),
+     (1619, 678.6), (1629, 684), (1641, 689), (1644.5, 686.8), (1648.2, 679.5), (1648.7, 668.6),
+     (1647, 657.7), (1643.6, 646.8), (1639, 639.5), (1632.7, 632.3), (1624.5, 621.4),
+     (1619, 613.2)],
+    [(1622.7, 615), (1634.5, 618.6), (1647.3, 622.3), (1662.7, 624), (1669, 630.5),
+     (1672.4, 637.7), (1672.7, 654), (1667.3, 663), (1662.7, 666), (1660, 661.4),
+     (1652.7, 649.5), (1643.6, 642.8), (1638, 636.8), (1631, 628.6), (1625.5, 620.5)],
+    [(1720, 637.7), (1725.5, 641.4), (1731, 648.6), (1735.5, 661.4), (1735.5, 676),
+     (1732.7, 685), (1723.6, 696.8), (1714.5, 705), (1708.2, 710.5), (1703.6, 703),
+     (1701.5, 692.3), (1701.5, 679.5), (1705.5, 672.3), (1712.7, 663), (1718.2, 652.3),
+     (1720, 643)],
+    [(1675.5, 704), (1689, 690.5), (1700, 678.6), (1700.4, 692.3), (1702.7, 702.3),
+     (1707.3, 710.8), (1696.4, 717.4), (1686.4, 724.6), (1681.8, 726.8), (1676.4, 720.5),
+     (1673, 710.5)],
+    [(1663.6, 716), (1667.3, 710.5), (1671.8, 706), (1672.7, 712.3), (1676, 721), (1682.2, 727.7),
+     (1676.4, 737.7), (1670, 746), (1665.5, 745), (1662.7, 737.7), (1661.8, 726.8)],
+    [(1778, 655), (1777.5, 670), (1773.3, 690), (1768, 700), (1756, 711), (1745, 719), (1733, 727),
+     (1741, 733), (1747, 731.5), (1756.7, 727), (1765, 720), (1773.3, 710), (1778.3, 700),
+     (1781, 685), (1780, 672)],
+    [(1584, 689), (1598, 682), (1596, 693.3), (1596, 703.3), (1598, 709), (1590, 713.3),
+     (1583.3, 718.3), (1580, 720.8), (1566.7, 715), (1566, 711.7), (1571.7, 701.7),
+     (1578.3, 693.3)],
+    [(1610, 684), (1640, 693.3), (1628, 697.5), (1600, 709), (1603.5, 698)],
+    [(1588.3, 744.2), (1595.8, 748.3), (1604.5, 757.5), (1598.3, 768.3), (1593.3, 780),
+     (1588.7, 791.7), (1587.5, 800), (1583.3, 791.7), (1578.3, 778.3), (1577.5, 765),
+     (1578.3, 755), (1582.5, 747.5)],
+    [(1651, 794.2), (1663.3, 810), (1670, 822.5), (1674, 830), (1661.7, 828.3), (1646.7, 820.8),
+     (1639.5, 812.5)],
+    [(1637.5, 815), (1646.7, 823.3), (1661.7, 830), (1674.5, 832), (1675, 845), (1673, 852),
+     (1661.7, 850), (1653.3, 845), (1643.3, 831.7), (1637.5, 821.7)],
+    # Under the great lock, as far as the town.
+    [(1701, 734.7), (1710, 736.7), (1730, 738.3), (1741.7, 736.3), (1750, 734.7), (1761.7, 731.7),
+     (1775, 724.7), (1788, 717.5), (1796.7, 710), (1801.7, 701.7), (1803.3, 695), (1803.6, 690),
+     (1850, 690), (1850, 828), (1821.5, 832), (1821, 825), (1819.5, 817.5), (1815.6, 811),
+     (1810.6, 804.4), (1803, 795.6), (1794.4, 787.5), (1783, 781), (1771, 775.6), (1760, 774),
+     (1748.7, 773.8), (1742.5, 774.3), (1744, 771.2), (1747.5, 766), (1752.5, 761),
+     (1760, 756.5), (1767, 754.6), (1772, 753.4), (1767, 752.6), (1760, 752.8), (1751, 755.4),
+     (1743.7, 759.2), (1737.5, 765.4), (1733.5, 772), (1726.7, 769.5), (1720, 768.3),
+     (1717.6, 771.7), (1719, 774.7), (1710, 771.7), (1700.8, 765.8), (1695.8, 758.3),
+     (1694, 748.3), (1696, 741.7), (1699, 736)],
+    [(1695.8, 793.7), (1706.7, 790), (1718.3, 785.8), (1730, 783.3), (1736.7, 783.3),
+     (1747.5, 788.3), (1756.7, 796.7), (1765, 809), (1769, 820), (1770.3, 833.3), (1768.3, 845),
+     (1764, 855), (1758.3, 862.5), (1745, 866.7), (1730, 870), (1723.3, 873.3), (1728.7, 855),
+     (1730, 845), (1728.7, 835), (1724, 825), (1719, 817.5), (1711.7, 810), (1701.7, 800)],
+    [(1798, 805), (1804, 806), (1810, 810.5), (1815, 820), (1816.6, 832), (1813, 838), (1806, 843),
+     (1800, 847), (1799.7, 835), (1799.5, 820)],
+    # Between the locks before her.
+    [(1123.6, 712.7), (1128, 710), (1141.8, 707.6), (1144, 710), (1141, 720), (1140, 734.5),
+     (1141, 747.3), (1134.5, 741.8), (1128, 731), (1124, 720)],
+    [(1179, 691), (1167.3, 696.4), (1154.5, 707.3), (1148, 718), (1145.5, 729), (1148, 738),
+     (1152, 746.4), (1154.5, 740), (1165.5, 723.6), (1179, 706.4), (1180, 703), (1179.5, 693)],
+    [(1184.5, 704.5), (1205.5, 687.5), (1222, 688.5), (1238, 682), (1234.5, 694.5), (1233, 709),
+     (1233.6, 716.5), (1214.5, 721), (1198, 727.3), (1187, 733.6), (1179, 740), (1172, 749),
+     (1167.3, 758), (1165.5, 769), (1164.5, 774.5), (1157.3, 763.6), (1153.6, 752.7),
+     (1154.5, 745.5), (1158, 736.4), (1167.3, 724.5), (1183, 707)],
+]
+# fmt: on
 
-# How far the edge is drawn in, how softly it falls, and how much of the light still reaches her.
-DRAWN_IN, SOFTNESS, REACHES_HER = 2, 2.6, 0.28
-MASK_WIDTH, ALPHA_QUALITY = 384, 60
+# The soft light still reaching the figure inside its outline.
+REACHES_HER = 0.28
 
 
 def inside(shape):
     image = Image.new('L', (WIDTH, HEIGHT), 0)
     ImageDraw.Draw(image).polygon(shape, fill=1)
     return np.asarray(image).astype(bool)
+
+
+def finely(shape, size):
+    """How much of each pixel of a picture is inside a shape traced on it."""
+    fine = 4
+    left, top = (int(min(at)) - 1 for at in zip(*shape))
+    right, bottom = (int(max(at)) + 2 for at in zip(*shape))
+    image = Image.new('L', ((right - left) * fine, (bottom - top) * fine), 0)
+    points = [((x - left) * fine, (y - top) * fine) for x, y in shape]
+    ImageDraw.Draw(image).polygon(points, fill=255)
+    whole = Image.new('L', size, 0)
+    whole.paste(image.resize((right - left, bottom - top), Image.BOX), (left, top))
+    return np.asarray(whole).astype(float) / 255
 
 
 def within(boxes):
@@ -135,15 +287,13 @@ def drawn_figure(picture, body):
     return ndimage.watershed_ift(cost, markers) == 2
 
 
-def figure_and_gaps(picture):
+def figure_in(picture):
     body = inside(OUTLINE)
     figure = drawn_figure(picture, body)
     # Thin strands are lost on the way: those stay as they were traced.
     thick = ndimage.binary_opening(body, iterations=11)
     strands = body & ~ndimage.binary_dilation(thick, iterations=6)
     figure |= ndimage.binary_erosion(strands)
-    for ribbon in RIBBONS:
-        figure |= inside(ribbon)
     figure = ndimage.binary_opening(ndimage.binary_fill_holes(figure)) | strands
     figure &= ~within([OF_THE_TRESSES])
     # What has come loose from her is not her.
@@ -152,30 +302,74 @@ def figure_and_gaps(picture):
     figure = parts == 1 + int(np.argmax(sizes))
     for tress in TRESSES:
         figure |= inside([(x * WIDTH / 2000, y * WIDTH / 2000) for x, y in tress])
+    return figure
 
-    # The sky that shows through loose hair is sky.
-    soft = smooth(picture, 1.6)
-    gaps = within(LOOSE_HAIR) & (soft[..., 2] - soft[..., 0] > LOOSE_BLUE)
-    gaps = ndimage.binary_opening(ndimage.binary_closing(gaps, iterations=3), iterations=5)
-    return figure, gaps
+
+def her(picture):
+    """How much of each pixel is her, along the lines that she is painted with."""
+    size = (WIDTH, HEIGHT)
+    rough = np.asarray(picture.resize(size, Image.LANCZOS)).astype(float)
+    figure = figure_in(rough)
+    guide = np.asarray(picture).astype(float) / 255
+
+    def large(area):
+        image = Image.fromarray((area * 255).astype('uint8'))
+        return np.asarray(image.resize(picture.size, Image.BICUBIC)).astype(float) / 255
+
+    mask = large(figure)
+    # Drawn to the picture by a guided filter: where the painting changes, so does the edge.
+    guide = ndimage.gaussian_filter(guide, (0.6, 0.6, 0))
+    reach, still = 7, 2e-4
+    mean = lambda a: ndimage.uniform_filter(a, reach * 2 + 1)
+    means = np.stack([mean(guide[..., c]) for c in range(3)], -1)
+    covers = np.stack([mean(guide[..., c] * mask) for c in range(3)], -1)
+    covers -= means * mean(mask)[..., None]
+    spread = np.empty(mask.shape + (3, 3))
+    for a in range(3):
+        for b in range(3):
+            product = mean(guide[..., a] * guide[..., b])
+            spread[..., a, b] = product - means[..., a] * means[..., b] + (a == b) * still
+    slope = np.linalg.solve(spread, covers[..., None])[..., 0]
+    rest = mean(mask) - (slope * means).sum(-1)
+    slope = np.stack([mean(slope[..., c]) for c in range(3)], -1)
+    fine = (slope * guide).sum(-1) + mean(rest)
+    fine = np.clip((fine - 0.14) / 0.6, 0, 1)
+
+    # Where the colours are no help, it is drawn as it is traced.
+    traced = lambda shape: finely(shape, picture.size)
+    ribbons = np.maximum(*map(traced, RIBBONS))
+    beside = ndimage.maximum_filter(ribbons, 13) > 0
+    beside[:, :1612] = False
+    fine[beside] = 0
+    locks = np.maximum.reduce([traced(lock) for lock in TRESSES])
+    fine = np.maximum(fine, ndimage.minimum_filter(locks, 3))
+    around = ndimage.maximum_filter(locks, 3)
+    for left, top, right, bottom in BLOWN:
+        blown = slice(top, bottom), slice(left, right)
+        fine[blown] = np.minimum(fine, around)[blown]
+    for ink, sky, hers in ALONG_THE_INK:
+        fine = np.minimum(fine, 1 - traced(ink + sky))
+        fine = np.maximum(fine, traced(ink + hers))
+    for gap in GAPS:
+        fine = np.minimum(fine, 1 - traced(gap))
+    return np.maximum.reduce([fine, ribbons, traced(SLEEVE)])
 
 
 def main(picture_path, mask_path, look_path=None):
-    image = Image.open(picture_path).convert('RGB').resize((WIDTH, HEIGHT), Image.LANCZOS)
-    picture = np.asarray(image).astype(float)
-    figure, gaps = figure_and_gaps(picture)
-
-    drawn = ndimage.binary_erosion(figure, iterations=DRAWN_IN).astype(float)
-    alpha = 1 - (1 - REACHES_HER) * ndimage.gaussian_filter(drawn, SOFTNESS)
-    through = ndimage.gaussian_filter(gaps.astype(float), 4.5)
-    alpha += (1 - alpha) * np.clip(through * 1.15, 0, 0.9)
-
-    size = (MASK_WIDTH, MASK_WIDTH * HEIGHT // WIDTH)
-    mask = Image.new('RGBA', size, (0, 0, 0, 0))
-    mask.putalpha(Image.fromarray((alpha * 255).astype('uint8')).resize(size, Image.LANCZOS))
-    mask.save(mask_path, quality=0, alpha_quality=ALPHA_QUALITY, method=6)
+    image = Image.open(picture_path).convert('RGB')
+    # Keep the edge in the same pixels as the painting and the umbrella's cutout.
+    coverage = her(image)
+    # A sliver of the pale sky outside the ink would light up at night. Keep the
+    # transition within one painted pixel, retaining the thin strands.
+    inner = ndimage.minimum_filter(coverage, footprint=ndimage.generate_binary_structure(2, 1))
+    coverage = 0.72 * inner + 0.28 * coverage
+    alpha = 1 - (1 - REACHES_HER) * coverage
+    mask = Image.new('RGBA', image.size)
+    mask.putalpha(Image.fromarray((alpha * 255).round().astype('uint8')))
+    mask.save(mask_path, quality=0, alpha_quality=80, method=6)
 
     if look_path:
+        picture = np.asarray(image.resize((WIDTH, HEIGHT), Image.LANCZOS)).astype(float)
         saved = Image.open(mask_path).convert('RGBA').getchannel('A')
         dark = np.asarray(saved.resize((WIDTH, HEIGHT), Image.BICUBIC)) / 255 * 0.78
         night = np.array([52, 66, 140.0])
