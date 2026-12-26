@@ -12,8 +12,10 @@ export default function ArticleComments({
 }) {
   const { term, backlink } = commentIdentity(collection, slug);
   return (
-    <section id="comments" className="article-comments" aria-labelledby="comments-title">
-      <h2 id="comments-title">Leave a thought</h2>
+    <section id="comments" className="article-comments has-name" aria-labelledby="comments-title">
+      <h2 id="comments-title" className="part-name">
+        Leave a thought
+      </h2>
       <Conversation
         what="Comments"
         opening="Loading comments…"

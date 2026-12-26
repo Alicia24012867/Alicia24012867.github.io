@@ -15,7 +15,7 @@ export default function Hero() {
   useShootingStars(hero, sky);
 
   return (
-    <Sky className="hero painted-sky over-clouds" id="home" aria-labelledby="hero-title" ref={hero}>
+    <Sky className="hero painted-sky open-sky" id="home" aria-labelledby="hero-title" ref={hero}>
       <Painting alt="An illustrated girl with silver-lilac hair and a star hairpin looking toward a blue sky above the sea" />
       <div className="hero-wash" />
       <SunAndMoon />

@@ -17,7 +17,7 @@ export default function ArticleToc({
   const shown = headings.length > 2;
   const listRef = useRef<HTMLOListElement>(null);
   // Open in the margin, or folded above the text where the window has no room there (reader.css).
-  const compact = useMediaQuery('(max-width: 1240px)');
+  const compact = useMediaQuery('(max-width: 1055.98px)');
   const [expanded, setExpanded] = useState(false);
   const open = !compact || expanded;
 

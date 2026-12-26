@@ -1,11 +1,12 @@
-/* The contents hang in the margin beside the text, where the window has room for them. */
+/* The contents stand in the narrow column beside the text, where the window has room for them. */
 .reading-layout {
   position: relative;
+  margin-left: var(--names);
 }
 .article-toc {
   position: absolute;
-  inset: 0 auto 0 calc(100% + 52px);
-  width: 188px;
+  inset: 0 calc(100% + 40px) 0 auto;
+  width: calc(var(--names) - 40px);
 }
 .article-toc > nav {
   position: sticky;
@@ -66,7 +67,7 @@
   outline-offset: -2px;
 }
 /* In the margin the list says for itself what it is. */
-@media (min-width: 1240.02px) {
+@media (min-width: 1056px) {
   .article-toc summary {
     position: absolute;
     width: 1px;
@@ -76,7 +77,7 @@
   }
 }
 /* Elsewhere they are folded away above it, so that the text begins right there. */
-@media (max-width: 1240px) {
+@media (max-width: 1055.98px) {
   .article-toc {
     position: static;
     width: auto;
@@ -1310,24 +1311,20 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   gap: 4px 24px;
   margin-top: 40px;
 }
-/* The neighbours of a post. */
+/* The neighbours of a post, one at each edge. */
 .article-pager {
   display: flex;
   justify-content: space-between;
   gap: 16px 40px;
-  margin-top: 56px;
-  font-size: var(--text-reading);
+  margin-top: 48px;
+  margin-left: var(--names);
+  font-size: var(--text-large);
 }
 .article-pager a {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
   min-width: 0;
 }
-.article-pager .icon {
-  width: 14px;
-  height: 14px;
-  color: var(--muted);
+.article-pager a > span {
+  display: block;
 }
 .article-pager .pager-newer {
   margin-left: auto;
@@ -1340,14 +1337,14 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   color: var(--blue-strong);
 }
 .article-comments {
-  margin-top: 64px;
+  margin-top: 48px;
   scroll-margin-top: 14px;
   /* Never a scroll anchor: comments that grow once the reader is past their top keep the end
      of the page still, while text above them in view still holds its place. */
   overflow-anchor: none;
 }
 .article-comments > h2 {
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 /* The way back to the top, once the reader is well into a document (BackToTop.tsx). Small
    screens have room for it only on the way up. */
@@ -1729,6 +1726,10 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   .article-pager {
     flex-direction: column;
   }
+  .article-pager .pager-newer {
+    margin-left: 0;
+    text-align: left;
+  }
   .reading-top {
     right: max(16px, env(safe-area-inset-right));
     bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px));
@@ -1765,9 +1766,6 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   .article-body td {
     font-size: calc(var(--text-sm) * var(--reading-scale, 1));
     padding: 10px 13px;
-  }
-  .article-body .article-gallery img[style*='--ratio'] {
-    --rim: 4px;
   }
   /* Phones step through photos with buttons below the caption, or by swiping. */
   .photo-stage {

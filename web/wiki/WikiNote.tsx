@@ -25,8 +25,8 @@ const previews: LinkPreviewSource = {
 function Others({ title, notes }: { title: string; notes: ArticleSummary[] }) {
   if (!notes.length) return null;
   return (
-    <section className="wiki-others">
-      <h2>{title}</h2>
+    <section className="wiki-others has-name">
+      <h2 className="part-name">{title}</h2>
       <ul>
         {notes.map((note) => (
           <li key={note.slug}>

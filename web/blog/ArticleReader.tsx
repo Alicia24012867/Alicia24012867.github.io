@@ -11,7 +11,6 @@ import { features } from '../src/config/features';
 import PageStats from './PageStats';
 import ArticleHeader from '../src/content/ArticleHeader';
 import ReadingPage from '../src/content/ReadingPage';
-import Icon from '../src/components/Icon';
 import type { Article } from '../src/content/types';
 import { blogSections } from '../src/config/sections.mjs';
 import { articleUrl, listingUrl, queryFromSearch } from '../src/content/urls';
@@ -101,24 +100,18 @@ export default function ArticleReader({ article }: { article: Article }) {
         <nav className="article-pager" aria-label={`More posts in ${section.label}`}>
           {older && (
             <a href={articleUrl('blog', older.slug, query, sort)}>
-              <Icon name="arrow" className="back-arrow" />
-              <span>
-                <span className="visually-hidden">Previous post: </span>
-                <span className="article-title" lang={textLanguage(older.title)}>
-                  {tied(older.title)}
-                </span>
+              <span className="part-name">Previous</span>{' '}
+              <span className="article-title" lang={textLanguage(older.title)}>
+                {tied(older.title)}
               </span>
             </a>
           )}
           {newer && (
             <a className="pager-newer" href={articleUrl('blog', newer.slug, query, sort)}>
-              <span>
-                <span className="visually-hidden">Next post: </span>
-                <span className="article-title" lang={textLanguage(newer.title)}>
-                  {tied(newer.title)}
-                </span>
+              <span className="part-name">Next</span>{' '}
+              <span className="article-title" lang={textLanguage(newer.title)}>
+                {tied(newer.title)}
               </span>
-              <Icon name="arrow" />
             </a>
           )}
         </nav>

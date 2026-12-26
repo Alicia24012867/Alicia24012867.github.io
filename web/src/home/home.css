@@ -129,6 +129,7 @@
 .hero-about {
   max-width: 430px;
   margin-top: 10px;
+  text-wrap: balance;
   color: var(--muted);
   font-size: var(--text-base);
   line-height: 1.8;

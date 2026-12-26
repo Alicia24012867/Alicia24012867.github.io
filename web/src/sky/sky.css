@@ -23,12 +23,12 @@
 }
 
 /* What is said in a sky is a shade stronger than on a page, for that light is behind it. */
-.over-clouds {
+.open-sky {
   --muted: #4c627a;
   --sky-ink: #305e89;
   --accent-ink: #416281;
 }
-[data-theme='night'] .over-clouds {
+[data-theme='night'] .open-sky {
   --muted: #adc3d8;
   --sky-ink: #b4d0e8;
   --accent-ink: #bbd3e8;

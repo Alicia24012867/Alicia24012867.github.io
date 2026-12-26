@@ -20,8 +20,12 @@
   --radius-md: 8px;
   --radius-lg: 16px;
   --radius-xl: 20px;
-  /* The one column that everything is written in, as wide as a text is well read. */
-  --widest: 700px;
+  /* The page is as wide as a text is well read, and where the window has room, a narrow column is
+     beside that for small words: the names of parts, the contents of a text. --names is how far that
+     column moves what is written to the right. */
+  --text: 700px;
+  --widest: var(--text);
+  --names: 0px;
   --gutter: 48px;
   --header-height: 82px;
   --control-height: 44px;
@@ -61,8 +65,6 @@
   --mist: #e7f3ff;
   /* The sky over a page: one even, pale blue. */
   --sky: #edf6ff;
-  /* Clouds behind the nearest, which have the colour of the page. */
-  --far-cloud: #ffffff94;
   /* Over the page while a box above it has the floor. */
   --veil: #1b335059;
   /* A small flower, cut out with styles/flower.svg: its heart, and its petals round it. */
@@ -216,45 +218,35 @@ picture {
   height: 100%;
   pointer-events: none;
 }
-/* Two banks of clouds pass along the foot of a sky. The nearer has the page's own colour, so
-   that the page rests on it, and the petals fly between them. */
-.over-clouds {
-  --cloud: 1200px;
+/* A sky goes over into the page under it, as the sea at the end of a page does. The petals fly in
+   front of that, and the words stand before them. */
+.open-sky {
   position: relative;
   display: flow-root;
   isolation: isolate;
   overflow: hidden;
 }
-/* What is only hidden can still be drawn in, as by a selection that is dragged past the edge, and
-   the whole sky would slide away with the clouds beyond it. */
+/* What is only hidden can still be drawn in, as by a selection that is dragged past the edge. */
 @supports (overflow: clip) {
-  .over-clouds {
+  .open-sky {
     overflow: clip;
   }
 }
-.over-clouds::before,
-.over-clouds::after {
+.open-sky::after {
   content: '';
   position: absolute;
+  inset: auto 0 0;
   z-index: -1;
-  right: 0;
-  bottom: -1px;
-  left: calc(var(--cloud) * -1);
-  height: calc(var(--cloud) * 0.0733);
-  background: var(--page);
-  mask: url('./clouds.svg') 0 100% / var(--cloud) auto repeat-x;
-  animation: clouds-pass 170s linear infinite;
-}
-.over-clouds::before {
-  --cloud: 1560px;
-  background: var(--far-cloud);
-  animation-duration: 330s;
-  animation-delay: -90s;
-}
-@keyframes clouds-pass {
-  to {
-    translate: var(--cloud) 0;
-  }
+  height: 190px;
+  background: linear-gradient(
+    0deg,
+    var(--page) 2%,
+    color-mix(in srgb, var(--page) 82%, transparent) 22%,
+    color-mix(in srgb, var(--page) 38%, transparent) 52%,
+    color-mix(in srgb, var(--page) 10%, transparent) 78%,
+    transparent
+  );
+  pointer-events: none;
 }
 /* A page for words is paper, with a wash of the sky at its head. */
 .paper {
@@ -299,8 +291,7 @@ picture {
 .more-link:hover .icon {
   translate: 3px 0;
 }
-/* The one column of every page: its header, all it holds, a text and its last lines keep to the
-   same two edges. */
+/* The width of every page: its header, all it holds and its last lines keep to the same two edges. */
 .page-width,
 .header-inner {
   width: min(var(--widest), calc(100% - var(--gutter) * 2));
@@ -320,8 +311,7 @@ picture {
 }
 @media print {
   .skip-link,
-  .over-clouds::before,
-  .over-clouds::after {
+  .open-sky::after {
     display: none;
   }
 }
@@ -390,6 +380,39 @@ h2,
 h3,
 .article-title {
   font-variant-numeric: lining-nums;
+}
+@media (min-width: 1056px) {
+  :root {
+    --names: 260px;
+    --widest: calc(var(--names) + var(--text));
+  }
+  /* The name of a part stands beside what it holds. */
+  .has-name {
+    display: grid;
+    grid-template-columns: calc(var(--names) - 40px) minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 40px;
+  }
+  .has-name > * {
+    grid-column: 2;
+  }
+  /* Its own lines are not known, so they begin together. */
+  .has-name:has(> .conversation) {
+    align-items: start;
+  }
+  .has-name > :first-child {
+    grid-area: 1 / 1 / span 4;
+  }
+}
+@media (min-width: 1680px) {
+  :root {
+    --names: 320px;
+  }
+}
+/* The name of a part is quiet, for what it holds is what there is to read. */
+.part-name {
+  color: var(--muted);
+  font: 400 var(--text-sm) / 1.7 var(--font-body);
 }
 /* What a search found, in titles, summaries and excerpts. */
 .search-mark {
@@ -467,7 +490,6 @@ h3,
   --header: #111e33ec;
   --mist: #173158;
   --sky: #1a2f55;
-  --far-cloud: #33508666;
   --veil: #050c1899;
   --flower: radial-gradient(circle, #fff1cf 17%, #a994ee 19%, #cdbff8 70%);
   --button-bg: #95cafa;
@@ -499,11 +521,8 @@ h3,
     --gutter: 20px;
     --header-height: 65px;
   }
-  .over-clouds {
-    --cloud: 760px;
-  }
-  .over-clouds::before {
-    --cloud: 980px;
+  .open-sky::after {
+    height: 120px;
   }
   .site-footer {
     flex-direction: column-reverse;

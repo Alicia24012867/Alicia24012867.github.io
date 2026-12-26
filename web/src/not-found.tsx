@@ -23,7 +23,7 @@ showPage(import.meta.url, () => {
   });
   return (
     <SiteLayout section="not-found">
-      <Sky className="not-found painted-sky over-clouds" aria-labelledby="not-found-title">
+      <Sky className="not-found painted-sky open-sky" aria-labelledby="not-found-title">
         <Painting alt="" />
         <div className="not-found-wash" />
         <SunAndMoon />

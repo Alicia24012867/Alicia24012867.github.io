@@ -78,7 +78,7 @@
       }
       header,
       main {
-        width: min(700px, 100% - var(--gutter) * 2);
+        width: min(960px, 100% - var(--gutter) * 2);
         margin-inline: auto;
       }
       header {
@@ -128,17 +128,17 @@
       }
       section {
         display: grid;
-        grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+        grid-template-columns: 220px minmax(0, 1fr);
         align-items: baseline;
-        gap: 18px 72px;
+        gap: 14px 40px;
         padding-block: 68px 46px;
       }
       section[hidden] {
         display: none;
       }
       h2 {
-        font-size: clamp(25px, 2.2vw, 28px);
-        line-height: 1.4;
+        color: var(--muted);
+        font: 13px / 1.7 var(--font-body);
       }
       ul {
         display: grid;

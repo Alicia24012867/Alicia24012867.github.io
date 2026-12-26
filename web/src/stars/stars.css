@@ -72,7 +72,7 @@
 
 .star-words {
   position: absolute;
-  top: calc(var(--header-height) + 24px);
+  top: calc(var(--header-height) + 58px);
   left: max(var(--gutter), (100% - var(--widest)) / 2);
   width: min(400px, 100% - 2 * var(--gutter));
   color: var(--muted);
@@ -293,6 +293,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  width: min(var(--widest), 100% - 2 * var(--gutter));
   height: 58px;
   padding: 0 12px 0 8px;
   translate: -50%;
@@ -336,6 +337,7 @@
 }
 .star-tools > label {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 14px;
   padding: 0 6px;
@@ -367,7 +369,9 @@
 /* The day to come, in its colours. */
 .star-tools input {
   appearance: none;
-  width: 260px;
+  flex: 1;
+  width: 0;
+  min-width: 0;
   height: 44px;
   margin: 0;
   background: none;
@@ -452,6 +456,7 @@
     top: calc(var(--horizon) + 24px);
     right: 14px;
     left: 14px;
+    width: auto;
     flex-wrap: wrap;
     gap: 0;
     height: auto;
@@ -459,8 +464,7 @@
     translate: none;
     border-radius: 29px;
   }
-  .star-tools > button,
-  .star-tools input {
+  .star-tools > button {
     flex: 1;
     width: 0;
     min-width: 0;

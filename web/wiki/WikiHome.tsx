@@ -124,7 +124,7 @@ export default function WikiHome() {
           </button>
         )}
         {!pending && !failed && !count && (
-          <div className="journal-empty">
+          <div className="journal-empty page-width">
             <h3>{searching ? 'Nothing here by that name' : 'No notes yet'}</h3>
             <p>{searching ? 'Another word may find it.' : 'Room for the first discovery.'}</p>
             {searching && (

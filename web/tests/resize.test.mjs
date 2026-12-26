@@ -202,7 +202,7 @@ test('the layout the copies are sized for matches the article styles', () => {
     rule(content, '.reading-page'),
     /\bwidth: min\(var\(--widest\), 100% - var\(--gutter\) \* 2\);/,
   );
-  assert.equal(pixels(global, /\n  --widest: (\d+)px;/), column);
+  assert.equal(pixels(global, /\n  --text: (\d+)px;/), column);
 });
 
 test('only JPEG and still PNG files get copies', async () => {

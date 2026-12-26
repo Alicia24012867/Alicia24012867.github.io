@@ -3,8 +3,8 @@
   /* A jump here leaves the title a little below the header. */
   scroll-margin-top: -2px;
 }
-/* Its name is quiet, for what it holds is what there is to read. Across from it, at the other edge, is
-   the way to more. */
+/* With its name is the way to more: across from it, or under it where the name stands beside the
+   part. */
 .part > header {
   display: flex;
   align-items: baseline;
@@ -15,17 +15,22 @@
   font-size: var(--text-sm);
   line-height: 1.7;
 }
-.part > header > h2 {
-  color: inherit;
-  font: inherit;
-}
 .part > header > :not(h2) {
   flex: none;
-  color: inherit;
   font-size: inherit;
 }
-.part > header > a:hover {
+.part > header > a {
   color: var(--blue-strong);
+}
+.part > header > a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (min-width: 1056px) {
+  .part > header {
+    display: block;
+    margin-bottom: 0;
+  }
 }
 @media (max-width: 760px) {
   .part {

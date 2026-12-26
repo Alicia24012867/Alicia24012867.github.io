@@ -3,13 +3,12 @@
   position: relative;
   display: grid;
   align-content: center;
-  justify-items: center;
-  max-width: 700px;
+  width: min(var(--widest), 100%);
+  padding-left: var(--names);
   /* The most that a line of the library takes. */
   min-height: 102px;
   margin: 0 auto;
   color: var(--heading);
-  text-align: center;
 }
 .drawn-line blockquote {
   margin: 0;
@@ -68,13 +67,13 @@
 .drawn-another {
   position: absolute;
   top: 100%;
-  left: 50%;
+  left: calc(var(--names) - 11px);
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
   padding: 0;
-  translate: -50% -6px;
+  translate: 0 -4px;
   border-radius: 50%;
   background: none;
   color: var(--accent-ink);

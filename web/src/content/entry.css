@@ -6,6 +6,10 @@
   padding: 0;
   list-style: none;
 }
+/* Those with a line under the title stand further apart than the two. */
+.entries:has(> .entry > p:not(.entry-day)) {
+  gap: 24px;
+}
 /* The title and the day stand on one line, and all else is under the title. */
 .entry {
   position: relative;

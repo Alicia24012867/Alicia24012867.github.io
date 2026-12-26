@@ -3,3 +3,6 @@
   padding-block: 22px 34px;
   overflow-anchor: none;
 }
+.guestbook > h2 {
+  margin-bottom: 14px;
+}

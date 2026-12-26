@@ -89,9 +89,8 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.wiki-others h2 {
-  color: inherit;
-  font: inherit;
+.wiki-others {
+  margin-left: calc(var(--names) * -1);
 }
 .wiki-others ul {
   margin: 4px 0 0;

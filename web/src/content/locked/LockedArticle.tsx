@@ -1,6 +1,5 @@
 import './locked.css';
 import { useEffect, useState, type ComponentType } from 'react';
-import Icon from '../../components/Icon';
 import { api, ApiError, signInUrl } from '../../api/client';
 import { signOut, useMe } from '../../api/me';
 import { lockedDescription } from '../../config/locked.mjs';
@@ -109,8 +108,7 @@ export default function LockedArticle({
   const kind = section === 'blog' ? 'post' : 'note';
   return (
     <Alone>
-      <div className="journal-empty locked-door">
-        <Icon name="lock" />
+      <div className="journal-empty">
         <h1 className="article-title" lang={textLanguage(summary.title)}>
           {summary.title}
         </h1>

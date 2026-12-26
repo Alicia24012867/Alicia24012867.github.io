@@ -6,7 +6,10 @@ const back = '/guestbook/';
 /** Notes from visitors, all in one conversation. */
 export default function Guestbook() {
   return (
-    <section className="guestbook page-width" aria-label="Notes from visitors">
+    <section className="guestbook has-name page-width" aria-labelledby="notes-title">
+      <h2 id="notes-title" className="part-name">
+        Notes
+      </h2>
       <Conversation
         what="The guestbook"
         opening="Opening the guestbook…"
