@@ -8,12 +8,12 @@ const read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf
 const site = 'https://nymphilia.com';
 
 /** The worker in a sandbox, with a network that can be cut and caches kept in memory. */
-function worker() {
+function worker(origin = site) {
   const network = { online: true, files: new Map(), fetched: [] };
   const stores = new Map();
   // Like the real caches, addresses are read relative to the worker's site.
   const keyOf = (request) =>
-    new URL(typeof request === 'string' ? request : request.url, site).href;
+    new URL(typeof request === 'string' ? request : request.url, origin).href;
   const cache = (name) => {
     if (!stores.has(name)) stores.set(name, new Map());
     const entries = stores.get(name);
@@ -42,18 +42,23 @@ function worker() {
     const url = keyOf(request);
     network.fetched.push(url);
     if (!network.online) throw new TypeError('Failed to fetch');
-    const file = network.files.get(new URL(url).pathname);
+    const parsed = new URL(url);
+    const file =
+      network.files.get(url) ??
+      (parsed.origin === origin ? network.files.get(parsed.pathname) : undefined);
     const response = new Response(file?.body ?? 'Not found', {
       status: file ? 200 : 404,
       headers: { 'content-type': file?.type ?? 'text/html; charset=utf-8' },
     });
-    // Same-site answers, as the browser marks them.
-    Object.defineProperty(response, 'type', { value: 'basic' });
+    // Same-site answers are basic; cross-origin CORS answers (such as shared fonts) are cors.
+    Object.defineProperty(response, 'type', {
+      value: parsed.origin === origin ? 'basic' : 'cors',
+    });
     return response;
   }
   const listeners = {};
   const self = {
-    location: new URL(site + '/sw.js'),
+    location: new URL(origin + '/sw.js'),
     addEventListener: (type, listener) => (listeners[type] = listener),
     skipWaiting: async () => {},
     clients: { claim: async () => {} },
@@ -68,7 +73,7 @@ function worker() {
   // A worker's relative addresses are on its own site.
   class SiteRequest extends Request {
     constructor(input, init) {
-      super(new URL(input, site), init);
+      super(new URL(input, origin), init);
     }
   }
   vm.runInNewContext(read('public/sw.js'), {
@@ -115,7 +120,7 @@ function worker() {
     async get(path, { mode = 'cors', method = 'GET', headers = {}, preload } = {}) {
       let answer;
       const event = {
-        request: { url: new URL(path, site).href, mode, method, headers: new Headers(headers) },
+        request: { url: new URL(path, origin).href, mode, method, headers: new Headers(headers) },
         preloadResponse: Promise.resolve(preload),
         pending: [],
         respondWith: (promise) => (answer = promise),
@@ -304,4 +309,30 @@ test('a new version clears the caches of the old one, and the offline note reads
     read('public/offline.html'),
     new RegExp(`caches\\.open\\('alicia-pages-${version}'\\)`),
   );
+});
+
+test('a side site keeps shared fonts from the homepage for reading offline, and nothing else there', async () => {
+  const blog = 'https://blog.nymphilia.com';
+  const sw = worker(blog);
+  const latin = site + '/fonts/noto-sans-sc/latin.woff2';
+  const serif = site + '/fonts/noto-serif-sc/100.woff2';
+  sw.network.files.set('/offline.html', page('Offline'));
+  sw.network.files.set(latin, { body: 'latin-font', type: 'font/woff2' });
+  sw.network.files.set(serif, { body: 'serif-font', type: 'font/woff2' });
+  await sw.lifecycle();
+
+  // Fetched directly, and also kept from a first visit's resource list.
+  assert.equal((await sw.get(latin)).body, 'latin-font');
+  await sw.message({
+    type: 'keep',
+    page: blog + '/moments/',
+    files: [serif, site + '/images/summer-sky.webp', 'https://giscus.app/client.js'],
+  });
+  assert.deepEqual(sw.kept('alicia-files-v1'), [blog + '/offline.html', latin, serif]);
+  // Non-font paths on the homepage and third-party sites are still left to the browser.
+  assert.equal(await sw.get(site + '/images/summer-sky.webp'), 'browser');
+  assert.equal(await sw.get('https://giscus.app/client.js'), 'browser');
+  sw.network.online = false;
+  assert.equal((await sw.get(latin)).body, 'latin-font');
+  assert.equal((await sw.get(serif)).body, 'serif-font');
 });

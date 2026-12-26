@@ -60,6 +60,8 @@ export default defineConfig(({ mode }) => ({
   css: { postcss: { plugins: [hoverForPointers()] } },
   // Photos and attachments are served from the content folder, outside web/.
   server: { fs: { allow: [searchForWorkspaceRoot(import.meta.dirname), contentRoot] } },
+  // Match Caddy's CORS header so local multi-site previews share /fonts/ across ports.
+  preview: { headers: { 'Access-Control-Allow-Origin': '*' } },
   build: {
     manifest: true,
     // Paint waits outside the styles, so that it never holds up the words.

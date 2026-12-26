@@ -56,3 +56,42 @@ test('giscus origin rules allow production and local previews without matching l
   ])
     assert.equal(allowed(origin), false);
 });
+
+const cssTokens = (block) =>
+  Object.fromEntries(
+    [...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, k, v]) => [k, v.trim()]),
+  );
+
+test('mirrored day and night ink tokens stay aligned with global.css', () => {
+  const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+  const globalCss = read('src/styles/global.css');
+  const day = cssTokens(globalCss.match(/^:root\s*\{([^}]*)\}/m)[1]);
+  const night = cssTokens(globalCss.match(/^\[data-theme='night'\]\s*\{([^}]*)\}/m)[1]);
+
+  const giscusDay = cssTokens(read('public/giscus/day.css'));
+  const giscusNight = cssTokens(read('public/giscus/night.css'));
+  assert.equal(giscusDay['--color-fg-default'], day['--ink']);
+  assert.equal(giscusDay['--color-fg-muted'], day['--muted']);
+  assert.equal(giscusDay['--color-canvas-default'], day['--page']);
+  assert.equal(giscusDay['--color-border-default'], day['--line']);
+  assert.equal(giscusNight['--color-fg-default'], night['--ink']);
+  assert.equal(giscusNight['--color-fg-muted'], night['--muted']);
+  assert.equal(giscusNight['--color-canvas-default'], night['--page']);
+  assert.equal(giscusNight['--color-border-default'], night['--line']);
+
+  const mermaid = read('src/content/reader/renderMermaid.ts');
+  const mermaidDay = mermaid.match(/dayVariables\s*=\s*\{([^}]*)\}/)[1];
+  const mermaidNight = mermaid.match(/nightVariables\s*=\s*\{([^}]*)\}/)[1];
+  assert.match(mermaidDay, new RegExp(`textColor:\\s*'${day['--ink']}'`));
+  assert.match(mermaidDay, new RegExp(`titleColor:\\s*'${day['--heading']}'`));
+  assert.match(mermaidNight, new RegExp(`textColor:\\s*'${night['--ink']}'`));
+  assert.match(mermaidNight, new RegExp(`titleColor:\\s*'${night['--heading']}'`));
+
+  const offline = read('public/offline.html');
+  const offlineDay = cssTokens(offline.match(/:root\s*\{([^}]*)\}/)[1]);
+  const offlineNight = cssTokens(offline.match(/:root\[data-theme='night'\]\s*\{([^}]*)\}/)[1]);
+  for (const key of ['--page', '--heading', '--muted', '--blue', '--blue-strong', '--sky']) {
+    assert.equal(offlineDay[key], day[key], `offline day ${key}`);
+    assert.equal(offlineNight[key], night[key], `offline night ${key}`);
+  }
+});

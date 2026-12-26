@@ -4,7 +4,7 @@
 /* Keep these aligned with the night tokens in src/styles/global.css. */
 main {
   color-scheme: dark;
-  --color-fg-default: #b8cee2;
+  --color-fg-default: #c6d7e8;
   --color-fg-muted: #93abc2;
   --color-fg-subtle: #93abc2;
   --color-canvas-default: #111e33;

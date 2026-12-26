@@ -4,7 +4,7 @@
 /* Keep these aligned with the day tokens in src/styles/global.css. */
 main {
   color-scheme: light;
-  --color-fg-default: #34475f;
+  --color-fg-default: #293b52;
   --color-fg-muted: #566c83;
   --color-fg-subtle: #566c83;
   --color-canvas-default: #fff;

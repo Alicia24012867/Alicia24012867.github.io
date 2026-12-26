@@ -14,9 +14,13 @@ const offlinePage = '/offline.html';
 // That page is fetched as the worker is installed, which happens anew when this file changes:
 // the beginning of the page's SHA-256 stands here, so that a new edition reaches everyone.
 const offlineEdition = 'fec596a1';
+// Fonts live once on the homepage's site and are shared by the blog and wiki (scripts/side-site.mjs).
+const sharedFontOrigin = 'https://nymphilia.com';
+const isSharedFont = (url) => url.origin === sharedFontOrigin && url.pathname.startsWith('/fonts/');
 
 /** Where the copy of an address is kept, if it is kept at all. */
 function placeOf(url, isPage) {
+  if (isSharedFont(url)) return isPage ? undefined : { name: names.files, key: url.href };
   // What /api/ answers depends on who asks, and signing in passes through it: never kept.
   if (url.pathname.startsWith('/api/')) return;
   // Filters in the query string do not make another page.
@@ -47,10 +51,10 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-/** Only whole answers from this site; a page must be a page, not a feed or a missing one. */
+/** Only whole answers from this site (or its shared fonts); a page must be HTML. */
 const keepable = (response, { name }) =>
   response.ok &&
-  response.type === 'basic' &&
+  (response.type === 'basic' || (name === names.files && response.type === 'cors')) &&
   (name !== names.pages || !!response.headers.get('content-type')?.includes('text/html'));
 
 const keptCopy = ({ name, key }) => caches.match(key, { cacheName: name });
@@ -103,8 +107,8 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = new URL(request.url);
-  // Comments, avatars and other sites are left to the browser.
-  if (url.origin !== self.location.origin) return;
+  // Comments, avatars and other sites are left to the browser, except the shared fonts.
+  if (url.origin !== self.location.origin && !isSharedFont(url)) return;
   const isPage = request.mode === 'navigate';
   const place = placeOf(url, isPage);
   // The browser has asked for a page before it asks the worker (navigation preload), so any page
@@ -115,11 +119,12 @@ self.addEventListener('fetch', (event) => {
   else event.respondWith(file(event, place));
 });
 
-/** An address on this site, from a page's message. */
-function onSite(address) {
+/** An address on this site (or one of the shared fonts, when allowed), from a page's message. */
+function onSite(address, allowSharedFont = false) {
   try {
     const url = new URL(address, self.location.href);
-    return url.origin === self.location.origin ? url : undefined;
+    if (url.origin === self.location.origin || (allowSharedFont && isSharedFont(url))) return url;
+    return undefined;
   } catch {
     return undefined;
   }
@@ -146,5 +151,10 @@ self.addEventListener('message', (event) => {
   const { type, page, files } = event.data ?? {};
   if (type !== 'keep' || typeof page !== 'string' || !Array.isArray(files)) return;
   const addresses = files.filter((file) => typeof file === 'string');
-  event.waitUntil(keepLoaded(onSite(page), addresses.map(onSite).filter(Boolean)));
+  event.waitUntil(
+    keepLoaded(
+      onSite(page),
+      addresses.map((address) => onSite(address, true)).filter(Boolean),
+    ),
+  );
 });

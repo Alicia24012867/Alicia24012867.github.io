@@ -13,6 +13,7 @@ import { jpegSize } from './share/jpeg.mjs';
 
 const report = process.argv.includes('--report');
 const out = path.resolve(process.argv.slice(2).find((arg) => arg !== '--report') || 'dist');
+const fontsOrigin = new URL(process.env.VITE_HOME_URL || published.home).origin;
 const sizes = {};
 const giscusThemes = ['day', 'night', 'shared'].map((theme) => `giscus/${theme}.css`);
 const deferred =
@@ -123,6 +124,46 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
       const target = path.join(root, decodeURIComponent(pathname));
       assert.ok(fs.existsSync(target), `${name} names ${url}, which is missing`);
     }
+  // Side sites reuse the homepage's fonts rather than shipping duplicate copies.
+  if (name !== 'home') {
+    assert.ok(
+      !fs.existsSync(path.join(root, 'fonts')),
+      `${name} ships its own fonts/ instead of reusing the homepage's`,
+    );
+    const assetCss = fs
+      .readdirSync(path.join(root, 'assets'))
+      .filter((file) => file.endsWith('.css'))
+      .map((file) => path.join(root, 'assets', file));
+    const fontUsers = [
+      ...pageFiles,
+      path.join(root, 'offline.html'),
+      ...assetCss,
+      ...(files.includes('giscus/shared.css') ? [path.join(root, 'giscus/shared.css')] : []),
+    ];
+    let sharedFontRefs = 0;
+    for (const file of fontUsers) {
+      const label = `${name}/${path.relative(root, file)}`;
+      const text = fs.readFileSync(file, 'utf8');
+      assert.doesNotMatch(
+        text,
+        /(?:href="|url\(['"]?)(?:\.\.)?\/fonts\//,
+        `${label} still references a local /fonts/ path`,
+      );
+      for (const [, pathname] of text.matchAll(
+        new RegExp(
+          `${fontsOrigin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\/fonts\\/[^"')\\s]+)`,
+          'g',
+        ),
+      )) {
+        sharedFontRefs++;
+        assert.ok(
+          fs.existsSync(path.join(out, decodeURIComponent(pathname).slice(1))),
+          `${label} names shared font ${pathname}, which is missing from dist/fonts/`,
+        );
+      }
+    }
+    assert.ok(sharedFontRefs > 100, `${name} did not reference the shared fonts`);
+  }
   // Every published document ships a static share page with its own title card.
   const assertCard = (url, label) => {
     assert.ok(url, label + ' has no share card');
