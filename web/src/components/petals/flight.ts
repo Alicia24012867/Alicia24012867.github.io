@@ -45,7 +45,7 @@ const ways: Record<Kind, { size: number; fall: number; reach: number; tumble: nu
   maple: { size: 1.3, fall: 1.1, reach: 1.1, tumble: 0.6 },
   ginkgo: { size: 1.1, fall: 1.05, reach: 1.1, tumble: 0.7 },
   seed: { size: 1.35, fall: 0.2, reach: 0.45, tumble: 0 },
-  crystal: { size: 0.85, fall: 0.95, reach: 0.45, tumble: 0.45 },
+  crystal: { size: 0.42, fall: 0.8, reach: 0.45, tumble: 0.45 },
 };
 
 type Random = () => number;

@@ -6,7 +6,7 @@
 .sky-light > .is-cloudy {
   background: var(--cloudy-sky);
   opacity: 0;
-  transition: opacity 5s;
+  transition: opacity 7s ease-in-out;
 }
 .is-cloudy > i {
   position: absolute;
@@ -22,6 +22,16 @@
 }
 [data-clouds='3'] .sky-light > .is-cloudy {
   opacity: 1;
+}
+/* Cloud cover reaches the cloth gradually, including when a flurry grows heavier. */
+.painted-sky > .umbrella {
+  transition: filter 7s ease-in-out;
+}
+[data-clouds='2'] .painted-sky > .umbrella {
+  filter: brightness(0.94);
+}
+[data-clouds='3'] .painted-sky > .umbrella {
+  filter: brightness(0.86);
 }
 .painted-sky {
   --cloudy-sky: linear-gradient(0deg, #dfe8f2c4 6%, #bccbdfd4 34%, #9db1ccdb 68%, #8ba2c1e0);
@@ -73,8 +83,8 @@
 :is(.sun-way, .moon-way, .low-sun, .low-moon) > *,
 .stars {
   transition:
-    opacity 5s,
-    filter 5s;
+    opacity 7s ease-in-out,
+    filter 7s ease-in-out;
 }
 [data-clouds='1'] :is(.sun-way, .moon-way, .low-sun, .low-moon) > * {
   opacity: 0.86;

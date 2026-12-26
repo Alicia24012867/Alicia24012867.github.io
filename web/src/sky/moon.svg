@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">
+  <defs>
+    <!-- Break up the shores of the maria, then carry a finer grain across the highlands. -->
+    <filter id="terrain" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"
+            x="-100" y="-100" width="200" height="200">
+      <feTurbulence type="fractalNoise" baseFrequency=".075" numOctaves="4" seed="17" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="16" xChannelSelector="R"
+                         yChannelSelector="G" result="seas"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".19" numOctaves="3" seed="2"/>
+      <feColorMatrix values="0 0 0 0 .31  0 0 0 0 .38  0 0 0 0 .54  0 .64 0 0 -.28"/>
+      <feMerge>
+        <feMergeNode in="seas"/>
+        <feMergeNode/>
+      </feMerge>
+    </filter>
+    <radialGradient id="rays">
+      <stop stop-color="#fffef4"/>
+      <stop offset=".12" stop-color="#fffef4" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#fffef4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g filter="url(#terrain)" fill="#61749a" opacity=".76">
+    <!-- Procellarum and Imbrium in the west, with the narrow northern sea above them. -->
+    <path opacity=".42" d="M-87-25Q-85-47-64-51L-52-45Q-47-72-26-75Q-5-76 2-57L-2-37
+      -14-27-32-29-42-19-24-7-31 5-52 4-45 17-54 28-76 19-82 3-74-12Z
+      M-67-62Q-30-93 24-80L34-74Q1-78-17-74L-44-75Z"/>
+    <path opacity=".17" d="M-83-33L-65-46-47-35-38-53-22-58-11-39-36-27-55-19-51-8
+      -64-3-75-6Z"/>
+    <!-- Serenitatis, Tranquillitatis, Crisium and the smaller eastern basins. -->
+    <path opacity=".48" d="M7-49Q10-64 29-63Q49-62 46-40L39-32 56-33 69-21 63-4
+      48 1 36-10 30-22 16-22 7-31 20-33Z
+      M76-42Q94-43 88-21Q74-12 71-25Z
+      M66 3L81-3 88 13 73 28 62 17Z M43 18L55 14 62 24 52 36 42 30Z"/>
+    <!-- Humorum and Nubium, south of the equator. -->
+    <path opacity=".38" d="M-68 35L-57 25-45 31-45 44-59 49-69 44Z
+      M-38 15L-27 12-18 23-9 20-7 37-24 51-35 41-32 30-43 24Z
+      M-16-7L-3-12 6-3 2 7-16 4Z"/>
+  </g>
+  <!-- Pale ejecta around Copernicus and Tycho. -->
+  <circle cx="-34" cy="-17" r="15" fill="url(#rays)"/>
+  <circle cx="-13" cy="68" r="19" fill="url(#rays)"/>
+  <path fill="#fffef4" opacity=".38" d="M-15 69L-60 43-14 66-38 12-12 66 10 28-11 67
+    51 43-10 69 19 86-12 70-26 92Z"/>
+</svg>

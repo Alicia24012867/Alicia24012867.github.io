@@ -70,13 +70,7 @@
   overflow: visible;
 }
 .moon-shade {
-  fill: #dfe6ff24;
-}
-.moon-light {
-  fill: #fffcf1;
-}
-.moon-sea {
-  fill: #a9b5dd40;
+  fill: #dfe6ff18;
 }
 
 /* The sky in a small round window (SkyDial.tsx), --dial wide. */

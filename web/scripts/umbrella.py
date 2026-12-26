@@ -7,8 +7,8 @@ A plain umbrella of eight panels is set up in space, leaning back over her shoul
 into it, and painted in the whites and lavenders of her dress: umbrella.webp. She is in front of it.
 What her head and her hair hide of it is in a second piece of the same size, umbrella-her.webp, cut
 along the lines of the painting (sky_figure.py), for her hair moves in the wind (src/sky/canopy.ts).
-In a third, umbrella-behind.webp, is where the clouds and the night on the picture are left out while
-it is up: right behind her, as their own outline of her is a soft one (src/sky/painted.css). The last
+A third, umbrella-behind.webp, softens the reflection from the open cloth where it meets her hair.
+The styles intersect it with umbrella-her.webp to keep it off the sky (src/sky/painted.css). The last
 file, if one is named, shows it in the picture. Lengths are pixels of the picture at 2000 x 1333; the
 places that are printed belong in src/sky/umbrella.ts. Requires Pillow, numpy and scipy.
 """

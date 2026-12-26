@@ -10,6 +10,8 @@ export interface Air {
   /** The breeze, in pixels a second to the right. */
   wind: number;
   night: boolean;
+  /** How tall the picture behind the words is, when it ends before the foreground. */
+  pictureHeight?: number;
   /** The umbrella in the picture, when it is up (umbrella.ts). */
   umbrella?: Umbrella;
 }
@@ -26,15 +28,17 @@ type Splash = { x: number; y: number; age: number; size: number };
 type Drip = { x: number; y: number; from: number; speed: number; swells: number };
 
 const circle = Math.PI * 2;
-/** Near, further and far: each is drawn in one go. */
-const depths = [0.25, 0.6, 1];
+/** Far, middle and near: each is drawn in one go. */
+const depths = [0.25, 0.6, 1] as const;
+const [background, middle] = depths;
 
 /**
  * Rain and snow for a sky, as much of each as the weather has. They come and go little by little, but
  * a sky that opens in the middle of them is full of them.
  */
-export function falling() {
+export function falling(distant?: HTMLCanvasElement | null) {
   let begun = false;
+  const back = distant?.getContext('2d');
   const drops: Drop[] = [];
   const flakes: Drop[] = [];
   let splashes: Splash[] = [];
@@ -136,38 +140,52 @@ export function falling() {
   }
 
   function drawSnow(air: Air, dt: number, time: number) {
-    const { paint, width, height, wind, night, umbrella } = air;
-    keep(flakes, crowd(640 * snow ** 1.2, air), air);
+    const { width, height, scale, wind, night, umbrella } = air;
+    // The back layer follows the picture, which ends above the words on narrow screens.
+    // Only allocate its backing store while there is snow.
+    if (back && distant) {
+      const high = air.pictureHeight ?? height;
+      if (distant.width !== Math.round(width * scale)) distant.width = Math.round(width * scale);
+      if (distant.height !== Math.round(high * scale)) distant.height = Math.round(high * scale);
+      back.setTransform(scale, 0, 0, scale, 0, 0);
+      back.clearRect(0, 0, width, high);
+    }
+
+    keep(flakes, crowd(720 * snow ** 1.15, air), air);
     for (const depth of depths) {
+      // Distant flakes pass behind the figure. Only the middle layer lands on the
+      // umbrella. A few nearer flakes can drift across the cloth and the sheltered area.
+      const paint = depth === background && back ? back : air.paint;
+      const shelter = depth === middle ? umbrella : undefined;
+      const speed = (18 + 46 * depth) * (0.85 + 0.35 * snow);
+      const size = 0.48 + 1.23 * depth ** 2;
       const shape = new Path2D();
-      const size = 0.7 + 2.5 * depth * depth;
       for (const flake of flakes) {
         if (flake.depth !== depth) continue;
-        const speed = (30 + 52 * depth) * (0.8 + 0.5 * snow);
         const from = flake.y;
-        flake.y += speed * dt;
-        flake.x += (wind * (0.5 + 0.5 * depth) + 20 * Math.sin(time * 1.1 + flake.swing)) * dt;
-        const cloth = umbrella?.topAt(flake.x);
+        const sway = Math.sin(time * (0.6 + 0.55 * depth) + flake.swing);
+        flake.y += speed * (1 + 0.15 * Math.cos(flake.swing)) * dt;
+        flake.x += (wind * (0.14 + 0.68 * depth) + 16 * depth * sway) * dt;
+        const cloth = shelter?.topAt(flake.x);
         const lands = cloth !== undefined && from < cloth && flake.y >= cloth;
-        if (lands || flake.y > height || flake.x > width * 1.16) {
+        if (lands || flake.y > height + 4) {
           again(flake, air);
           continue;
         }
-        if (umbrella?.covers(flake.x, flake.y, 0.3)) continue;
-        // Those nearest are not all of one size.
-        const own = size * (0.78 + 0.5 * Math.abs(Math.sin(flake.swing * 7)));
+        // Re-enter upwind, so even a long spell leaves no empty wedge on the left.
+        if (flake.x > width * 1.15) flake.x -= width * 1.3;
+        if (shelter?.covers(flake.x, flake.y, 0.3)) continue;
+        const own = size * (0.82 + 0.38 * Math.abs(Math.sin(flake.swing * 7)));
         shape.moveTo(flake.x + own, flake.y);
         shape.arc(flake.x, flake.y, own, 0, circle);
       }
-      // By day a little of their shade shows them against the white of the clouds.
-      if (!night) {
-        paint.strokeStyle = '#7fa9d6';
-        paint.lineWidth = 0.9;
-        paint.globalAlpha = 0.5;
-        paint.stroke(shape);
-      }
-      paint.fillStyle = '#fff';
-      paint.globalAlpha = night ? 0.35 + 0.45 * depth : 0.95;
+      // A cool soft edge, just enough to show against the clouds by day.
+      paint.strokeStyle = night ? '#b5d7ff' : '#6894c6';
+      paint.lineWidth = 0.45 + depth;
+      paint.globalAlpha = night ? 0.09 : 0.32;
+      paint.stroke(shape);
+      paint.fillStyle = '#f5faff';
+      paint.globalAlpha = (night ? 0.26 : 0.49) + 0.36 * depth;
       paint.fill(shape);
     }
   }
@@ -178,6 +196,10 @@ export function falling() {
       const near = begun ? 1 - Math.exp(-dt / 1.7) : 1;
       rain += ((spell.rain ?? 0) - rain) * near;
       snow += ((spell.snow ?? 0) - snow) * near;
+      if (snow < 0.004 && (flakes.length || distant?.width)) {
+        flakes.length = 0;
+        if (distant) distant.width = distant.height = 0;
+      }
       if (rain < 0.004 && snow < 0.004 && !drips.length) {
         begun = true;
         return false;

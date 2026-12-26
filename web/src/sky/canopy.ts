@@ -8,8 +8,8 @@ import { snowNow, weatherNow } from './weather';
 import windMap from './wind.webp';
 
 /**
- * The umbrella in the picture of the sky, as she opens and folds it: over the clouds and the night,
- * which leave it white, and behind her hair as that waves in the wind.
+ * The umbrella in the picture of the sky, as she opens and folds it: in the light of the sky,
+ * behind her hair as that waves in the wind.
  */
 const main = `
 uniform sampler2D umbrella, her;
@@ -54,9 +54,9 @@ const hues = {
   dawn: [0.98, 0.95, 0.99],
   gold: [1, 0.975, 0.94],
   dusk: [0.86, 0.84, 0.945],
-  night: [0.72, 0.745, 0.85],
+  night: [0.63, 0.69, 0.83],
 };
-const moonlit = [0.6, 0.665, 0.835];
+const moonlit = [0.39, 0.475, 0.67];
 function lightNow() {
   if (document.documentElement.dataset.theme === 'night') return moonlit;
   const strong = lightAt(skyTime().hours);

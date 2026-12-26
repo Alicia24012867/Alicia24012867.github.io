@@ -6,6 +6,9 @@
    picture is over the sky, it keeps the layer off her, or nearly. */
 .painted-sky {
   --figure: url('./figure.webp');
+  --behind-her:
+    var(--figure) var(--framed) / cover no-repeat content-box,
+    linear-gradient(#000 0 0) 0 0 / 100% var(--above) no-repeat;
   --sideways: 0.5;
   --down: 0;
   --framed: calc(var(--sideways) * 100%) calc(var(--down) * 100%);
@@ -34,6 +37,7 @@
 }
 /* The picture settles as the page opens, with the light on it and all in its sky. */
 .painting,
+.distant-snow,
 .umbrella,
 .painted-sky > .sky-light,
 .sun-and-moon {
@@ -80,6 +84,7 @@
 /* On paper the picture has another size, and no wind. */
 @media print {
   .painting-wind,
+  .distant-snow,
   .umbrella {
     display: none;
   }
@@ -89,22 +94,13 @@
   position: absolute;
   inset: 0;
   display: none;
-  background: linear-gradient(#8595c8, #a3b1dc 62%, #a9b6de);
+  background: linear-gradient(#798bbd, #9aabd7 62%, #a9b6de);
   mix-blend-mode: multiply;
 }
 .moonlight.is-on-the-sky {
   padding-top: var(--above);
-  container-type: size;
-  background: none;
-  mask:
-    var(--figure) var(--framed) / cover no-repeat content-box,
-    linear-gradient(#000 0 0) 0 0 / 100% var(--above) no-repeat;
-}
-.moonlight.is-on-the-sky::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(#56689f, #7587bd 52%, #a2b2de);
+  background: linear-gradient(#6575ac, #8090c4 52%, #a2b2de);
+  mask: var(--behind-her);
 }
 [data-theme='night'] .moonlight {
   display: block;
@@ -126,26 +122,84 @@
         #000 calc(100% + 240px)
       )
       intersect,
-    var(--figure) var(--framed) / cover no-repeat content-box,
-    linear-gradient(#000 0 0) 0 0 / 100% var(--above) no-repeat;
+    var(--behind-her);
 }
 /* What has its place in the picture, but lies over it: --one is as long as a pixel of the picture, and
    --left and --top are where that begins. */
+.umbrella::before,
 .umbrella > *,
 .painted-sky > .sky-light > i,
-.moonlight.is-on-the-sky::before {
+.hair-light::before {
   --one: max(100cqw / 2000, 100cqh / 1333);
   --left: calc((100cqw - 2000 * var(--one)) * var(--sideways));
   --top: calc(var(--above) + (100cqh - 1333 * var(--one)) * var(--down));
 }
-/* Her umbrella (umbrella.ts) is over the clouds and the night, which leave it as white as her dress. */
+/* Two copies of the soft sky mask, displaced towards the light, pick out the inside of
+   the moon-facing edge. Keep the light on the crown and loose locks, off her face. */
+.hair-light {
+  position: absolute;
+  inset: var(--above) 0 0;
+  container-type: size;
+  overflow: hidden;
+  mix-blend-mode: screen;
+  opacity: calc(0.46 * var(--light));
+}
+[data-theme='night'] .hair-light {
+  opacity: 0.52;
+}
+.hair-light::before {
+  content: '';
+  position: absolute;
+  left: var(--left);
+  top: calc(var(--top) - var(--above));
+  width: calc(2000 * var(--one));
+  height: calc(1333 * var(--one));
+  background:
+    radial-gradient(13% 14% at 72% 9%, #d9eeff 22%, transparent),
+    radial-gradient(15% 19% at 57% 43%, #a2cdff, transparent),
+    radial-gradient(12% 27% at 87% 41%, #a2cdff, transparent);
+  --lit-side: var(--figure) calc(3 * var(--one)) calc(4 * var(--one)) / 100% 100% no-repeat;
+  mask:
+    var(--lit-side),
+    var(--lit-side),
+    linear-gradient(#000 0 0),
+    var(--figure) calc(-5 * var(--one)) calc(-7 * var(--one)) / 100% 100% no-repeat;
+  mask-composite: intersect, intersect, subtract;
+}
+/* A second pass through the silhouette leaves only a trace of the distant snow on her.
+   The cloth itself hides it, even while opening or swaying. */
+.distant-snow:has(canvas[width='0']) {
+  visibility: hidden;
+}
+.distant-snow {
+  z-index: -2;
+  padding-top: var(--above);
+  pointer-events: none;
+  mask:
+    linear-gradient(#000 0 0) 0 0 / 100% var(--above) no-repeat,
+    var(--figure) var(--framed) / cover no-repeat content-box intersect,
+    var(--figure) var(--framed) / cover no-repeat content-box;
+}
+.distant-snow > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The sky keeps its light under the whole umbrella, including the translucent hem. */
 .umbrella {
   z-index: -2;
   container-type: size;
   padding-top: var(--above);
   overflow: hidden;
   pointer-events: none;
+  opacity: calc(0.96 - 0.12 * var(--light));
 }
+[data-theme='night'] .umbrella {
+  opacity: 0.83;
+  mask: linear-gradient(#0003, #000 calc(var(--above) * 1.85));
+}
+.umbrella::before,
 .umbrella > * {
   position: absolute;
   top: calc(var(--top) - 128 * var(--one));
@@ -153,9 +207,25 @@
   width: calc(816 * var(--one));
   height: calc(720 * var(--one));
 }
+/* A little light bounces off the open cloth onto the outer locks. Intersect the
+   soft reflection with her actual outline instead of cutting a hole in the sky. */
+.umbrella:not(:empty)::before {
+  content: '';
+  background: #c6dcff;
+  mask:
+    url('./umbrella-behind.webp') 0 0 / 100% 100%,
+    url('./umbrella-her.webp') 0 0 / 100% 100%;
+  mask-composite: intersect;
+  opacity: 0;
+  transition: opacity 0.45s;
+}
+[data-umbrella] .umbrella::before {
+  opacity: 0.19;
+  transition-duration: 1.8s;
+}
 /* It is seen like this until the wind has hold of it, and where there is none. */
 .umbrella > i {
-  --cloth: #fff;
+  --light: inherit;
   background:
     linear-gradient(var(--cloth) 0 0),
     url('./umbrella.webp') 0 0 / 100% 100%;
@@ -166,31 +236,13 @@
     url('./umbrella-her.webp') 0 0 / 100% 100%;
   mask-composite: subtract;
 }
-[data-sky='night'] .umbrella > i {
-  --cloth: #b8bed9;
+[data-theme='day'] .umbrella > i {
+  --cloth: color-mix(in srgb, #a1b0d3 calc(var(--light) * 100%), white);
 }
 [data-theme='night'] .umbrella > i {
-  --cloth: #99aad5;
+  --cloth: #6479ab;
 }
-/* Right behind her there is neither light nor night while it is up: she has a soft edge of them, that
-   would show against the white. */
-[data-umbrella] .painted-sky > .sky-light > i,
-[data-umbrella] .moonlight.is-on-the-sky::before {
-  mask:
-    linear-gradient(#000 0 0) 0 0 / 100% 100%,
-    url('./umbrella-behind.webp') calc(var(--left) + 1216 * var(--one))
-      calc(var(--top) - 128 * var(--one)) / calc(816 * var(--one)) calc(720 * var(--one)) no-repeat;
-  mask-composite: exclude;
-}
-/* The words of the header are over it. */
-[data-umbrella][data-theme='night'] .painted-sky {
-  --haze: linear-gradient(
-    #111d3ae0,
-    #111d3ab8 calc(var(--above) * 0.75),
-    #111d3a00 calc(var(--above) * 2)
-  );
-}
-.painting:has([data-blows]) + .umbrella > i {
+.painting:has([data-blows]) ~ .umbrella > i {
   visibility: hidden;
   transition: visibility 0s 0.9s;
 }
@@ -204,9 +256,7 @@
   padding-top: var(--above);
   overflow: hidden;
   pointer-events: none;
-  mask:
-    var(--figure) var(--framed) / cover no-repeat content-box,
-    linear-gradient(#000 0 0) 0 0 / 100% var(--above) no-repeat;
+  mask: var(--behind-her);
 }
 .stars,
 .town {
@@ -244,8 +294,8 @@
 [data-theme='night'] :is(.stars, .town, .bright-stars) {
   opacity: 1;
 }
-.sun-way > *,
-.moon-way > * {
+/* Override the shared full-size moon even when sky.css loads last on the 404 page. */
+.sun-and-moon :is(.sun-way, .moon-way) > * {
   --size: 54px;
   position: absolute;
   top: calc(var(--size) / -2);
@@ -316,8 +366,7 @@
   .painted-sky > .sky-light {
     mask:
       linear-gradient(#000 42%, #0009 52%, transparent 65%) intersect,
-      var(--figure) var(--framed) / cover no-repeat content-box,
-      linear-gradient(#000 0 0) 0 0 / 100% var(--above) no-repeat;
+      var(--behind-her);
   }
   /* The sun and the moon pass before her, over the words. */
   .sun-and-moon {
@@ -326,8 +375,7 @@
     --low: 25%;
     --climbs: 18%;
   }
-  .sun-way > *,
-  .moon-way > * {
+  .sun-and-moon :is(.sun-way, .moon-way) > * {
     --size: 38px;
   }
   .bright-stars {
@@ -338,24 +386,16 @@
   }
 }
 
-/* A snowy edge for the still version of the umbrella. */
+/* Snow settles along the two shallow ribs. Let it thin out before the steep sides. */
 .umbrella > i::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(160deg, #fff 11%, #bad0ef 21%, #eff7ff 30%);
-  clip-path: polygon(
-    5% 22%,
-    33% 6%,
-    71% 19%,
-    93% 52%,
-    70% 23%,
-    57% 19%,
-    48% 17%,
-    33% 11%,
-    21% 17%,
-    10% 22%
-  );
+  background:
+    linear-gradient(154deg, #fff 59%, #bad0ef 64%, transparent 70%) left top / 32.6% 24% no-repeat,
+    linear-gradient(197deg, #fff 59%, #bad0ef 64%, transparent 70%) 53.3% 0 / 39% 21% no-repeat;
+  mask: linear-gradient(90deg, transparent 6%, #000 18%, #000 56%, transparent 71%);
+  mix-blend-mode: soft-light;
   opacity: var(--snow-depth, 0);
   transition: opacity 1s linear;
 }

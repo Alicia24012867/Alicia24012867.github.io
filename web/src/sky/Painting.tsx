@@ -1,9 +1,12 @@
 import { useEffect, useRef } from 'react';
 import SummerSky from './SummerSky';
-import { useBreeze } from './useBreeze';
+import { byHour } from './clock';
 import { tellStyles } from './umbrella';
+import { useBreeze } from './useBreeze';
 import { useWeather } from './weather';
 import './painted.css';
+
+const byNight = byHour({ '--light': 'night' });
 
 /**
  * The picture that the homepage and the page for wrong addresses open with: a girl by the sea,
@@ -23,8 +26,12 @@ export default function Painting({ alt }: { alt: string }) {
         <SummerSky alt={alt} fetchPriority="high" />
         <i className="moonlight" />
         <i className="moonlight is-on-the-sky" />
+        <i className="hair-light" ref={byNight} />
       </div>
-      <div className="umbrella" aria-hidden="true">
+      <div className="distant-snow" aria-hidden="true">
+        <canvas width="0" height="0" />
+      </div>
+      <div className="umbrella" aria-hidden="true" ref={byNight}>
         {umbrella && <i />}
       </div>
     </>

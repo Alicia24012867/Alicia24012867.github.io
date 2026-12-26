@@ -81,7 +81,7 @@ export async function blow(under: HTMLImageElement) {
   let over = false;
   const bring = async (open: boolean) => {
     brought = true;
-    const place = under.closest('.painting')!.nextElementSibling as HTMLElement;
+    const place = under.closest('.painted-sky')!.querySelector<HTMLElement>('.umbrella')!;
     canopy = await import('./canopy').then(
       ({ canopyIn }) => canopyIn(place, open),
       () => undefined,

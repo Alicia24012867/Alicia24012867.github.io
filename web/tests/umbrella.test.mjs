@@ -18,14 +18,15 @@ test('the umbrella has one place in the picture: where it is painted, shown, and
     /box = \{ x: (-?\d+), y: (-?\d+), width: (\d+), height: (\d+) \}/,
   );
   assert.deepEqual([x, y, x + width, y + height], [left, top, right, bottom]);
-  // The styles have it twice: for the umbrella, and for what is left out behind it.
-  for (const [length, times] of [
-    [`var(--left) + ${x} * var(--one)`, 2],
-    [`var(--top) - ${-y} * var(--one)`, 2],
-    [`calc(${width} * var(--one))`, 2],
-    [`calc(${height} * var(--one))`, 2],
+  // The reflection and the cloth share one box, so their edges cannot drift apart.
+  const box = styles.match(/\.umbrella::before,\s*\.umbrella > \* \{([^}]+)\}/)[1];
+  for (const length of [
+    `var(--left) + ${x} * var(--one)`,
+    `var(--top) - ${-y} * var(--one)`,
+    `calc(${width} * var(--one))`,
+    `calc(${height} * var(--one))`,
   ])
-    assert.equal(styles.split(length).length - 1, times, length);
+    assert.ok(box.includes(length), length);
 });
 
 test('the tips of the umbrella lie in its picture, from one side to the other', async () => {
