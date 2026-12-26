@@ -76,12 +76,17 @@
 }
 /* What the wind moves in it (wind.ts), and the umbrella that she holds in it (canopy.ts). */
 .painting-wind,
+.figure-wind,
 .umbrella-held {
   opacity: 0;
   transition: opacity 0.8s;
 }
-:is(.painting-wind, .umbrella-held)[data-blows] {
+:is(.painting-wind, .figure-wind, .umbrella-held)[data-blows] {
   opacity: 1;
+}
+/* When it is already raining, keep the masked umbrella until she is opaque in front of it. */
+.umbrella-held[data-open] {
+  transition-delay: 0.8s;
 }
 /* On paper the picture has another size, and no wind. */
 @media print {
@@ -140,54 +145,17 @@
   .painted-sky:has(.figure-wind[data-blows]) :is(.sky-light, .moonlight.is-on-the-sky) {
     --behind-her: linear-gradient(#000 0 0);
   }
-  .painted-sky:has(.figure-wind[data-blows]) .hair-light {
-    display: none;
-  }
   .painted-sky:has(.figure-wind[data-blows]) .distant-snow {
     mask: none;
   }
 }
 /* What has its place in the picture, but lies over it: --one is as long as a pixel of the picture, and
    --left and --top are where that begins. */
-.umbrella::before,
 .umbrella > *,
-.painted-sky > .sky-light > i,
-.hair-light::before {
+.painted-sky > .sky-light > i {
   --one: max(100cqw / 2000, 100cqh / 1333);
   --left: calc((100cqw - 2000 * var(--one)) * var(--sideways));
   --top: calc(var(--above) + (100cqh - 1333 * var(--one)) * var(--down));
-}
-/* Two copies of the soft sky mask, displaced towards the light, pick out the inside of
-   the moon-facing edge. Keep the light on the crown and loose locks, off her face. */
-.hair-light {
-  position: absolute;
-  inset: var(--above) 0 0;
-  container-type: size;
-  overflow: hidden;
-  mix-blend-mode: screen;
-  opacity: calc(0.46 * var(--light));
-}
-[data-theme='night'] .hair-light {
-  opacity: 0.52;
-}
-.hair-light::before {
-  content: '';
-  position: absolute;
-  left: var(--left);
-  top: calc(var(--top) - var(--above));
-  width: calc(2000 * var(--one));
-  height: calc(1333 * var(--one));
-  background:
-    radial-gradient(13% 14% at 72% 9%, #d9eeff 22%, transparent),
-    radial-gradient(15% 19% at 57% 43%, #a2cdff, transparent),
-    radial-gradient(12% 27% at 87% 41%, #a2cdff, transparent);
-  --lit-side: var(--figure) var(--one) calc(2 * var(--one)) / 100% 100% no-repeat;
-  mask:
-    var(--lit-side),
-    var(--lit-side),
-    linear-gradient(#000 0 0),
-    var(--figure) 0 0 / 100% 100% no-repeat;
-  mask-composite: intersect, intersect, subtract;
 }
 /* A second pass through the silhouette leaves only a trace of the distant snow on her.
    The cloth itself hides it, even while opening or swaying. */
@@ -222,29 +190,12 @@
   opacity: 0.83;
   mask: linear-gradient(#0003, #000 calc(var(--above) * 1.85));
 }
-.umbrella::before,
 .umbrella > * {
   position: absolute;
   top: calc(var(--top) - 128 * var(--one));
   left: calc(var(--left) + 1216 * var(--one));
   width: calc(816 * var(--one));
   height: calc(720 * var(--one));
-}
-/* A little light bounces off the open cloth onto the outer locks. Intersect the
-   soft reflection with her actual outline instead of cutting a hole in the sky. */
-.umbrella:not(:empty):not(:has([data-blows]))::before {
-  content: '';
-  background: #c6dcff;
-  mask:
-    url('./umbrella-behind.webp') 0 0 / 100% 100%,
-    url('./umbrella-her.webp') 0 0 / 100% 100%;
-  mask-composite: intersect;
-  opacity: 0;
-  transition: opacity 0.45s;
-}
-[data-umbrella] .painted-sky > .umbrella::before {
-  opacity: 0.19;
-  transition-duration: 1.8s;
 }
 /* It is seen like this until the wind has hold of it, and where there is none. */
 .umbrella > i {
@@ -267,7 +218,7 @@
 }
 .painting:has([data-blows]) ~ .umbrella > i {
   visibility: hidden;
-  transition: visibility 0s 0.9s;
+  transition: visibility 0s 1.6s;
 }
 /* The sun and the moon cross the open sky she looks into, on their way behind her. */
 .sun-and-moon {

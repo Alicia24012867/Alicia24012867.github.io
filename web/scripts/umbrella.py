@@ -6,20 +6,17 @@
 A plain umbrella of eight panels is set up in space, leaning back over her shoulder so that one looks
 into it, and painted in the whites and lavenders of her dress: umbrella.webp. She is in front of it.
 What her head and her hair hide of it is in a second piece of the same size, umbrella-her.webp, cut
-along the lines of the painting (sky_figure.py), for her hair moves in the wind (src/sky/canopy.ts).
-A third, umbrella-behind.webp, softens the reflection from the open cloth where it meets her hair.
-The styles intersect it with umbrella-her.webp to keep it off the sky (src/sky/painted.css). The last
-file, if one is named, shows it in the picture. Lengths are pixels of the picture at 2000 x 1333; the
-places that are printed belong in src/sky/umbrella.ts. Requires Pillow, numpy and scipy.
+from figure.webp (sky_figure.py) for the still picture. The last file, if one is named, shows it in
+the picture. Lengths are pixels of the picture at 2000 x 1333. The places that are printed belong in
+src/sky/umbrella.ts. Requires Pillow, numpy and scipy.
 """
 
 import sys
 
 import numpy as np
 from PIL import Image, ImageDraw
-from scipy import ndimage
 
-import sky_figure
+from sky_figure import REACHES_HER
 
 # The part of the picture that is painted: left, top, right, bottom. It begins over the picture and
 # goes on beside it, with room all round for the umbrella to sway in.
@@ -189,12 +186,6 @@ def paint():
     return out * (1 - rods[..., 3:]) + rods
 
 
-def well_within(area, start, end):
-    """Goes from 0 to 1 between two distances from the edge of an area, on its inner side."""
-    part = np.clip((ndimage.distance_transform_edt(area) - start) / (end - start), 0, 1)
-    return part * part * (3 - 2 * part)
-
-
 def save(colour, alpha, path, quality):
     image = np.concatenate([colour, alpha[..., None]], -1)
     image = Image.fromarray((np.clip(image, 0, 1) * 255).round().astype('uint8'), 'RGBA')
@@ -210,12 +201,10 @@ def main(picture_path, folder, look_path=None):
     colour = np.where(alpha[..., None] > 1e-3, piece[..., :3] / np.maximum(piece[..., 3:], 1e-3), 0.94)
     umbrella = save(colour, alpha, f'{folder}/umbrella.webp', 84)
     figure = np.zeros(alpha.shape)
-    figure[-TOP:, : picture.width - LEFT] = sky_figure.her(picture)[:BOTTOM, LEFT:]
+    mask = Image.open(f'{folder}/figure.webp').getchannel('A')
+    coverage = (1 - np.asarray(mask, float) / 255) / (1 - REACHES_HER)
+    figure[-TOP:, : picture.width - LEFT] = coverage[:BOTTOM, LEFT:].clip(0, 1)
     save(np.zeros_like(colour), figure, f'{folder}/umbrella-her.webp', 72)
-    behind = well_within(alpha > 0.5, 12, 34) * (1 - well_within(figure > 0.5, 2, 14))
-    # It is soft all over: a quarter of the size will do.
-    behind = behind.reshape(len(behind) // 4, 4, -1, 4).mean((1, 3))
-    save(np.zeros(behind.shape + (3,)), behind, f'{folder}/umbrella-behind.webp', 60)
 
     tips = seen([on_rib(TURN + rib * 2 * np.pi / RIBS, 1.022) for rib in range(RIBS)]) / FINER
     print('its tips', [[round(x + LEFT), round(y + TOP)] for x, y in tips])

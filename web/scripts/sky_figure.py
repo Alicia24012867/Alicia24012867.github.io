@@ -4,16 +4,21 @@
 The skies of the homepage and of the page for wrong addresses take the light of the visitor's
 hour (src/sky/), and the sun and the moon pass behind her. Both go through a mask in her shape:
 
+    python3 scripts/sky_behind.py public/images/summer-sky.webp src/sky/behind.webp
     python3 scripts/sky_figure.py public/images/summer-sky.webp src/sky/figure.webp [look.jpg]
 
+The first command uses her() and the loose strands to leave her out of the sky. The second
+uses the saved sky beside the mask to separate her colours from it along the outline.
+
 OUTLINE is traced by hand on that picture at 1536 x 1024, and is drawn here to the lines of the
-painting, so a rough one will do. RIBBONS, TRESSES, ALONG_THE_INK and GAPS follow the ink itself, where
-her colours and those of the sky are too much alike. A new picture needs new ones of all of these, and
-stars that keep off her and the sea in src/sky/stars.svg. The third file, if one is named, shows the result: the sky darkened, and her as
-she was. Requires Pillow, numpy and scipy (python3 -m pip install pillow numpy scipy).
+painting, so a rough one will do. RIBBONS, TRESSES, ALONG_THE_INK, GAPS and STRANDS follow the ink
+itself where her colours and those of the sky are too much alike. A new picture needs new ones of
+all of these, and stars that keep off her and the sea in src/sky/stars.svg. The optional last file
+shows her against a darkened sky. Requires Pillow, numpy and scipy.
 """
 
 import sys
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -94,6 +99,14 @@ TRESSES = [
      (1178, 795), (1195, 802), (1212, 803), (1225, 770), (1190, 765), (1182, 758), (1240, 730)],
     [(1136, 773), (1141, 788), (1152, 802), (1166, 814), (1177, 812), (1183, 826), (1184, 836),
      (1176, 846), (1192, 838), (1203, 826), (1207, 808), (1195, 801), (1165, 787)],
+    # Where the folds of the dress meet the sea.
+    [(1100, 985), (1129, 959), (1148, 983), (1125, 1008), (1094, 1010)],
+    # The loose ends above and below her hands.
+    [(1149, 851), (1165, 849), (1179, 843), (1188, 837), (1201, 830), (1184, 865),
+     (1174, 862), (1170, 858), (1158, 858), (1152, 855)],
+    [(1069, 959), (1079, 958), (1087, 968), (1102, 976), (1118, 976), (1113, 1003),
+     (1098, 1012), (1092, 1008), (1076, 1010), (1069, 1005), (1055, 997), (1063, 991),
+     (1078, 987), (1072, 974)],
     # And the tip of her cape between them.
     [(1187, 558), (1217, 541), (1262, 513), (1300, 480), (1300, 600), (1236, 592), (1222, 577),
      (1218, 562), (1200, 564)],
@@ -161,6 +174,40 @@ SLEEVE = [
 ]
 # The sky that shows through her loose hair.
 GAPS = [
+    # The cliff between the last two turns of the curl.
+    [(1781, 865), (1787, 863), (1794, 862), (1806, 862), (1824, 858), (1835, 842),
+     (1838, 885), (1781, 885)],
+    [(1744, 909), (1743, 922), (1746, 929), (1754, 938), (1764, 948), (1773, 952),
+     (1787, 952), (1805, 940), (1795, 900), (1754, 899)],
+    [(1803, 858), (1807, 849), (1814, 845), (1818, 846), (1822, 855), (1816, 858)],
+    [(1740, 998), (1750, 995), (1760, 987), (1764, 973), (1765, 957), (1805, 975),
+     (1800, 1012), (1740, 1012)],
+    [(1737, 960), (1743, 959), (1744, 972), (1742, 982), (1739, 988), (1733, 993),
+     (1725, 996), (1719, 994), (1718, 990), (1725, 987), (1726, 980), (1736, 978)],
+    [(1679, 902), (1690, 896), (1704, 888), (1715, 879), (1706, 893), (1715, 894),
+     (1713, 902), (1713, 914), (1717, 928), (1725, 938), (1738, 946), (1742, 958),
+     (1744, 973), (1735, 967), (1714, 943), (1692, 920)],
+    [(1320, 210), (1323, 205), (1325, 211), (1331, 219), (1337, 224), (1335, 235),
+     (1331, 240), (1320, 232)],
+    [(1728, 577), (1743, 584), (1762, 595), (1766, 604), (1756, 603), (1741, 595),
+     (1732, 590), (1727, 587)],
+    [(1751, 598), (1760, 603), (1772, 610), (1783, 624), (1783, 631), (1775, 624),
+     (1765, 613), (1757, 605)],
+    # The clouds run close to the outside of these two pale locks.
+    [(1730, 850), (1745, 842), (1764, 835), (1765, 848), (1756, 858), (1746, 864),
+     (1739, 866), (1728, 870)],
+    [(1070, 568), (1095, 571), (1132, 588), (1136, 602), (1111, 590), (1095, 584),
+     (1080, 581), (1064, 581)],
+    [(1059, 513), (1071, 515), (1074, 509), (1084, 497), (1097, 488), (1111, 483),
+     (1125, 480), (1142, 478), (1141, 460), (1060, 465)],
+    [(1070, 515), (1082, 494), (1095, 489), (1099, 496), (1086, 509), (1079, 517)],
+    # Inside the crescent, the little loop below it and the curl on the other side.
+    [(1073, 535), (1074, 522), (1079, 511), (1088, 503), (1089, 540), (1084, 549),
+     (1078, 546), (1075, 542)],
+    [(998, 625), (1001, 614), (1006, 607), (1015, 601), (1025, 596), (1015, 612),
+     (1010, 625), (1001, 634)],
+    [(1729, 510), (1737, 518), (1742, 529), (1742, 537), (1738, 545), (1729, 552),
+     (1732, 540), (1732, 529)],
     [(1481, 78.5), (1486, 75.5), (1491, 77.5), (1495, 83), (1491, 84), (1483, 81.5)],
     [(1611, 385), (1620, 395), (1630, 409), (1639.5, 420), (1645, 431), (1646.2, 437),
      (1646.5, 446.5), (1640, 440.5), (1631.5, 430), (1625.5, 420), (1621, 409.5), (1616, 399),
@@ -231,6 +278,150 @@ GAPS = [
      (1167.3, 758), (1165.5, 769), (1164.5, 774.5), (1157.3, 763.6), (1153.6, 752.7),
      (1154.5, 745.5), (1158, 736.4), (1167.3, 724.5), (1183, 707)],
 ]
+# Loose strands in the picture at 2000 x 1333, light (1) or dark (-1).
+STRANDS = {
+    'A': (1, [
+        (1140.3, 464.5), (1146.3, 465.7), (1151.5, 468.8), (1156.9, 472.7), (1162.5, 477.5),
+        (1167.3, 482.5), (1170.5, 488.3), (1175.4, 493.5), (1179.1, 498.4), (1180.8, 500.7),
+    ]),
+    'B': (1, [
+        (1217.3, 467.2), (1222.3, 470.9), (1228.5, 474.0), (1234.9, 475.5), (1241.5, 475.5),
+        (1248.5, 475.5), (1254.9, 474.4), (1261.5, 472.7), (1267.5, 469.8), (1273.5, 467.3),
+        (1279.4, 465.2), (1285.5, 462.9), (1291.5, 461.0), (1296.7, 460.7),
+    ]),
+    'C': (1, [
+        (1177.3, 481.9), (1183.5, 483.4), (1189.5, 484.1), (1195.5, 485.4), (1201.5, 486.9),
+        (1207.5, 487.9), (1213.5, 488.7), (1219.5, 489.5), (1226.5, 489.5), (1232.6, 489.5),
+        (1239.5, 489.1), (1245.4, 487.7), (1251.5, 486.3), (1257.5, 484.9), (1263.4, 483.4),
+        (1269.5, 481.5), (1273.7, 479.8),
+    ]),
+    'D': (1, [
+        (1183.3, 493.5), (1189.5, 496.2), (1195.4, 497.4), (1201.5, 495.6), (1208.5, 495.5),
+        (1214.5, 494.7), (1220.5, 493.4), (1226.5, 492.1), (1232.5, 489.6), (1239.3, 489.1),
+        (1240.7, 488.7),
+    ]),
+    'E': (1, [
+        (1016.7, 585.8), (1021.3, 580.5), (1025.1, 575.3), (1030.3, 571.4), (1036.5, 568.3),
+        (1042.5, 566.2), (1048.5, 564.9), (1055.5, 564.5), (1061.9, 564.7), (1068.5, 565.7),
+        (1074.7, 566.7), (1081.5, 568.4), (1087.5, 570.2), (1093.1, 572.4),
+    ]),
+    'E2': (-1, [
+        (1097.3, 572.8), (1103.1, 574.7), (1108.1, 579.5), (1113.5, 583.2), (1118.1, 587.5),
+        (1123.6, 590.4), (1130.5, 589.6), (1136.7, 590.5),
+    ]),
+    'E3': (-1, [
+        (1109.3, 580.2), (1114.5, 583.9), (1118.9, 588.5), (1122.8, 593.6), (1126.0, 599.1),
+    ]),
+    'F': (-1, [
+        (1123.3, 569.0), (1129.1, 572.6), (1132.5, 578.1), (1135.1, 584.5), (1137.4, 589.7),
+    ]),
+    'F2': (1, [
+        (1140.3, 593.3), (1145.2, 598.3), (1148.7, 603.5), (1150.3, 609.6), (1149.1, 612.7),
+    ]),
+    'G': (1, [
+        (1026.9, 666.1), (1032.7, 668.3), (1038.5, 671.0), (1042.7, 671.5),
+    ]),
+    'H': (-1, [
+        (1157.9, 665.0), (1163.5, 662.4), (1169.5, 659.3), (1174.7, 655.3), (1179.5, 651.2),
+        (1185.4, 647.3), (1189.9, 641.9), (1193.7, 640.5),
+    ]),
+    'I': (-1, [
+        (1000.4, 637.3), (998.9, 643.7), (997.9, 650.5), (998.1, 656.5), (998.5, 659.7),
+    ]),
+    'K': (1, [
+        (1696.3, 479.5), (1702.5, 479.4), (1708.5, 481.5), (1714.4, 483.7), (1720.5, 486.1),
+        (1726.3, 488.2), (1732.5, 491.1), (1738.5, 494.3), (1743.6, 498.0), (1748.1, 502.1),
+    ]),
+    'L': (1, [
+        (1697.1, 541.9), (1702.3, 546.0), (1707.5, 550.5), (1712.1, 555.5), (1716.5, 559.8),
+        (1718.7, 561.8),
+    ]),
+    'M': (1, [
+        (1743.3, 733.7), (1748.5, 737.0), (1754.3, 740.0), (1760.5, 741.9), (1766.5, 743.3),
+        (1772.5, 744.1), (1778.5, 745.4), (1784.5, 746.6), (1790.7, 748.2), (1796.5, 750.3),
+        (1802.5, 752.9), (1808.4, 756.2), (1813.5, 759.7), (1818.5, 763.6), (1822.7, 767.9),
+        (1826.8, 773.5), (1830.1, 779.3), (1833.2, 785.5), (1835.1, 791.5), (1835.5, 797.9),
+        (1834.2, 804.4), (1831.1, 810.5), (1827.2, 816.5), (1822.6, 820.7), (1820.3, 822.7),
+    ]),
+    'P': (-1, [
+        (1768.3, 753.5), (1774.5, 755.3), (1780.5, 754.8), (1786.4, 756.4), (1792.5, 757.0),
+        (1798.5, 759.0), (1804.5, 761.9), (1810.0, 766.1), (1813.2, 771.5), (1815.1, 775.7),
+    ]),
+    'Q': (1, [
+        (1699.1, 677.3), (1700.4, 683.5), (1699.5, 689.6), (1699.8, 696.5), (1702.0, 702.5),
+        (1704.5, 708.2),
+    ]),
+    'S': (-1, [
+        (1185.4, 703.2), (1181.3, 707.7), (1181.0, 714.5), (1183.2, 720.1), (1183.6, 726.5),
+        (1185.5, 732.9), (1186.1, 733.9),
+    ]),
+    'crescent': (1, [
+        (1083, 549), (1090, 541), (1095, 531), (1099, 521), (1106, 518),
+    ]),
+    'over the ridge': (-1, [(1679, 902), (1693, 894), (1705, 886), (1716, 877)]),
+    'under the ridge': (1, [(1714, 915), (1717, 932), (1723, 940), (1728, 946), (1738, 952)]),
+    'beside the dress': (1, [(1690, 901), (1691, 908), (1695, 916)]),
+    'inner tip': (1, [(1765, 970), (1766, 983), (1763, 993), (1758, 1000), (1750, 1002)]),
+    'behind the bow': (-1, [(1669, 829), (1666, 839), (1660, 846)]),
+    'across the cloud': (-1, [(1074, 522), (1077, 511), (1082, 504), (1089, 494), (1101, 487), (1116, 482)]),
+    'outer lock': (-1, [(1085, 683), (1083, 691), (1084, 698), (1088, 704)]),
+    'under the cape': (-1, [(1190, 680), (1205, 667), (1221, 654), (1235, 644)]),
+    'crescent line': (-1, [(1078, 516), (1073, 528), (1073, 536), (1076, 542), (1083, 549)]),
+    'under the loop': (-1, [(1000, 635), (1007, 629), (1011, 624)]),
+    'over the loop': (-1, [(998, 631), (997, 622), (1002, 607), (1013, 599), (1022, 595)]),
+    'above the sea': (1, [(1758, 940), (1771, 947), (1786, 954), (1798, 950)]),
+    'away from the cliff': (1, [(1796, 860), (1813, 859), (1821, 856), (1818, 851), (1810, 845)]),
+    'loop': (-1, [(1730, 511), (1734, 522), (1735, 533), (1733, 543), (1729, 552)]),
+    'below the star': (-1, [(1643, 635), (1648, 624), (1653, 626)]),
+    'in the shade': (-1, [(1609, 621), (1610, 635), (1604, 649), (1602, 663)]),
+    'in the shade too': (-1, [(1691, 678), (1691, 692), (1698, 712)]),
+    'above cliff': (1, [(1766, 818), (1763, 837), (1754, 849), (1737, 861)]),
+    'below the curl': (1, [(1765, 938), (1770, 944), (1787, 950), (1796, 947), (1800, 943)]),
+    'over water': (1, [(1766, 950), (1778, 957), (1784, 966), (1785, 977)]),
+    'by the hem': (1, [(1061, 958), (1064, 972), (1074, 987)]),
+    'in the left curl': (1, [(1146, 748), (1156, 754), (1168, 757)]),
+    'below the left tip': (1, [(1171, 856), (1141, 859), (1121, 864)]),
+    'brow': (1, [
+        (1315, 174), (1316, 155), (1321, 140), (1329, 130), (1341, 122), (1358, 116),
+    ]),
+    'temple': (1, [
+        (1581, 127), (1592, 138), (1598, 148), (1604, 168),
+    ]),
+    'cheek': (-1, [
+        (1319, 212), (1319, 223), (1322, 231), (1330, 236),
+    ]),
+    'chin': (-1, [
+        (1264, 402), (1263, 408), (1266, 415), (1272, 421), (1283, 425), (1292, 426), (1304, 423),
+        (1319, 415),
+    ]),
+    'under chin': (1, [
+        (1274, 375), (1265, 393), (1263, 403),
+    ]),
+    'above B': (1, [
+        (1272, 465), (1274, 454), (1281, 448), (1298, 444),
+    ]),
+    'below B': (1, [
+        (1218, 479), (1222, 472), (1225, 471),
+    ]),
+    'left tip': (1, [
+        (1165, 816), (1163, 834), (1155, 846), (1149, 850), (1134, 849), (1114, 845), (1103, 849),
+    ]),
+    'by her hand': (1, [
+        (1160, 885), (1140, 885), (1122, 890), (1108, 899),
+    ]),
+    'back': (1, [
+        (1765, 614), (1781, 620), (1792, 630),
+    ]),
+    'back tip': (1, [
+        (1794, 660), (1801, 661), (1809, 657),
+    ]),
+    'over cliff': (1, [
+        (1744, 905), (1754, 922), (1768, 930), (1781, 931), (1790, 925),
+    ]),
+    'over sea': (1, [
+        (1768, 967), (1773, 981), (1773, 994), (1769, 1001), (1763, 1005),
+    ]),
+}
 # fmt: on
 
 # The soft light still reaching the figure inside its outline.
@@ -305,6 +496,17 @@ def figure_in(picture):
     return figure
 
 
+def strands(size):
+    """The narrow strokes in which to look for the fine hairs and keep them out of the sky."""
+    for tone in (1, -1):
+        lines = Image.new('L', size)
+        pen = ImageDraw.Draw(lines)
+        for sign, points in STRANDS.values():
+            if sign == tone:
+                pen.line(points, fill=1, width=7, joint='curve')
+        yield np.asarray(lines, bool)
+
+
 def her(picture):
     """How much of each pixel is her, along the lines that she is painted with."""
     size = (WIDTH, HEIGHT)
@@ -355,18 +557,60 @@ def her(picture):
     return np.maximum.reduce([fine, ribbons, traced(SLEEVE)])
 
 
+def hairs(image, sky, trace):
+    """How much of each pixel the loose hairs cover: even strokes, as strong as the painted ones."""
+    delta = np.asarray(image, float) - sky
+    away, (rows, columns) = ndimage.distance_transform_edt(trace < 0.95, return_indices=True)
+    cover = np.zeros(delta.shape[:2])
+    fine = 4
+    for sign, points in STRANDS.values():
+        ink = np.array([255, 255, 255] if sign > 0 else [96, 66, 145], float)
+        strength = np.linalg.norm(delta, axis=2) / np.maximum(np.linalg.norm(ink - sky, axis=2), 25)
+        strength = np.where(sign * delta.mean(2) < 2, 0, np.minimum(strength, 1))
+        # An end beside her grows out of her; a loose one gets thinner.
+        points = [np.array(point, float) for point in points]
+        loose = []
+        for end in (0, -1):
+            x, y = points[end].astype(int)
+            loose.append(away[y, x] > 8)
+            if not loose[-1] and away[y, x] > 0:
+                root = np.array([columns[y, x], rows[y, x]], float) + 0.5
+                points.insert(0 if end == 0 else len(points), root)
+        points = np.array(points)
+        far = np.r_[0, np.cumsum(np.hypot(*np.diff(points, axis=0).T))]
+        steps = np.arange(0, far[-1], 0.5)
+        line = np.stack([np.interp(steps, far, points[:, k]) for k in (0, 1)], 1)
+        line = ndimage.gaussian_filter1d(line, 6, axis=0, mode='nearest')
+        half = 1.3 * np.minimum(
+            np.clip(steps / 9, 0.25, 1) if loose[0] else 1,
+            np.clip((far[-1] - steps) / 9, 0.25, 1) if loose[1] else 1,
+        ) * np.ones(len(steps))
+        left, top = line.min(0).astype(int) - 4
+        width, height = line.max(0).astype(int) + 5 - (left, top)
+        stroke = Image.new('L', (width * fine, height * fine))
+        pen = ImageDraw.Draw(stroke)
+        for (x, y), r in zip((line - (left, top)) * fine, half * fine):
+            pen.ellipse([x - r, y - r, x + r, y + r], fill=255)
+        stroke = np.asarray(stroke.resize((width, height), Image.BOX)).astype(float) / 255
+        here = slice(top, top + height), slice(left, left + width)
+        near = lambda a: ndimage.gaussian_filter(a, 2.5)
+        even = near(strength[here] * stroke**2) / np.maximum(near(stroke**2), 1e-3)
+        cover[here] = np.maximum(cover[here], stroke * np.minimum(1, even * 1.25))
+    return cover
+
+
 def main(picture_path, mask_path, look_path=None):
     image = Image.open(picture_path).convert('RGB')
-    # Keep the edge in the same pixels as the painting and the umbrella's cutout.
+    plate = Image.open(Path(mask_path).with_name('behind.webp')).convert('RGBA')
+    sky = Image.alpha_composite(image.convert('RGBA'), plate).convert('RGB')
     coverage = her(image)
-    # A sliver of the pale sky outside the ink would light up at night. Keep the
-    # transition within one painted pixel, retaining the thin strands.
+    # The pale sky outside the ink would light up at night: the edge lies within the ink, one pixel wide.
     inner = ndimage.minimum_filter(coverage, footprint=ndimage.generate_binary_structure(2, 1))
-    coverage = 0.72 * inner + 0.28 * coverage
+    coverage = np.maximum(0.72 * inner + 0.28 * coverage, hairs(image, np.asarray(sky, float), coverage))
     alpha = 1 - (1 - REACHES_HER) * coverage
     mask = Image.new('RGBA', image.size)
     mask.putalpha(Image.fromarray((alpha * 255).round().astype('uint8')))
-    mask.save(mask_path, quality=0, alpha_quality=80, method=6)
+    mask.save(mask_path, quality=0, alpha_quality=100, method=6)
 
     if look_path:
         picture = np.asarray(image.resize((WIDTH, HEIGHT), Image.LANCZOS)).astype(float)

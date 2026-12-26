@@ -1,7 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import SummerSky from './SummerSky';
 import { byHour } from './clock';
-import { tellStyles } from './umbrella';
 import { useBreeze } from './useBreeze';
 import { useWeather } from './weather';
 import './painted.css';
@@ -18,7 +17,6 @@ export default function Painting({ alt }: { alt: string }) {
   const painting = useRef<HTMLDivElement>(null);
   useBreeze(painting);
   const { umbrella } = useWeather();
-  useEffect(tellStyles, [umbrella]);
   return (
     <>
       <div className="painting" ref={painting}>
@@ -26,15 +24,14 @@ export default function Painting({ alt }: { alt: string }) {
         <SummerSky alt={alt} fetchPriority="high" />
         <i className="moonlight" />
         <i className="moonlight is-on-the-sky" />
-        <i className="hair-light" ref={byNight} />
       </div>
       <div className="distant-snow" aria-hidden="true">
         <canvas width="0" height="0" />
       </div>
-      <div className="moving-figure" aria-hidden="true" />
       <div className="umbrella" aria-hidden="true" ref={byNight}>
         {umbrella && <i />}
       </div>
+      <div className="moving-figure" aria-hidden="true" />
     </>
   );
 }

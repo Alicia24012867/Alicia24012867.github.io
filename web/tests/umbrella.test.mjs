@@ -18,8 +18,7 @@ test('the umbrella has one place in the picture: where it is painted, shown, and
     /box = \{ x: (-?\d+), y: (-?\d+), width: (\d+), height: (\d+) \}/,
   );
   assert.deepEqual([x, y, x + width, y + height], [left, top, right, bottom]);
-  // The reflection and the cloth share one box, so their edges cannot drift apart.
-  const box = styles.match(/\.umbrella::before,\s*\.umbrella > \* \{([^}]+)\}/)[1];
+  const box = styles.match(/\.umbrella > \* \{([^}]+)\}/)[1];
   for (const length of [
     `var(--left) + ${x} * var(--one)`,
     `var(--top) - ${-y} * var(--one)`,

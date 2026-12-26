@@ -1,39 +1,19 @@
 import { high, wide } from './framed';
 
 /**
- * Drawing on the graphics chip over the picture of the sky: what the wind moves in it (wind.ts), and
- * the umbrella behind her hair (canopy.ts). Both begin with these lines, which tell what swings to a
- * place, by a map of what moves in the picture and how (scripts/wind.py).
+ * Drawing on the graphics chip over the picture of the sky: the clouds and her hair in the wind
+ * (wind.ts), and the umbrella between them (canopy.ts). Both begin with these lines, which tell the
+ * place in the picture that a pixel shows.
  */
+
 const head = `#version 300 es
 precision highp float;
-uniform sampler2D wind;
-uniform vec2 size;     // of the canvas, in its own pixels
-uniform vec4 seen;     // the part of the picture in it: where that begins, and how large it is
-uniform vec4 hair;     // how far on two waves in her hair are, how strong, and how it leans
-uniform vec4 ribbon;   // the same for the ribbons
-uniform vec4 stir;     // a push by the pointer, and where
+uniform vec2 size;
+uniform vec4 seen;
 out vec4 colour;
 
-vec2 place, goes;
-float isRibbon, along, sky;
-void look() {
-  place = seen.xy + vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / size * seen.zw;
-  vec2 spot = vec2(clamp(place.x / ${wide}., .002, .998) * .5, place.y / ${high}.);
-  vec3 one = texture(wind, spot).rgb, two = texture(wind, spot + vec2(.5, 0)).rgb;
-  goes = (one.xy - .50196) * 32.13;
-  isRibbon = one.b;
-  along = atan(two.g - .50196, two.r - .50196);
-  sky = two.b;
-}
-// The waves run along each lock to its end.
-vec2 swung() {
-  vec2 waves = cos(vec2(along) - vec2(hair.x, ribbon.x));
-  waves += .34 * cos(2. * along - vec2(hair.y, ribbon.y));
-  vec2 swings = waves * vec2(hair.z, ribbon.z) + vec2(hair.w, ribbon.w);
-  vec2 from = place - goes * mix(swings.x, swings.y, isRibbon);
-  vec2 off = from - stir.zw;
-  return from - length(goes) / 11. * stir.xy * exp(-dot(off, off) / 36e3);
+vec2 here() {
+  return seen.xy + vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / size * seen.zw;
 }
 `;
 const corners = `#version 300 es
@@ -41,19 +21,20 @@ void main() {
   gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0, 1);
 }`;
 
-/** How her hair and her ribbons swing at a moment, in the numbers above. */
-export type Swing = Record<'hair' | 'ribbon' | 'stir', number[]>;
+type Pictures = Record<string, readonly [file: string, options?: ImageBitmapOptions]>;
 type Part = [x: number, y: number, width: number, height: number];
 
 /**
  * Readies a canvas of a class to be drawn on, with what is painted by `main` and the pictures it has,
  * by their names. There is none without a graphics chip, for a processor would have too much to do,
- * or without the pictures, offline for one.
+ * or without the pictures, offline for one. What `prepare` paints, once and as large as the picture,
+ * is `cutout` in `main`.
  */
 export async function chipFor(
   className: string,
   main: string,
-  pictures: Record<string, readonly [file: string, options?: ImageBitmapOptions]>,
+  pictures: Pictures,
+  prepare?: { main: string; pictures: Pictures },
 ) {
   const canvas = Object.assign(document.createElement('canvas'), { className });
   const gl = canvas.getContext('webgl2', {
@@ -62,42 +43,84 @@ export async function chipFor(
     failIfMajorPerformanceCaveat: true,
   });
   if (!gl) return;
-  const bitmaps = await Promise.all(
-    Object.values(pictures).map(async ([file, options]) =>
-      createImageBitmap(await (await fetch(file)).blob(), options),
-    ),
-  ).catch(() => undefined);
-  if (!bitmaps) return;
-
-  const program = gl.createProgram();
-  for (const [kind, source] of [
-    [gl.VERTEX_SHADER, corners],
-    [gl.FRAGMENT_SHADER, head + main],
-  ] as const) {
-    const shader = gl.createShader(kind)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-  gl.useProgram(program);
-  bitmaps.forEach((bitmap, unit) => {
+  const end = () => {
+    canvas.remove();
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  };
+  const programFor = (fragment: string) => {
+    const program = gl.createProgram();
+    for (const [kind, source] of [
+      [gl.VERTEX_SHADER, corners],
+      [gl.FRAGMENT_SHADER, head + fragment],
+    ] as const) {
+      const shader = gl.createShader(kind)!;
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+      gl.deleteShader(shader);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('Could not link the sky');
+    gl.useProgram(program);
+    return program;
+  };
+  const texture = (unit: number) => {
+    const made = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+    gl.bindTexture(gl.TEXTURE_2D, made);
     for (const way of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
       gl.texParameteri(gl.TEXTURE_2D, way, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    bitmap.close();
-    gl.uniform1i(gl.getUniformLocation(program, Object.keys(pictures)[unit]!), unit);
-  });
+    return made;
+  };
+  const load = async (program: WebGLProgram, files: Pictures, start: number) =>
+    Promise.all(
+      Object.entries(files).map(async ([name, [file, options]], index) => {
+        const response = await fetch(file);
+        if (!response.ok) throw new Error('Missing picture');
+        const bitmap = await createImageBitmap(await response.blob(), options);
+        const unit = start + index;
+        const made = texture(unit);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+        bitmap.close();
+        gl.uniform1i(gl.getUniformLocation(program, name), unit);
+        return made;
+      }),
+    );
+
+  let program: WebGLProgram;
+  try {
+    if (prepare) {
+      // Unit zero keeps the cutout. The pictures it came from can go after this one drawing.
+      const once = programFor(prepare.main);
+      const sources = await load(once, prepare.pictures, 1);
+      const cutout = texture(0);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, wide, high);
+      const frame = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, cutout, 0);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return end();
+      gl.viewport(0, 0, wide, high);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.deleteFramebuffer(frame);
+      gl.deleteProgram(once);
+      for (const source of sources) gl.deleteTexture(source);
+    }
+    program = programFor(main);
+    if (prepare) gl.uniform1i(gl.getUniformLocation(program, 'cutout'), 0);
+    await load(program, pictures, prepare ? 1 : 0);
+    if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) return end();
+  } catch {
+    end();
+    return;
+  }
 
   const places = new Map<string, WebGLUniformLocation | null>();
   /** Sets one of the numbers that it is painted by. */
   const tell = (name: string, numbers: number[]) => {
     if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name));
-    gl[`uniform${numbers.length as 2 | 3 | 4}fv`](places.get(name)!, numbers);
+    gl[`uniform${numbers.length as 1 | 2 | 3 | 4}fv`](places.get(name)!, numbers);
   };
   return {
     canvas,
@@ -113,16 +136,12 @@ export async function chipFor(
       tell('size', [canvas.width, canvas.height]);
       tell('seen', part);
     },
-    draw(swing: Swing) {
-      for (const [name, numbers] of Object.entries(swing)) tell(name, numbers);
+    draw() {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       // It is shown from the first drawing on (painted.css).
       if (!canvas.hasAttribute('data-blows')) canvas.dataset.blows = '';
     },
-    end() {
-      canvas.remove();
-      // Its memory goes at once, not when the browser comes round to it.
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-    },
+    end,
+    lost: () => gl.isContextLost(),
   };
 }

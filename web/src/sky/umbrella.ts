@@ -31,13 +31,9 @@ let held: number | undefined;
 const open = () => held ?? +!!weatherNow().umbrella;
 /** Whether it keeps the rain off. */
 export const isUp = () => open() > 0.5;
-/** For the styles, which let the cloth reflect light onto her hair (painted.css). */
-export const tellStyles = () =>
-  void document.documentElement.toggleAttribute('data-umbrella', open() > 0.97);
 /** Has it as far open as this, or lets the weather say so again. */
 export function hold(far?: number) {
   held = far;
-  tellStyles();
 }
 
 /** The umbrella as it stands over a canvas that lies on the picture, for what falls on it. */
