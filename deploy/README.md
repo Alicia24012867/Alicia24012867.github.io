@@ -105,8 +105,9 @@ ssh nyc /srv/site/bin/activate auth <40 位提交号>      # 切回这一个；�
 主页、博客和 wiki 用同一套规则，登录服务的在它自己的仓库里：
 
 - `/assets/` 里的文件名带内容哈希，缓存一年（`immutable`）。
+- `/fonts/` 里的字体由三个站共享且极少原地修改，缓存 30 天（`stale-while-revalidate=86400`）。
 - 页面、`sw.js`、清单、订阅源、sitemap 和 `robots.txt` 每次都向服务器确认（`no-cache`），发布后读者立刻看到新版。
-- 字体和图片沿用 GitHub Pages 的 10 分钟缓存。
+- 图片沿用 GitHub Pages 的 10 分钟缓存。
 - 未知地址显示各自网站的 `404.html`，状态码保持 404。
 - `nymphilia.com/blog/` 和 `/wiki/` 下的地址，以及原来的 `/rss.xml`、`/atom.xml`，永久跳转到 blog.nymphilia.com 和 wiki.nymphilia.com 上对应的地址，查询参数保留。旧的 `/notes/` 不用在这里写规则：构建时在每个旧地址留了转发页。
 - 所有响应带 HSTS；页面和文件还带 `Access-Control-Allow-Origin: *`，与 GitHub Pages 相同。`www.nymphilia.com` 和 `http://` 一步跳转到 `https://nymphilia.com`。

@@ -3,6 +3,7 @@ import { published } from './src/config/sites.mjs';
 import { mockApiPlugin } from './scripts/api/mock.mjs';
 import { repoRoot } from './scripts/content/paths.mjs';
 import { articlesPlugin } from './scripts/content/plugin.mjs';
+import { pagefindPlugin } from './scripts/content/pagefind.mjs';
 import { privatePlugin } from './scripts/content/private.mjs';
 import { sharePlugin } from './scripts/content/share.mjs';
 import { sitemapPlugin } from './scripts/content/sitemap.mjs';
@@ -36,6 +37,7 @@ export default defineConfig(
         lockedReader: '../src/content/locked/LockedArticle.tsx',
       }),
       sitemapPlugin([notes.api], published.wiki),
+      pagefindPlugin(notes.api),
       privateNotes,
       // The dev server signs readers in itself, with made-up ones.
       mockApiPlugin(privateNotes.api),

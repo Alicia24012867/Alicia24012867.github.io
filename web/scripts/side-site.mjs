@@ -139,7 +139,7 @@ export function sideSite(name, { port, files = [], input, plugins }) {
     cacheDir: path.join(webRoot, `node_modules/.vite-${name}`),
     css: { postcss: { plugins: [hoverForPointers()] } },
     server: { port, fs: { allow: [searchForWorkspaceRoot(webRoot), contentRoot] } },
-    preview: { port: port - 1000 },
+    preview: { port: port - 1000, headers: { 'Access-Control-Allow-Origin': '*' } },
     build: {
       outDir,
       emptyOutDir: true,

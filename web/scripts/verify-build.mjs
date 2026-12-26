@@ -204,6 +204,11 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
     assert.match(html, /<meta property="og:type" content="article"\s*\/?>/, pathname);
     assert.match(html, /<meta name="twitter:card" content="summary_large_image"\s*\/?>/, pathname);
     assert.match(html, /<meta property="article:published_time" content="[^"]+"\s*\/?>/, pathname);
+    const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert.ok(ldMatch, pathname + ' has no JSON-LD structured data');
+    const ld = JSON.parse(ldMatch[1]);
+    assert.equal(ld['@type'], name === 'wiki' ? 'TechArticle' : 'BlogPosting', pathname);
+    assert.equal(ld.url, canonical, pathname);
     assert.match(html, /<script type="module"/, pathname + ' does not boot the site');
     const own = `${moduleId}/entry/${encodeURIComponent(slugOf(pathname))}`;
     const early = [...html.matchAll(/<link rel="modulepreload" crossorigin href="([^"]+)">/g)]
@@ -234,7 +239,7 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
       'Search engines may list a locked document',
     );
     assert.ok(
-      !/article:tag|<meta name="author"/.test(html),
+      !/article:tag|<meta name="author"|application\/ld\+json/.test(html),
       'The page of a locked document describes it',
     );
     assert.ok(
@@ -256,6 +261,28 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
     assert.ok(chunk.isDynamicEntry, `${key} is not lazy`);
     for (const dependency of chunk.imports ?? [])
       assert.ok(!/virtual:.*\/entry\//.test(dependency), `${key} loads another document`);
+  }
+  // Mermaid diagrams render to static SVGs at build time; no diagram or KaTeX JS ships to clients.
+  const assets = fs.readdirSync(path.join(root, 'assets'));
+  for (const file of assets) {
+    assert.doesNotMatch(
+      file,
+      /^(?:renderMermaid|mermaid|cytoscape|katex|.*Diagram).*\.js$/i,
+      `${name} ships client diagram/formula JS: ${file}`,
+    );
+  }
+  if (name !== 'home') {
+    for (const key of Object.keys(manifest)) {
+      assert.doesNotMatch(
+        key,
+        /virtual:notes\/search/,
+        `${name} bundles monolithic virtual:notes/search instead of using Pagefind`,
+      );
+    }
+  }
+  if (name === 'wiki') {
+    for (const file of ['pagefind/pagefind.js', 'pagefind/pagefind-entry.json'])
+      assert.ok(fs.existsSync(path.join(root, file)), `wiki is missing ${file}`);
   }
   return { open: sharePages.map(slugOf), locked };
 }

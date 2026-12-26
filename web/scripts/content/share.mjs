@@ -3,6 +3,7 @@ import path from 'node:path';
 import { decodeHTML } from 'entities';
 import { lockedDescription, lockedTitle } from '../../src/config/locked.mjs';
 import { decodeSlug } from '../../src/config/sharing.mjs';
+import { published } from '../../src/config/sites.mjs';
 import { lastModified } from './metadata.mjs';
 import { escapeHtml } from './text.mjs';
 import {
@@ -24,6 +25,14 @@ export const entryRoute = (pathname) => pathname.replace(/index\.html$/, '');
 
 const metaTag = (attribute, key, content) =>
   '    <meta ' + attribute + '="' + key + '" content="' + escapeHtml(content) + '" />';
+
+const jsonLdTag = (value) =>
+  '    <script type="application/ld+json">' +
+  JSON.stringify(value)
+    .replaceAll('<', '\\u003c')
+    .replaceAll('>', '\\u003e')
+    .replaceAll('&', '\\u0026') +
+  '</script>';
 
 /** Open Graph and Twitter tags that every document rewrites, with the value each one takes. */
 const headTags = [
@@ -130,13 +139,42 @@ export function createSharePage(
   return (article, card) => {
     const locked = article.locked === true;
     const title = article.unlisted ? lockedTitle(collection.id) : article.title;
+    const description = locked
+      ? lockedDescription(collection.id)
+      : article.description || collection.tagline;
+    const canonical = new URL(sharePath(basePath, article.slug), site).href;
+    const image = new URL(card.url, site).href;
+    const author = article.author || 'Alicia';
+    const publishedTime = new Date(article.date).toISOString();
+    const modifiedTime = lastModified(article);
+    const sectionLabel = collection.sections.byId(article.section).label;
+    const ld = locked
+      ? undefined
+      : {
+          '@context': 'https://schema.org',
+          '@type': collection.id === 'notes' ? 'TechArticle' : 'BlogPosting',
+          headline: article.title,
+          description,
+          url: canonical,
+          mainEntityOfPage: canonical,
+          image,
+          datePublished: publishedTime,
+          dateModified: modifiedTime,
+          author: {
+            '@type': 'Person',
+            name: author,
+            ...(author === 'Alicia' && { url: published.home }),
+          },
+          articleSection: sectionLabel,
+          ...(article.tags.length && { keywords: article.tags }),
+          ...(article.lang && { inLanguage: article.lang }),
+          ...(article.wordCount > 0 && { wordCount: article.wordCount }),
+        };
     const page = {
       title: title + collection.titleSuffix,
-      description: locked
-        ? lockedDescription(collection.id)
-        : article.description || collection.tagline,
-      canonical: new URL(sharePath(basePath, article.slug), site).href,
-      image: new URL(card.url, site).href,
+      description,
+      canonical,
+      image,
       cardAlt: locked ? SITE_TITLE : 'Share card for ' + article.title,
       articleMeta: (locked
         ? [
@@ -146,9 +184,10 @@ export function createSharePage(
           ]
         : [
             ...dates(article),
-            metaTag('name', 'author', article.author || 'Alicia'),
+            metaTag('name', 'author', author),
             section(article),
             ...article.tags.map((tag) => metaTag('property', 'article:tag', tag)),
+            jsonLdTag(ld),
           ]
       ).join('\n'),
       preloads: preload(article),

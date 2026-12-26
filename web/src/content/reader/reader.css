@@ -488,6 +488,15 @@
   height: auto;
   margin-inline: auto;
 }
+.article-mermaid .mermaid-svg.is-night {
+  display: none;
+}
+[data-theme='night'] .article-mermaid .mermaid-svg.is-day {
+  display: none;
+}
+[data-theme='night'] .article-mermaid .mermaid-svg.is-night {
+  display: block;
+}
 .article-mermaid.is-error {
   padding-top: 42px;
 }
@@ -1713,6 +1722,12 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
   }
 }
 @media print {
+  [data-theme='night'] .article-mermaid .mermaid-svg.is-day {
+    display: block;
+  }
+  [data-theme='night'] .article-mermaid .mermaid-svg.is-night {
+    display: none;
+  }
   .article-toc,
   .article-comments,
   .reading-top,

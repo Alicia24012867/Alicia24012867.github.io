@@ -39,7 +39,7 @@ export default function SiteLayout({
           <a href="/sky/">Sky</a>
           <a href="/guestbook/">Guestbook</a>
           {elsewhere.map(({ name, url }) => (
-            <a key={url} href={url.trim()} target="_blank" rel="noopener noreferrer">
+            <a key={url} href={url.trim()} target="_blank" rel="me noopener noreferrer">
               {name}
             </a>
           ))}

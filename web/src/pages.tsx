@@ -62,7 +62,7 @@ export function showPage(entry: string, page: () => ReactNode) {
 
 const scrollKey = 'alicia-scroll';
 const keptHead =
-  'title, meta[name]:not([name="viewport"], [name="theme-color"], [name="color-scheme"]), meta[property], link[rel="canonical"], link[rel="alternate"]';
+  'title, meta[name]:not([name="viewport"], [name="theme-color"], [name="color-scheme"]), meta[property], link[rel="canonical"], link[rel="alternate"], script[type="application/ld+json"]';
 
 /** The page an address opens, if it is a page of this site that the swap can show. */
 function pageAt(address: string) {

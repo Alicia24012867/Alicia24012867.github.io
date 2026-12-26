@@ -91,6 +91,30 @@ test('a static share page rewrites the entry head for one article', () => {
   assert.match(html, /<noscript>A &lt; B &amp; &quot;C&quot; · Alicia’s Blog/);
   assert.doesNotMatch(html, /Please enable JavaScript/);
   assert.match(html, /<script type="module" src="\/assets\/blog.js"><\/script>/);
+  const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(ldMatch, 'missing JSON-LD structured data');
+  const ld = JSON.parse(ldMatch[1]);
+  assert.equal(ld['@type'], 'BlogPosting');
+  assert.equal(ld.headline, article.title);
+  assert.equal(ld.url, canonical);
+  assert.equal(ld.image, image);
+  assert.equal(ld.author.name, 'Alicia');
+  assert.deepEqual(ld.keywords, ['life', '中文']);
+  const noteHtml = sharePageHtml(
+    shell,
+    { ...article, title: 'Note </script><script>', lang: 'zh', wordCount: 420 },
+    { siteUrl, collection: 'notes', card },
+  );
+  assert.doesNotMatch(noteHtml, /<\/script><script>/);
+  const noteLd = JSON.parse(
+    noteHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1],
+  );
+  assert.equal(noteLd['@type'], 'TechArticle');
+  assert.equal(noteLd.headline, 'Note </script><script>');
+  assert.equal(noteLd.inLanguage, 'zh');
+  assert.equal(noteLd.wordCount, 420);
+  const lockedHtml = sharePageHtml(shell, { ...article, locked: true }, { siteUrl, card });
+  assert.doesNotMatch(lockedHtml, /application\/ld\+json/);
   assert.throws(
     () =>
       sharePageHtml('<html><head></head><body></body></html>', article, {

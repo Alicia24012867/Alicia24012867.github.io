@@ -3,15 +3,13 @@ import Icon from '../src/components/Icon';
 import type { SearchOption } from './SiteSearch';
 import { blogSections, noteSections } from '../src/config/sections.mjs';
 import { blogIndex } from './catalog';
-import { loadSearchIndex, noteIndex } from '../src/notes/catalog';
+import { bodyLookup, mergeNoteGroups, noteIndex, searchNoteBodies } from '../src/notes/catalog';
 import { fullDay } from '../src/content/day';
 import { textLanguage } from '../src/content/language.mjs';
 import Marked from '../src/content/Marked';
 import { byFit, excerptOf, matchesIn, searchTerm } from '../src/content/search';
 import type { ArticleSummary } from '../src/content/types';
 import { articleUrl, listingUrl, type Collection } from '../src/content/urls';
-
-type Index = typeof noteIndex;
 
 /** How many of each kind are shown before a link to all of them. */
 const shown = 6;
@@ -60,10 +58,14 @@ const latest: Found[] = (
  * posts newest first, notes by title. Posts match by title, summary, tags and section, as on
  * the blog; notes also by their text, as on the wiki.
  */
-function found(index: Index, query: string) {
-  const matching = new Set([...index.filter(query).values()].flat());
+function foundFromGroups(
+  bySlug: ReadonlyMap<string, ArticleSummary>,
+  groups: ReadonlyMap<string, ArticleSummary[]>,
+  query: string,
+) {
+  const matching = new Set([...groups.values()].flat());
   return byFit(
-    [...index.bySlug.values()].filter((entry) => matching.has(entry)),
+    [...bySlug.values()].filter((entry) => matching.has(entry)),
     query,
   );
 }
@@ -146,41 +148,54 @@ export default function SearchResults({
   onActive: (index: number) => void;
   onOptions: (options: SearchOption[]) => void;
 }) {
-  // Notes are found by their titles at once, and by their text once it arrives.
-  const [notes, setNotes] = useState<Index>(noteIndex);
+  const deferred = useDeferredValue(query);
+  const term = searchTerm(deferred);
+  const typed = term ? deferred : '';
+  // Notes match by title/tags at once, and by full text via sharded Pagefind as results arrive.
+  const [noteBodies, setNoteBodies] = useState<{ term: string; bodies: Record<string, string> }>({
+    term: '',
+    bodies: {},
+  });
   useEffect(() => {
+    if (!term) return;
     let current = true;
-    loadSearchIndex()
-      .then((index) => current && setNotes(index))
+    searchNoteBodies(deferred)
+      .then((bodies) => current && setNoteBodies({ term, bodies }))
       .catch(() => {
-        // Without the text, notes are still found by their titles, summaries and tags.
+        // Without the sharded index, notes are still found by their titles, summaries and tags.
       });
     return () => {
       current = false;
     };
-  }, []);
+  }, [term, deferred]);
 
-  const deferred = useDeferredValue(query);
-  const term = searchTerm(deferred);
-  const typed = term ? deferred : '';
   const groups = useMemo((): Group[] => {
     if (!term)
       return latest.length ? [{ id: 'latest', label: 'Lately', results: latest, first: 0 }] : [];
-    const sources = [
-      ['blog', blogIndex],
-      ['notes', notes],
-    ] as const;
+    const bodies = noteBodies.term === term ? noteBodies.bodies : {};
+    const noteBodyOf = bodyLookup(bodies);
+    const sources: Array<
+      readonly [
+        Collection,
+        ReadonlyMap<string, ArticleSummary>,
+        ReadonlyMap<string, ArticleSummary[]>,
+        (slug: string) => string,
+      ]
+    > = [
+      ['blog', blogIndex.bySlug, blogIndex.filter(deferred), blogIndex.bodyOf],
+      ['notes', noteIndex.bySlug, mergeNoteGroups(noteIndex.filter(deferred), bodies), noteBodyOf],
+    ];
     // Each group's results follow the ones before it in the keyboard's order.
     let first = 0;
-    return sources.flatMap(([collection, index]) => {
-      const entries = found(index, deferred);
+    return sources.flatMap(([collection, bySlug, filtered, bodyOf]) => {
+      const entries = foundFromGroups(bySlug, filtered, deferred);
       if (!entries.length) return [];
       const group: Group = {
         id: collection,
         label: kinds[collection].label,
         results: entries
           .slice(0, shown)
-          .map((entry) => ({ collection, entry, body: index.bodyOf(entry.slug) })),
+          .map((entry) => ({ collection, entry, body: bodyOf(entry.slug) })),
         first,
         count: entries.length,
         all:
@@ -194,7 +209,7 @@ export default function SearchResults({
       first += group.results.length + (group.all ? 1 : 0);
       return [group];
     });
-  }, [term, deferred, notes]);
+  }, [term, deferred, noteBodies]);
 
   const options = useMemo(() => {
     const list: SearchOption[] = [];

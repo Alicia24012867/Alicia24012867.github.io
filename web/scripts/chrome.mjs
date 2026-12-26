@@ -16,6 +16,9 @@ export async function openBrowser({ chromePath: file = chromePath, size }) {
     file,
     [
       '--headless=new',
+      ...(process.platform === 'linux'
+        ? ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+        : []),
       '--remote-debugging-port=0',
       `--user-data-dir=${profile}`,
       '--no-first-run',

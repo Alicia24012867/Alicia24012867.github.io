@@ -13,6 +13,7 @@ import {
 } from './modules.mjs';
 import { feedHtml, renderFeeds } from './feeds.mjs';
 import { readLevels } from './levels.mjs';
+import { closeMermaidRenderer, renderStaticMermaid } from './mermaid.mjs';
 import { privateName } from './private.mjs';
 import { withoutCopies, writePhotoCopy } from './resize.mjs';
 import { serveGenerated } from './serve.mjs';
@@ -58,6 +59,7 @@ export function articlesPlugin({
   let levelsFile;
   let publicDir;
   let copyDirectory;
+  let mermaidDirectory;
   let logger;
   let shareCards;
   let catalog;
@@ -175,7 +177,14 @@ export function articlesPlugin({
         if (!(await shownCopies.get(file))) hidden.add(marker);
       }),
     );
-    return { html: withoutCopies(article.html, hidden), files };
+    let html = withoutCopies(article.html, hidden);
+    if (html.includes('class="article-mermaid"'))
+      html = await renderStaticMermaid(html, {
+        lang: article.lang,
+        cacheDir: mermaidDirectory,
+        warn,
+      });
+    return { html, files };
   };
   const shownArticle = async (article, warn) => {
     const { copies } = readCatalog();
@@ -270,6 +279,7 @@ export function articlesPlugin({
       levelsFile = lockedLevels && path.resolve(documentsRoot, lockedLevels);
       publicDir = config.publicDir;
       copyDirectory = path.join(config.cacheDir, 'article-images');
+      mermaidDirectory = path.join(config.cacheDir, 'mermaid-svgs');
       logger = config.logger;
     },
     buildStart() {
@@ -337,6 +347,9 @@ export function articlesPlugin({
         this.emitFile({ type: 'asset', fileName: pathname.slice(1), source });
       for (const file of watched) this.addWatchFile(file);
     },
+    async closeBundle() {
+      await closeMermaidRenderer();
+    },
     configureServer(server) {
       if (feed && !linksOnly)
         server.middlewares.use((req, res, next) => {
@@ -360,6 +373,7 @@ export function articlesPlugin({
       server.watcher.on('add', reload).on('change', reload).on('unlink', reload);
       server.httpServer?.once('close', () => {
         server.watcher.off('add', reload).off('change', reload).off('unlink', reload);
+        void closeMermaidRenderer();
       });
     },
   };

@@ -26,7 +26,7 @@ function placeOf(url, isPage) {
   // Filters in the query string do not make another page.
   if (isPage) return { name: names.pages, key: url.origin + url.pathname };
   if (url.pathname.startsWith('/assets/')) return { name: names.assets, key: url.href };
-  if (/^\/(fonts|images)\//.test(url.pathname) || url.pathname === '/favicon.svg')
+  if (/^\/(fonts|images|pagefind)\//.test(url.pathname) || url.pathname === '/favicon.svg')
     return { name: names.files, key: url.href };
 }
 

@@ -76,14 +76,13 @@ const Notes = memo(function Notes({
 export default function WikiHome() {
   const { query, setQuery } = useListingQuery();
   const deferredQuery = useDeferredValue(query);
-  const { index, pending, failed, retry } = useNoteSearch(deferredQuery);
+  const { groups, bodyOf, pending, failed, retry } = useNoteSearch(deferredQuery);
   const topics = useMemo(() => {
-    const groups = pending || failed ? index.groups : index.filter(deferredQuery);
     return noteTopics.flatMap((topic) => {
       const notes = groups.get(topic.id);
       return notes?.length ? [{ topic, notes }] : [];
     });
-  }, [index, deferredQuery, pending, failed]);
+  }, [groups]);
   const count = topics.reduce((total, { notes }) => total + notes.length, 0);
   const searching = !!deferredQuery.trim();
 
@@ -138,7 +137,7 @@ export default function WikiHome() {
           !failed &&
           topics.map(({ topic, notes }) => (
             <Part key={topic.id} id={topic.anchorId} title={topic.label}>
-              <Notes notes={notes} query={deferredQuery} bodyOf={index.bodyOf} onTag={setQuery} />
+              <Notes notes={notes} query={deferredQuery} bodyOf={bodyOf} onTag={setQuery} />
             </Part>
           ))}
       </div>

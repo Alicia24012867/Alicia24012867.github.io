@@ -79,7 +79,7 @@ test('mirrored day and night ink tokens stay aligned with global.css', () => {
   assert.equal(giscusNight['--color-canvas-default'], night['--page']);
   assert.equal(giscusNight['--color-border-default'], night['--line']);
 
-  const mermaid = read('src/content/reader/renderMermaid.ts');
+  const mermaid = read('scripts/content/mermaid.mjs');
   const mermaidDay = mermaid.match(/dayVariables\s*=\s*\{([^}]*)\}/)[1];
   const mermaidNight = mermaid.match(/nightVariables\s*=\s*\{([^}]*)\}/)[1];
   assert.match(mermaidDay, new RegExp(`textColor:\\s*'${day['--ink']}'`));
