@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Part from '../components/layout/Part';
 import {
-  curatedFor,
   dayKey,
   dayLabel,
   dayWikiUrl,
   formatYear,
   mergeEvents,
+  milestoneFor,
   onThisDayUrl,
   parseOnThisDay,
   readStoredEvents,
@@ -14,7 +14,8 @@ import {
 } from './history';
 
 const cacheKey = 'alicia-today-in-history';
-const maxItems = 3;
+/** One is enough to stop at; the page of the day has the others. */
+const maxItems = 1;
 
 function readCached(key: string): HistoryEvent[] | undefined {
   try {
@@ -28,7 +29,7 @@ function readCached(key: string): HistoryEvent[] | undefined {
 
 /**
  * Quiet “Today in history” band below recent writing on the homepage.
- * Shows curated milestones immediately when available and fetches Wikipedia’s curated
+ * Shows a curated milestone immediately when there is one and otherwise fetches Wikipedia’s curated
  * “On this day” feed lazily as the section approaches view so every day of the year has entries,
  * staying silent rather than showing an error if offline or unreachable.
  */
@@ -36,7 +37,7 @@ export default function TodayInHistory() {
   const today = useMemo(() => new Date(), []);
   const key = dayKey(today);
   const label = dayLabel(today);
-  const local = useMemo(() => curatedFor(today), [today]);
+  const local = useMemo(() => milestoneFor(today), [today]);
   const [items, setItems] = useState<HistoryEvent[]>(() => {
     const kept = readCached(key);
     return kept ? mergeEvents(local, kept, maxItems) : local;
@@ -90,18 +91,15 @@ export default function TodayInHistory() {
       <Part
         id="history"
         title="Today in history"
-        about={
-          <p className="history-date">
+        aside={
+          <a
+            href={dayWikiUrl(today)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${label}: read more on Wikipedia`}
+          >
             <time dateTime={key}>{label}</time>
-            <a
-              href={dayWikiUrl(today)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Read more about ${label} on Wikipedia`}
-            >
-              More <span aria-hidden="true">↗</span>
-            </a>
-          </p>
+          </a>
         }
       >
         <ol className="history-list">

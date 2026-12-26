@@ -50,14 +50,6 @@
 [data-passage='page'] .site-header {
   view-transition-name: site-header;
 }
-/* The dot under the name of the page slides to the next one's. */
-[data-passage='page'] .site-navigation a[aria-current='page']::after {
-  view-transition-name: here;
-}
-[data-passage='page']::view-transition-group(here) {
-  animation-duration: 0.5s;
-  animation-timing-function: cubic-bezier(0.4, 0.1, 0.2, 1);
-}
 /* The title of a document grows out of its line in the list, and goes back to it. */
 [data-passage='page'] [data-carried] {
   view-transition-name: title;

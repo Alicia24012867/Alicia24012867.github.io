@@ -15,9 +15,16 @@
   font-size: var(--text-sm);
 }
 
-/* The first page: what it is, and a search through all of it. */
+/* The first page: what it is, and a search through all of it, as wide as the column. */
+.wiki .page-head .article-search {
+  grid-area: 3 / 1 / auto / -1;
+  margin-top: 24px;
+}
+.wiki .page-head > div {
+  grid-column: 1 / -1;
+}
 .wiki .page-head .article-search input {
-  width: 200px;
+  flex: 1;
 }
 .wiki .page-head kbd {
   padding: 1px 8px;
@@ -54,7 +61,7 @@
   text-wrap: wrap;
 }
 
-/* A note: where it belongs, its contents to the left of the text, and the way to others. */
+/* A note: where it belongs, and the way to others. */
 .wiki-path {
   display: flex;
   flex-wrap: wrap;
@@ -70,11 +77,6 @@
 .wiki-path a:hover {
   color: var(--blue-strong);
 }
-@media (min-width: 1240.02px) {
-  .wiki .article-toc {
-    inset: 0 calc(100% + 52px) 0 auto;
-  }
-}
 .wiki-foot {
   display: grid;
   gap: 26px;
@@ -88,7 +90,8 @@
   text-underline-offset: 4px;
 }
 .wiki-others h2 {
-  font-size: var(--text-large);
+  color: inherit;
+  font: inherit;
 }
 .wiki-others ul {
   margin: 4px 0 0;
@@ -107,11 +110,7 @@
 }
 @media (max-width: 760px) {
   .wiki .page-head .article-search {
-    grid-area: 3 / 1 / auto / -1;
     margin-top: 18px;
-  }
-  .wiki .page-head .article-search input {
-    flex: 1;
   }
   .wiki .header-actions .article-search {
     display: none;

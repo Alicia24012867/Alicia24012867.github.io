@@ -1,7 +1,7 @@
 /* What is written, one under another. Space keeps them apart. */
 .entries {
   display: grid;
-  gap: 18px;
+  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -37,8 +37,7 @@
   color: var(--blue-strong);
 }
 .entry p {
-  max-width: 560px;
-  margin-top: 2px;
+  max-width: 600px;
   color: var(--muted);
   font-size: var(--text-base);
   line-height: 1.8;
@@ -60,7 +59,7 @@
 }
 @media (max-width: 600px) {
   .entries {
-    gap: 14px;
+    gap: 12px;
   }
   .entry {
     column-gap: 20px;

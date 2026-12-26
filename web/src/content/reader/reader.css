@@ -33,16 +33,10 @@
 .article-toc details[open] summary .icon {
   transform: rotate(-90deg);
 }
-/* Shown once reading has begun, beside the title of the contents. */
-.article-toc .toc-time-left {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 .article-toc ol {
   position: relative;
   max-height: max(96px, calc(100dvh - 300px));
-  margin: 8px 0 0;
+  margin: 0;
   padding: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -71,6 +65,16 @@
 .article-toc a:focus-visible {
   outline-offset: -2px;
 }
+/* In the margin the list says for itself what it is. */
+@media (min-width: 1240.02px) {
+  .article-toc summary {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 /* Elsewhere they are folded away above it, so that the text begins right there. */
 @media (max-width: 1240px) {
   .article-toc {
@@ -91,9 +95,6 @@
   .article-toc summary .icon {
     display: block;
     margin-left: auto;
-  }
-  .article-toc .toc-time-left + .icon {
-    margin-left: 0;
   }
   .article-toc ol {
     max-height: min(40dvh, 18rem);
@@ -687,37 +688,14 @@
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
-/* Photos whose shape is known lie in their squares as prints, each at a slight angle: as large
-   as they would be fitted into them (scripts/content/resize.mjs), but with a rim of their own.
-   One straightens as the pointer comes to it. */
+/* Photos whose shape is known are as large as fits into their squares (scripts/content/resize.mjs). */
 .article-body .article-gallery img[style*='--ratio'] {
-  --rim: 6px;
   --wide: calc(100cqw * min(1, var(--ratio)));
-  --tall: calc((var(--wide) - var(--rim) * 2) / (var(--ratio)) + var(--rim) * 2);
-  --above: calc((100cqw - var(--tall)) / 2);
+  --above: calc((100cqw - var(--wide) / (var(--ratio))) / 2);
   width: var(--wide);
   aspect-ratio: auto;
-  margin: var(--above) auto calc(var(--above) + 13px);
-  padding: var(--rim);
-  border-radius: 3px;
-  background: #fff;
-  box-shadow:
-    0 0 0 1px #2047750f,
-    0 2px 5px #20477517,
-    0 12px 26px #20477521;
-}
-[data-theme='night'] .article-body .article-gallery img[style*='--ratio'] {
-  background: #dbe6f3;
-  box-shadow: 0 12px 30px #0000005c;
-}
-.article-body .article-gallery figure:nth-child(3n + 1) img[style*='--ratio'] {
-  rotate: -1.5deg;
-}
-.article-body .article-gallery figure:nth-child(3n + 2) img[style*='--ratio'] {
-  rotate: 0.9deg;
-}
-.article-body .article-gallery figure:nth-child(3n) img[style*='--ratio'] {
-  rotate: -0.6deg;
+  margin: var(--above) auto calc(var(--above) + 10px);
+  background: none;
 }
 .article-body .article-gallery a:focus-visible {
   outline: none;
@@ -725,13 +703,6 @@
 .article-body .article-gallery a:focus-visible > img {
   outline: 2px solid var(--blue);
   outline-offset: 4px;
-}
-.article-body .article-gallery figure :hover > img[style*='--ratio'],
-.article-body .article-gallery figure :focus-visible > img[style*='--ratio'],
-.article-body .article-gallery figure > img[style*='--ratio']:hover,
-.article-body .article-gallery figure > img[style*='--ratio']:focus-visible {
-  rotate: 0deg;
-  scale: 1.035;
 }
 .article-body [data-photo] {
   cursor: zoom-in;
@@ -1375,33 +1346,10 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
      of the page still, while text above them in view still holds its place. */
   overflow-anchor: none;
 }
-.article-comments > p {
-  margin-block: 4px 24px;
-  color: var(--muted);
-  font-size: var(--text-base);
+.article-comments > h2 {
+  margin-bottom: 20px;
 }
-/* Reading progress: a line along the header's bottom edge. */
-.reading-progress {
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 2px;
-  pointer-events: none;
-}
-.reading-progress span {
-  position: absolute;
-  inset: 0;
-  border-radius: 0 2px 2px 0;
-  background: linear-gradient(90deg, #a9d4f7, var(--blue));
-  opacity: 0;
-  transform: translateX(-100%);
-  transition: opacity 0.3s;
-}
-[data-theme='night'] .reading-progress span {
-  background: linear-gradient(90deg, #35587d, var(--blue));
-}
-/* The way back to the top, once the reader is well into a document (ReadingProgress.tsx). Small
+/* The way back to the top, once the reader is well into a document (BackToTop.tsx). Small
    screens have room for it only on the way up. */
 .reading-top {
   position: fixed;
@@ -1763,7 +1711,6 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
 }
 @media print {
   .article-comments,
-  .reading-progress,
   .reading-top,
   .reader-popover,
   .quote-link,

@@ -1,5 +1,4 @@
 import { useRef, type ReactNode } from 'react';
-import Icon from '../components/Icon';
 import { comments } from '../config/comments';
 import { features } from '../config/features';
 import { useCommentWidget } from '../hooks/useCommentWidget';
@@ -96,7 +95,6 @@ function Waiting({
 }) {
   return (
     <div className="conversation-waits" role="status">
-      <Icon name="cloud" />
       <p>
         {failed
           ? `${what} couldn’t load.`

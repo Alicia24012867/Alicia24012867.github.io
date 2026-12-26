@@ -44,14 +44,13 @@ dialog.site-search.is-leaving {
 dialog.site-search.is-leaving::backdrop {
   animation: fades 0.17s ease-in forwards;
 }
-/* Words are looked for under a strip of sky. */
 .site-search-field {
   display: flex;
   flex: none;
   align-items: center;
   gap: 14px;
   padding: 0 14px 0 24px;
-  background: var(--sky);
+  border-bottom: 1px solid var(--line);
 }
 .site-search-field > .icon {
   flex: none;
@@ -165,18 +164,11 @@ dialog.site-search.is-leaving::backdrop {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Nothing but clouds. */
 .site-search-none {
   padding: 30px 16px;
   color: var(--muted);
   font-size: var(--text-sm);
   text-align: center;
-}
-.site-search-none h2 {
-  margin-bottom: 4px;
-  font-size: var(--text-large);
-}
-.site-search-none p {
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
@@ -196,32 +188,7 @@ dialog.site-search.is-leaving::backdrop {
   width: 15px;
   height: 15px;
 }
-.site-search-keys {
-  display: flex;
-  flex: none;
-  justify-content: flex-end;
-  gap: 16px;
-  margin: 0;
-  padding: 10px 22px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-.site-search-keys kbd {
-  display: inline-block;
-  min-width: 20px;
-  padding: 0 5px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--section);
-  font: inherit;
-  line-height: 18px;
-  text-align: center;
-}
 @media (hover: none) {
-  .site-search-keys {
-    display: none;
-  }
   .site-search-option a {
     padding-block: 10px;
   }
@@ -249,10 +216,6 @@ dialog.site-search.is-leaving::backdrop {
   /* Titles have the line to themselves and wrap rather than lose their ends. */
   .site-search-line {
     display: block;
-  }
-  /* The newest stay above the keyboard: a name and a date are enough. */
-  .is-latest .site-search-context {
-    display: none;
   }
   .site-search-title {
     display: -webkit-box;

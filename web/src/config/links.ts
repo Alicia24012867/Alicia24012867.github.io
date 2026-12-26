@@ -3,8 +3,6 @@ import { profile } from './profile.ts';
 export type HomepageLink = {
   name: string;
   url: string;
-  /** Optional image for the site's icon, such as an avatar; found automatically otherwise. */
-  icon?: string;
 };
 
 // Your own profiles and websites, at the foot of every page.
@@ -17,3 +15,16 @@ export const friendLinks: HomepageLink[] = [{ name: 'Hanalin', url: 'https://han
 /** Those that have a name and an address. */
 export const visibleLinks = (links: HomepageLink[]) =>
   links.filter((link) => link.name.trim() && link.url.trim());
+
+/** Where a link leads, as people write it: `example.com/about`. */
+export function linkAddress({ url }: HomepageLink) {
+  const address = url
+    .trim()
+    .replace(/^(?:https?:\/\/(?:www\.)?|mailto:)/i, '')
+    .replace(/\/$/, '');
+  try {
+    return decodeURI(address);
+  } catch {
+    return address;
+  }
+}

@@ -198,8 +198,11 @@ test('the layout the copies are sized for matches the article styles', () => {
   assert.equal(gutterAt(photoLayout.phoneWindow), photoLayout.phoneGutter);
   assert.notEqual(gutterAt(photoLayout.phoneWindow + 1), photoLayout.phoneGutter);
   // The column is the window less its gutters, up to a limit of its own.
-  const limit = /\bwidth: min\((\d+)px, 100% - var\(--gutter\) \* 2\);/;
-  assert.equal(pixels(rule(content, '.reading-page'), limit), column);
+  assert.match(
+    rule(content, '.reading-page'),
+    /\bwidth: min\(var\(--widest\), 100% - var\(--gutter\) \* 2\);/,
+  );
+  assert.equal(pixels(global, /\n  --widest: (\d+)px;/), column);
 });
 
 test('only JPEG and still PNG files get copies', async () => {

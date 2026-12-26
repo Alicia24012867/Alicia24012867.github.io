@@ -9,6 +9,7 @@ import {
   dayWikiUrl,
   formatYear,
   mergeEvents,
+  milestoneFor,
   onThisDayUrl,
   parseOnThisDay,
   pickEvents,
@@ -139,4 +140,14 @@ test('curatedHistory entries are well-formed and December 25 has three verified 
     }
   }
   assert.equal(curatedFor(new Date(2026, 11, 25)).length, 3);
+});
+
+test('a day with several milestones shows one of them, and the next one a year later', () => {
+  const day = (year) => new Date(year, 11, 25);
+  const all = curatedFor(day(2026));
+  const shown = all.map((_, index) => milestoneFor(day(2026 + index)));
+  assert.ok(shown.every((items) => items.length === 1));
+  assert.deepEqual(new Set(shown.map(([item]) => item.year)), new Set(all.map(({ year }) => year)));
+  for (let index = 0; index < 366; index++)
+    assert.ok(milestoneFor(new Date(2028, 0, 1 + index)).length <= 1);
 });

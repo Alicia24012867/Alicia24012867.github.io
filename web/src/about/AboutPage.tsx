@@ -5,7 +5,6 @@ import Contact from './Contact';
 import Education from './Education';
 import Explore from './Explore';
 import Portrait from './Portrait';
-import RightNow from './RightNow';
 import './about.css';
 
 export default function AboutPage() {
@@ -16,7 +15,6 @@ export default function AboutPage() {
       </PageHead>
       <Education />
       <Explore />
-      <RightNow />
       <Contact />
     </SiteLayout>
   );

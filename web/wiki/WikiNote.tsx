@@ -8,7 +8,7 @@ import ArticleToc from '../src/content/reader/ArticleToc';
 import FootnotePreview from '../src/content/reader/FootnotePreview';
 import LinkPreview, { type LinkPreviewSource } from '../src/content/reader/LinkPreview';
 import PhotoViewer from '../src/content/reader/PhotoViewer';
-import ReadingProgress from '../src/content/reader/ReadingProgress';
+import BackToTop from '../src/content/reader/BackToTop';
 import { useArticleReader } from '../src/content/reader/useArticleReader';
 import type { Article, ArticleSummary } from '../src/content/types';
 import { articleUrl } from '../src/content/urls';
@@ -54,7 +54,7 @@ export default function WikiNote({ article: note }: { article: Article }) {
   return (
     <NotePage note={note}>
       <div className="reading-layout">
-        <ArticleToc headings={note.headings} bodyRef={bodyRef} minutes={note.readingMinutes} />
+        <ArticleToc headings={note.headings} bodyRef={bodyRef} />
         <article
           ref={bodyRef}
           className="article-body"
@@ -79,7 +79,7 @@ export default function WikiNote({ article: note }: { article: Article }) {
         <FootnotePreview bodyRef={bodyRef} slug={note.slug} />
         <LinkPreview bodyRef={bodyRef} slug={note.slug} source={previews} />
         <PhotoViewer bodyRef={bodyRef} slug={note.slug} />
-        <ReadingProgress bodyRef={bodyRef} />
+        <BackToTop />
       </div>
     </NotePage>
   );

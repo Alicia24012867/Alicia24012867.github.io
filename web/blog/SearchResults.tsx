@@ -88,7 +88,8 @@ function Result({
   // A match in the text alone shows where it is; otherwise the summary says what it is.
   const named = matchesIn(entry.title, query).length || matchesIn(entry.description, query).length;
   const excerpt = named ? undefined : excerptOf(body, query, { before: 16, after: 100 });
-  const about = entry.description || (entry.locked ? `Locked ${one}` : '');
+  // Before anything is typed, a name and a day are enough.
+  const about = query && (entry.description || (entry.locked ? `Locked ${one}` : ''));
   return (
     <li
       id={id}
@@ -103,8 +104,7 @@ function Result({
             <Marked text={entry.title} query={query} />
           </span>
           <span className="site-search-where">
-            {section.label}
-            {dated && ` · ${fullDay(entry.date)}`}
+            {[query && section.label, dated && fullDay(entry.date)].filter(Boolean).join(' · ')}
           </span>
         </span>
         {excerpt ? (
@@ -225,7 +225,7 @@ export default function SearchResults({
       </p>
       {groups.length > 0 && (
         <div
-          className={`site-search-results${term ? '' : ' is-latest'}`}
+          className="site-search-results"
           id={`${id}-list`}
           role="listbox"
           aria-label={term ? 'Results' : 'Newest posts and notes'}
@@ -266,21 +266,11 @@ export default function SearchResults({
           })}
         </div>
       )}
-      {!term ? (
-        <p className="site-search-hint">
-          Find posts by their title, summary or tags, and notes by any of their words.
+      {term && !groups.length && (
+        <p className="site-search-none">
+          Nothing found for “{deferred.trim()}”. Try a shorter word, or look through{' '}
+          <a href={listingUrl('blog')}>all posts</a> or <a href={listingUrl('notes')}>all notes</a>.
         </p>
-      ) : (
-        !groups.length && (
-          <div className="site-search-none">
-            <h2>Only clouds here.</h2>
-            <p>
-              Nothing found for “{deferred.trim()}”. Try a shorter word, or look through{' '}
-              <a href={listingUrl('blog')}>all posts</a> or{' '}
-              <a href={listingUrl('notes')}>all notes</a>.
-            </p>
-          </div>
-        )
       )}
     </>
   );

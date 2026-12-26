@@ -23,7 +23,7 @@
 }
 /* Under one that is open, in the column of its text: who is reading it, and the way out. */
 .locked-reader {
-  width: min(700px, 100% - var(--gutter) * 2);
+  width: min(var(--widest), 100% - var(--gutter) * 2);
   margin: 0 auto 48px;
 }
 @media (max-width: 680px) {

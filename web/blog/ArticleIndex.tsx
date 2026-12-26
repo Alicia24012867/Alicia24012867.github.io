@@ -112,7 +112,6 @@ export default function ArticleIndex() {
       <div aria-live="polite">
         {!shelves.length ? (
           <div className="journal-empty">
-            <Icon name="cloud" />
             <h3>{hasQuery ? 'No posts found' : 'No posts yet'}</h3>
             <p>{hasQuery ? 'Try another keyword, or view all posts.' : 'Nothing here yet.'}</p>
             {hasQuery && (

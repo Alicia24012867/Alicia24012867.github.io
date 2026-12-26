@@ -386,3 +386,9 @@ export const curatedHistory: Readonly<Record<string, readonly HistoryEvent[]>> =
 export function curatedFor(date: Date): HistoryEvent[] {
   return [...(curatedHistory[dayKey(date)] ?? [])].sort((a, b) => b.year - a.year);
 }
+
+/** The one of the day's milestones that this year is shown: another year has the next one. */
+export function milestoneFor(date: Date): HistoryEvent[] {
+  const milestones = curatedFor(date);
+  return milestones.length ? [milestones[date.getFullYear() % milestones.length]] : [];
+}

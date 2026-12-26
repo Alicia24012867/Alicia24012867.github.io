@@ -1,51 +1,38 @@
 .part {
-  display: grid;
-  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
-  /* The title stands on the first line of what is beside it. */
-  align-items: baseline;
-  gap: 24px 72px;
-  padding-block: 46px;
+  padding-block: 30px;
   /* A jump here leaves the title a little below the header. */
-  scroll-margin-top: -22px;
+  scroll-margin-top: -2px;
 }
-.part > header > p {
-  max-width: 250px;
-  margin-top: 8px;
+/* Its name is quiet, for what it holds is what there is to read. Across from it, at the other edge, is
+   the way to more. */
+.part > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 16px;
   color: var(--muted);
   font-size: var(--text-sm);
-  text-wrap: pretty;
+  line-height: 1.7;
 }
-.part > header > .more-link {
-  margin-top: 14px;
+.part > header > h2 {
+  color: inherit;
+  font: inherit;
 }
-@media (max-width: 1000px) {
-  .part {
-    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
-    column-gap: 44px;
-  }
+.part > header > :not(h2) {
+  flex: none;
+  color: inherit;
+  font-size: inherit;
+}
+.part > header > a:hover {
+  color: var(--blue-strong);
 }
 @media (max-width: 760px) {
   .part {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-    padding-block: 34px;
-    scroll-margin-top: -8px;
+    padding-block: 24px;
+    scroll-margin-top: 0;
   }
-  /* The way on is across from the title. */
   .part > header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    column-gap: 24px;
-  }
-  .part > header > p {
-    flex-basis: 100%;
-    max-width: none;
-    margin-top: 4px;
-  }
-  .part > header > .more-link {
-    margin: 0;
-    font-size: var(--text-sm);
+    margin-bottom: 12px;
   }
 }

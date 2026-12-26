@@ -14,9 +14,9 @@
 
 /* A text has the middle of the page to itself, from its title to its last line. */
 .reading-page {
-  width: min(700px, 100% - var(--gutter) * 2);
+  width: min(var(--widest), 100% - var(--gutter) * 2);
   margin-inline: auto;
-  padding-block: calc(var(--header-height) + 62px) 48px;
+  padding-block: calc(var(--header-height) + 58px) 48px;
 }
 /* With nothing below it, what there is to say is in the middle of the screen. */
 .reading-page.is-alone {
@@ -30,7 +30,7 @@
   min-height: 100vh;
 }
 .reading-header {
-  margin-bottom: 52px;
+  margin-bottom: 48px;
 }
 .reading-header h1 {
   font-size: var(--title);

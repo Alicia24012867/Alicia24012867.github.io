@@ -5,7 +5,7 @@ export interface Bookmark {
   offset: number;
   /** How many blocks the article had; another count means it was edited since. */
   blocks: number;
-  /** Reading progress from 0 to 1, as the line under the header shows it. */
+  /** Reading progress from 0 to 1 (progress.ts). */
   progress: number;
   /** The section heading above that spot, if the reader was past the first one. */
   heading?: string;

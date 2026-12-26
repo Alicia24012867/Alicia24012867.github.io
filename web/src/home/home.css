@@ -271,31 +271,10 @@
   }
 }
 
-/* Today in history: aligned to the same editorial edge as recent writing above it. */
-.history-date {
-  display: inline-flex;
-  align-items: baseline;
-}
-.history-date > time::after {
-  content: '·';
-  margin-inline: 0.55em;
-  opacity: 0.6;
-}
-.history-date > a {
-  color: var(--sky-ink);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-  transition: color 0.2s;
-}
-.history-date > a:hover {
-  color: var(--blue-strong);
-  text-decoration-color: currentColor;
-}
+/* Today in history: set like the posts above it, in the letters of a text. */
 .history-list {
   display: grid;
-  gap: 18px;
+  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -332,9 +311,6 @@
   white-space: nowrap;
 }
 @media (max-width: 600px) {
-  .history-list {
-    gap: 14px;
-  }
   .history-item {
     column-gap: 20px;
   }

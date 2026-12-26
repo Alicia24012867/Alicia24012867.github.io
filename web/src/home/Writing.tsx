@@ -1,5 +1,4 @@
 import posts from 'virtual:articles/recent';
-import Icon from '../components/Icon';
 import Part from '../components/layout/Part';
 import { postDay } from '../content/day';
 import Entry from '../content/Entry';
@@ -13,11 +12,7 @@ export default function Writing() {
     <Part
       id="writing"
       title="Written along the way"
-      about={
-        <a className="more-link" href={listingUrl('blog')}>
-          All posts <Icon name="arrow" />
-        </a>
-      }
+      aside={<a href={listingUrl('blog')}>All posts</a>}
     >
       <ol className="entries">
         {posts.map(({ slug, title, date }) => (

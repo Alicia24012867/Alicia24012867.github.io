@@ -12,7 +12,7 @@ import ArticleTags from '../ArticleTags';
 import type { Collection } from '../urls';
 import PhotoViewer from './PhotoViewer';
 import QuoteLinks from './QuoteLinks';
-import ReadingProgress from './ReadingProgress';
+import BackToTop from './BackToTop';
 import { useArticleReader } from './useArticleReader';
 
 export default function ArticleBody({
@@ -40,7 +40,7 @@ export default function ArticleBody({
 
   return (
     <div className="reading-layout">
-      <ArticleToc headings={article.headings} bodyRef={bodyRef} minutes={article.readingMinutes} />
+      <ArticleToc headings={article.headings} bodyRef={bodyRef} />
       <ContinueReading bodyRef={bodyRef} article={article} />
       <article
         ref={bodyRef}
@@ -60,7 +60,7 @@ export default function ArticleBody({
       <PhotoViewer bodyRef={bodyRef} slug={article.slug} />
       <QuoteLinks bodyRef={bodyRef} article={article} eyebrow={eyebrow} />
       <ListenPlayer bodyRef={bodyRef} article={article} />
-      <ReadingProgress bodyRef={bodyRef} />
+      <BackToTop />
     </div>
   );
 }

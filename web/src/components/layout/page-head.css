@@ -3,7 +3,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 48px;
-  padding-block: calc(var(--header-height) + 62px) 34px;
+  padding-block: calc(var(--header-height) + 58px) 26px;
 }
 .page-head h1 {
   color: var(--heading);
@@ -13,8 +13,8 @@
   color: #88b8df;
 }
 .page-head p {
-  max-width: 520px;
-  margin-top: 12px;
+  max-width: 480px;
+  margin-top: 10px;
   color: var(--muted);
   font-size: var(--text-base);
   line-height: 1.9;

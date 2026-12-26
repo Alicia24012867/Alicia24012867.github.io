@@ -2,31 +2,25 @@ import type { ReactNode } from 'react';
 import './part.css';
 
 /**
- * A part of a page. Its title is at the left with a few words on it, and beside them is what it
- * holds, so that all the pages are read along the same two lines.
+ * A part of a page: its name in small letters, across from it a word more where there is one, and
+ * under both what it holds.
  */
 export default function Part({
   id,
   title,
-  about,
-  className = '',
+  aside,
   children,
 }: {
   id: string;
   title: string;
-  about?: ReactNode;
-  className?: string;
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section
-      className={`part page-width ${className}`.trimEnd()}
-      id={id}
-      aria-labelledby={`${id}-title`}
-    >
+    <section className="part page-width" id={id} aria-labelledby={`${id}-title`}>
       <header>
         <h2 id={`${id}-title`}>{title}</h2>
-        {about}
+        {aside}
       </header>
       {children}
     </section>

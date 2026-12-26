@@ -6,7 +6,7 @@ export const interests = [
   {
     id: 'hpc',
     name: 'High-performance computing',
-    description: 'How algorithms meet hardware — parallelism, memory movement, and GPU execution.',
+    description: 'How algorithms meet hardware: parallelism, memory, and GPUs.',
     detail:
       'GPU programming and parallel workloads: memory hierarchy, concurrency, and mapping numerical work cleanly onto hardware.',
     links: [
@@ -20,8 +20,7 @@ export const interests = [
   {
     id: 'science',
     name: 'Scientific computing',
-    description:
-      'Turning physical equations into stable, accurate simulations, from circuit solvers up.',
+    description: 'Turning physical equations into stable, accurate simulations.',
     detail:
       'How mathematical models become working solvers — numerical stability, time-stepping, accuracy, and computational cost.',
     links: [
@@ -32,8 +31,7 @@ export const interests = [
   {
     id: 'ml',
     name: 'Machine learning',
-    description:
-      'The systems and compute behind modern models, and how they meet parallel hardware.',
+    description: 'The systems and the compute behind modern models.',
     detail:
       'ML systems and AI infrastructure: the compute kernels, data flow, and runtime beneath a model, bridged with high-performance computing.',
     links: [

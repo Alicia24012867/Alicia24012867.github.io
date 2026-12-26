@@ -202,17 +202,6 @@ function SearchDialog({ leaving, onClose }: { leaving: boolean; onClose: () => v
           </Suspense>
         </ResultsBoundary>
       </div>
-      <p className="site-search-keys" aria-hidden="true">
-        <span>
-          <kbd>↑</kbd> <kbd>↓</kbd> to choose
-        </span>
-        <span>
-          <kbd>↵</kbd> to open
-        </span>
-        <span>
-          <kbd>esc</kbd> to close
-        </span>
-      </p>
     </dialog>,
     document.body,
   );

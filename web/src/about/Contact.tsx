@@ -21,18 +21,15 @@ export default function Contact() {
 
   return (
     <Part id="contact" title="Say hello">
-      <div className="about-words">
-        <p>Questions, ideas, or a brief hello — my inbox is open.</p>
-        <p className="about-mail">
-          <a href={`mailto:${profile.email}`}>{profile.email}</a>
-          <button type="button" aria-label="Copy email address" onClick={copyEmail}>
-            {copied === undefined ? 'Copy' : copied ? 'Copied' : 'Couldn’t copy'}
-          </button>
-        </p>
-        <span className="visually-hidden" role="status">
-          {copied !== undefined && (copied ? 'Email address copied' : 'The address wasn’t copied')}
-        </span>
-      </div>
+      <p className="about-mail">
+        <a href={`mailto:${profile.email}`}>{profile.email}</a>
+        <button type="button" aria-label="Copy email address" onClick={copyEmail}>
+          {copied === undefined ? 'Copy' : copied ? 'Copied' : 'Couldn’t copy'}
+        </button>
+      </p>
+      <span className="visually-hidden" role="status">
+        {copied !== undefined && (copied ? 'Email address copied' : 'The address wasn’t copied')}
+      </span>
     </Part>
   );
 }

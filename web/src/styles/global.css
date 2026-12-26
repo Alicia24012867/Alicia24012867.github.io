@@ -15,12 +15,13 @@
   /* The title of one thing among others. */
   --text-large: 1.25rem;
   /* The title of a page, and of a text. */
-  --title: clamp(31px, 3.3vw, 44px);
+  --title: clamp(30px, 3vw, 40px);
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 16px;
   --radius-xl: 20px;
-  --widest: 960px;
+  /* The one column that everything is written in, as wide as a text is well read. */
+  --widest: 700px;
   --gutter: 48px;
   --header-height: 82px;
   --control-height: 44px;
@@ -56,13 +57,10 @@
   --section: #f7faff;
   --surface: #fff;
   --header: rgba(255, 255, 255, 0.93);
-  /* The first pink and the haze at the edges of a wide sky. */
-  --dawn: #fdedf4;
+  /* The haze at the edges of a wide sky. */
   --mist: #e7f3ff;
-  /* The sky over a page, blushing in its far corner. */
-  --sky:
-    radial-gradient(52% 120% at 94% 0%, var(--dawn), transparent),
-    linear-gradient(115deg, #f4faff, #e6f2ff 65%, #dcecfd);
+  /* The sky over a page: one even, pale blue. */
+  --sky: #edf6ff;
   /* Clouds behind the nearest, which have the colour of the page. */
   --far-cloud: #ffffff94;
   /* Over the page while a box above it has the floor. */
@@ -275,9 +273,8 @@ picture {
   position: absolute;
   inset: 0 0 auto;
   z-index: -1;
-  height: 430px;
-  background: var(--sky);
-  mask-image: linear-gradient(#000, #000a 34%, #0000);
+  height: 360px;
+  background: linear-gradient(var(--sky), transparent);
 }
 /* A way on, in words. */
 .more-link {
@@ -302,8 +299,8 @@ picture {
 .more-link:hover .icon {
   translate: 3px 0;
 }
-/* The one column of every page: its header, all it holds and its last lines keep to the same two
-   edges. */
+/* The one column of every page: its header, all it holds, a text and its last lines keep to the
+   same two edges. */
 .page-width,
 .header-inner {
   width: min(var(--widest), calc(100% - var(--gutter) * 2));
@@ -433,13 +430,6 @@ h3,
   font-size: inherit;
   pointer-events: auto;
 }
-.conversation-waits .icon {
-  width: 38px;
-  height: 38px;
-  color: #8bb7da;
-  stroke-width: 0.9;
-  animation: bobs 3s ease-in-out infinite;
-}
 .site-footer {
   position: relative;
   display: flex;
@@ -475,11 +465,8 @@ h3,
   --section: #14233d;
   --surface: #1a2b49;
   --header: #111e33ec;
-  --dawn: #2a2a54;
   --mist: #173158;
-  --sky:
-    radial-gradient(52% 120% at 94% 0%, #382f66, transparent),
-    linear-gradient(115deg, #15264b, #1d3866);
+  --sky: #1a2f55;
   --far-cloud: #33508666;
   --veil: #050c1899;
   --flower: radial-gradient(circle, #fff1cf 17%, #a994ee 19%, #cdbff8 70%);

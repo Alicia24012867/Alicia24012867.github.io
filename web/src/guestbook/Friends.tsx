@@ -1,54 +1,24 @@
-import { useState } from 'react';
-import Icon from '../components/Icon';
+import '../content/entry.css';
 import Part from '../components/layout/Part';
-import { friendLinks, visibleLinks } from '../config/links';
-import { linkAddress, linkIcon, type LinkIcon } from './linkIcon';
+import { friendLinks, linkAddress, visibleLinks } from '../config/links';
 
 // The configuration is static, so empty entries are dropped once.
-const friends = visibleLinks(friendLinks).map((link) => ({
-  ...link,
-  icon: linkIcon(link),
-  address: linkAddress(link),
-}));
+const friends = visibleLinks(friendLinks);
 
-/** The linked website's own icon, or a globe when its image cannot be loaded. */
-function SiteIcon({ icon }: { icon: LinkIcon }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <span className="friend-icon">
-      {'image' in icon && !failed ? (
-        <img
-          src={icon.image}
-          alt=""
-          width="27"
-          height="27"
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <Icon name={'name' in icon ? icon.name : 'globe'} />
-      )}
-    </span>
-  );
-}
-
-/** Friends’ websites. */
+/** Friends’ websites, a line for each. */
 export default function Friends() {
   if (!friends.length) return null;
   return (
     <Part id="friends" title="Friends">
-      <ul className="friends">
+      <ul className="entries">
         {friends.map((friend) => (
-          <li key={friend.url}>
-            <a href={friend.url.trim()} target="_blank" rel="noopener noreferrer">
-              <SiteIcon icon={friend.icon} />
-              <span className="friend-words">
-                <strong>{friend.name}</strong>
-                <small>{friend.address}</small>
-              </span>
-            </a>
+          <li className="entry" key={friend.url}>
+            <h3>
+              <a href={friend.url.trim()} target="_blank" rel="noopener noreferrer">
+                {friend.name}
+              </a>
+            </h3>
+            <p className="entry-day">{linkAddress(friend)}</p>
           </li>
         ))}
       </ul>

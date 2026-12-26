@@ -14,7 +14,6 @@ export default function ArticleComments({
   return (
     <section id="comments" className="article-comments" aria-labelledby="comments-title">
       <h2 id="comments-title">Leave a thought</h2>
-      <p>Questions, ideas, or a little hello.</p>
       <Conversation
         what="Comments"
         opening="Loading comments…"
