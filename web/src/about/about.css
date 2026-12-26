@@ -5,7 +5,7 @@
   justify-content: space-between;
   gap: 2px 18px;
   font-size: var(--text-base);
-  line-height: 1.9;
+  line-height: 1.7;
 }
 .about-mail > * {
   padding: 0;

@@ -8,12 +8,12 @@
     'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: 'Playfair Display', 'STXingkai', 'Xingkai SC', '华文行楷', serif;
   --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-  --text-xs: 0.75rem;
-  --text-sm: 0.8125rem;
-  --text-base: 0.9375rem;
-  --text-reading: 1.0625rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-reading: 1.125rem;
   /* The title of one thing among others. */
-  --text-large: 1.25rem;
+  --text-large: 1.3125rem;
   /* The title of a page, and of a text. */
   --title: clamp(30px, 3vw, 40px);
   --radius-sm: 4px;
@@ -51,7 +51,7 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   --page: #fff;
-  --ink: #34475f;
+  --ink: #293b52;
   --heading: #203b58;
   --muted: #566c83;
   --blue: #3688d8;
@@ -478,7 +478,7 @@ h3,
 [data-theme='night'] {
   color-scheme: dark;
   --page: #111e33;
-  --ink: #b8cee2;
+  --ink: #c6d7e8;
   --heading: #dceafa;
   --muted: #93abc2;
   --blue: #8ebff0;
@@ -518,6 +518,8 @@ h3,
 }
 @media (max-width: 600px) {
   :root {
+    --text-reading: 1.0625rem;
+    --text-large: 1.25rem;
     --gutter: 20px;
     --header-height: 65px;
   }

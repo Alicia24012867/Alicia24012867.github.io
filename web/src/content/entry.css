@@ -8,7 +8,7 @@
 }
 /* Those with a line under the title stand further apart than the two. */
 .entries:has(> .entry > p:not(.entry-day)) {
-  gap: 24px;
+  gap: 26px;
 }
 /* The title and the day stand on one line, and all else is under the title. */
 .entry {
@@ -24,7 +24,7 @@
 .entry h3 {
   grid-column: 1;
   color: var(--heading);
-  font: italic 400 var(--text-large) / 1.6 var(--font-display);
+  font: italic 400 var(--text-large) / 1.5 var(--font-display);
   overflow-wrap: anywhere;
 }
 .entry h3 a {
@@ -41,10 +41,10 @@
   color: var(--blue-strong);
 }
 .entry p {
-  max-width: 600px;
   color: var(--muted);
+  margin-top: 2px;
   font-size: var(--text-base);
-  line-height: 1.8;
+  line-height: 1.65;
   text-wrap: pretty;
 }
 /* At the edge by itself: where it fills its column, Safari leaves that as wide as it was before the
@@ -66,6 +66,9 @@
     gap: 12px;
   }
   .entry {
-    column-gap: 20px;
+    column-gap: 12px;
+  }
+  .entry .entry-day {
+    font-size: var(--text-xs);
   }
 }

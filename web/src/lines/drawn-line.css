@@ -101,6 +101,10 @@
   .drawn-line blockquote {
     font-size: 21px;
   }
+  .drawn-line figcaption {
+    font-size: var(--text-xs);
+    letter-spacing: 0;
+  }
 }
 @media print {
   .drawn-another {

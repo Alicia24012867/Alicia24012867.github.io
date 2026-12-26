@@ -127,12 +127,12 @@
   text-wrap: balance;
 }
 .hero-about {
-  max-width: 430px;
+  max-width: 450px;
   margin-top: 10px;
   text-wrap: balance;
   color: var(--muted);
   font-size: var(--text-base);
-  line-height: 1.8;
+  line-height: 1.7;
 }
 [data-theme='night'] .hero {
   background: #14234a;
@@ -288,7 +288,7 @@
   column-gap: 32px;
   color: var(--ink);
   font-size: var(--text-base);
-  line-height: 1.8;
+  line-height: 1.7;
   text-wrap: pretty;
 }
 .history-item > a {

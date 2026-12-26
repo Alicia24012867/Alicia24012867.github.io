@@ -135,14 +135,19 @@
   color: var(--ink);
   font-family: var(--font-reading, var(--font-body));
   font-size: calc(var(--text-reading) * var(--reading-scale, 1));
-  line-height: calc(1.9 + var(--reading-leading, 0));
+  line-height: calc(var(--leading) + var(--reading-leading, 0));
   overflow-wrap: anywhere;
+  /* Chinese fills its lines evenly, and wants more room between them. */
+  --leading: 1.7;
+}
+.article-body:lang(zh) {
+  --leading: 1.85;
 }
 .article-body > :first-child {
   margin-top: 0;
 }
 .article-body p {
-  margin-block: calc(17px * var(--reading-scale, 1));
+  margin-block: calc(22px * var(--reading-scale, 1));
 }
 .article-body h2,
 .article-body h3,
@@ -152,15 +157,15 @@
   font-family: var(--font-display);
   font-style: italic;
   color: var(--heading);
-  line-height: 1.65;
+  line-height: 1.4;
   font-weight: 400;
   scroll-margin-top: 16px;
   text-wrap: balance;
 }
 .article-body h2 {
   position: relative;
-  font-size: calc(25px * var(--reading-scale, 1));
-  margin: 54px 0 16px;
+  font-size: calc(28px * var(--reading-scale, 1));
+  margin: 60px 0 16px;
 }
 /* A section or a footnote lights up for a moment as a link leads to it. */
 @keyframes is-found {
@@ -183,17 +188,17 @@
   animation: is-lit 2.8s ease-out;
 }
 .article-body h3 {
-  font-size: calc(20px * var(--reading-scale, 1));
-  margin: 29px 0 14px;
+  font-size: calc(22px * var(--reading-scale, 1));
+  margin: 40px 0 12px;
 }
 .article-body h4 {
-  font-size: calc(17px * var(--reading-scale, 1));
-  margin: 23px 0 12px;
+  font-size: calc(18px * var(--reading-scale, 1));
+  margin: 32px 0 10px;
 }
 .article-body h5,
 .article-body h6 {
-  font-size: calc(15px * var(--reading-scale, 1));
-  margin: 23px 0 12px;
+  font-size: calc(16px * var(--reading-scale, 1));
+  margin: 32px 0 10px;
 }
 /* A quiet "#" after a heading; its negative end margin never moves the heading's lines. */
 .article-body .heading-link {
@@ -260,11 +265,11 @@
 .article-body ul,
 .article-body ol {
   padding-left: 25px;
-  margin-block: calc(17px * var(--reading-scale, 1));
+  margin-block: calc(22px * var(--reading-scale, 1));
 }
 .article-body li {
   padding-left: 4px;
-  margin-block: calc(7px * var(--reading-scale, 1));
+  margin-block: calc(8px * var(--reading-scale, 1));
 }
 .article-body li::marker {
   color: #7a9dbc;
@@ -274,7 +279,7 @@
   margin-block: 7px;
 }
 .article-body li > p {
-  margin-block: calc(7px * var(--reading-scale, 1));
+  margin-block: calc(8px * var(--reading-scale, 1));
 }
 .article-body input[type='checkbox'] {
   appearance: none;
@@ -345,8 +350,8 @@
   border-radius: var(--radius-lg);
   margin-block: 25px;
   padding: 0 var(--side) 22px;
-  line-height: 1.8;
-  font-size: calc(var(--text-base) * var(--reading-scale, 1));
+  line-height: 1.7;
+  font-size: calc(15px * var(--reading-scale, 1));
   tab-size: 4;
   overflow-wrap: normal;
 }
@@ -498,7 +503,7 @@
   font-family: var(--font-body);
 }
 .article-body figure[data-figure='timestep-control']:not(.is-ready) {
-  min-height: 752px;
+  min-height: 803px;
 }
 .article-body figure[data-figure]::before {
   content: 'INTERACTIVE';
@@ -590,7 +595,7 @@
   width: 100%;
   border-collapse: collapse;
   font-size: calc(var(--text-base) * var(--reading-scale, 1));
-  line-height: 1.8;
+  line-height: 1.6;
 }
 .article-body th,
 .article-body td {
@@ -694,7 +699,8 @@
   --wide: calc(100cqw * min(1, var(--ratio)));
   --above: calc((100cqw - var(--wide) / (var(--ratio))) / 2);
   width: var(--wide);
-  aspect-ratio: auto;
+  /* Their places are kept before they are there. */
+  aspect-ratio: auto var(--ratio);
   margin: var(--above) auto calc(var(--above) + 10px);
   background: none;
 }
@@ -1746,14 +1752,14 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
 }
 @media (max-width: 600px) {
   .article-body figure[data-figure='timestep-control']:not(.is-ready) {
-    min-height: 1010px;
+    min-height: 1058px;
   }
   .article-body h2 {
-    font-size: calc(22px * var(--reading-scale, 1));
-    margin-top: 36px;
+    font-size: calc(24px * var(--reading-scale, 1));
+    margin-top: 44px;
   }
   .article-body h3 {
-    font-size: calc(18px * var(--reading-scale, 1));
+    font-size: calc(20px * var(--reading-scale, 1));
   }
   .article-body pre {
     --side: 17px;

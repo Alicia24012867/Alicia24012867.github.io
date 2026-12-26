@@ -447,10 +447,11 @@
   }
   .star-up > * {
     flex-shrink: 0;
-  }
-  .star-up > * {
     color: var(--heading);
     text-shadow: var(--halo);
+  }
+  .star-up > :is(span, button) {
+    font-size: var(--text-xs);
   }
   .star-tools {
     top: calc(var(--horizon) + 24px);
