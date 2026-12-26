@@ -21,8 +21,8 @@
   --radius-lg: 16px;
   --radius-xl: 20px;
   /* The page is as wide as a text is well read, and where the window has room, a narrow column is
-     beside that for small words: the names of parts, the contents of a text. --names is how far that
-     column moves what is written to the right. */
+     beside that for small words: the names of parts, the facts about a text and its contents. All
+     that is there to read, from the title on, has one edge; --names is how far to the right. */
   --text: 700px;
   --widest: var(--text);
   --names: 0px;
@@ -402,6 +402,17 @@ h3,
   }
   .has-name > :first-child {
     grid-area: 1 / 1 / span 4;
+  }
+  /* So do the facts about a text, and a portrait, beside a title. */
+  .has-facts {
+    display: grid;
+    grid-template-columns: calc(var(--names) - 40px) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    column-gap: 40px;
+  }
+  .has-facts > * {
+    grid-column: 2;
   }
 }
 @media (min-width: 1680px) {

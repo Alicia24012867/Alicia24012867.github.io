@@ -12,7 +12,7 @@ export default function PageHead({
   beside?: ReactNode;
 }) {
   return (
-    <header className="page-head page-width">
+    <header className="page-head has-facts page-width">
       <div>
         <h1>
           {title}

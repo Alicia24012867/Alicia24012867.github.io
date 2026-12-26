@@ -108,6 +108,12 @@
         margin-top: 12px;
         text-wrap: balance;
       }
+      /* All that is there to read has one edge, as on the other pages. */
+      @media (min-width: 1056px) {
+        main > :not(section) {
+          margin-left: 260px;
+        }
+      }
       a {
         color: var(--heading);
         text-decoration: none;

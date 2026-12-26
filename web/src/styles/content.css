@@ -12,7 +12,6 @@
   transform: rotate(180deg);
 }
 
-/* A text has the middle of the page to itself, from its title to its last line. */
 .reading-page {
   width: min(var(--widest), 100% - var(--gutter) * 2);
   margin-inline: auto;
@@ -37,6 +36,24 @@
 }
 .reading-header .article-meta {
   margin-top: 18px;
+}
+/* Where there is room, the facts stand beside the title, a line for each. */
+@media (min-width: 1056px) {
+  .reading-header > .article-meta {
+    grid-area: 1 / 1 / span 3;
+    display: grid;
+    justify-items: start;
+    row-gap: 2px;
+    /* The first of them stands on the line of the title. */
+    margin: 20px 0 0;
+    clip-path: none;
+  }
+  .reading-header > .article-meta > * {
+    padding-inline-start: 0;
+  }
+  .reading-header > .article-meta > *::before {
+    display: none;
+  }
 }
 @media (max-width: 760px) {
   .reading-page {
@@ -200,6 +217,7 @@
 /* Where there is nothing to show, or not yet: said where the text would begin. */
 .journal-empty {
   padding-block: 30px;
+  padding-left: var(--names);
 }
 .journal-empty h1 {
   color: var(--heading);

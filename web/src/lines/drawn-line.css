@@ -19,7 +19,7 @@
   font-size: var(--text-large);
 }
 /* Chinese verses are set in a regular script, each with a small font of its own (kai.ts). */
-.drawn-line :lang(zh),
+.drawn-line blockquote:lang(zh),
 .drawn-line :lang(zh) cite {
   font-family: 'Fandol Kai', 'Kaiti SC', STKaiti, KaiTi, STXingkai, serif;
   font-style: normal;

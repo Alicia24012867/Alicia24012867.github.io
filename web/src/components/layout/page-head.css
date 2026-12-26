@@ -1,9 +1,13 @@
 .page-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 48px;
   padding-block: calc(var(--header-height) + 58px) 26px;
+}
+@media (max-width: 1055.98px) {
+  .page-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 48px;
+  }
 }
 .page-head h1 {
   color: var(--heading);
@@ -28,6 +32,11 @@
 }
 .page-head p > a:hover {
   text-decoration-color: currentColor;
+}
+@media (min-width: 1056px) {
+  .page-head > .portrait {
+    grid-area: 1 / 1;
+  }
 }
 @media (max-width: 760px) {
   .page-head {

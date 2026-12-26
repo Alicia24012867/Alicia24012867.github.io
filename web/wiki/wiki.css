@@ -17,11 +17,13 @@
 
 /* The first page: what it is, and a search through all of it, as wide as the column. */
 .wiki .page-head .article-search {
-  grid-area: 3 / 1 / auto / -1;
+  grid-row: 3;
   margin-top: 24px;
 }
-.wiki .page-head > div {
-  grid-column: 1 / -1;
+@media (max-width: 1055.98px) {
+  .wiki .page-head > * {
+    grid-column: 1 / -1;
+  }
 }
 .wiki .page-head .article-search input {
   flex: 1;
@@ -47,7 +49,7 @@
 
 /* Its contents, topic by topic. */
 .wiki-found {
-  padding-top: 14px;
+  padding: 14px 0 0 var(--names);
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -61,22 +63,7 @@
   text-wrap: wrap;
 }
 
-/* A note: where it belongs, and the way to others. */
-.wiki-path {
-  display: flex;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.wiki-path a + a::before {
-  content: '/';
-  margin-inline: 10px;
-  opacity: 0.5;
-}
-.wiki-path a:hover {
-  color: var(--blue-strong);
-}
+/* Under a note: the way to others. */
 .wiki-foot {
   display: grid;
   gap: 26px;

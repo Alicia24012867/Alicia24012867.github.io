@@ -16,7 +16,7 @@ export default function ArticleHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="reading-header">
+    <header className="reading-header has-facts">
       <h1 className="article-title" lang={textLanguage(article.title)}>
         {tied(article.title)}
       </h1>

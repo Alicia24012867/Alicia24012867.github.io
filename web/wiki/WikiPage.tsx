@@ -17,7 +17,7 @@ const Updated = ({ note }: { note: ArticleSummary }) => (
   </span>
 );
 
-/** A note's page: where it belongs, its title and what it is about, over what there is of it. */
+/** A note's page: its title, what it is about and where it belongs, over what there is of it. */
 export function NotePage({
   note,
   loading,
@@ -32,13 +32,7 @@ export function NotePage({
     <ReadingPage
       loading={loading}
       heading={
-        <header className="reading-header">
-          <nav className="wiki-path" aria-label="Where this note belongs">
-            <a href={listingUrl('notes')}>Wiki</a>
-            <a href={listingUrl('notes') + (topic?.href ?? '')}>
-              {noteSections.byId(note.section).label}
-            </a>
-          </nav>
+        <header className="reading-header has-facts">
           <h1 className="article-title" lang={textLanguage(note.title)}>
             {tied(note.title)}
           </h1>
@@ -46,6 +40,11 @@ export function NotePage({
             {note.description}
           </p>
           <div className="article-meta">
+            <span>
+              <a href={listingUrl('notes') + (topic?.href ?? '')}>
+                {noteSections.byId(note.section).label}
+              </a>
+            </span>
             <Updated note={note} />
             <span>{note.readingMinutes} min read</span>
             {!note.locked && (
