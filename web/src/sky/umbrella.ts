@@ -37,10 +37,13 @@ export function hold(far?: number) {
 }
 
 /** The umbrella as it stands over a canvas that lies on the picture, for what falls on it. */
-export function umbrellaOver(canvas: HTMLElement): Umbrella | undefined {
-  const picture = canvas.parentElement?.querySelector<HTMLImageElement>('.painting img');
-  if (!picture) return;
-  const { scale, left, top } = asPainted(picture);
+export function umbrellaOver(
+  canvas: HTMLElement,
+  picture = canvas.parentElement?.querySelector<HTMLImageElement>('.painting img'),
+  painted = picture ? asPainted(picture) : undefined,
+): Umbrella | undefined {
+  if (!picture || !painted) return;
+  const { scale, left, top } = painted;
   // The picture begins below the top of its sky, and sinks a little as the page is scrolled.
   const down = picture.getBoundingClientRect().top - canvas.getBoundingClientRect().top;
   const place = ([x, y]: readonly [number, number]) => ({

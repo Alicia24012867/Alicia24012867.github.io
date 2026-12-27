@@ -12,7 +12,7 @@ import { buildArticleCatalog } from './content/catalog.mjs';
 import { contentRoot, webRoot } from './content/paths.mjs';
 import { plainText } from './content/text.mjs';
 import { privateName, readPrivate } from './content/private.mjs';
-import { openingMarkup, pageScripts } from './opening.mjs';
+import { filesOnHover, openingMarkup, pageScripts } from './opening.mjs';
 import { siteCard, skyCard } from './share/spec.mjs';
 import { jpegSize } from './share/jpeg.mjs';
 
@@ -200,6 +200,7 @@ function verifySite({ name, root, pages, files = [], feeds }) {
     if (!redirect) {
       checkAssets(rel, html);
       assert.doesNotMatch(html, /__ALICIA_ARTICLE_ASSET_/);
+      assert.equal(filesOnHover(html), html, `${rel} would fetch a linked file ahead`);
       if (name === 'home') assert.ok(html.includes('data-opening'), `${rel} has no opening`);
       else assert.doesNotMatch(html, /data-opening|class="opening"/);
       if (!rel.startsWith('admin/')) assert.equal(sheets.length, 1, rel);

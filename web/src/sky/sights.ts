@@ -1,9 +1,9 @@
-import { drawSparkle } from '../components/petals/paint';
+import { sparkleOf } from '../components/petals/paint';
 import type { Air } from './falling';
 import type { Spell } from './weather';
 
 const circle = Math.PI * 2;
-const { sin, cos, random } = Math;
+const { sin, cos, random, exp } = Math;
 
 /** A light of its own size, drawn once: a firefly is only its glow. */
 function glow(colour: string, heart: string) {
@@ -28,6 +28,12 @@ function bolt([x1, y1]: Point, [x2, y2]: Point, bends: number): Point[] {
   return [...bolt([x1, y1], middle, bends / 2), ...bolt(middle, [x2, y2], bends / 2)];
 }
 
+const glitterDay = ['#5b9be0', '#e09ac0', '#6bb2ea'] as const;
+const auroraBands = [
+  [0, 0.11, 0.62],
+  [1, -0.08, 0.86],
+] as const;
+
 /** What else there may be in a sky (config/weather.ts): it fades in, and out again. */
 export function sights() {
   const shown = { lightning: 0, fireflies: 0, glitter: 0, aurora: 0 };
@@ -36,6 +42,7 @@ export function sights() {
   const flies = Array.from({ length: 26 }, () => Array.from({ length: 6 }, random));
   let light: HTMLCanvasElement | undefined;
   let silk: CanvasRenderingContext2D | undefined;
+  let silkSheet: ImageData | undefined;
 
   const draws = {
     /** One flash in a long while, that lights up the clouds round it twice, softly. */
@@ -80,81 +87,110 @@ export function sights() {
     fireflies({ paint, width, height, night }: Air, strength: number, _: number, time: number) {
       light ??= glow('#ffd86b', '#fffbe0');
       const many = Math.round(flies.length * Math.min(1, 0.4 + width / 2200));
-      for (const [a, b, c, d, e, f] of flies.slice(0, many) as [
-        number,
-        number,
-        number,
-        number,
-        number,
-        number,
-      ][]) {
+      const scale = night ? 1 : 0.9;
+      for (let i = 0; i < many; i++) {
+        const fly = flies[i]!;
+        const a = fly[0]!;
+        const b = fly[1]!;
+        const c = fly[2]!;
+        const d = fly[3]!;
+        const e = fly[4]!;
+        const f = fly[5]!;
         // Each wanders about a place of its own, and shines in its own time.
         const x =
           width * a + 46 * sin(time * (0.2 + c * 0.25) + d * circle) + 18 * sin(time * 0.9 * e);
         const y = height * (0.42 + 0.52 * b) + 30 * cos(time * (0.23 + d * 0.2) + e * circle);
         const beat = Math.max(0, sin(time * (0.7 + f * 0.6) + a * circle)) ** 1.6;
-        const size = (17 + 15 * c) * (night ? 1 : 0.9);
+        const size = (17 + 15 * c) * scale;
         paint.globalAlpha = strength * (0.06 + 0.94 * beat);
         paint.drawImage(light, x - size, y - size, size * 2, size * 2);
       }
     },
     /** Ice so fine that it only shows where it catches the light. */
-    glitter(
-      { paint, width, height, scale, night }: Air,
-      strength: number,
-      _: number,
-      time: number,
-    ) {
-      for (let i = 0; i < 70 * Math.min(1, 0.35 + width / 2200); i++) {
-        const [a, b, c] = [(i * 0.618034) % 1, (i * 0.754878) % 1, (i * 0.56984) % 1];
+    glitter({ paint, width, height, night }: Air, strength: number, _: number, time: number) {
+      const limit = 70 * Math.min(1, 0.35 + width / 2200);
+      const nightSprite = night ? sparkleOf('#eaf1ff') : undefined;
+      for (let i = 0; i < limit; i++) {
+        const a = (i * 0.618034) % 1;
+        const b = (i * 0.754878) % 1;
+        const c = (i * 0.56984) % 1;
         const beat = Math.max(0, sin(time * (0.9 + c) + i * 2.4)) ** 9;
         if (beat < 0.02) continue;
         const x = ((a * width + time * (5 + 9 * c)) % (width * 1.04)) - width * 0.02;
         const y = ((b * height + time * (7 + 10 * a)) % (height * 1.04)) - height * 0.02;
-        const colour = night ? '#eaf1ff' : ['#5b9be0', '#e09ac0', '#6bb2ea'][i % 3]!;
-        drawSparkle(paint, x, y, 2 + 4.4 * c * beat, colour, scale, strength * beat);
+        const sprite = nightSprite ?? sparkleOf(glitterDay[i % 3]!);
+        const span = (2 + 4.4 * c * beat) * (16 / 14);
+        paint.globalAlpha = strength * beat;
+        paint.drawImage(sprite, x - span, y - span, span * 2, span * 2);
       }
-      paint.setTransform(scale, 0, 0, scale, 0, 0);
     },
     /** Curtains of light, painted small and hung up large: that alone makes them soft. */
     aurora({ paint, width, height, night }: Air, strength: number, _: number, time: number) {
-      const [across, down] = [128, 40];
-      silk ??= Object.assign(document.createElement('canvas'), {
-        width: across,
-        height: down,
-      }).getContext('2d')!;
-      const sheet = silk.createImageData(across, down);
-      for (let i = 0; i < across; i++) {
+      const across = 128;
+      const down = 40;
+      if (!silk) {
+        silk = Object.assign(document.createElement('canvas'), {
+          width: across,
+          height: down,
+        }).getContext('2d')!;
+        silkSheet = silk.createImageData(across, down);
+      }
+      const data = silkSheet!.data;
+      data.fill(0);
+      for (let i = 1; i < across; i++) {
         const u = i / across;
-        for (const [k, pace, lift] of [
-          [0, 0.11, 0.62],
-          [1, -0.08, 0.86],
-        ] as const) {
+        const edgeFade = Math.min(1, u / 0.12, (1 - u) / 0.12);
+        for (let b = 0; b < auroraBands.length; b++) {
+          const [k, pace, lift] = auroraBands[b]!;
           const bend = u * 5.2 + k * 2.1 + 0.7 * sin(u * 7 + time * pace * 1.7);
           const foot = lift + 0.13 * sin(bend + time * pace) + 0.05 * sin(bend * 2.3 - time * 0.16);
           const folds =
             0.55 + 0.45 * sin(u * 46 + 5 * sin(u * 6 + time * 0.13) + time * 0.21 * (k + 1));
           const reach = 0.5 + 0.2 * sin(u * 9 - time * 0.09 + k);
-          const fade = Math.min(1, u / 0.12, (1 - u) / 0.12) * (0.55 + 0.45 * sin(bend * 0.8 + 1));
-          for (let j = 0; j < down; j++) {
+          const scale = folds * edgeFade * (0.55 + 0.45 * sin(bend * 0.8 + 1));
+          const invReach = 1 / (reach * 0.42);
+          // Rows well below the curtain foot contribute virtually nothing (exp(-16) < 1e-7).
+          const bottom = Math.min(down - 2, Math.floor((foot + 0.14) * down));
+          const split = Math.min(bottom, Math.floor(foot * down));
+          // Below the foot: Gaussian edge.
+          for (let j = split + 1; j <= bottom; j++) {
             const over = foot - j / down;
-            const bright =
-              over < 0 ? Math.exp(-((over / 0.035) ** 2)) : Math.exp(-over / (reach * 0.42));
-            const alpha = bright * folds * fade * Math.min(1, (down - 1 - j) / 7);
+            const bright = exp(-((over / 0.035) ** 2));
+            const alpha = bright * scale * Math.min(1, (down - 1 - j) / 7);
             const at = (j * across + i) * 4;
-            const before = sheet.data[at + 3]! / 255;
-            // Green where it hangs lowest, and violet high up.
-            const high = Math.min(1, Math.max(0, over / 0.42));
+            const before = data[at + 3]! / 255;
             const both = before + alpha;
             if (both < 0.004) continue;
-            [96 + 88 * high, 240 - 118 * high, 190 + 62 * high].forEach((colour, c) => {
-              sheet.data[at + c] = (sheet.data[at + c]! * before + colour * alpha) / both;
-            });
-            sheet.data[at + 3] = Math.min(1, both) * 255;
+            const inv = 1 / both;
+            data[at] = (data[at]! * before + 96 * alpha) * inv;
+            data[at + 1] = (data[at + 1]! * before + 240 * alpha) * inv;
+            data[at + 2] = (data[at + 2]! * before + 190 * alpha) * inv;
+            data[at + 3] = Math.min(1, both) * 255;
+          }
+          // Above the foot: exponential fade with height (computed incrementally upward).
+          if (split >= 0) {
+            const stepDecay = exp(-invReach / down);
+            let bright = exp(-(foot - split / down) * invReach);
+            for (let j = split; j >= 0; j--) {
+              const over = foot - j / down;
+              const alpha = bright * scale * Math.min(1, (down - 1 - j) / 7);
+              bright *= stepDecay;
+              const at = (j * across + i) * 4;
+              const before = data[at + 3]! / 255;
+              const both = before + alpha;
+              if (both < 0.004) continue;
+              // Green where it hangs lowest, and violet high up.
+              const high = Math.min(1, over / 0.42);
+              const inv = 1 / both;
+              data[at] = (data[at]! * before + (96 + 88 * high) * alpha) * inv;
+              data[at + 1] = (data[at + 1]! * before + (240 - 118 * high) * alpha) * inv;
+              data[at + 2] = (data[at + 2]! * before + (190 + 62 * high) * alpha) * inv;
+              data[at + 3] = Math.min(1, both) * 255;
+            }
           }
         }
       }
-      silk.putImageData(sheet, 0, 0);
+      silk.putImageData(silkSheet!, 0, 0);
       paint.globalAlpha = strength * (night ? 0.62 : 0.5);
       paint.drawImage(silk.canvas, 0, 0, width, height * 0.74);
     },

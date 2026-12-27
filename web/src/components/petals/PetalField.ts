@@ -1,10 +1,11 @@
 import { petals as settings } from '../../config/petals';
 import { pointer, rest, wake, type Layer } from '../../sky/air';
 import type { falling, Air } from '../../sky/falling';
+import { asPainted } from '../../sky/framed';
 import { seasonOf } from '../../sky/seasons';
 import type { sights } from '../../sky/sights';
 import { isUp, umbrellaOver } from '../../sky/umbrella';
-import { weatherNow, type Spell } from '../../sky/weather';
+import { followWeather, weatherNow, type Spell } from '../../sky/weather';
 import { drawCarried, looksOf } from './carried';
 import {
   breeze,
@@ -20,7 +21,7 @@ import {
   type Kind,
   type Petal,
 } from './flight';
-import { drawPetal, drawSparkle } from './paint';
+import { dotOf, drawPetal, sparkleOf } from './paint';
 import { atNight, colours, density } from './scatter';
 
 /* The skies at the top of the pages. */
@@ -47,6 +48,7 @@ function plenty(kind: Kind, { kind: weather, carries = 1, rain = 0, snow = 0, fo
 export function openSky(canvas: HTMLCanvasElement, count: number) {
   const context = canvas.getContext('2d')!;
   const distant = canvas.parentElement?.querySelector<HTMLCanvasElement>('.distant-snow canvas');
+  const picture = canvas.parentElement?.querySelector<HTMLImageElement>('.painting img');
   const stars = starsFor(settings.stars, Math.random);
   const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
   const carried = Object.entries(settings.seasons[seasonOf(new Date(), timeZone)]) as [
@@ -59,24 +61,34 @@ export function openSky(canvas: HTMLCanvasElement, count: number) {
   // wants it.
   let falls: { fall: ReturnType<typeof falling>; sight: ReturnType<typeof sights> } | undefined;
   let umbrella: Air['umbrella'];
-  let looked = 0;
+  let painted: ReturnType<typeof asPainted> | undefined;
+  let umbrellaDirty = true;
+  let wasUp = false;
   let force = weatherNow().wind ?? 1;
   let clear = 1;
   let width = 0;
   let height = 0;
+  let canvasWidth = 0;
+  let canvasHeight = 0;
   let pictureHeight: number | undefined;
   let seen = false;
   let shown = 0;
   let dark = atNight() ? 1 : 0;
+  const starDot = dotOf('#e6eeff');
+  const starSparkle = sparkleOf('#dbe8ff');
 
   const layer: Layer = (dt, now) => {
     if (!seen || !width) return false;
     const scale = density();
-    if (canvas.width !== Math.round(width * scale)) canvas.width = Math.round(width * scale);
-    if (canvas.height !== Math.round(height * scale)) canvas.height = Math.round(height * scale);
+    const wantW = Math.round(width * scale);
+    const wantH = Math.round(height * scale);
+    if (canvasWidth !== wantW || canvasHeight !== wantH) {
+      canvas.width = canvasWidth = wantW;
+      canvas.height = canvasHeight = wantH;
+    }
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.globalAlpha = 1;
-    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.clearRect(0, 0, canvasWidth, canvasHeight);
     shown = Math.min(1, shown + dt / 1.6);
     const spell = weatherNow();
     if (spell !== weather) change(spell);
@@ -87,48 +99,88 @@ export function openSky(canvas: HTMLCanvasElement, count: number) {
     const night = atNight();
     const palette = colours(night);
     dark = Math.min(1, Math.max(0, dark + (night ? dt : -dt) / 1.6));
-    if (dark)
-      stars.forEach((star, index) => {
-        const alpha = shown * dark * clear * twinkle(star, now);
+    if (dark > 0 && clear > 0.002) {
+      const base = shown * dark * clear;
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      for (let index = 0; index < stars.length; index++) {
+        const star = stars[index]!;
+        const alpha = base * twinkle(star, now);
+        if (alpha <= 0.004) continue;
         const x = star.x * width;
         const y = star.y * height;
         // Every sixth is one of the site's own four-pointed ones.
-        if (index % 6 === 0)
-          return drawSparkle(context, x, y, 2 + star.size * 3, '#dbe8ff', scale, alpha * 0.85);
-        context.setTransform(scale, 0, 0, scale, 0, 0);
-        context.globalAlpha = alpha * 0.8;
-        context.fillStyle = '#e6eeff';
-        context.beginPath();
-        context.arc(x, y, star.size, 0, Math.PI * 2);
-        context.fill();
-      });
+        if (index % 6 === 0) {
+          const span = (2 + star.size * 3) * (16 / 14);
+          context.globalAlpha = alpha * 0.85;
+          context.drawImage(starSparkle, x - span, y - span, span * 2, span * 2);
+        } else {
+          const span = star.size * 2;
+          context.globalAlpha = alpha * 0.8;
+          context.drawImage(starDot, x - span, y - span, span * 2, span * 2);
+        }
+      }
+    }
     const wind = breeze(now) * force;
+    let activeFalls = false;
     if (falls) {
-      // The picture goes a little way with the page as that is scrolled.
-      if (isUp() && now > looked + 0.2) [umbrella, looked] = [umbrellaOver(canvas), now];
-      if (!isUp()) umbrella = undefined;
+      const up = isUp();
+      // The picture goes a little way with the page as that is scrolled; only remeasure on scroll
+      // or resize instead of reading layout on a timer at rest.
+      if (up && (!wasUp || umbrellaDirty)) {
+        painted ??= picture ? asPainted(picture) : undefined;
+        umbrella = umbrellaOver(canvas, picture, painted);
+        umbrellaDirty = false;
+      } else if (!up) {
+        umbrella = undefined;
+      }
+      wasUp = up;
       const air = { paint: context, scale, width, height, pictureHeight, wind, night, umbrella };
-      falls.sight.draw(air, spell, dt, now);
-      falls.fall.draw(air, spell, dt, now);
+      const sightActive = falls.sight.draw(air, spell, dt, now);
+      const fallActive = falls.fall.draw(air, spell, dt, now);
+      activeFalls = sightActive || fallActive;
     }
     // The pointer, seen from this sky; at rest it moves nothing.
     const stirred = Math.abs(pointer.vx) + Math.abs(pointer.vy) > 20;
     const box = stirred ? canvas.getBoundingClientRect() : undefined;
     const here = box && { ...pointer, x: pointer.x - box.left, y: pointer.y - box.top };
-    flying.forEach((petal, index) => {
+    let write = 0;
+    for (let index = 0; index < flying.length; index++) {
+      const petal = flying[index]!;
       drift(petal, dt, wind);
       if (here) draught(petal, here, dt);
-      const alpha = shown * presence(petal, 0.8) * Math.min(1, 0.5 + petal.depth * 0.5);
-      if (petal.kind === 'petal') {
-        const dye = palette[petal.tone % palette.length];
-        drawPetal(context, petal, dye, scale, alpha, nod(petal));
-      } else {
-        const looks = looksOf(petal.kind, night);
-        drawCarried(context, petal, looks[petal.tone % looks.length], scale, alpha, nod(petal));
+      const pad = petal.size * 1.5;
+      if (
+        petal.x + pad >= 0 &&
+        petal.x - pad <= width &&
+        petal.y + pad >= 0 &&
+        petal.y - pad <= height
+      ) {
+        const alpha = shown * presence(petal, 0.8) * Math.min(1, 0.5 + petal.depth * 0.5);
+        if (petal.kind === 'petal') {
+          const dye = palette[petal.tone % palette.length]!;
+          drawPetal(context, petal, dye, scale, alpha, nod(petal));
+        } else {
+          const looks = looksOf(petal.kind, night);
+          drawCarried(context, petal, looks[petal.tone % looks.length]!, scale, alpha, nod(petal));
+        }
       }
-      if (leftSky(petal, width, height) && !petal.leaves) flying[index] = bring(petal.kind, false);
-    });
-    flying = flying.filter((petal) => !petal.leaves || !leftSky(petal, width, height));
+      if (leftSky(petal, width, height)) {
+        if (petal.leaves) continue;
+        flying[write++] = bring(petal.kind, false);
+      } else {
+        flying[write++] = petal;
+      }
+    }
+    flying.length = write;
+    // Stop when nothing is in the air, as on the 404 page by day.
+    if (
+      !flying.length &&
+      !dark &&
+      !night &&
+      !activeFalls &&
+      !(spell.rain || spell.snow || spell.sight)
+    )
+      return false;
     return true;
   };
   const bring = (kind: Kind, anywhere: boolean): Flying => ({
@@ -156,11 +208,25 @@ export function openSky(canvas: HTMLCanvasElement, count: number) {
     stock(false);
     if (falls || !(spell.rain || spell.snow || spell.sight)) return;
     Promise.all([import('../../sky/falling'), import('../../sky/sights')]).then(
-      ([{ falling }, { sights }]) => (falls ??= { fall: falling(distant), sight: sights() }),
+      ([{ falling }, { sights }]) => {
+        falls ??= { fall: falling(distant), sight: sights() };
+        if (seen && width) wake(layer);
+      },
       // Offline the sky only has its clouds.
       () => {},
     );
   }
+
+  const nudge = () => {
+    if (seen && width) wake(layer);
+  };
+  const onScroll = () => {
+    if (wasUp) umbrellaDirty = true;
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  const stopWeather = followWeather(nudge);
+  const themes = new MutationObserver(nudge);
+  themes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   const measure = new ResizeObserver((entries) => {
     for (const { target, contentRect } of entries) {
@@ -169,21 +235,26 @@ export function openSky(canvas: HTMLCanvasElement, count: number) {
         continue;
       }
       ({ width, height } = contentRect);
-      looked = 0;
+      painted = undefined;
+      umbrellaDirty = true;
       stock(true);
       if (seen && width) wake(layer);
     }
   });
   measure.observe(canvas);
   if (distant) measure.observe(distant);
-  const watch = new IntersectionObserver(([entry]) => {
-    seen = entry.isIntersecting;
-    if (seen) wake(layer);
+  const watch = new IntersectionObserver((entries) => {
+    seen = entries[entries.length - 1]!.isIntersecting;
+    if (seen && width) wake(layer);
+    else if (!seen) rest(layer);
   });
   watch.observe(canvas);
   return () => {
     seen = false;
     rest(layer);
+    window.removeEventListener('scroll', onScroll);
+    stopWeather();
+    themes.disconnect();
     measure.disconnect();
     watch.disconnect();
     canvas.width = canvas.height = 0;

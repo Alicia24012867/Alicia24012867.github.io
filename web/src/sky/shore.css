@@ -169,6 +169,16 @@
   background: var(--sea) var(--sea-side) calc(var(--row) * var(--u) * -1) / auto var(--tall)
     no-repeat;
 }
+/* Without JavaScript, show the sea directly without waiting for the observer. */
+@media (scripting: none) {
+  .sea-view {
+    opacity: 1;
+  }
+  .sea {
+    background: var(--sea) var(--sea-side) calc(var(--row) * var(--u) * -1) / auto var(--tall)
+      no-repeat;
+  }
+}
 /* Strips of the same picture lie over it and move, each at the pace of its waves. Their edges are
    soft, so that the sea is one. */
 .sea:not(:first-child) {

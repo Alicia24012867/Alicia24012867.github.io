@@ -21,8 +21,79 @@ void main() {
   gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0, 1);
 }`;
 
-type Pictures = Record<string, readonly [file: string, options?: ImageBitmapOptions]>;
+export type Picture = readonly [file: string, options?: ImageBitmapOptions];
+type Pictures = Record<string, Picture>;
 type Part = [x: number, y: number, width: number, height: number];
+
+type Scheduler = { yield?: () => Promise<void> };
+/** Yields back to the browser between heavy setup steps so no single task blocks a frame. */
+export const nextTask = () => {
+  const scheduler = (globalThis as { scheduler?: Scheduler }).scheduler;
+  return scheduler?.yield ? scheduler.yield() : new Promise<void>((done) => setTimeout(done, 0));
+};
+
+// Deduplicates concurrent fetches of the same asset before the HTTP cache holds the first answer.
+const fetching = new Map<string, Promise<Blob>>();
+function fetchBlob(url: string): Promise<Blob> {
+  const pending = fetching.get(url);
+  if (pending) return pending;
+  const promise = fetch(url)
+    .then((response) => {
+      if (!response.ok) throw new Error('Missing picture');
+      return response.blob();
+    })
+    .finally(() => {
+      fetching.delete(url);
+    });
+  fetching.set(url, promise);
+  return promise;
+}
+
+export interface PicturePool {
+  load(picture: Picture): Promise<ImageBitmap>;
+  close(): void;
+}
+
+/** Shares fetched and off-thread decoded bitmaps across canvases until `close` frees them. */
+export function sharePictures(): PicturePool {
+  const decoded = new Map<string, Promise<ImageBitmap>>();
+  const bitmaps: ImageBitmap[] = [];
+  let closed = false;
+
+  const remember = (promise: Promise<ImageBitmap>) => {
+    promise.then(
+      (bitmap) => {
+        if (closed) bitmap.close();
+        else bitmaps.push(bitmap);
+      },
+      () => {},
+    );
+    return promise;
+  };
+
+  return {
+    load([file, options]) {
+      const key = `${file}\0${options ? JSON.stringify(options) : ''}`;
+      let bitmap = decoded.get(key);
+      if (!bitmap) {
+        // From the file and not from the image on the page, which would be decoded on this thread.
+        bitmap = remember(fetchBlob(file).then((blob) => createImageBitmap(blob, options)));
+        decoded.set(key, bitmap);
+      }
+      return bitmap;
+    },
+    close() {
+      if (closed) return;
+      closed = true;
+      for (const bitmap of bitmaps) bitmap.close();
+      bitmaps.length = 0;
+    },
+  };
+}
+
+interface ParallelCompile {
+  readonly COMPLETION_STATUS_KHR: number;
+}
 
 /**
  * Readies a canvas of a class to be drawn on, with what is painted by `main` and the pictures it has,
@@ -35,19 +106,40 @@ export async function chipFor(
   main: string,
   pictures: Pictures,
   prepare?: { main: string; pictures: Pictures },
+  options?: { pool?: PicturePool; cancelled?: () => boolean },
 ) {
+  const ownPool = !options?.pool;
+  const pool = options?.pool ?? sharePictures();
+  const stopped = () => !!options?.cancelled?.();
+
   const canvas = Object.assign(document.createElement('canvas'), { className });
   const gl = canvas.getContext('webgl2', {
     antialias: false,
     powerPreference: 'low-power',
     failIfMajorPerformanceCaveat: true,
   });
-  if (!gl) return;
+  if (!gl) {
+    if (ownPool) pool.close();
+    return;
+  }
+
+  // Start all fetches and off-thread decodes immediately so they overlap shader compilation.
+  const queue = (files: Pictures) =>
+    Object.entries(files).map(([name, picture]) => {
+      const pending = pool.load(picture);
+      // Avoid unhandled rejections if an earlier step cancels or fails before this entry is awaited.
+      pending.catch(() => {});
+      return [name, pending] as const;
+    });
+  const mainEntries = queue(pictures);
+  const prepEntries = prepare ? queue(prepare.pictures) : [];
   const end = () => {
     canvas.remove();
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
-  const programFor = (fragment: string) => {
+  const parallel = gl.getExtension('KHR_parallel_shader_compile') as ParallelCompile | null;
+
+  const startProgram = (fragment: string) => {
     const program = gl.createProgram();
     for (const [kind, source] of [
       [gl.VERTEX_SHADER, corners],
@@ -60,8 +152,21 @@ export async function chipFor(
       gl.deleteShader(shader);
     }
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('Could not link the sky');
-    gl.useProgram(program);
+    return program;
+  };
+  const finishProgram = async (program: WebGLProgram) => {
+    if (parallel) {
+      while (
+        !stopped() &&
+        !gl.isContextLost() &&
+        !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)
+      )
+        await new Promise((done) => setTimeout(done, 12));
+    } else {
+      await nextTask();
+    }
+    if (stopped() || gl.isContextLost() || !gl.getProgramParameter(program, gl.LINK_STATUS))
+      throw new Error('Could not link the sky');
     return program;
   };
   const texture = (unit: number) => {
@@ -73,27 +178,41 @@ export async function chipFor(
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     return made;
   };
-  const load = async (program: WebGLProgram, files: Pictures, start: number) =>
-    Promise.all(
-      Object.entries(files).map(async ([name, [file, options]], index) => {
-        const response = await fetch(file);
-        if (!response.ok) throw new Error('Missing picture');
-        const bitmap = await createImageBitmap(await response.blob(), options);
-        const unit = start + index;
-        const made = texture(unit);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
-        bitmap.close();
-        gl.uniform1i(gl.getUniformLocation(program, name), unit);
-        return made;
-      }),
+  const upload = async (
+    program: WebGLProgram,
+    entries: readonly (readonly [string, Promise<ImageBitmap>])[],
+    start: number,
+  ) => {
+    const bitmaps = await Promise.all(
+      entries.map(async ([name, pending]) => [name, await pending] as const),
     );
+    const madeList: WebGLTexture[] = [];
+    for (let index = 0; index < bitmaps.length; index++) {
+      await nextTask();
+      if (stopped() || gl.isContextLost()) throw new Error('Cancelled');
+      const [name, bitmap] = bitmaps[index]!;
+      const unit = start + index;
+      const made = texture(unit);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+      gl.uniform1i(gl.getUniformLocation(program, name), unit);
+      madeList.push(made);
+    }
+    return madeList;
+  };
 
   let program: WebGLProgram;
   try {
-    if (prepare) {
+    // Begin compiling both programs up front so the driver works on them while bitmaps decode.
+    const onceProgram = prepare ? startProgram(prepare.main) : undefined;
+    const mainProgram = startProgram(main);
+
+    if (prepare && onceProgram) {
       // Unit zero keeps the cutout. The pictures it came from can go after this one drawing.
-      const once = programFor(prepare.main);
-      const sources = await load(once, prepare.pictures, 1);
+      const once = await finishProgram(onceProgram);
+      gl.useProgram(once);
+      const sources = await upload(once, prepEntries, 1);
+      await nextTask();
+      if (stopped() || gl.isContextLost()) return end();
       const cutout = texture(0);
       gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, wide, high);
       const frame = gl.createFramebuffer();
@@ -107,13 +226,17 @@ export async function chipFor(
       gl.deleteProgram(once);
       for (const source of sources) gl.deleteTexture(source);
     }
-    program = programFor(main);
+    program = await finishProgram(mainProgram);
+    gl.useProgram(program);
     if (prepare) gl.uniform1i(gl.getUniformLocation(program, 'cutout'), 0);
-    await load(program, pictures, prepare ? 1 : 0);
-    if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) return end();
+    await upload(program, mainEntries, prepare ? 1 : 0);
+    await nextTask();
+    if (stopped() || gl.isContextLost() || gl.getError() !== gl.NO_ERROR) return end();
   } catch {
     end();
     return;
+  } finally {
+    if (ownPool) pool.close();
   }
 
   const places = new Map<string, WebGLUniformLocation | null>();
@@ -126,14 +249,19 @@ export async function chipFor(
     canvas,
     tell,
     /** Says which part of the picture the canvas lies over. */
-    lay(part: Part) {
-      const { clientWidth: width, clientHeight: height } = canvas;
-      // More pixels than the picture has would show no more of it.
-      const density = Math.min(window.devicePixelRatio || 1, Math.max(1, part[2] / width));
-      canvas.width = Math.round(width * density);
-      canvas.height = Math.round(height * density);
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      tell('size', [canvas.width, canvas.height]);
+    lay(part: Part, width = canvas.clientWidth, height = canvas.clientHeight) {
+      if (!width || !height) return;
+      // Never draw at a higher resolution than the screen shows, or more pixels than the picture has.
+      const dpr = window.devicePixelRatio || 1;
+      const density = Math.min(dpr, Math.max(1, part[2] / width));
+      const w = Math.min(Math.round(width * dpr), Math.round(width * density));
+      const h = Math.min(Math.round(height * dpr), Math.round(height * density));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      gl.viewport(0, 0, w, h);
+      tell('size', [w, h]);
       tell('seen', part);
     },
     draw() {

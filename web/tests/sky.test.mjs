@@ -254,3 +254,120 @@ test('leaving the sky ends the passing day and the minute timer', async (t) => {
   lookFrom();
   assert.equal(timers.size, 0);
 });
+
+test('the air loop pauses while the tab is hidden and stops once every layer rests', async (t) => {
+  const frames = new Set();
+  const doc = Object.assign(new EventTarget(), { hidden: false });
+  const win = new EventTarget();
+  const globals = {
+    document: doc,
+    window: win,
+    requestAnimationFrame: (fn) => {
+      frames.add(fn);
+      return fn;
+    },
+    cancelAnimationFrame: (id) => frames.delete(id),
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    const before = Object.getOwnPropertyDescriptor(globalThis, key);
+    t.after(() => {
+      if (before) Object.defineProperty(globalThis, key, before);
+      else delete globalThis[key];
+    });
+    globalThis[key] = value;
+  }
+  const { wake, rest } = await moduleOn(t, 'home', '/src/sky/air.ts');
+  const layer = () => true;
+  wake(layer);
+  assert.equal(frames.size, 1);
+  doc.hidden = true;
+  doc.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(frames.size, 0);
+  doc.hidden = false;
+  doc.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(frames.size, 1);
+  rest(layer);
+  assert.equal(frames.size, 0);
+});
+
+test('aurora reuses its pixel buffer and matches the reference curtain', async (t) => {
+  let imageDataCalls = 0;
+  let lastSheet;
+  const silk = {
+    canvas: {},
+    createImageData: (w, h) => {
+      imageDataCalls++;
+      return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) };
+    },
+    putImageData(sheet) {
+      lastSheet = sheet;
+    },
+  };
+  const beforeDoc = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  t.after(() => {
+    if (beforeDoc) Object.defineProperty(globalThis, 'document', beforeDoc);
+    else delete globalThis.document;
+  });
+  Object.defineProperty(globalThis, 'document', {
+    value: { createElement: () => ({ width: 0, height: 0, getContext: () => silk }) },
+    configurable: true,
+    writable: true,
+  });
+
+  const { sights } = await moduleOn(t, 'home', '/src/sky/sights.ts');
+  const sight = sights();
+  const paint = { setTransform() {}, drawImage() {}, globalAlpha: 1 };
+  const air = { paint, scale: 2, width: 1440, height: 680, wind: 20, night: true };
+  const spell = {
+    id: 'aurora',
+    kind: 'clear',
+    name: 'Aurora',
+    line: '',
+    sight: 'aurora',
+    lay: { at: 0, depth: 0 },
+    until: Infinity,
+  };
+
+  sight.draw(air, spell, 3, 1.5);
+  sight.draw(air, spell, 0.016, 4.25);
+  assert.equal(imageDataCalls, 1, 'ImageData is allocated once and reused across frames');
+
+  // Compare against the exact reference formula at time = 4.25.
+  const [across, down, time] = [128, 40, 4.25];
+  const expected = new Uint8ClampedArray(across * down * 4);
+  for (let i = 0; i < across; i++) {
+    const u = i / across;
+    for (const [k, pace, lift] of [
+      [0, 0.11, 0.62],
+      [1, -0.08, 0.86],
+    ]) {
+      const bend = u * 5.2 + k * 2.1 + 0.7 * Math.sin(u * 7 + time * pace * 1.7);
+      const foot =
+        lift + 0.13 * Math.sin(bend + time * pace) + 0.05 * Math.sin(bend * 2.3 - time * 0.16);
+      const folds =
+        0.55 + 0.45 * Math.sin(u * 46 + 5 * Math.sin(u * 6 + time * 0.13) + time * 0.21 * (k + 1));
+      const reach = 0.5 + 0.2 * Math.sin(u * 9 - time * 0.09 + k);
+      const fade = Math.min(1, u / 0.12, (1 - u) / 0.12) * (0.55 + 0.45 * Math.sin(bend * 0.8 + 1));
+      for (let j = 0; j < down; j++) {
+        const over = foot - j / down;
+        const bright =
+          over < 0 ? Math.exp(-((over / 0.035) ** 2)) : Math.exp(-over / (reach * 0.42));
+        const alpha = bright * folds * fade * Math.min(1, (down - 1 - j) / 7);
+        const at = (j * across + i) * 4;
+        const before = expected[at + 3] / 255;
+        const high = Math.min(1, Math.max(0, over / 0.42));
+        const both = before + alpha;
+        if (both < 0.004) continue;
+        [96 + 88 * high, 240 - 118 * high, 190 + 62 * high].forEach((colour, c) => {
+          expected[at + c] = (expected[at + c] * before + colour * alpha) / both;
+        });
+        expected[at + 3] = Math.min(1, both) * 255;
+      }
+    }
+  }
+  let maxDiff = 0;
+  for (let i = 0; i < expected.length; i++) {
+    maxDiff = Math.max(maxDiff, Math.abs(lastSheet.data[i] - expected[i]));
+  }
+  assert.ok(maxDiff <= 1, `max channel diff was ${maxDiff}`);
+});

@@ -71,3 +71,15 @@ export function preloadModules(html, imports) {
     .join('');
   return html.replace('</body>', () => links + '</body>');
 }
+
+const ownFile = /\shref="\/(?!\/)[^"?#]*\.[a-z0-9]+(?:[?#][^"]*)?"/i;
+/**
+ * Pages are fetched ahead as their links come into view (`prefetch` in site.mjs). A link to a file,
+ * such as a photo at its full size, waits until a pointer is on it.
+ */
+export const filesOnHover = (html) =>
+  html.replace(/<a\b[^>]*>/g, (tag) =>
+    ownFile.test(tag) && !tag.includes('data-astro-prefetch')
+      ? tag.replace('<a', '<a data-astro-prefetch="hover"')
+      : tag,
+  );

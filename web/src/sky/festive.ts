@@ -43,8 +43,8 @@ export function celebrate(canvas: HTMLCanvasElement, kind: Festival) {
     return true;
   };
 
-  const sizes = new ResizeObserver(() => {
-    const { clientWidth: width, clientHeight: height } = canvas;
+  const sizes = new ResizeObserver((entries) => {
+    const { width, height } = entries[entries.length - 1]!.contentRect;
     canvas.width = Math.round(width * dots);
     canvas.height = Math.round(height * dots);
     Object.assign(sky, { width, height, small: width < 800 });

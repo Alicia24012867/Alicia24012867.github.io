@@ -2,7 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
-import { openingMarkup, pageStyles, preloadModules, smaller } from '../scripts/opening.mjs';
+import {
+  filesOnHover,
+  openingMarkup,
+  pageStyles,
+  preloadModules,
+  smaller,
+} from '../scripts/opening.mjs';
 import { strokes } from '../src/components/signature/signature-strokes.ts';
 import { openingHold, openingPlan, sameSite } from '../src/opening.ts';
 
@@ -72,6 +78,20 @@ test('only static dependencies and load islands follow the text, once each', () 
   assert.equal(preloadModules(body + '</body>', imports), body + links + '</body>');
   imports.delete('/leaf.js');
   assert.throws(() => preloadModules(body, imports), /Unknown module/);
+});
+
+test('links to files wait for a pointer, and only pages are fetched ahead', () => {
+  const file = '<a href="/assets/photo.Ab-1.jpeg" aria-label="Full size">';
+  assert.equal(filesOnHover(file), file.replace('<a', '<a data-astro-prefetch="hover"'));
+  for (const kept of [
+    filesOnHover(file),
+    '<a href="/moments/">',
+    '<a class="x" href="/v1.2/notes/#a.b">',
+    '<a href="https://example.com/a.pdf">',
+    '<a href="//example.com/a.pdf">',
+    '<abbr title="a.b">',
+  ])
+    assert.equal(filesOnHover(kept), kept);
 });
 
 test('first visits let the signature finish and rest before fading out', () => {

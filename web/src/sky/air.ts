@@ -22,6 +22,7 @@ for (const type of ['pointermove', 'pointerdown', 'scroll', 'keydown'])
 
 function tick(now: number) {
   frame = 0;
+  if (document.hidden) return;
   const elapsed = now - last;
   // About 60 frames a second are plenty, however many the screen shows. A page that has been left
   // alone for a while makes do with half of them in its skies.
@@ -31,22 +32,40 @@ function tick(now: number) {
     const dt = Math.min(elapsed, 50) / 1000;
     time += dt;
     for (const layer of layers) if (!layer(dt, time)) rest(layer);
-    pointer.vx *= Math.exp(-dt / 0.12);
-    pointer.vy *= Math.exp(-dt / 0.12);
+    if (pointer.vx || pointer.vy) {
+      const decay = Math.exp(-dt / 0.12);
+      pointer.vx = Math.abs(pointer.vx * decay) < 0.1 ? 0 : pointer.vx * decay;
+      pointer.vy = Math.abs(pointer.vy * decay) < 0.1 ? 0 : pointer.vy * decay;
+    }
   }
-  if (layers.size) frame = requestAnimationFrame(tick);
+  if (layers.size && !document.hidden) frame = requestAnimationFrame(tick);
 }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+  } else if (layers.size && !frame) {
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+});
 /** Has a layer drawn from the next frame on, and every frame of it if it is `watched`. */
 export function wake(layer: Layer, watched = false) {
   layers.add(layer);
   if (watched) lively.add(layer);
-  if (frame) return;
+  if (frame || document.hidden) return;
   last = performance.now();
   frame = requestAnimationFrame(tick);
 }
 export function rest(layer: Layer) {
   layers.delete(layer);
   lively.delete(layer);
+  if (!layers.size && frame) {
+    cancelAnimationFrame(frame);
+    frame = 0;
+  }
 }
 
 /** Where the pointer is on the screen and how fast it moves: the air it drags along. */

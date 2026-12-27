@@ -42,8 +42,8 @@ export function mountShootingStars(hero: HTMLElement, layer: HTMLElement) {
       }, delay);
     };
     const reschedule = () => schedule();
-    const observer = new IntersectionObserver(([entry]) => {
-      onScreen = entry.isIntersecting;
+    const observer = new IntersectionObserver((entries) => {
+      onScreen = entries[entries.length - 1]!.isIntersecting;
       schedule();
     });
     observer.observe(hero);

@@ -2,7 +2,7 @@ import { breeze } from '../components/petals/flight';
 import { pointer, rest, wake, type Layer } from './air';
 import behind from './behind.webp?url';
 import type { canopyIn } from './canopy';
-import { chipFor } from './chip';
+import { chipFor, nextTask, sharePictures } from './chip';
 import figure from './figure.webp?url';
 import { asPainted, high, wide } from './framed';
 import { hold } from './umbrella';
@@ -154,21 +154,39 @@ export async function blow(under: HTMLImageElement) {
     () => true,
     () => false,
   );
-  if (!decoded) return;
+  if (!decoded || !under.isConnected) return;
   const wind = [windMap, { colorSpaceConversion: 'none' }] as const;
   const textures = {
     behind: [behind, { premultiplyAlpha: 'premultiply' }],
     picture: [under.currentSrc],
   } as const;
-  const [chip, front] = await Promise.all([
-    chipFor('painting-wind', main, { wind, ...textures }),
-    chipFor(
+  const pool = sharePictures();
+  const cancelled = () => !under.isConnected;
+  let chip: Awaited<ReturnType<typeof chipFor>>;
+  let front: Awaited<ReturnType<typeof chipFor>>;
+  try {
+    // Fetch and decode each texture once in the shared pool, and open the two WebGL contexts in
+    // separate tasks so start-up never forms a long main-thread block.
+    const chipPending = chipFor('painting-wind', main, { wind, ...textures }, undefined, {
+      pool,
+      cancelled,
+    });
+    await nextTask();
+    if (cancelled()) {
+      (await chipPending)?.end();
+      return;
+    }
+    const frontPending = chipFor(
       'figure-wind',
       foreground,
       { wind },
       { main: separate, pictures: { ...textures, outline: [figure] } },
-    ),
-  ]);
+      { pool, cancelled },
+    );
+    [chip, front] = await Promise.all([chipPending, frontPending]);
+  } finally {
+    pool.close();
+  }
   if (!chip || !front) {
     chip?.end();
     front?.end();
@@ -176,7 +194,7 @@ export async function blow(under: HTMLImageElement) {
   }
   const { canvas } = chip;
   const scene = under.closest('.painted-sky');
-  if (!scene || chip.lost() || front.lost()) {
+  if (!scene || !under.isConnected || chip.lost() || front.lost()) {
     chip.end();
     front.end();
     return;
@@ -202,22 +220,29 @@ export async function blow(under: HTMLImageElement) {
   // How many pixels of the page there are to one of the picture, and where the canvas begins on it.
   let scale = 1;
   let from = { x: 0, y: 0 };
-  const measure = new ResizeObserver(() => {
-    if (!canvas.clientWidth) return;
+  let sized = false;
+  const measure = new ResizeObserver((entries) => {
+    const { width, height } = entries[entries.length - 1]!.contentRect;
+    const w = Math.round(width);
+    const h = Math.round(height);
+    if (!w || !h) return;
     const { left, top, across, down, ...one } = asPainted(under);
     scale = one.scale;
     from = { x: left, y: top };
-    chip.lay([left, top, across, down]);
+    chip.lay([left, top, across, down], w, h);
     // Even at the peak of a gust her hair stays to the right of x=900. Skip
     // the open sky on wide screens, without changing the sampling scale.
     const skip = Math.max(0, Math.floor((900 - left) * scale));
     front.canvas.style.width = `calc(100% - ${skip}px)`;
-    front.lay([left + skip / scale, top, across - skip / scale, down]);
+    front.lay([left + skip / scale, top, across - skip / scale, down], Math.max(1, w - skip), h);
+    sized = true;
+    if (inSight) wake(layer);
   });
 
   let inSight = false;
   let waited = 0;
   let begun = 0;
+  let lastNight: boolean | undefined;
   // How strong the wind is, from 0 in the calmest air to 1 in a gust and more in a storm, and how far
   // on the waves are.
   let strength = 0;
@@ -227,7 +252,7 @@ export async function blow(under: HTMLImageElement) {
   const push = { x: 0, y: 0, vx: 0, vy: 0, atX: 0, atY: 0 };
 
   const layer: Layer = (dt, time) => {
-    if (!inSight) return false;
+    if (!inSight || !sized) return false;
     // Thirty times a second are enough for this.
     waited += dt;
     if (waited < 0.026) return true;
@@ -262,7 +287,10 @@ export async function blow(under: HTMLImageElement) {
     chip.tell('clouds', [time * 0.3, time * -0.37, time * 0.26, time / 20]);
     chip.draw();
     const night = document.documentElement.dataset.theme === 'night';
-    front.tell('night', [+night]);
+    if (night !== lastNight) {
+      lastNight = night;
+      front.tell('night', [+night]);
+    }
     front.draw();
     if (spell.umbrella && !brought) void bring(false);
     if (canopy && !canopy.draw(by, time, strength)) {
@@ -272,9 +300,10 @@ export async function blow(under: HTMLImageElement) {
     }
     return true;
   };
-  const watch = new IntersectionObserver(([entry]) => {
-    inSight = entry.isIntersecting;
-    if (inSight) wake(layer);
+  const watch = new IntersectionObserver((entries) => {
+    inSight = entries[entries.length - 1]!.isIntersecting;
+    if (inSight && sized) wake(layer);
+    else if (!inSight) rest(layer);
   });
   const end = () => {
     if (over) return;

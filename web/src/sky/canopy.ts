@@ -74,8 +74,9 @@ export async function canopyIn(place: HTMLElement, open: boolean, lost: () => vo
   if (open) chip.canvas.dataset.open = '';
   chip.canvas.addEventListener('webglcontextlost', lost, { once: true });
   place.append(chip.canvas);
-  const measure = new ResizeObserver(() => {
-    if (chip.canvas.clientWidth) chip.lay([box.x, box.y, box.width, box.height]);
+  const measure = new ResizeObserver((entries) => {
+    const { width, height } = entries[entries.length - 1]!.contentRect;
+    if (width && height) chip.lay([box.x, box.y, box.width, box.height], width, height);
   });
   measure.observe(chip.canvas);
   let [far, speed, wait] = [+open, 0, 0];

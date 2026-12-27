@@ -23,7 +23,14 @@ export interface Umbrella {
   /** Where water runs off it. */
   tips: { x: number; y: number }[];
 }
-type Drop = { x: number; y: number; depth: number; swing: number };
+type Drop = {
+  x: number;
+  y: number;
+  depth: number;
+  swing: number;
+  fallFactor: number;
+  sizeFactor: number;
+};
 type Splash = { x: number; y: number; age: number; size: number };
 type Drip = { x: number; y: number; from: number; speed: number; swells: number };
 
@@ -47,13 +54,20 @@ export function falling(distant?: HTMLCanvasElement | null) {
 
   /** Lets as many fall as there should be: new ones begin over the sky, wherever it reaches. */
   function keep(all: Drop[], many: number, { width, height }: Air) {
-    while (all.length < many)
+    while (all.length < many) {
+      const x = Math.random() * width * 1.3 - width * 0.15;
+      const y = Math.random() * height * (begun ? -0.5 : 1);
+      const depth = depths[Math.floor(Math.random() ** 1.5 * 3)]!;
+      const swing = Math.random() * circle;
       all.push({
-        x: Math.random() * width * 1.3 - width * 0.15,
-        y: Math.random() * height * (begun ? -0.5 : 1),
-        depth: depths[Math.floor(Math.random() ** 1.5 * 3)]!,
-        swing: Math.random() * circle,
+        x,
+        y,
+        depth,
+        swing,
+        fallFactor: 1 + 0.15 * Math.cos(swing),
+        sizeFactor: 0.82 + 0.38 * Math.abs(Math.sin(swing * 7)),
       });
+    }
     if (all.length > many) all.length = many;
   }
   /** How many a sky of this size holds, when a wide homepage holds so many. */
@@ -110,32 +124,39 @@ export function falling(distant?: HTMLCanvasElement | null) {
 
   /** Drops that spring up from the umbrella, and those that run together at its tips and fall. */
   function drawSplashes({ paint, night, umbrella, height }: Air, dt: number) {
-    paint.fillStyle = paint.strokeStyle = night ? '#dfe9ff' : '#7ea6d2';
-    splashes = splashes.filter((splash) => (splash.age += dt / 0.32) < 1);
-    for (const { x, y, age, size } of splashes) {
-      paint.globalAlpha = 0.8 * (1 - age);
-      const up = 9 * size * 4 * age * (1 - age);
-      paint.beginPath();
-      for (const side of [-1, 0.3, 1]) {
-        paint.moveTo(x + side * 11 * size * age + 1, y - up);
-        paint.arc(x + side * 11 * size * age, y - up * (side === 0.3 ? 1.5 : 1), 0.9, 0, circle);
-      }
-      paint.fill();
-    }
     const tips = umbrella?.tips ?? [];
-    for (const { x, y } of tips)
-      if (Math.random() < rain * 0.9 * dt) drips.push({ x, y, from: y, speed: 0, swells: 0 });
-    const far = height * 0.42;
-    drips = drips.filter(({ y, from }) => y < from + far);
-    for (const drip of drips) {
-      // It hangs there until it is heavy enough, is drawn out long, and lost among the rain.
-      if ((drip.swells += dt / 0.7) >= 1) drip.y += (drip.speed += 900 * dt) * dt;
-      const long = Math.min(6, drip.speed * 0.013);
-      const size = (1.8 * Math.min(1, drip.swells)) / (1 + 0.14 * long);
-      paint.globalAlpha = 0.8 * (1 - (drip.y - drip.from) / far);
-      paint.beginPath();
-      paint.ellipse(drip.x, drip.y + size, size * 0.85, size + long, 0, 0, circle);
-      paint.fill();
+    if (rain >= 0.004) {
+      for (const { x, y } of tips)
+        if (Math.random() < rain * 0.9 * dt) drips.push({ x, y, from: y, speed: 0, swells: 0 });
+    }
+    if (!splashes.length && !drips.length) return;
+    paint.fillStyle = paint.strokeStyle = night ? '#dfe9ff' : '#7ea6d2';
+    if (splashes.length) {
+      splashes = splashes.filter((splash) => (splash.age += dt / 0.32) < 1);
+      for (const { x, y, age, size } of splashes) {
+        paint.globalAlpha = 0.8 * (1 - age);
+        const up = 9 * size * 4 * age * (1 - age);
+        paint.beginPath();
+        for (const side of [-1, 0.3, 1]) {
+          paint.moveTo(x + side * 11 * size * age + 1, y - up);
+          paint.arc(x + side * 11 * size * age, y - up * (side === 0.3 ? 1.5 : 1), 0.9, 0, circle);
+        }
+        paint.fill();
+      }
+    }
+    if (drips.length) {
+      const far = height * 0.42;
+      drips = drips.filter(({ y, from }) => y < from + far);
+      for (const drip of drips) {
+        // It hangs there until it is heavy enough, is drawn out long, and lost among the rain.
+        if ((drip.swells += dt / 0.7) >= 1) drip.y += (drip.speed += 900 * dt) * dt;
+        const long = Math.min(6, drip.speed * 0.013);
+        const size = (1.8 * Math.min(1, drip.swells)) / (1 + 0.14 * long);
+        paint.globalAlpha = 0.8 * (1 - (drip.y - drip.from) / far);
+        paint.beginPath();
+        paint.ellipse(drip.x, drip.y + size, size * 0.85, size + long, 0, 0, circle);
+        paint.fill();
+      }
     }
   }
 
@@ -164,7 +185,7 @@ export function falling(distant?: HTMLCanvasElement | null) {
         if (flake.depth !== depth) continue;
         const from = flake.y;
         const sway = Math.sin(time * (0.6 + 0.55 * depth) + flake.swing);
-        flake.y += speed * (1 + 0.15 * Math.cos(flake.swing)) * dt;
+        flake.y += speed * flake.fallFactor * dt;
         flake.x += (wind * (0.14 + 0.68 * depth) + 16 * depth * sway) * dt;
         const cloth = shelter?.topAt(flake.x);
         const lands = cloth !== undefined && from < cloth && flake.y >= cloth;
@@ -175,7 +196,7 @@ export function falling(distant?: HTMLCanvasElement | null) {
         // Re-enter upwind, so even a long spell leaves no empty wedge on the left.
         if (flake.x > width * 1.15) flake.x -= width * 1.3;
         if (shelter?.covers(flake.x, flake.y, 0.3)) continue;
-        const own = size * (0.82 + 0.38 * Math.abs(Math.sin(flake.swing * 7)));
+        const own = size * flake.sizeFactor;
         shape.moveTo(flake.x + own, flake.y);
         shape.arc(flake.x, flake.y, own, 0, circle);
       }

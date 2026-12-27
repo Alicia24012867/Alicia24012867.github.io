@@ -5,6 +5,23 @@ import { followWeather, weatherNow } from '../../src/sky/weather';
 import { paintMoons } from './moon';
 
 /**
+ * Runs it once the page has been drawn. A canvas that asks for the graphics chip while that is still
+ * busy with the first picture holds the page up for some 90 ms, and for 5 ms a moment later.
+ */
+function onceDrawn(run: () => void) {
+  let idle = 0;
+  const timer = window.setTimeout(() => {
+    if (typeof requestIdleCallback === 'function')
+      idle = requestIdleCallback(run, { timeout: 1000 });
+    else run();
+  }, 400);
+  return () => {
+    window.clearTimeout(timer);
+    if (idle) cancelIdleCallback(idle);
+  };
+}
+
+/**
  * Starts the live layers of a painted sky (homepage and 404): hour light, weather umbrella,
  * lunar phase, WebGL breeze, and the petal/weather canvas. Returns one cleanup for page swaps.
  */
@@ -42,7 +59,22 @@ export function mountPaintedSky(section: HTMLElement) {
     if (sky.wind && picture) {
       stopBreeze = afterLoad(
         () => import('../../src/sky/wind'),
-        ({ blow }) => blow(picture),
+        ({ blow }) => {
+          let gone = false;
+          let stop: (() => void) | undefined;
+          const cancel = onceDrawn(() => {
+            if (gone) return;
+            void blow(picture).then((end) => {
+              if (gone) end?.();
+              else stop = end;
+            });
+          });
+          return () => {
+            gone = true;
+            cancel();
+            stop?.();
+          };
+        },
       );
     }
     if (petalCanvas) {

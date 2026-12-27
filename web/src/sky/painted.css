@@ -142,10 +142,10 @@
   right: 0;
 }
 @media screen {
-  .painted-sky:has(.figure-wind[data-blows]) :is(.sky-light, .moonlight.is-on-the-sky) {
+  .painted-sky:has(.figure-wind[data-blows]) .sky-light {
     --behind-her: linear-gradient(#000 0 0);
   }
-  .painted-sky:has(.figure-wind[data-blows]) .distant-snow {
+  .painted-sky:has(.figure-wind[data-blows]) :is(.moonlight.is-on-the-sky, .distant-snow) {
     mask: none;
   }
 }
@@ -161,6 +161,7 @@
    The cloth itself hides it, even while opening or swaying. */
 .distant-snow:has(canvas[width='0']) {
   visibility: hidden;
+  mask: none;
 }
 .distant-snow {
   z-index: -2;
@@ -316,14 +317,26 @@
 .bright-stars > i {
   position: absolute;
   inset: var(--wide);
-  translate: -50% -50%;
   aspect-ratio: 1;
   background:
     radial-gradient(circle, #fff 0.55px, #fffef4b3 1px, transparent 1.65px),
     radial-gradient(ellipse 0.8px 50%, #fffefa, transparent),
     radial-gradient(ellipse 38% 0.8px, #fffefa, transparent),
     radial-gradient(circle closest-side, #e1efff66, #c0daff1a 38%, transparent);
-  animation: twinkle ease-in-out infinite;
+  transform: translate(-50%, -50%);
+  animation: star-twinkle ease-in-out infinite;
+}
+/* Keeping translation and scale inside one transform lets the compositor run the twinkle alone. */
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    opacity: 0.74;
+    transform: translate(-50%, -50%) scale(0.94);
+  }
 }
 /* In a tall crop her hair reaches the right edge. */
 @container (width > 600px) and (aspect-ratio < 6/5) {

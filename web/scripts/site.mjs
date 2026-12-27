@@ -9,7 +9,7 @@ import { contentRoot, webRoot } from './content/paths.mjs';
 import { placeDocuments, serveDocuments } from './content/routes.mjs';
 import { requireSiteCard } from './share/spec.mjs';
 import { hoverForPointers } from './hover.mjs';
-import { pageStyles, preloadModules } from './opening.mjs';
+import { filesOnHover, pageStyles, preloadModules } from './opening.mjs';
 import { copySiteFiles, fontsOriginOf, publicDir, sharedFonts } from './site-files.mjs';
 
 // Astro runs Vite for the renderer too. Only the browser build writes published files.
@@ -65,7 +65,7 @@ async function finishPages(root, side) {
         const file = path.join(root, name);
         const text = await readFile(file, 'utf8');
         if (name.endsWith('.js')) return text;
-        const html = pageStyles(preloadModules(text, imports), style);
+        const html = filesOnHover(pageStyles(preloadModules(text, imports), style));
         if (html !== text) await writeFile(file, html);
         return html;
       }),
