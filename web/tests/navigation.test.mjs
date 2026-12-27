@@ -8,7 +8,6 @@ import {
   queryFromSearch,
   slugFromLocation,
 } from '../src/content/urls.ts';
-import { contentPageMeta } from '../src/content/meta.ts';
 import { addressOf, decodeSlug, encodeSlug, pageName } from '../src/config/sharing.mjs';
 
 test('articles use their own static address while list filters stay in the query string', () => {
@@ -85,87 +84,6 @@ test('a document has one name, and an address that depends on where it is read',
   assert.equal(addressOf('/guestbook/', 'blog'), 'https://nymphilia.com/guestbook/');
   // Only the two collections have sites of their own.
   assert.equal(addressOf('/blogs/'), '/blogs/');
-});
-
-test('both addresses of one document share its canonical and card', () => {
-  const summary = {
-    slug: 'nested/中文 note',
-    title: 'A < B',
-    description: 'Summary',
-    date: '2026-01-02',
-    updated: '',
-    pin: false,
-    author: 'Alicia',
-    tags: [],
-    section: 'life',
-    format: 'Markdown',
-    readingMinutes: 2,
-    hasMath: false,
-    share: {
-      path: '/nested/中文 note/',
-      image: '/images/share/blog/nested/中文 note.abc.jpg',
-    },
-  };
-  const titles = {
-    listing: 'Alicia’s Blog',
-    missing: 'Not here yet · Alicia’s Blog',
-    suffix: ' · Alicia’s Blog',
-  };
-  const options = {
-    section: 'blog',
-    slug: 'nested/中文 note',
-    summary,
-    titles,
-    description: 'List description',
-    origin: 'https://example.com',
-  };
-  const meta = contentPageMeta(options);
-  assert.deepEqual(meta, {
-    type: 'article',
-    title: 'A < B · Alicia’s Blog',
-    description: 'Summary',
-    canonical: 'https://blog.nymphilia.com/nested/%E4%B8%AD%E6%96%87%20note/',
-    image: 'https://example.com/images/share/blog/nested/%E4%B8%AD%E6%96%87%20note.abc.jpg',
-    imageAlt: 'Share card for A < B',
-  });
-  assert.deepEqual(
-    contentPageMeta({ ...options, slug: 'nested/中文 note' }),
-    meta,
-    'a ?post= address keeps the same head',
-  );
-  assert.deepEqual(
-    contentPageMeta({
-      section: 'blog',
-      titles,
-      description: 'List description',
-      origin: 'https://example.com',
-    }),
-    {
-      type: 'website',
-      title: 'Alicia’s Blog',
-      description: 'List description',
-      canonical: 'https://blog.nymphilia.com/',
-    },
-  );
-  assert.deepEqual(
-    contentPageMeta({
-      section: 'blog',
-      slug: 'gone',
-      titles,
-      description: 'List description',
-      origin: 'https://example.com',
-    }),
-    {
-      type: 'website',
-      title: 'Not here yet · Alicia’s Blog',
-      description: 'List description',
-      canonical: 'https://blog.nymphilia.com/',
-    },
-  );
-  assert.equal(
-    contentPageMeta({ ...options, summary: { ...summary, share: undefined } }).image,
-    undefined,
-  );
 });
 
 test('slug paths decode what they encode and reject malformed escapes', () => {

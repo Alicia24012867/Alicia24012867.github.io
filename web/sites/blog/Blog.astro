@@ -1,0 +1,91 @@
+---
+import type { articleHead } from '../../scripts/content/share.mjs';
+import Page from '../../src/layouts/Page.astro';
+import Icon from '../../src/components/Icon';
+import { features } from '../../src/config/features';
+import { feedFormats } from '../../src/config/feeds.mjs';
+import { profile } from '../../src/config/profile';
+import { homeUrl, wikiUrl } from '../../src/config/sites.mjs';
+import '../../src/components/layout/site-header.css';
+import '../../src/components/layout/side-layout.css';
+import '../../src/styles/content.css';
+import './blog.css';
+import Subscribe from './Subscribe';
+
+interface Props {
+  article?: ReturnType<typeof articleHead>;
+  missing?: boolean;
+}
+
+const { article, missing } = Astro.props;
+const name = 'Alicia’s Blog';
+const reading = article || missing;
+// Both feeds are named in the head of every page; one of them is enough for the eye.
+const [feed] = feedFormats;
+---
+<Page
+  name={name}
+  title={missing ? 'Not here yet · ' + name : name}
+  description="Alicia’s blog — essays on learning, code, and moments worth remembering."
+  canonical={missing ? undefined : Astro.site?.href}
+  article={article}
+  noindex={missing}
+  feeds
+  petals
+>
+  <Fragment slot="head">
+    <script is:inline>
+      // The reader's own text size, line spacing and font, as Text in a document sets them.
+      try {
+        const reading = JSON.parse(localStorage.getItem('alicia-reading-text')) ?? {};
+        for (const key of ['size', 'spacing', 'font'])
+          if (typeof reading[key] === 'string')
+            document.documentElement.setAttribute('data-reading-' + key, reading[key]);
+      } catch {
+        /* Without storage, documents keep the usual text. */
+      }
+    </script>
+    <slot name="head" />
+  </Fragment>
+  <div class="blog paper">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <span class="page-top"></span>
+    <header class="site-header is-in-the-sky">
+      <div class="header-inner">
+        <div class="side-brand">
+          <a class="brand" href={homeUrl} aria-label="Alicia’s homepage">Alicia<span class="brand-dot">.</span></a>
+          <a class="side-name" href="/" aria-current={reading ? undefined : 'page'}>Blog</a>
+        </div>
+        <div class="header-actions">
+          <button
+            class="icon-button search-button"
+            type="button"
+            aria-label="Search posts and notes"
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Control+K"
+            title="Search posts and notes (Ctrl+K)"
+          >
+            <Icon name="search" />
+          </button>
+          <button class="icon-button theme-toggle" aria-label="Switch to dark theme" title="Switch to dark theme">
+            <Icon name="sun" className="day-icon" />
+            <Icon name="moon" className="night-icon" />
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="main"><slot /></main>
+    {features.subscriptions && <Subscribe client:idle />}
+    <footer class="site-footer page-width">
+      <span>© {new Date().getFullYear()} {profile.name}</span>
+      <nav class="footer-links" aria-label="Elsewhere">
+        <a href={homeUrl}>nymphilia.com</a>
+        <a href={wikiUrl}>Wiki</a>
+        <a href={feed.path} type={feed.type} aria-label={`Subscribe via ${feed.label}`}>
+          {feed.label}
+        </a>
+      </nav>
+    </footer>
+  </div>
+  <script src="./blog.ts"></script>
+</Page>

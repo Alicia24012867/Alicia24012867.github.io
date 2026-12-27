@@ -57,6 +57,7 @@ export function site(name, { port, files = [], plugins }) {
         'import.meta.env.VITE_SITE_CARD': JSON.stringify(
           requireSiteCard({ publicRoot: publicDir, site: name }).url,
         ),
+        'import.meta.env.VITE_BUILT_YEAR': JSON.stringify(String(new Date().getFullYear())),
       },
       cacheDir: path.join(webRoot, 'node_modules', '.vite-' + name),
       css: { postcss: { plugins: [hoverForPointers()] } },

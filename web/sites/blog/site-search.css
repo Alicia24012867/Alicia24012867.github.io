@@ -1,0 +1,224 @@
+/* Search dialog for every post and note, opened from the header or with ⌘K, Ctrl+K or /. */
+dialog.site-search {
+  flex-direction: column;
+  width: min(640px, calc(100% - 32px));
+  max-width: none;
+  max-height: min(640px, 78dvh);
+  margin: 11dvh auto auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: 0 30px 100px #0c254533;
+  color: var(--ink);
+  overflow: hidden;
+}
+/* It settles into place, soon enough to be typed in at once. */
+dialog.site-search[open] {
+  display: flex;
+  animation: search-opens 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+dialog.site-search::backdrop {
+  background: var(--veil, #1b335059);
+  backdrop-filter: blur(5px);
+  animation: search-dims 0.3s ease-out;
+}
+@keyframes search-opens {
+  from {
+    opacity: 0;
+    translate: 0 -14px;
+    scale: 0.98;
+  }
+}
+@keyframes search-dims {
+  from {
+    opacity: 0;
+  }
+}
+dialog.site-search.is-leaving {
+  animation: goes 0.17s ease-in forwards;
+}
+dialog.site-search.is-leaving::backdrop {
+  animation: fades 0.17s ease-in forwards;
+}
+.site-search-field {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+.site-search-field > .icon {
+  flex: none;
+  color: var(--blue);
+}
+/* At 16px phones keep the page's zoom as the field takes focus. */
+.site-search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 66px;
+  border: 0;
+  background: none;
+  color: var(--heading);
+  font-size: 17px;
+  outline: none;
+  appearance: none;
+}
+.site-search-field input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.site-search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+.site-search-close {
+  flex: none;
+  color: var(--muted);
+}
+/* As tall as what it says, while there is room: with a basis of 0, Safari on phones gives it no
+   height at all. */
+.site-search-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 10px 12px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.site-search-hint {
+  margin: 0;
+  padding: 18px 12px 14px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.site-search-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.site-search-results ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-search-results ul + ul {
+  margin-top: 6px;
+}
+.site-search-group {
+  padding: 8px 12px 6px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.site-search-group span {
+  margin-left: 3px;
+  color: var(--blue-strong);
+}
+.site-search-option a {
+  display: block;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+}
+.site-search-option[aria-selected='true'] a {
+  background: var(--light-blue);
+}
+.site-search-line {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+/* As titles are set across the site. */
+.site-search-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-style: italic;
+  line-height: 1.6;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.site-search-option[aria-selected='true'] .site-search-title {
+  color: var(--blue-strong);
+}
+.site-search-where {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.site-search-context {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.site-search-none {
+  padding: 30px 16px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.site-search-none a {
+  color: var(--blue-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.site-search-all a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--blue-strong);
+  font-size: var(--text-sm);
+}
+.site-search-all .icon {
+  width: 15px;
+  height: 15px;
+}
+@media (hover: none) {
+  .site-search-option a {
+    padding-block: 10px;
+  }
+}
+@media (max-width: 600px) {
+  dialog.site-search {
+    width: calc(100% - 24px);
+    max-height: calc(var(--room, 100dvh) - 24px);
+    margin-top: 12px;
+  }
+  .site-search-field {
+    gap: 11px;
+    padding: 0 9px 0 18px;
+  }
+  .site-search-field input {
+    height: 58px;
+    font-size: 16px;
+  }
+  .site-search-body {
+    padding: 8px 8px 10px;
+  }
+  .site-search-option a {
+    padding-inline: 10px;
+  }
+  /* Titles have the line to themselves and wrap rather than lose their ends. */
+  .site-search-line {
+    display: block;
+  }
+  .site-search-title {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    text-wrap: wrap;
+  }
+}

@@ -1,0 +1,84 @@
+---
+import articles, { loadArticle } from 'virtual:articles';
+import unlisted from 'virtual:articles/unlisted';
+import katex from 'katex/dist/katex.min.css?url';
+import { articleHead } from '../../../scripts/content/share.mjs';
+import HandwrittenSignature from '../../../src/components/signature/HandwrittenSignature';
+import { albumSlug } from '../../../src/config/album';
+import { features } from '../../../src/config/features';
+import '../../../src/content/reader/reader.css';
+import AlbumPostReader from '../AlbumPostReader';
+import Blog from '../Blog.astro';
+import { blogIndex } from '../catalog';
+import LockedPost from '../LockedPost';
+import {
+  PostFooter,
+  PostPager,
+  StaticCommentsShell,
+  StaticPostHeader,
+  StaticPostToc,
+} from '../PostPage';
+import PostReader from '../PostReader';
+
+export function getStaticPaths() {
+  return [...articles.map(({ slug }) => slug), ...unlisted].map((slug) => ({
+    params: { slug },
+  }));
+}
+
+const slug = Astro.params.slug!;
+const post = blogIndex.bySlug.get(slug);
+const head = articleHead(
+  post ?? { slug, locked: true, unlisted: true },
+  { url: post?.share?.image ?? import.meta.env.VITE_SITE_CARD },
+  { collection: 'blog', siteUrl: Astro.site },
+);
+const body = post && !post.locked ? await loadArticle(slug) : undefined;
+const album = slug === albumSlug && !post?.locked;
+const postData = post && body ? {
+  slug,
+  title: post.title,
+  author: post.author,
+  lang: post.lang,
+  section: post.section,
+  locked: post.locked,
+  share: post.share,
+  headings: body.headings,
+} : undefined;
+---
+<Blog article={head}>
+  {post?.hasMath && <link slot="head" rel="stylesheet" href={katex} />}
+  {post && body && postData ? (
+    <>
+      <div class="reading-page" aria-busy="false">
+        <StaticPostHeader post={post} album={album} />
+        <div class="reading-layout">
+          <StaticPostToc headings={body.headings} />
+          {album ? (
+            <AlbumPostReader client:only="react" post={postData} />
+          ) : (
+            <PostReader client:only="react" post={postData} />
+          )}
+          <article class="article-body" lang={post.lang} aria-label="Article content" set:html={body.html} />
+          <HandwrittenSignature />
+          <PostFooter post={post} />
+        </div>
+        <PostPager post={post} />
+        {(features.comments || !post.locked) && <StaticCommentsShell />}
+      </div>
+      {album && (
+        <script is:inline>
+          if (/^#album(?:\/[\w-]+)?$/.test(location.hash))
+            document.querySelector('.reading-page').hidden = true;
+        </script>
+      )}
+    </>
+  ) : (
+    <LockedPost client:only="react" slug={slug} math={katex}>
+      <div slot="fallback" class="reading-page journal-empty">
+        <h1>{post?.title ?? 'A locked post'}</h1>
+        <p>{head.description}</p>
+      </div>
+    </LockedPost>
+  )}
+</Blog>

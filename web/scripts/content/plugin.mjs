@@ -70,6 +70,8 @@ export function articlesPlugin({
   const watched = new Set();
   const compiled = new Map();
   const shownCopies = new Map();
+  // Astro emits article images in the SSR pass and feeds in the client pass.
+  const emittedAssets = new Map();
   // Public images that articles show belong to the catalog too: a replaced one gets its new size.
   const ownsFile = (file) => {
     const resolved = path.resolve(file);
@@ -331,13 +333,14 @@ export function articlesPlugin({
     },
     async generateBundle(_options, bundle) {
       if (!feed || linksOnly) return;
-      const emitted = new Map();
       for (const output of Object.values(bundle))
-        if (output.type === 'asset')
-          for (const name of output.originalFileNames ?? []) emitted.set(name, output.fileName);
+        if (output.type === 'asset' && output.fileName.startsWith(`${assetsDir}/`))
+          for (const name of output.originalFileNames ?? [])
+            emittedAssets.set(name, output.fileName);
+      if (this.environment && this.environment.name !== 'client') return;
       const assetUrl = (marker) => {
         const name = sourcePath(marker);
-        if (!emitted.has(name)) {
+        if (!emittedAssets.has(name)) {
           // Vite writes small files into the page itself, so feeds get a file of their own.
           const file = assetsByMarker.get(marker);
           const source = fs.readFileSync(file);
@@ -345,9 +348,9 @@ export function articlesPlugin({
           const { name: stem, ext } = path.parse(file);
           const fileName = path.posix.join(assetsDir, `${stem}-${hash}${ext}`);
           if (!bundle[fileName]) this.emitFile({ type: 'asset', fileName, source });
-          emitted.set(name, fileName);
+          emittedAssets.set(name, fileName);
         }
-        return base + emitted.get(name);
+        return base + emittedAssets.get(name);
       };
       for (const [pathname, source] of Object.entries(fullFeeds(assetUrl)))
         this.emitFile({ type: 'asset', fileName: pathname.slice(1), source });

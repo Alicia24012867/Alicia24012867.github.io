@@ -1,0 +1,35 @@
+---
+import Icon from '../../../src/components/Icon';
+import Blog from '../Blog.astro';
+---
+<Blog missing>
+  <div class="reading-page">
+    <div class="journal-empty missing-article">
+      <h1>No such post yet.</h1>
+      <p>It may have moved, or may still be a draft.</p>
+      <a class="more-link" href="/">All posts <Icon name="arrow" /></a>
+    </div>
+  </div>
+<script>
+  import blog from 'virtual:articles/titles';
+  import { textLanguage } from '../../../src/content/language.mjs';
+  import { suggestionsFor } from '../../../src/content/suggest';
+
+  document.addEventListener('astro:page-load', () => {
+    const line = document.querySelector('.missing-article p');
+    if (!line) return;
+    const meant = suggestionsFor(location.pathname, { blog });
+    if (!meant.length) return;
+    line.textContent = 'Perhaps you meant ';
+    meant.forEach(({ path, title }, index) => {
+      const link = document.createElement('a');
+      link.href = path;
+      link.lang = textLanguage(title);
+      link.textContent = title;
+      if (index) line.append(' or ');
+      line.append(link);
+    });
+    line.append('?');
+  });
+</script>
+</Blog>

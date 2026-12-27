@@ -1,0 +1,9 @@
+/* Styled before the lazy search dialog chunk loads. */
+.search-button {
+  color: var(--muted);
+}
+@media print {
+  .icon-button.search-button {
+    display: none;
+  }
+}

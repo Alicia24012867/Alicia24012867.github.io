@@ -6,7 +6,6 @@ import { kai } from '../src/lines/kai.ts';
 
 const entries = [
   'index.html',
-  'blog/index.html',
   'src/layouts/Page.astro',
   'about/index.html',
   'guestbook/index.html',
@@ -89,7 +88,7 @@ test('the faces match the fonts the styles ask for', () => {
 
 test('the display face is asked for in italics, its only style', () => {
   // Safari sets a text in the next font of the list otherwise.
-  const sources = ['src', 'blog', 'sites/wiki'].flatMap((folder) =>
+  const sources = ['src', 'sites/blog', 'sites/wiki'].flatMap((folder) =>
     readdirSync(new URL('../' + folder, import.meta.url), { recursive: true })
       .filter((file) => file.endsWith('.css'))
       .map((file) => `${folder}/${file}`),

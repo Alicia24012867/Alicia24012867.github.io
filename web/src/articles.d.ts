@@ -5,6 +5,11 @@ declare module 'virtual:articles' {
   export default articles;
 }
 
+declare module 'virtual:articles/unlisted' {
+  const slugs: string[];
+  export default slugs;
+}
+
 declare module 'virtual:articles/latest' {
   const latest: import('./content/types').RecentDocument | null;
   export default latest;

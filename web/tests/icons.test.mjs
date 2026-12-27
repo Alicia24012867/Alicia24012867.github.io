@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 
 const entries = [
   'index.html',
-  'blog/index.html',
   'src/layouts/Page.astro',
+  'sites/blog/pages/admin/[...index].astro',
   'about/index.html',
   'guestbook/index.html',
   'observatory/index.html',
@@ -35,9 +35,7 @@ test('the home screen icon is an opaque 180 px square PNG', () => {
 
 test('every page of the homepage’s site names its manifest, whose icons are there', () => {
   // It can be put on a home screen as an app. The blog and the wiki are not apps of their own.
-  for (const entry of entries.filter(
-    (entry) => !entry.startsWith('blog/') && !entry.endsWith('.astro'),
-  ))
+  for (const entry of entries.filter((entry) => !entry.endsWith('.astro')))
     assert.match(
       read(entry, 'utf8'),
       /<link rel="manifest" href="%BASE_URL%manifest\.webmanifest" \/>/,

@@ -98,7 +98,7 @@ export default function QuoteLinks({
   eyebrow,
 }: {
   bodyRef: RefObject<HTMLElement | null>;
-  article: Article;
+  article: Pick<Article, 'slug' | 'title' | 'author' | 'share'>;
   /** The small capitals the document's header opens with, which the picture repeats. */
   eyebrow: string;
 }) {
@@ -150,7 +150,7 @@ export default function QuoteLinks({
       window.removeEventListener('hashchange', open);
       clear();
     };
-  }, [bodyRef, article.html]);
+  }, [bodyRef, article.slug]);
 
   useEffect(() => {
     const root = bodyRef.current;
@@ -233,7 +233,7 @@ export default function QuoteLinks({
       window.removeEventListener('resize', onResize);
       show(null);
     };
-  }, [bodyRef, article.html, show]);
+  }, [bodyRef, article.slug, show]);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 

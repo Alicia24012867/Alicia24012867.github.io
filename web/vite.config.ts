@@ -14,7 +14,7 @@ import { openingPlugin } from './scripts/opening.mjs';
 import { sitemapPlugin } from './scripts/content/sitemap.mjs';
 import { sharePlugin } from './scripts/content/share.mjs';
 
-// Posts and notes are pages of the blog and of the wiki (vite.blog.config.ts, vite.wiki.config.ts).
+// Posts and notes are pages of the blog and of the wiki (sites/blog, sites/wiki).
 // Here they are only found and linked to. The locked posts are known too, by their titles.
 const posts = articlesPlugin({
   collection: 'blog',

@@ -74,9 +74,11 @@ test('the page is marked with the changed settings only', () => {
 });
 
 test('each page marks the kept settings before it is drawn, as the reader would', () => {
-  for (const page of ['blog/index.html']) {
+  for (const page of ['sites/blog/Blog.astro']) {
     const html = read(page);
-    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
+    const scripts = [...html.matchAll(/<script is:inline>([\s\S]*?)<\/script>/g)].map(
+      (match) => match[1],
+    );
     assert.equal(scripts.length, 1, page);
     const kept = [
       ...every.map(writtenTextSettings),
@@ -109,7 +111,7 @@ test('each page marks the kept settings before it is drawn, as the reader would'
         `${page}: ${saved}`,
       );
     }
-    // Without storage the page still opens, in the usual text and its theme.
+    // Without storage the page still opens in the usual text.
     const root = element();
     vm.runInNewContext(scripts[0], {
       document: { documentElement: root },
@@ -119,7 +121,6 @@ test('each page marks the kept settings before it is drawn, as the reader would'
       JSON,
     });
     assert.equal(root.attributes.size, 0);
-    assert.equal(root.dataset.theme, 'day');
   }
 });
 

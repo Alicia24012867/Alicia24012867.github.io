@@ -1,9 +1,10 @@
 import { recolourClockStrip } from '../clockStrip';
 import { clickPetals } from '../components/petals/click';
 import '../components/petals/petals.css';
+import { postDay } from '../content/day';
 import { pageDrawn, pageLeave } from '../navigation';
 import { keepForOffline } from '../offline';
-import { afterPassage, spreadFrom } from '../passage';
+import { afterPassage, spreadFrom, watchPassage } from '../passage';
 import { followTheme, showTheme } from '../theme';
 
 keepForOffline();
@@ -40,8 +41,24 @@ const watch = new IntersectionObserver((entries) => {
   if (entry.target.isConnected)
     document.querySelector('.site-header')?.classList.toggle('is-in-the-sky', entry.isIntersecting);
 });
+const builtYear = Number(import.meta.env.VITE_BUILT_YEAR);
+// HTML is made at build time; after New Year, update the footer year and year-omitted listing dates.
+function refreshYear() {
+  const now = new Date();
+  const year = now.getFullYear();
+  if (!builtYear || year === builtYear) return;
+  const copyright = document.querySelector('.site-footer > span');
+  if (copyright?.textContent)
+    copyright.textContent = copyright.textContent.replace(String(builtYear), String(year));
+  for (const time of document.querySelectorAll<HTMLTimeElement>('.entry-day time[datetime]')) {
+    const date = time.getAttribute('datetime');
+    if (date) time.textContent = postDay(date, now);
+  }
+}
+
 document.addEventListener('astro:page-load', () => {
   theme(root.dataset.theme === 'night' ? 'night' : 'day');
+  refreshYear();
   watch.disconnect();
   const top = document.querySelector('.page-top');
   if (top) watch.observe(top);
@@ -77,7 +94,10 @@ document.addEventListener('astro:before-swap', (event) => {
     if (/^data-(theme|reading-|passage)/.test(attr.name))
       next.documentElement.setAttribute(attr.name, attr.value);
   if (calm.matches) event.viewTransition.skipTransition();
-  else carry(next, event.from.pathname);
+  else {
+    watchPassage(event.viewTransition);
+    carry(next, event.from.pathname);
+  }
   event.viewTransition.finished.finally(() => {
     if (root.dataset.passage === 'page') delete root.dataset.passage;
     document.querySelector('[data-carried]')?.removeAttribute('data-carried');

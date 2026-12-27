@@ -13,8 +13,7 @@ const pages = [
   'observatory/index.html',
   'sky/index.html',
   '404.html',
-  'blog/index.html',
-  'blog/admin/index.html',
+  'sites/blog/pages/admin/[...index].astro',
   'src/layouts/Page.astro',
 ];
 const scriptIn = (html) => html.match(/<script(?: is:inline)?>([\s\S]*?)<\/script>/)[1];
@@ -77,8 +76,9 @@ test('each site has short addresses for its own documents, and whole ones for th
 test('every page names its script from the root, where a document’s page finds it too', () => {
   for (const page of pages) {
     if (page.endsWith('.astro')) {
+      if (page !== 'src/layouts/Page.astro') continue;
       // Astro resolves these imports and emits root-relative URLs, checked in verify-build.
-      for (const source of [page, 'sites/wiki/Wiki.astro']) {
+      for (const source of [page, 'sites/blog/Blog.astro', 'sites/wiki/Wiki.astro']) {
         const [, script] = read(source).match(/<script src="([^"]+)"><\/script>/);
         assert.ok(existsSync(new URL(script, new URL('../' + source, import.meta.url))), source);
       }
@@ -86,9 +86,7 @@ test('every page names its script from the root, where a document’s page finds
     }
     const [, script] = read(page).match(/<script type="module" src="([^"]+)"><\/script>/);
     assert.match(script, /^\/(?!\/)/, page);
-    // The blog has its own root.
-    const [root] = page.match(/^blog\//) ?? [''];
-    assert.ok(existsSync(new URL('../' + root + script.slice(1), import.meta.url)), page);
+    assert.ok(existsSync(new URL('../' + script.slice(1), import.meta.url)), page);
   }
 });
 

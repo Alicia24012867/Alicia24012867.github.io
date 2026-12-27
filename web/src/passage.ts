@@ -9,14 +9,9 @@ type Kind = 'theme' | 'page' | 'photo';
 const root = document.documentElement;
 let passing: ViewTransition | undefined;
 
-/** Makes a change to the page, such as drawing another in its place, as a passage of a kind. */
-export async function pass(kind: Kind, change: () => void | Promise<void>) {
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (calm || document.hidden || !('startViewTransition' in document)) return change();
-  root.dataset.passage = kind;
-  const passage = document.startViewTransition(change);
+/** Registers a browser view transition started elsewhere (such as Astro's router) so clicks cut it short. */
+export function watchPassage(passage: ViewTransition) {
   passing = passage;
-  // Another change may cut it short, or the browser may skip it: the page changes all the same.
   passage.ready.catch(() => {});
   passage.finished
     .catch(() => {})
@@ -25,6 +20,16 @@ export async function pass(kind: Kind, change: () => void | Promise<void>) {
       passing = undefined;
       delete root.dataset.passage;
     });
+}
+
+/** Makes a change to the page, such as drawing another in its place, as a passage of a kind. */
+export async function pass(kind: Kind, change: () => void | Promise<void>) {
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (calm || document.hidden || !('startViewTransition' in document)) return change();
+  root.dataset.passage = kind;
+  const passage = document.startViewTransition(change);
+  // Another change may cut it short, or the browser may skip it: the page changes all the same.
+  watchPassage(passage);
   await passage.updateCallbackDone;
 }
 

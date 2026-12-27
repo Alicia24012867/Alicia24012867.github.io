@@ -2,7 +2,7 @@
 
 Run from web/ with Pillow, numpy and scipy: python3 scripts/night.py
 Run it again when the painting changes. The moon, the stars that twinkle and the beam of the
-lighthouse are drawn over it (blog/coverScene.ts).
+lighthouse are drawn over it (sites/blog/coverScene.ts).
 """
 
 from pathlib import Path
