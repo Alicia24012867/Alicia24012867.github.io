@@ -34,7 +34,7 @@ export function sharedFonts() {
   };
 }
 
-// Only copy pictures named by this site's pages or scripts.
+// Only copy the pictures and the documents' own small fonts that this site's pages or scripts name.
 export async function copySiteFiles(outDir, files, texts, origin) {
   const shared = [
     'favicon.svg',
@@ -45,12 +45,12 @@ export async function copySiteFiles(outDir, files, texts, origin) {
     ...files,
   ];
   const named = texts
-    .flatMap((text) => String(text).match(/(?<=\/)images\/[\w./%-]+\.\w+/g) ?? [])
+    .flatMap((text) => String(text).match(/(?<=\/)(?:images|fonts\/words)\/[\w./%-]+\.\w+/g) ?? [])
     .map((name) => decodeURIComponent(name))
     .filter((name) => !files.some((folder) => name.startsWith(folder + '/')));
   await cp(path.join(publicDir, 'fonts'), path.join(outDir, 'fonts'), {
     recursive: true,
-    filter: (file) => !/fandol-kai|[\\/]\d[^\\/]*$/.test(file),
+    filter: (file) => !/fandol-kai|[\\/](?:\d[^\\/]*|words)$/.test(file),
   });
   await Promise.all(
     [...shared, ...new Set(named)].map((name) =>

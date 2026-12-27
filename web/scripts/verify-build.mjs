@@ -242,6 +242,7 @@ function verifySite({ name, root, pages, files = [], feeds }) {
     .map((file) => path.join(root, 'assets', file));
   const fontUsers = [...pageFiles, path.join(root, 'offline.html'), ...stylesheets];
   let sliceRefs = 0;
+  const words = new Set();
   for (const file of fontUsers) {
     const label = lockedFiles.has(file) ? 'A locked page' : `${name}/${path.relative(root, file)}`;
     const text = fs.readFileSync(file, 'utf8');
@@ -250,6 +251,7 @@ function verifySite({ name, root, pages, files = [], feeds }) {
     )) {
       const slice = /\/\d+\.woff2$/.test(pathname);
       if (slice) sliceRefs++;
+      if (pathname.startsWith('fonts/words/')) words.add(path.basename(pathname));
       assert.equal(origin, slice && name !== 'home' ? fontsOrigin : undefined, label);
       assert.ok(
         fs.existsSync(path.join(origin ? out : root, pathname)),
@@ -258,6 +260,13 @@ function verifySite({ name, root, pages, files = [], feeds }) {
     }
   }
   assert.ok(sliceRefs > 100, `${name} does not name the slices`);
+  // The blog and wiki each have only the small fonts of their own documents.
+  if (name !== 'home')
+    assert.deepEqual(
+      fs.readdirSync(path.join(root, 'fonts/words')).sort(),
+      [...words].sort(),
+      name,
+    );
   const siteImage = siteCard({ publicRoot: path.join(webRoot, 'public'), site: name }).url;
   const siteName = { home: 'Alicia', blog: 'Alicia’s Blog', wiki: 'Alicia’s Wiki' }[name];
   // Every public document has its own title card.
