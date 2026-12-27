@@ -115,7 +115,12 @@ export default function LockedArticle({
           <>
             <p>{lockedDescription(section)}</p>
             <div className="locked-ways">
-              <a className="button button-primary" data-astro-reload href={signInUrl()}>
+              <a
+                className="button button-primary"
+                data-astro-reload
+                data-astro-prefetch="false"
+                href={signInUrl()}
+              >
                 Sign in
               </a>
             </div>

@@ -93,7 +93,7 @@ export function site(name, { port, files = [], plugins, documents }) {
     trailingSlash: 'always',
     build: { format: 'directory', assets: 'assets', inlineStylesheets: 'never' },
     devToolbar: { enabled: false },
-    prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
+    prefetch: { prefetchAll: true, defaultStrategy: 'viewport' },
     server: { host: '127.0.0.1', port, headers: { 'Access-Control-Allow-Origin': '*' } },
     integrations: [
       react(),

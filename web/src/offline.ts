@@ -10,11 +10,15 @@ export function keepForOffline() {
     workers.addEventListener(
       'controllerchange',
       () => {
-        workers.controller?.postMessage({
-          type: 'keep',
-          page: location.href,
-          files: performance.getEntriesByType('resource').map((entry) => entry.name),
-        });
+        const tell = () =>
+          workers.controller?.postMessage({
+            type: 'keep',
+            page: location.href,
+            files: performance.getEntriesByType('resource').map((entry) => entry.name),
+          });
+        tell();
+        // By then the pages of the links in view have come too.
+        setTimeout(tell, 1500);
       },
       { once: true },
     );

@@ -91,7 +91,11 @@ export default function AdminApp() {
       ) : !user ? (
         <div className="admin-gate">
           <h1>Sign in to manage the blog</h1>
-          <a className="button button-primary" href={signInUrl('/admin/')}>
+          <a
+            className="button button-primary"
+            data-astro-prefetch="false"
+            href={signInUrl('/admin/')}
+          >
             <Icon name="key" />
             Sign in
           </a>

@@ -310,7 +310,11 @@ function CommentForm({
               </>
             ) : (
               <>
-                Or <a href={signInUrl(back)}>sign in</a> to post right away.
+                Or{' '}
+                <a data-astro-reload data-astro-prefetch="false" href={signInUrl(back)}>
+                  sign in
+                </a>{' '}
+                to post right away.
               </>
             )}
           </p>

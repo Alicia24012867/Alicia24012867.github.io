@@ -1,5 +1,6 @@
 // Keeps the pages a reader opens, and what they need, to read again without a connection.
-// Pages always come from the network first, so a connection always shows the latest site.
+// Pages come from the network first, so a connection shows the latest site; only a page that was
+// fetched a moment ago, as its link came into view, opens from the copy.
 // To retire the worker, see "Reading offline" in the README.
 
 const version = 'v1';
@@ -17,6 +18,8 @@ const offlineEdition = 'fec596a1';
 // Fonts live once on the homepage's site and are shared by the blog and wiki (scripts/site-files.mjs).
 const sharedFontOrigin = 'https://nymphilia.com';
 const isSharedFont = (url) => url.origin === sharedFontOrigin && url.pathname.startsWith('/fonts/');
+
+const namesPage = ({ pathname }) => pathname.endsWith('/') && !pathname.startsWith('/api/');
 
 /** Where the copy of an address is kept, if it is kept at all. */
 function placeOf(url, isPage) {
@@ -59,9 +62,14 @@ const keepable = (response, { name }) =>
 
 const keptCopy = ({ name, key }) => caches.match(key, { cacheName: name });
 
+/** When the pages kept since the worker woke were fetched, by their addresses. */
+const fetchedAt = new Map();
+const justNow = 60_000;
+
 async function store({ name, key }, response) {
   const cache = await caches.open(name);
   await cache.put(key, response);
+  if (name === names.pages) fetchedAt.set(key, Date.now());
   // Whatever else goes, the offline page stays.
   const keys = (await cache.keys()).filter(({ url }) => new URL(url).pathname !== offlinePage);
   const over = Math.max(0, keys.length - limits[name]);
@@ -70,6 +78,11 @@ async function store({ name, key }, response) {
 
 /** A page from the network, kept for later; without a connection, the kept copy or a note. */
 async function page(event, place) {
+  // The router asks for a page that it had fetched ahead once more. A reload is never answered so.
+  if (place && event.request.mode !== 'navigate') {
+    const kept = Date.now() - (fetchedAt.get(place.key) ?? 0) < justNow && (await keptCopy(place));
+    if (kept) return kept;
+  }
   try {
     const response = (await event.preloadResponse) ?? (await fetch(event.request));
     if (place && keepable(response, place)) event.waitUntil(store(place, response.clone()));
@@ -110,8 +123,7 @@ self.addEventListener('fetch', (event) => {
   // Comments, avatars and other sites are left to the browser, except the shared fonts.
   if (url.origin !== self.location.origin && !isSharedFont(url)) return;
   // The router fetches the next page without a browser navigation.
-  const isPage = request.mode === 'navigate' ||
-    (url.pathname.endsWith('/') && !url.pathname.startsWith('/api/'));
+  const isPage = request.mode === 'navigate' || namesPage(url);
   const place = placeOf(url, isPage);
   // The browser has asked for a page before it asks the worker (navigation preload), so any page
   // left to it is asked for twice.
@@ -137,7 +149,7 @@ function onSite(address, allowSharedFont = false) {
  * kept as if the worker had fetched it. Most of it is still in the browser's own cache.
  */
 async function keepLoaded(page, files) {
-  const places = [page && placeOf(page, true), ...files.map((url) => placeOf(url, false))];
+  const places = [page && placeOf(page, true), ...files.map((url) => placeOf(url, namesPage(url)))];
   for (const place of places.filter(Boolean).slice(0, 120)) {
     if (await keptCopy(place)) continue;
     try {

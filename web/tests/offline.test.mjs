@@ -9,6 +9,7 @@ const site = 'https://nymphilia.com';
 
 /** The worker in a sandbox, with a network that can be cut and caches kept in memory. */
 function worker(origin = site) {
+  const clock = { now: 1e12 };
   const network = { online: true, files: new Map(), fetched: [] };
   const stores = new Map();
   // Like the real caches, addresses are read relative to the worker's site.
@@ -84,6 +85,7 @@ function worker(origin = site) {
     Response,
     URL,
     Set,
+    Date: { now: () => clock.now },
   });
 
   async function settle(event, answer) {
@@ -98,6 +100,7 @@ function worker(origin = site) {
   }
   return {
     network,
+    clock,
     stores,
     kept: (name) => [...(stores.get(name)?.keys() ?? [])],
     async lifecycle() {
@@ -203,10 +206,25 @@ test('fonts and pictures show the kept copy, and fetch a fresh one for next time
   assert.equal((await sw.get('/images/summer-sky.webp')).body, 'new sky');
 });
 
+test('a page fetched ahead opens at once for a minute, but a reload always asks', async () => {
+  const sw = worker();
+  sw.network.files.set('/moments/', page('Moments'));
+  await sw.get('/moments/', { mode: 'no-cors' });
+  sw.network.files.set('/moments/', page('Moments, edited'));
+  assert.equal((await sw.get('/moments/?q=sky')).body, '<title>Moments</title>');
+  assert.equal(sw.network.fetched.length, 1);
+  sw.clock.now += 61_000;
+  assert.equal((await sw.get('/moments/')).body, '<title>Moments, edited</title>');
+  sw.network.files.set('/moments/', page('Moments, edited twice'));
+  const reloaded = await sw.get('/moments/', { mode: 'navigate' });
+  assert.equal(reloaded.body, '<title>Moments, edited twice</title>');
+});
+
 test('a first visit is kept from what the page loaded before the worker took it over', async () => {
   const sw = worker();
   sw.network.files.set('/offline.html', page('Offline'));
   sw.network.files.set('/', page('Home'));
+  sw.network.files.set('/about/', page('About'));
   sw.network.files.set('/assets/home-abc.js', { body: 'code', type: 'text/javascript' });
   sw.network.files.set('/images/summer-sky.webp', { body: 'sky', type: 'image/webp' });
   await sw.lifecycle();
@@ -216,6 +234,7 @@ test('a first visit is kept from what the page loaded before the worker took it 
     files: [
       site + '/assets/home-abc.js',
       site + '/images/summer-sky.webp',
+      site + '/about/',
       site + '/assets/gone-123.js',
       'https://giscus.app/client.js',
       site + '/feed.xml',
@@ -224,7 +243,8 @@ test('a first visit is kept from what the page loaded before the worker took it 
     ],
   };
   await sw.message(loaded);
-  assert.deepEqual(sw.kept('alicia-pages-v1'), [site + '/']);
+  // The pages of links in view were fetched ahead.
+  assert.deepEqual(sw.kept('alicia-pages-v1'), [site + '/', site + '/about/']);
   assert.deepEqual(sw.kept('alicia-assets-v1'), [site + '/assets/home-abc.js']);
   assert.deepEqual(sw.kept('alicia-files-v1'), [
     site + '/offline.html',
