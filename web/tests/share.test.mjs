@@ -7,11 +7,9 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { buildArticleCatalog } from '../scripts/content/catalog.mjs';
@@ -139,7 +137,10 @@ test('development uses the same document paths as the static build', () => {
 
 // Build the actual blog with its Astro layout, routes and plugins, away from the author's files.
 test('Astro publishes one page and card per post and keeps locked pages private', (t) => {
-  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'alicia-astro-')));
+  // Astro takes a file for one of its own only when the site and node_modules share a first folder,
+  // which a temporary one elsewhere need not.
+  mkdirSync(path.join(webRoot, '.astro'), { recursive: true });
+  const root = mkdtempSync(path.join(webRoot, '.astro/test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const web = path.join(root, 'web');
   for (const name of [
