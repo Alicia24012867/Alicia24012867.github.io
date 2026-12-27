@@ -27,3 +27,47 @@ export const openingMarkup =
   `<div class="opening" aria-hidden="true">${enough}` +
   `<svg class="opening-name" viewBox="-35 -650 2460 810"><g transform="scale(1 -1)">${name}</g></svg>` +
   '<p>Still on its way…</p></div>';
+
+/** Keep the cascade in link order and let the signature paint before the rest of the page. */
+export function pageStyles(html, read) {
+  const link = /<link rel="stylesheet" href="(\/assets\/[\w.-]+\.css)">/g;
+  const sheets = [...html.matchAll(link)];
+  if (!sheets.length) return html;
+  const css = sheets.map(([, href]) => read(href)).join('\n');
+  if (/<\/style|@import/i.test(css)) throw new Error('Unsafe inline stylesheet');
+  // A quoted data URL can itself contain url() inside an SVG.
+  for (const [, , url] of css.matchAll(/url\(\s*(["']?)(.*?)\1\s*\)/gis))
+    if (!/^(?:\/|https?:|data:)/i.test(url)) throw new Error('Relative URL in inline stylesheet');
+
+  const style = `<style data-page>${css}</style>`;
+  if (html.includes(openingMarkup))
+    return html.replace(link, '').replace(openingMarkup, () => openingMarkup + style);
+  return html.replace(link, (tag, href, at) => (at === sheets[0].index ? style : ''));
+}
+
+export function pageScripts(html) {
+  const scripts = new Set();
+  const islands = new Set();
+  for (const [tag] of html.matchAll(/<script\b[^>]* type="module"[^>]*>/g)) {
+    const src = tag.match(/ src="([^"]+)"/)?.[1];
+    if (src) scripts.add(src);
+  }
+  for (const [tag] of html.matchAll(/<astro-island\b[^>]* client="load"[^>]*>/g))
+    for (const [, src] of tag.matchAll(/ (?:component|renderer)-url="([^"]+)"/g)) islands.add(src);
+  return { scripts, islands };
+}
+
+/** The browser already sees the entry scripts. Name their static imports after the text. */
+export function preloadModules(html, imports) {
+  const { scripts, islands } = pageScripts(html);
+  const modules = new Set([...scripts, ...islands]);
+  for (const src of modules) {
+    if (!imports.has(src)) throw new Error(`Unknown module: ${src}`);
+    for (const dependency of imports.get(src)) modules.add(dependency);
+  }
+  const links = [...modules]
+    .filter((src) => !scripts.has(src))
+    .map((src) => `<link rel="modulepreload" crossorigin href="${src}">`)
+    .join('');
+  return html.replace('</body>', () => links + '</body>');
+}

@@ -265,7 +265,7 @@ test('Astro publishes one page and card per post and keeps locked pages private'
       assert.match(html, /component-url="\/assets\/LockedPost\./);
       assert.doesNotMatch(
         html,
-        /CANARY-|CanaryAuthor|271828|name="author"|article:tag|ld\+json|article-body|rel="stylesheet" href="[^"]*katex|rel="modulepreload"[^>]*\/entry\//i,
+        /CANARY-|CanaryAuthor|271828|name="author"|article:tag|ld\+json|<article class="article-body"|font-family:KaTeX_|rel="modulepreload"[^>]*\/entry\//i,
       );
     }
   }
@@ -277,7 +277,10 @@ test('Astro publishes one page and card per post and keeps locked pages private'
   assert.match(post, /property="article:section" content="Life"/);
   assert.match(post, /name="author" content="Alicia"/);
   assert.match(post, /property="article:tag" content="中文"/);
-  assert.match(post, /rel="stylesheet" href="[^"]*katex/);
+  assert.match(post, /<style data-page>[\s\S]*?font-family:KaTeX_/);
+  assert.doesNotMatch(post, /<link rel="stylesheet"(?![^>]*media="print")/);
+  const math = page('listed-canary').match(/\/assets\/katex[^"]+?\.css/);
+  assert.ok(math && existsSync(path.join(dist, math[0])), 'Locked formulas still need their file');
   assert.match(page('listed-canary'), /<title>A walk in the rain · Alicia’s Blog<\/title>/);
   assert.match(
     page('listed-canary'),

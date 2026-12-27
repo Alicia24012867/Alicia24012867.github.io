@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import react from '@astrojs/react';
@@ -10,7 +9,7 @@ import { contentRoot, webRoot } from './content/paths.mjs';
 import { placeDocuments, serveDocuments } from './content/routes.mjs';
 import { requireSiteCard } from './share/spec.mjs';
 import { hoverForPointers } from './hover.mjs';
-import { openingMarkup } from './opening.mjs';
+import { pageStyles, preloadModules } from './opening.mjs';
 import { copySiteFiles, fontsOriginOf, publicDir, sharedFonts } from './site-files.mjs';
 
 // Astro runs Vite for the renderer too. Only the browser build writes published files.
@@ -19,96 +18,65 @@ export const clientBuild = (plugin) => ({
   applyToEnvironment: (environment) => environment.name === 'client',
 });
 
-/**
- * Bundles each page's synchronous page-specific CSS links into a single hashed file in exact
- * cascade order, while keeping global.css (shared site-wide), katex.css (shared across math
- * pages), and deferred slices.css intact. Also drops hoisted island CSS that a page never uses.
- */
-async function bundlePageStyles(root, siteName) {
-  const names = await readdir(root, { recursive: true });
-  const pages = names.filter((name) => {
-    if (!name.endsWith('.html')) return false;
-    if (siteName === 'home' && /^(?:blog|wiki|notes)\//.test(name)) return false;
-    if (siteName === 'blog' && name.startsWith('admin/')) return false;
-    return true;
-  });
-  const cssCache = new Map();
-  const readCss = async (href) => {
-    if (!cssCache.has(href))
-      cssCache.set(href, await readFile(path.join(root, href.slice(1)), 'utf8'));
-    return cssCache.get(href);
-  };
-  const written = new Map();
+// Only group modules already used together. The entry scripts still start their own pages.
+const codeSplitting = {
+  groups: [
+    {
+      name: 'shared',
+      minShareCount: 2,
+      test: (id) =>
+        /astro\/dist\/prefetch\/|vite\/preload-helper/.test(id) ||
+        /src\/(?:clockStrip|navigation|passage|platform|theme)\.ts$/.test(id) ||
+        /src\/(?:layouts\/eachPage|components\/petals\/click)\.ts$/.test(id) ||
+        /src\/content\/(?:day|language|sort|urls)\.(?:ts|mjs)$/.test(id),
+    },
+    { name: 'router', test: /ClientRouter\.astro\?/ },
+    { name: 'hours', minShareCount: 2, test: /\/(?:sky\/clock|home\/shore)\.ts$/ },
+    { name: 'night', test: /\/(?:home\/moon|sky\/showers)\.ts$/ },
+    { name: 'weather', test: /\/(?:home\/paintedSky|sky\/weather)\.ts$/ },
+    {
+      name: 'react',
+      test: (id) =>
+        /@astrojs\/react\/dist\/client/.test(id) ||
+        /src\/(?:components\/Icon\.tsx|hooks\/useLingering\.ts|api\/client\.ts)$/.test(id),
+    },
+  ],
+};
 
-  for (const page of pages) {
-    const file = path.join(root, page);
-    let html = await readFile(file, 'utf8');
-    const tags = html.match(/<link rel="stylesheet" href="\/assets\/[^"]+\.css">/g) ?? [];
-    const mergeable = [];
-    const drop = new Set();
-    for (const tag of tags) {
-      const href = tag.match(/href="([^"]+)"/)[1];
-      if (/^\/assets\/(?:global|katex\.min|slices)\./.test(href)) continue;
-      if (
-        siteName === 'blog' &&
-        /^\/assets\/album-/.test(href) &&
-        !html.includes('AlbumPostReader')
-      ) {
-        drop.add(tag);
-        continue;
-      }
-      if (
-        siteName === 'wiki' &&
-        /^\/assets\/petals-/.test(href) &&
-        !html.includes('class="petals"')
-      ) {
-        drop.add(tag);
-        continue;
-      }
-      mergeable.push({ tag, href });
-    }
-    if (!drop.size && mergeable.length < 2) continue;
-
-    for (const tag of drop) html = html.replace(tag, '');
-    if (mergeable.length >= 2) {
-      const key = mergeable.map((item) => item.href).join('|');
-      let mergedHref = written.get(key);
-      if (!mergedHref) {
-        const parts = await Promise.all(mergeable.map((item) => readCss(item.href)));
-        const combined = parts.join('\n');
-        const hash = createHash('sha256').update(combined).digest('hex').slice(0, 8);
-        mergedHref = `/assets/page.${hash}.css`;
-        await writeFile(path.join(root, mergedHref.slice(1)), combined);
-        written.set(key, mergedHref);
-      }
-      const [first, ...rest] = mergeable;
-      html = html.replace(first.tag, `<link rel="stylesheet" href="${mergedHref}">`);
-      for (const item of rest) html = html.replace(item.tag, '');
-    }
-    await writeFile(file, html);
-  }
-}
-
-/**
- * Puts the styles of each page with an opening behind it: styles in the head would hold it back,
- * and there they hold back only what comes after them.
- */
-async function openFirst(root) {
-  const names = await readdir(root, { recursive: true });
-  const pages = names.filter((name) => name.endsWith('.html') && !/^(?:blog|wiki)\//.test(name));
-  await Promise.all(
-    pages.map(async (page) => {
-      const file = path.join(root, page);
-      const html = await readFile(file, 'utf8');
-      if (!html.includes(openingMarkup)) return;
-      const styles = html.match(/<link rel="stylesheet" href="[^"]+">/g) ?? [];
-      const head = styles.reduce((rest, style) => rest.replace(style, ''), html);
-      await writeFile(
-        file,
-        head.replace(openingMarkup, () => openingMarkup + styles.join('')),
-      );
-    }),
+async function finishPages(root, side) {
+  const manifest = await readFile(path.join(root, '.vite/manifest.json'), 'utf8');
+  const chunks = JSON.parse(manifest);
+  const imports = new Map(
+    Object.values(chunks).map((chunk) => [
+      '/' + chunk.file,
+      (chunk.imports ?? []).map((key) => '/' + chunks[key].file),
+    ]),
   );
+  const styles = new Map();
+  const style = (href) => {
+    if (!styles.has(href)) styles.set(href, readFileSync(path.join(root, href), 'utf8'));
+    return styles.get(href);
+  };
+  const names = await readdir(root, { recursive: true });
+  const texts = await Promise.all(
+    names
+      .filter((name) => /\.(html|js)$/.test(name) && (side || !/^(?:blog|wiki)\//.test(name)))
+      .map(async (name) => {
+        const file = path.join(root, name);
+        const text = await readFile(file, 'utf8');
+        if (name.endsWith('.js')) return text;
+        const html = pageStyles(preloadModules(text, imports), style);
+        if (html !== text) await writeFile(file, html);
+        return html;
+      }),
+  );
+  // A locked document can still name the formula stylesheet in its island props.
+  for (const href of styles.keys()) {
+    const file = path.basename(href);
+    if (!manifest.includes(file) && !texts.some((text) => text.includes(file)))
+      await rm(path.join(root, href));
+  }
+  return texts;
 }
 
 export function site(name, { port, files = [], plugins, documents }) {
@@ -147,18 +115,9 @@ export function site(name, { port, files = [], plugins, documents }) {
             );
           },
           async 'astro:build:done'() {
-            if (!side) {
-              await bundlePageStyles(outDir, name);
-              return openFirst(outDir);
-            }
+            const texts = await finishPages(outDir, side);
+            if (!side) return;
             await placeDocuments(outDir, documents.readCatalog().articles);
-            await bundlePageStyles(outDir, name);
-            const names = await readdir(outDir, { recursive: true });
-            const texts = await Promise.all(
-              names
-                .filter((file) => /\.(html|js)$/.test(file))
-                .map((file) => readFile(path.join(outDir, file), 'utf8')),
-            );
             await copySiteFiles(outDir, files, texts, origin);
           },
         },
@@ -192,40 +151,13 @@ export function site(name, { port, files = [], plugins, documents }) {
                 build: {
                   copyPublicDir: !side,
                   manifest: true,
+                  // A shared entry can export its helpers without a separate forwarding script.
+                  rolldownOptions: {
+                    preserveEntrySignatures: 'allow-extension',
+                    output: { codeSplitting },
+                  },
                   // Paint waits outside the styles, so that it never holds up the words.
                   assetsInlineLimit: (file) => (file.endsWith('.avif') ? false : undefined),
-                  rolldownOptions: {
-                    output: {
-                      codeSplitting: {
-                        groups: [
-                          {
-                            name: 'react-vendor',
-                            priority: 30,
-                            test: /node_modules\/(?:react|react-dom|scheduler)\//,
-                          },
-                          {
-                            name: 'shell',
-                            priority: 20,
-                            test: /(?:node_modules\/astro\/dist\/(?:transitions|prefetch|virtual-modules)|\/src\/(?:layouts\/eachPage|components\/petals\/click|platform|theme|navigation|passage|clockStrip|offline)\.|\/src\/content\/(?:day|sort|urls|language|title)\.|\/src\/config\/(?:sharing|sites|sections|profile|features|feeds|links|album)\.|vite\/preload-helper)/,
-                          },
-                          {
-                            name: 'ui-shared',
-                            priority: 15,
-                            test: /\/src\/(?:components\/Icon|hooks\/useLingering|api\/client|content\/(?:ReadingPage|ArticleTags|Marked|ArticleMeta|ArticleHeader|MissingDocument|Entry))\./,
-                          },
-                          ...(!side
-                            ? [
-                                {
-                                  name: 'home-sky',
-                                  priority: 18,
-                                  test: /\/src\/sky\/(?:paintedSky|clock|weather|moon|showers|shore|hours|forecast|seasons|air|framed|sky|SkyDial)\./,
-                                },
-                              ]
-                            : []),
-                        ],
-                      },
-                    },
-                  },
                 },
               };
           },

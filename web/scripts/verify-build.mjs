@@ -12,6 +12,7 @@ import { buildArticleCatalog } from './content/catalog.mjs';
 import { contentRoot, webRoot } from './content/paths.mjs';
 import { plainText } from './content/text.mjs';
 import { privateName, readPrivate } from './content/private.mjs';
+import { openingMarkup, pageScripts } from './opening.mjs';
 import { siteCard, skyCard } from './share/spec.mjs';
 import { jpegSize } from './share/jpeg.mjs';
 
@@ -48,18 +49,29 @@ function verifySite({ name, root, pages, files = [], feeds }) {
     pages.map((page) => [page, fs.readFileSync(path.join(root, page), 'utf8')]),
   );
   const byFile = new Map(Object.entries(manifest).map(([key, chunk]) => ['/' + chunk.file, key]));
-  const islandPages = new Set(['observatory/index.html', 'sky/index.html']);
-  for (const [page, html] of entries) {
+  function checkAssets(page, html) {
+    const styles = [...html.matchAll(/<style data-page>([\s\S]*?)<\/style>/g)];
+    assert.equal(styles.length, 1, page);
+    const css = styles[0][1];
+    assert.ok(css.includes('--font-body:'), `Missing global styles in ${page}`);
+    if (name === 'home') assert.ok(html.includes(openingMarkup + '<style data-page>'), page);
+    else assert.ok(styles[0].index < html.indexOf('</head>'), page);
+    if (entries.has(page))
+      assert.doesNotMatch(
+        css,
+        /\.reading-layout\{|\.katex\{|@font-face\{[^}]*font-family:KaTeX/,
+        page,
+      );
+
+    const { scripts, islands } = pageScripts(html);
     const visited = new Set();
-    const files = new Set();
-    const hasIsland = name === 'home' && islandPages.has(page);
     function visit(key) {
       if (visited.has(key)) return;
       visited.add(key);
       assert.ok(!deferred.test(key), `${page} eagerly imports ${key}`);
       const chunk = manifest[key];
       assert.ok(chunk, `Missing build chunk: ${key}`);
-      if (!hasIsland) {
+      if (!islands.size) {
         assert.doesNotMatch(key, /react|reader|search\.tsx|list\.tsx/i, page);
         const code = fs.readFileSync(path.join(root, chunk.file), 'utf8');
         assert.doesNotMatch(
@@ -68,32 +80,34 @@ function verifySite({ name, root, pages, files = [], feeds }) {
           page,
         );
       }
-      files.add(chunk.file);
-      for (const css of chunk.css ?? []) {
-        files.add(css);
-        assert.ok(!/(katex|reader)/i.test(css), `${page} eagerly loads reader or formula styles`);
-      }
+      assert.ok(!chunk.css?.length, `${page} still needs an external stylesheet for ${key}`);
       for (const dependency of chunk.imports ?? []) visit(dependency);
     }
-    if (!hasIsland)
-      assert.doesNotMatch(html, /<astro-island\b|<article class="article-body"/, page);
-    for (const [, url] of html.matchAll(/<(?:script|link)\b[^>]*?(?:src|href)="([^"]+\.js)"/g)) {
+    for (const url of [...scripts, ...islands]) {
       assert.ok(byFile.has(url), `${page} has an unknown script: ${url}`);
       visit(byFile.get(url));
     }
     assert.ok(visited.size, `${page} has no scripts`);
-    for (const [, url] of html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)) {
-      const css = fs.readFileSync(path.join(root, url), 'utf8');
-      assert.doesNotMatch(css, /\.reading-layout\{|\.katex\{|@font-face\{font-family:KaTeX/, page);
-      files.add(url.slice(1));
-    }
-    if (report) {
-      const total = { js: 0, jsGzip: 0, css: 0, cssGzip: 0 };
-      for (const file of files) {
-        const { bytes, gzip } = fileSize(path.join(root, file));
-        const type = file.endsWith('.css') ? 'css' : 'js';
-        total[type] += bytes;
-        total[`${type}Gzip`] += gzip;
+    assert.ok(visited.size <= 8, `${page} eagerly loads ${visited.size} scripts`);
+    const urls = [...visited].map((key) => '/' + manifest[key].file);
+    const expected = urls.filter((url) => !scripts.has(url));
+    const preloads = [...html.matchAll(/<link\b[^>]*rel="modulepreload"[^>]*>/g)].map(
+      ([tag]) => tag.match(/href="([^"]+)"/)?.[1],
+    );
+    assert.deepEqual(preloads.sort(), expected.sort(), `${page} has the wrong module preloads`);
+    if (report && !html.includes('<meta name="locked-article"')) {
+      const total = {
+        htmlGzip: gzipSync(html).length,
+        scripts: visited.size,
+        js: 0,
+        jsGzip: 0,
+        css: Buffer.byteLength(css),
+        cssGzip: gzipSync(css).length,
+      };
+      for (const url of urls) {
+        const { bytes, gzip } = fileSize(path.join(root, url));
+        total.js += bytes;
+        total.jsGzip += gzip;
       }
       sizes[name + '/' + page] = total;
     }
@@ -113,19 +127,18 @@ function verifySite({ name, root, pages, files = [], feeds }) {
     '404.html': /<span class="not-found-code">404<\/span>/,
   };
   for (const [page, html] of entries) {
+    if (name !== 'home' || !['observatory/index.html', 'sky/index.html'].includes(page))
+      assert.doesNotMatch(
+        html,
+        /<article class="article-body"|<astro-island\b[^>]* client="(?:only|load)"/,
+        page,
+      );
     if (files.includes('manifest.webmanifest'))
       assert.ok(
         html.includes('<link rel="manifest" href="/manifest.webmanifest"'),
         `${page} has no manifest`,
       );
     if (name === 'home') {
-      assert.ok(html.includes('<div class="opening"'), `${page} has no opening`);
-      // A visitor sees the opening while the styles are on their way: none may hold it up.
-      assert.doesNotMatch(
-        html.slice(0, html.indexOf('<div class="opening"')),
-        /<link rel="stylesheet"(?![^>]*media="print")/,
-        page,
-      );
       assert.match(html, homeHeadings[page], page);
     } else {
       assert.match(
@@ -177,15 +190,19 @@ function verifySite({ name, root, pages, files = [], feeds }) {
             `${name} has a page without ${type} discovery`,
           );
     }
+    const sheets = html.match(/<link\b[^>]*rel="stylesheet"[^>]*>/g) ?? [];
+    for (const sheet of sheets)
+      assert.match(
+        sheet,
+        /href="\/assets\/slices[^"]+\.css" media="print" onload="[^"]+media='all'"/,
+        rel,
+      );
     if (!redirect) {
+      checkAssets(rel, html);
       assert.doesNotMatch(html, /__ALICIA_ARTICLE_ASSET_/);
       if (name === 'home') assert.ok(html.includes('data-opening'), `${rel} has no opening`);
       else assert.doesNotMatch(html, /data-opening|class="opening"/);
-      assert.match(
-        html,
-        /<link rel="stylesheet" href="\/assets\/slices[^"]+\.css" media="print" onload="[^"]+media='all'"/,
-      );
-      assert.match(html, /<link rel="stylesheet" href="\/assets\/[^"]+\.css">/);
+      if (!rel.startsWith('admin/')) assert.equal(sheets.length, 1, rel);
       assert.doesNotMatch(html, /<script[^>]* src="(?!\/assets\/)/);
     }
     for (const [, url] of html.matchAll(/\s(?:src|href|component-url|renderer-url)="([^"]+)"/g)) {

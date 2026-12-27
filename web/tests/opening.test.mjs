@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
-import { openingMarkup, smaller } from '../scripts/opening.mjs';
+import { openingMarkup, pageStyles, preloadModules, smaller } from '../scripts/opening.mjs';
 import { strokes } from '../src/components/signature/signature-strokes.ts';
 import { openingHold, openingPlan, sameSite } from '../src/opening.ts';
 
@@ -26,6 +26,52 @@ test('the styles of the opening mean the same without their spaces', () => {
   assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{/);
   assert.match(css, /:root:not\(\[data-theme='day'\]\) \.opening\{/);
   assert.equal(smaller('/* note */ .a { color: red; }'), '.a{color:red}');
+});
+
+test('the page styles keep their order and leave the font slices alone', () => {
+  const first = '<link rel="stylesheet" href="/assets/global.css">';
+  const last = '<link rel="stylesheet" href="/assets/post.css">';
+  const slices = '<link rel="stylesheet" href="/assets/slices.css" media="print">';
+  const head = `<head>${first}${slices}${last}</head>`;
+  const read = (url) => (url.includes('global') ? 'p{color:red}' : 'p{color:blue}');
+  const style = '<style data-page>p{color:red}\np{color:blue}</style>';
+  assert.equal(pageStyles(head, read), `<head>${style}${slices}</head>`);
+  assert.equal(
+    pageStyles(head + openingMarkup + '<main>', read),
+    `<head>${slices}</head>${openingMarkup}${style}<main>`,
+  );
+});
+
+test('inline styles cannot end the tag or resolve a URL against the page', () => {
+  const inline = (css) => pageStyles('<link rel="stylesheet" href="/assets/a.css">', () => css);
+  for (const url of ["'../pic.png'", ' "pic.png" ', 'fonts/f.woff'])
+    assert.throws(() => inline(`a{background:URL(${url})}`), /Relative URL/);
+  assert.throws(() => inline('a{content:"</StYlE>"}'), /Unsafe/);
+  const css = `a{background:url("/pic.png"),url('https://example.com/sky'),url("data:image/svg+xml,url(%23g)");content:"$&"}`;
+  assert.equal(inline(css), `<style data-page>${css}</style>`);
+});
+
+test('only static dependencies and load islands follow the text, once each', () => {
+  const island = (client) =>
+    `<astro-island component-url="/${client}.js" renderer-url="/renderer.js" client="${client}"></astro-island>`;
+  const body =
+    '<body><script type="module" src="/page.js"></script>' +
+    ['load', 'idle', 'visible', 'only'].map(island).join('') +
+    '<p>Text</p>';
+  const imports = new Map([
+    ['/page.js', ['/shared.js']],
+    ['/shared.js', ['/page.js', '/leaf.js']],
+    ['/load.js', ['/shared.js']],
+    ['/renderer.js', ['/runtime.js']],
+    ['/runtime.js', []],
+    ['/leaf.js', []],
+  ]);
+  const links = ['load', 'renderer', 'shared', 'runtime', 'leaf']
+    .map((name) => `<link rel="modulepreload" crossorigin href="/${name}.js">`)
+    .join('');
+  assert.equal(preloadModules(body + '</body>', imports), body + links + '</body>');
+  imports.delete('/leaf.js');
+  assert.throws(() => preloadModules(body, imports), /Unknown module/);
 });
 
 test('first visits let the signature finish and rest before fading out', () => {

@@ -145,47 +145,17 @@ function carry(page: Document, path: string) {
   title.setAttribute('data-carried', '');
 }
 
-// A page opens with its styles behind its opening (scripts/site.mjs), but the router looks for them
-// in the head: they move there before it swaps pages, and neither page is ever without them.
-const styles = 'body link[rel="stylesheet"]';
-const fetched = (link: HTMLLinkElement) =>
-  new Promise((done) => {
-    link.onload = link.onerror = done;
-    document.head.append(link);
-  });
-const keepStyles = () =>
-  Promise.all(
-    [...document.querySelectorAll<HTMLLinkElement>(styles)].map(async (link) => {
-      await fetched(link.cloneNode() as HTMLLinkElement);
-      link.remove();
-    }),
-  );
-function takeStyles(next: Document) {
-  const links = [...next.querySelectorAll<HTMLLinkElement>(styles)];
-  next.head.append(...links);
-  const here = new Set([...document.querySelectorAll('link')].map(({ href }) => href));
-  return Promise.all(
-    links
-      .filter(({ href }) => !here.has(href))
-      .map(({ href }) =>
-        fetched(
-          Object.assign(document.createElement('link'), { rel: 'preload', as: 'style', href }),
-        ),
-      ),
-  );
-}
-
 document.addEventListener('astro:before-preparation', (event) => {
   const load = event.loader;
   event.loader = async () => {
-    await Promise.all([load(), keepStyles()]);
-    if (event.signal.aborted || event.defaultPrevented) return;
-    await takeStyles(event.newDocument);
-    if (calm.matches || event.signal.aborted) return;
+    await load();
+    if (calm.matches || event.signal.aborted || event.defaultPrevented) return;
     root.dataset.passage = 'page';
     carry(document, event.to.pathname);
   };
 });
+// React remembers the formula link even after Astro removes it from the head.
+let math: HTMLLinkElement | null = null;
 document.addEventListener('astro:before-swap', (event) => {
   stopOpening?.();
   stopOpening = undefined;
@@ -195,6 +165,9 @@ document.addEventListener('astro:before-swap', (event) => {
   window.dispatchEvent(new Event(pageLeave));
   const next = event.newDocument;
   next.querySelector('.opening')?.remove();
+  math ??= document.head.querySelector('link[data-precedence="math"]');
+  if (math && next.querySelector('meta[name="locked-article"]'))
+    next.head.prepend(math.isConnected ? math.cloneNode() : math);
   const nextThemed = !!next.querySelector('.theme-toggle');
   for (const attr of root.attributes)
     if (/^data-(reading-|passage)/.test(attr.name) || (nextThemed && attr.name === 'data-theme'))
