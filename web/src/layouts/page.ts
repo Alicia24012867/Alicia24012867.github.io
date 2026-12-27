@@ -49,8 +49,11 @@ document.addEventListener('click', (event) => {
 
 /** Pauses infinite CSS animations once they scroll off screen or behind the frosted header. */
 let stopResting: (() => void) | undefined;
+let restingUnderGlass: boolean | undefined;
 function watchResting(underGlass: boolean) {
+  if (restingUnderGlass === underGlass && stopResting) return;
   stopResting?.();
+  restingUnderGlass = underGlass;
   const covered = underGlass
     ? (document.querySelector<HTMLElement>('.site-header')?.offsetHeight ?? 0)
     : -40;
@@ -77,6 +80,7 @@ function watchResting(underGlass: boolean) {
   begins();
   document.addEventListener('animationstart', begins);
   stopResting = () => {
+    restingUnderGlass = undefined;
     cancelAnimationFrame(frame);
     document.removeEventListener('animationstart', begins);
     observer.disconnect();

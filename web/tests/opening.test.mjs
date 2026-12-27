@@ -37,7 +37,9 @@ test('the styles of the opening mean the same without their spaces', () => {
 test('the page styles keep their order and leave the font slices alone', () => {
   const first = '<link rel="stylesheet" href="/assets/global.css">';
   const last = '<link rel="stylesheet" href="/assets/post.css">';
-  const slices = '<link rel="stylesheet" href="/assets/slices.css" media="print">';
+  const slices =
+    '<link rel="stylesheet" href="/assets/slices.css" media="print">' +
+    '<noscript><link rel="stylesheet" href="/assets/slices.css" media="all"></noscript>';
   const head = `<head>${first}${slices}${last}</head>`;
   const read = (url) => (url.includes('global') ? 'p{color:red}' : 'p{color:blue}');
   const style = '<style data-page>p{color:red}\np{color:blue}</style>';

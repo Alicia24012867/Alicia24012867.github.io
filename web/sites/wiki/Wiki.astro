@@ -50,14 +50,19 @@ const reading = article || missing;
               </form>
             </>
           )}
-          <button class="icon-button theme-toggle" aria-label="Switch to dark theme" title="Switch to dark theme">
+          <button
+            type="button"
+            class="icon-button theme-toggle"
+            aria-label="Switch to dark theme"
+            title="Switch to dark theme"
+          >
             <Icon name="sun" className="day-icon" />
             <Icon name="moon" className="night-icon" />
           </button>
         </div>
       </div>
     </header>
-    <main id="main"><slot /></main>
+    <main id="main" tabindex="-1"><slot /></main>
     <footer class="site-footer page-width">
       <span>© {new Date().getFullYear()} {profile.name}</span>
       <nav class="footer-links" aria-label="Elsewhere">

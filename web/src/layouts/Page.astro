@@ -81,7 +81,10 @@ const openingCss = opening ? smaller(openingRaw) : '';
           const theme =
             document.cookie.match(/alicia-sky-theme=(\w+)/)?.[1] ??
             localStorage.getItem('alicia-sky-theme');
-          document.documentElement.dataset.theme = theme === 'night' ? 'night' : 'day';
+          const night = theme === 'night';
+          document.documentElement.dataset.theme = night ? 'night' : 'day';
+          if (night)
+            document.querySelector?.('meta[name="theme-color"]')?.setAttribute('content', '#111e33');
         } catch {
           document.documentElement.dataset.theme = 'day';
         }
@@ -90,6 +93,7 @@ const openingCss = opening ? smaller(openingRaw) : '';
     {/* Before every other face: the slices hold Latin letters too, and the last face that has a
         character sets it. */}
     <link rel="stylesheet" href={slices} media="print" onload="this.onload=null;this.media='all'" />
+    <noscript><link rel="stylesheet" href={slices} media="all" /></noscript>
     {/* First, so that the styles of a page or a part of it always win over those of all pages. */}
     <link rel="stylesheet" href={globals} />
     <Words of="titles" />
