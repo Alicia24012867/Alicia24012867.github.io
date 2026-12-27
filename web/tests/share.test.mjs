@@ -278,7 +278,13 @@ test('Astro publishes one page and card per post and keeps locked pages private'
   assert.match(post, /name="author" content="Alicia"/);
   assert.match(post, /property="article:tag" content="中文"/);
   assert.match(post, /<style data-page>[\s\S]*?font-family:KaTeX_/);
-  assert.doesNotMatch(post, /<link rel="stylesheet"(?![^>]*media="print")/);
+  assert.doesNotMatch(
+    post.replace(
+      /<noscript><link rel="stylesheet" href="\/assets\/slices[^"]+\.css" media="all"\s*\/?><\/noscript>/g,
+      '',
+    ),
+    /<link rel="stylesheet"(?![^>]*media="print")/,
+  );
   const math = page('listed-canary').match(/\/assets\/katex[^"]+?\.css/);
   assert.ok(math && existsSync(path.join(dist, math[0])), 'Locked formulas still need their file');
   assert.match(page('listed-canary'), /<title>A walk in the rain · Alicia’s Blog<\/title>/);

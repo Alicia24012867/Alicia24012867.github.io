@@ -194,7 +194,7 @@ function verifySite({ name, root, pages, files = [], feeds }) {
     for (const sheet of sheets)
       assert.match(
         sheet,
-        /href="\/assets\/slices[^"]+\.css" media="print" onload="[^"]+media='all'"/,
+        /href="\/assets\/slices[^"]+\.css" (?:media="print" onload="[^"]+media='all'"|media="all")/,
         rel,
       );
     if (!redirect) {
@@ -203,7 +203,14 @@ function verifySite({ name, root, pages, files = [], feeds }) {
       assert.equal(filesOnHover(html), html, `${rel} would fetch a linked file ahead`);
       if (name === 'home') assert.ok(html.includes('data-opening'), `${rel} has no opening`);
       else assert.doesNotMatch(html, /data-opening|class="opening"/);
-      if (!rel.startsWith('admin/')) assert.equal(sheets.length, 1, rel);
+      if (!rel.startsWith('admin/')) {
+        assert.equal(sheets.length, 2, rel);
+        assert.match(
+          html,
+          /<noscript><link rel="stylesheet" href="\/assets\/slices[^"]+\.css" media="all"\s*\/?><\/noscript>/,
+          rel,
+        );
+      }
       assert.doesNotMatch(html, /<script[^>]* src="(?!\/assets\/)/);
     }
     for (const [, url] of html.matchAll(/\s(?:src|href|component-url|renderer-url)="([^"]+)"/g)) {

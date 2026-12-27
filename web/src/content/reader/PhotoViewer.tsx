@@ -15,7 +15,7 @@ function standIn(image: HTMLImageElement) {
   return {
     '--wide': `${width}px`,
     '--ratio': `${width} / ${height}`,
-    backgroundImage: image.currentSrc ? `url("${CSS.escape(image.currentSrc)}")` : undefined,
+    backgroundImage: image.currentSrc ? `url(${JSON.stringify(image.currentSrc)})` : undefined,
   } as CSSProperties;
 }
 
