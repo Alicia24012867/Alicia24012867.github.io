@@ -48,6 +48,16 @@ test('the page styles keep their order and leave the font slices alone', () => {
   );
 });
 
+test('only the album and locked posts carry the styles of the album', () => {
+  const links = ['page', 'album-1a.B2'].map(
+    (name) => `<link rel="stylesheet" href="/assets/${name}.css">`,
+  );
+  const styled = (rest) => pageStyles(links.join('') + rest, (href) => `[${href}]`);
+  assert.doesNotMatch(styled('<p>A post</p>'), /album/);
+  assert.match(styled('<astro-island component-export="AlbumPostReader">'), /\[\/assets\/album/);
+  assert.match(styled('<meta name="locked-article" content="trip">'), /\[\/assets\/album/);
+});
+
 test('inline styles cannot end the tag or resolve a URL against the page', () => {
   const inline = (css) => pageStyles('<link rel="stylesheet" href="/assets/a.css">', () => css);
   for (const url of ["'../pic.png'", ' "pic.png" ', 'fonts/f.woff'])

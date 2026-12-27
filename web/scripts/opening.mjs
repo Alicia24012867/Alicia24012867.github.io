@@ -28,12 +28,19 @@ export const openingMarkup =
   `<svg class="opening-name" viewBox="-35 -650 2460 810"><g transform="scale(1 -1)">${name}</g></svg>` +
   '<p>Still on its way…</p></div>';
 
+/** Astro names the styles of the album and of locked posts on every page of the same route. */
+const unused = (href, html) =>
+  /^\/assets\/album-/.test(href) && !/AlbumPostReader|<meta name="locked-article"/.test(html);
+
 /** Keep the cascade in link order and let the signature paint before the rest of the page. */
 export function pageStyles(html, read) {
   const link = /<link rel="stylesheet" href="(\/assets\/[\w.-]+\.css)">/g;
   const sheets = [...html.matchAll(link)];
   if (!sheets.length) return html;
-  const css = sheets.map(([, href]) => read(href)).join('\n');
+  const css = sheets
+    .filter(([, href]) => !unused(href, html))
+    .map(([, href]) => read(href))
+    .join('\n');
   if (/<\/style|@import/i.test(css)) throw new Error('Unsafe inline stylesheet');
   // A quoted data URL can itself contain url() inside an SVG.
   for (const [, , url] of css.matchAll(/url\(\s*(["']?)(.*?)\1\s*\)/gis))
