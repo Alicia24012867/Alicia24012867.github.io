@@ -19,6 +19,7 @@ export default function LockedArticle({
   summary,
   section,
   loadReader,
+  math,
   titleSuffix,
   Loading,
   Alone,
@@ -27,6 +28,7 @@ export default function LockedArticle({
   section: Collection;
   loadReader: () => Promise<{ default: Reader }>;
   titleSuffix: string;
+  math: string | (() => Promise<unknown>);
 }) {
   const [status, setStatus] = useState<Status>('loading');
   const [page, setPage] = useState<{ article: Article; Reader: Reader }>();
@@ -42,7 +44,7 @@ export default function LockedArticle({
       loadReader(),
     ])
       .then(async ([opened, { default: Reader }]) => {
-        if (opened.hasMath) await import('katex/dist/katex.min.css');
+        if (opened.hasMath && typeof math === 'function') await math();
         if (!cancelled) setPage({ article: { ...summary, ...opened, locked: true }, Reader });
       })
       .catch((error: unknown) => {
@@ -54,14 +56,15 @@ export default function LockedArticle({
     return () => {
       cancelled = true;
     };
-  }, [summary, section, loadReader]);
+  }, [summary, section, loadReader, math]);
 
   // An unlisted document tells its title only while it is open.
   useEffect(() => {
     if (!page) return;
-    document.title = page.article.title + titleSuffix;
+    const title = page.article.title + titleSuffix;
+    document.title = title;
     return () => {
-      document.title = summary.title + titleSuffix;
+      if (document.title === title) document.title = summary.title + titleSuffix;
     };
   }, [page, summary, titleSuffix]);
 
@@ -88,6 +91,9 @@ export default function LockedArticle({
   if (page)
     return (
       <>
+        {page.article.hasMath && typeof math === 'string' && (
+          <link rel="stylesheet" href={math} precedence="math" />
+        )}
         <page.Reader article={page.article} />
         {user && (
           <div className="locked-reader">
@@ -116,7 +122,7 @@ export default function LockedArticle({
           <>
             <p>{lockedDescription(section)}</p>
             <div className="locked-ways">
-              <a className="button button-primary" href={signInUrl()}>
+              <a className="button button-primary" data-astro-reload href={signInUrl()}>
                 Sign in
               </a>
             </div>

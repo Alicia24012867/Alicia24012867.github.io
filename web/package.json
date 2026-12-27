@@ -4,21 +4,22 @@
   "version": "1.0.0",
   "type": "module",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.23.4"
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "dev:blog": "vite --host 127.0.0.1 --config vite.blog.config.ts",
-    "dev:wiki": "vite --host 127.0.0.1 --config vite.wiki.config.ts",
-    "build": "npm run typecheck && vite build && vite build --config vite.blog.config.ts && vite build --config vite.wiki.config.ts && node scripts/verify-build.mjs",
+    "dev:wiki": "ASTRO_TELEMETRY_DISABLED=1 astro dev --root sites/wiki",
+    "build:wiki": "ASTRO_TELEMETRY_DISABLED=1 astro build --root sites/wiki --silent",
+    "build": "npm run typecheck && vite build && vite build --config vite.blog.config.ts && npm run build:wiki && node scripts/verify-build.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "preview:blog": "vite preview --host 127.0.0.1 --config vite.blog.config.ts",
-    "preview:wiki": "vite preview --host 127.0.0.1 --config vite.wiki.config.ts",
+    "preview:wiki": "ASTRO_TELEMETRY_DISABLED=1 astro preview --root sites/wiki --port 4183",
     "typecheck": "tsc --noEmit --pretty false",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "check": "npm test && npm run build",
-    "format": "prettier --write src blog wiki scripts tests public/giscus public/sw.js public/offline.html public/manifest.webmanifest *.ts *.json *.html about/index.html guestbook/index.html observatory/index.html sky/index.html",
-    "format:check": "prettier --check src blog wiki scripts tests public/giscus public/sw.js public/offline.html public/manifest.webmanifest *.ts *.json *.html about/index.html guestbook/index.html observatory/index.html sky/index.html",
+    "format": "prettier --write src blog sites scripts tests public/giscus public/sw.js public/offline.html public/manifest.webmanifest *.ts *.json *.html about/index.html guestbook/index.html observatory/index.html sky/index.html",
+    "format:check": "prettier --check src blog sites scripts tests public/giscus public/sw.js public/offline.html public/manifest.webmanifest *.ts *.json *.html about/index.html guestbook/index.html observatory/index.html sky/index.html",
     "bundle:report": "node scripts/verify-build.mjs --report",
     "share:cards": "node scripts/share/cards.mjs",
     "share:check": "node scripts/share/cards.mjs --check",

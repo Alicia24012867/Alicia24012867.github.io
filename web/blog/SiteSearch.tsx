@@ -15,7 +15,8 @@ import { createPortal } from 'react-dom';
 import Icon from '../src/components/Icon';
 import { textLanguage } from '../src/content/language.mjs';
 import { useLingering } from '../src/hooks/useLingering';
-import { openPage, pageLeave } from '../src/pages';
+import { openPage } from '../src/pages';
+import { pageLeave } from '../src/navigation';
 import './site-search.css';
 
 /** One result the keyboard can choose, and where it leads. */

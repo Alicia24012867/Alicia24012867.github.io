@@ -1,6 +1,6 @@
-import { comments } from '../src/config/comments';
-import { encodeSlug } from '../src/config/sharing.mjs';
-import type { ArticleSummary } from '../src/content/types';
+import { comments } from '../../src/config/comments';
+import { encodeSlug } from '../../src/config/sharing.mjs';
+import type { ArticleSummary } from '../../src/content/types';
 
 const repository = `https://github.com/${comments.repo}`;
 const fileOf = ({ slug, format }: ArticleSummary) =>

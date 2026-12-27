@@ -445,8 +445,8 @@ async function serveSite(t, root) {
     server: { host: '127.0.0.1', port: 0, hmr: false, ws: false, watch: null },
     optimizeDeps: { noDiscovery: true, include: [] },
   });
-  await server.listen();
   t.after(() => server.close());
+  await server.listen();
   const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
   return {
     module: async (id) => (await server.transformRequest(id)).code,

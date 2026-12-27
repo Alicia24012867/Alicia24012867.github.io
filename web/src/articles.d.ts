@@ -31,3 +31,8 @@ declare module 'virtual:notes' {
   export function loadSearch(): Promise<Record<string, string>>;
   export default notes;
 }
+
+declare module 'virtual:notes/unlisted' {
+  const slugs: string[];
+  export default slugs;
+}

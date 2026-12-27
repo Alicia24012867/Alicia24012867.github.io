@@ -1,0 +1,46 @@
+---
+import notes, { loadArticle } from 'virtual:notes';
+import unlisted from 'virtual:notes/unlisted';
+import { articleHead } from '../../../scripts/content/share.mjs';
+import '../../../src/content/reader/reader.css';
+import { noteIndex } from '../../../src/notes/catalog';
+import katex from 'katex/dist/katex.min.css?url';
+import LockedNote from '../LockedNote';
+import { NoteFooter, NotePage } from '../NotePage';
+import Reader from '../Reader';
+import Wiki from '../Wiki.astro';
+
+export function getStaticPaths() {
+  return [...notes.map(({ slug }) => slug), ...unlisted].map((slug) => ({
+    params: { slug },
+  }));
+}
+
+const slug = Astro.params.slug!;
+const note = noteIndex.bySlug.get(slug);
+const head = articleHead(
+  note ?? { slug, locked: true, unlisted: true },
+  { url: note?.share?.image ?? import.meta.env.VITE_SITE_CARD },
+  { collection: 'notes', siteUrl: Astro.site },
+);
+const body = note && !note.locked ? await loadArticle(slug) : undefined;
+---
+<Wiki article={head}>
+  {note?.hasMath && <link slot="head" rel="stylesheet" href={katex} />}
+  {note && body ? (
+    <NotePage note={note}>
+      <div class="reading-layout">
+        <Reader client:only="react" note={{ slug, headings: body.headings, share: note.share }} />
+        <article class="article-body" lang={note.lang} aria-label="Note content" set:html={body.html} />
+        <NoteFooter note={note} backlinks={body.backlinks} />
+      </div>
+    </NotePage>
+  ) : (
+    <LockedNote client:only="react" slug={slug} math={katex}>
+      <div slot="fallback" class="reading-page journal-empty">
+        <h1>{note?.title ?? 'A locked note'}</h1>
+        <p>{head.description}</p>
+      </div>
+    </LockedNote>
+  )}
+</Wiki>

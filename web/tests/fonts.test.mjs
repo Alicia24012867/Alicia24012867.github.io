@@ -7,7 +7,7 @@ import { kai } from '../src/lines/kai.ts';
 const entries = [
   'index.html',
   'blog/index.html',
-  'wiki/index.html',
+  'src/layouts/Page.astro',
   'about/index.html',
   'guestbook/index.html',
   'observatory/index.html',
@@ -89,7 +89,7 @@ test('the faces match the fonts the styles ask for', () => {
 
 test('the display face is asked for in italics, its only style', () => {
   // Safari sets a text in the next font of the list otherwise.
-  const sources = ['src', 'blog', 'wiki'].flatMap((folder) =>
+  const sources = ['src', 'blog', 'sites/wiki'].flatMap((folder) =>
     readdirSync(new URL('../' + folder, import.meta.url), { recursive: true })
       .filter((file) => file.endsWith('.css'))
       .map((file) => `${folder}/${file}`),
@@ -114,9 +114,10 @@ test('every page preloads the Latin slices that its first screen uses', () => {
       url,
     );
   for (const entry of entries) {
-    const preloaded = [
-      ...read(entry).matchAll(/<link\s+rel="preload"\s+href="%BASE_URL%([^"]+)"\s+as="font"/g),
-    ].map(([, href]) => '/' + href);
+    const pattern = entry.endsWith('.astro')
+      ? /<link\s+rel="preload"\s+href=\{`\$\{fonts\}\/([^`]+)`\}\s+as="font"/g
+      : /<link\s+rel="preload"\s+href="%BASE_URL%([^"]+)"\s+as="font"/g;
+    const preloaded = [...read(entry).matchAll(pattern)].map(([, href]) => '/' + href);
     assert.deepEqual(preloaded.sort(), latin.sort(), entry);
   }
 });

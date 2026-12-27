@@ -1,0 +1,21 @@
+---
+import Icon from '../../../src/components/Icon';
+import '../../../src/components/layout/page-head.css';
+import Results from '../Results';
+import Wiki from '../Wiki.astro';
+---
+<Wiki>
+  <header class="page-head has-facts page-width">
+    <div>
+      <h1>Notebook<span>.</span></h1>
+      <p>Source code readings, formulas, and algorithms kept close at hand.</p>
+    </div>
+    <label class="article-search">
+      <span class="visually-hidden">Search titles, text, and tags</span>
+      <Icon name="search" />
+      <input type="search" placeholder="Search the wiki" />
+      <kbd aria-hidden="true">/</kbd>
+    </label>
+  </header>
+  <div id="results"><Results /></div>
+</Wiki>

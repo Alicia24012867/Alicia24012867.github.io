@@ -298,6 +298,12 @@ export function articlesPlugin({
         for (const file of watched) this.addWatchFile(file);
         return listingModule(catalog, moduleId);
       }
+      if (id === `${resolvedId}/unlisted` && this.environment.name !== 'client') {
+        const slugs = catalog.articles
+          .filter((article) => article.unlisted)
+          .map(({ slug }) => slug);
+        return `export default ${JSON.stringify(slugs)};`;
+      }
       if (id === `${resolvedId}/search`) return searchModule(catalog);
       if (id === `${resolvedId}/latest`) return latestModule(catalog);
       if (id === `${resolvedId}/recent`) return recentModule(catalog);

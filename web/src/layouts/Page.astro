@@ -1,0 +1,91 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { jsonLd, type articleHead } from '../../scripts/content/share.mjs';
+import { blogFeed, feedFormats } from '../config/feeds.mjs';
+import { homeUrl, site } from '../config/sites.mjs';
+import '../styles/global.css';
+import slices from '../styles/slices.css?url';
+
+interface Props {
+  name: string;
+  title: string;
+  description: string;
+  canonical?: string;
+  image?: string;
+  cardAlt?: string;
+  article?: ReturnType<typeof articleHead>;
+  noindex?: boolean;
+  feeds?: boolean;
+  /** Whether a click lets petals go. */
+  petals?: boolean;
+}
+
+const { name, article, noindex, feeds, petals } = Astro.props;
+const { title, description, canonical, image, cardAlt } = article ?? Astro.props;
+const picture = image ?? new URL(import.meta.env.VITE_SITE_CARD, Astro.site).href;
+const fonts = import.meta.env.PROD && site !== 'home' ? new URL(homeUrl).origin : '';
+const ld = article?.ld;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {fonts && <link rel="preconnect" href={fonts} crossorigin />}
+    <link rel="preload" href={`${fonts}/fonts/noto-sans-sc/latin.woff2`} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={`${fonts}/fonts/playfair-display-italic/latin.woff2`} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#f5faff" />
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title}</title>
+    <script is:inline>
+      try {
+        const theme =
+          document.cookie.match(/alicia-sky-theme=(\w+)/)?.[1] ??
+          localStorage.getItem('alicia-sky-theme');
+        document.documentElement.dataset.theme = theme === 'night' ? 'night' : 'day';
+      } catch {
+        document.documentElement.dataset.theme = 'day';
+      }
+    </script>
+    <link rel="stylesheet" href={slices} media="print" onload="this.onload=null;this.media='all'" />
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:url" content={canonical ?? Astro.site?.href} />
+    <meta property="og:image" content={picture} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={cardAlt ?? name} />
+    <meta property="og:site_name" content={name} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={picture} />
+    <meta name="twitter:image:alt" content={cardAlt ?? name} />
+    {feeds && feedFormats.map(({ path, type, label }) => (
+      <link rel="alternate" type={type} title={`${blogFeed.title} · ${label}`}
+        href={site === 'blog' ? path : new URL(path, blogFeed.siteUrl).href} />
+    ))}
+    {(noindex || article?.locked) && <meta name="robots" content="noindex" />}
+    {article?.locked && <meta name="locked-article" content="true" />}
+    {article?.publishedTime && <meta property="article:published_time" content={article.publishedTime} />}
+    {article?.modifiedTime && <meta property="article:modified_time" content={article.modifiedTime} />}
+    {ld && <meta name="author" content={ld.author.name} />}
+    {article?.sectionLabel && <meta property="article:section" content={article.sectionLabel} />}
+    {ld?.keywords?.map((tag: string) => <meta property="article:tag" content={tag} />)}
+    {ld && <script type="application/ld+json" set:html={jsonLd(ld)} />}
+    <slot name="head" />
+    <ClientRouter fallback="swap" />
+    <script src="./page.ts"></script>
+  </head>
+  <body>
+    <slot />
+    {petals && (
+      <div class="petals" aria-hidden="true" transition:persist="petals"><canvas width="0" height="0"></canvas></div>
+    )}
+  </body>
+</html>

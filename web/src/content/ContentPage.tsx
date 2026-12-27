@@ -5,6 +5,8 @@ import { unlistedSummary } from './locked/unlisted';
 import { slugFromLocation, type Collection } from './urls';
 import type { Article, ArticleBody, ArticleSummary, Waiting } from './types';
 
+const loadMath = () => import('katex/dist/katex.min.css');
+
 type Reader = ComponentType<{ article: Article }>;
 type Loaders = {
   loadBody: (slug: string) => Promise<ArticleBody>;
@@ -58,6 +60,7 @@ export default function ContentPage({
           section={section}
           loadReader={loadReader}
           titleSuffix={titles.suffix}
+          math={loadMath}
         />
       ) : summary ? (
         <ArticlePage
@@ -91,7 +94,7 @@ function ArticlePage({
     Promise.all([
       loadBody(summary.slug),
       loadReader(),
-      summary.hasMath ? import('katex/dist/katex.min.css') : Promise.resolve(),
+      summary.hasMath ? loadMath() : Promise.resolve(),
     ])
       .then(([body, { default: Reader }]) => {
         if (!cancelled) setPage({ article: { ...summary, ...body }, Reader });

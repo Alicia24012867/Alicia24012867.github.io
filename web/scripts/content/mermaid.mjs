@@ -84,7 +84,10 @@ async function openMermaidPage() {
       body { margin: 0; font-family: ${fontFamily}; }
     </style><script src="/mermaid.min.js"></script></head><body></body></html>`);
   });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
   const { port } = /** @type {import('node:net').AddressInfo} */ (server.address());
   const browser = await openBrowser({ size: '1280,900' });
   try {

@@ -109,7 +109,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   // Comments, avatars and other sites are left to the browser, except the shared fonts.
   if (url.origin !== self.location.origin && !isSharedFont(url)) return;
-  const isPage = request.mode === 'navigate';
+  // The router fetches the next page without a browser navigation.
+  const isPage = request.mode === 'navigate' ||
+    (url.pathname.endsWith('/') && !url.pathname.startsWith('/api/'));
   const place = placeOf(url, isPage);
   // The browser has asked for a page before it asks the worker (navigation preload), so any page
   // left to it is asked for twice.

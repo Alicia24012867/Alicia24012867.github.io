@@ -14,7 +14,7 @@
     "isolatedModules": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "types": ["vite/client", "node"]
+    "types": ["vite/client", "node", "astro/client"]
   },
-  "include": ["src", "blog", "wiki", "vite.config.ts", "vite.blog.config.ts", "vite.wiki.config.ts"]
+  "include": ["src", "blog", "sites", "vite.config.ts", "vite.blog.config.ts"]
 }

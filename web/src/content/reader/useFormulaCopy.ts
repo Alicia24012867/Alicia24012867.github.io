@@ -29,7 +29,7 @@ const absolute = (value: string) => {
  * line. A formula cut by either end of the selection is copied whole. Other selections copy
  * as the browser copies them.
  */
-export function useFormulaCopy(bodyRef: RefObject<HTMLElement | null>, html: string) {
+export function useFormulaCopy(bodyRef: RefObject<HTMLElement | null>, slug: string) {
   useEffect(() => {
     const root = bodyRef.current;
     if (!root?.querySelector('.katex')) return;
@@ -76,5 +76,5 @@ export function useFormulaCopy(bodyRef: RefObject<HTMLElement | null>, html: str
     };
     document.addEventListener('copy', onCopy);
     return () => document.removeEventListener('copy', onCopy);
-  }, [bodyRef, html]);
+  }, [bodyRef, slug]);
 }

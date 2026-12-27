@@ -56,7 +56,7 @@ function ShareCode({ url }: { url: string }) {
  * or the keyboard opens a card instead, with a code that takes the page to a phone and a
  * button that copies its link.
  */
-export default function ShareButton({ article }: { article: Article }) {
+export default function ShareButton({ article }: { article: Pick<Article, 'title' | 'share'> }) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<Status>('ready');
   // How the button was last pressed; the keyboard presses no pointer.

@@ -26,13 +26,13 @@ export const entryRoute = (pathname) => pathname.replace(/index\.html$/, '');
 const metaTag = (attribute, key, content) =>
   '    <meta ' + attribute + '="' + key + '" content="' + escapeHtml(content) + '" />';
 
-const jsonLdTag = (value) =>
-  '    <script type="application/ld+json">' +
+export const jsonLd = (value) =>
   JSON.stringify(value)
     .replaceAll('<', '\\u003c')
     .replaceAll('>', '\\u003e')
-    .replaceAll('&', '\\u0026') +
-  '</script>';
+    .replaceAll('&', '\\u0026');
+const jsonLdTag = (value) =>
+  '    <script type="application/ld+json">' + jsonLd(value) + '</script>';
 
 /** Open Graph and Twitter tags that every document rewrites, with the value each one takes. */
 const headTags = [
@@ -114,6 +114,59 @@ function compileShell(shell) {
   };
 }
 
+export function articleHead(article, card, { siteUrl, collection: id, basePath = '/' }) {
+  const collection = collectionById.get(id);
+  if (!collection) throw new Error('未知的文章集合：' + id);
+  const site = new URL(siteUrl);
+  const locked = article.locked === true;
+  const title = article.unlisted ? lockedTitle(collection.id) : article.title;
+  const description = locked
+    ? lockedDescription(collection.id)
+    : article.description || collection.tagline;
+  const canonical = new URL(sharePath(basePath, article.slug), site).href;
+  const image = new URL(card.url, site).href;
+  const author = article.author || 'Alicia';
+  const publishedTime = article.unlisted ? undefined : new Date(article.date).toISOString();
+  const modifiedTime = article.unlisted ? undefined : lastModified(article);
+  const sectionLabel = article.unlisted
+    ? undefined
+    : collection.sections.byId(article.section).label;
+  const ld = locked
+    ? undefined
+    : {
+        '@context': 'https://schema.org',
+        '@type': collection.id === 'notes' ? 'TechArticle' : 'BlogPosting',
+        headline: article.title,
+        description,
+        url: canonical,
+        mainEntityOfPage: canonical,
+        image,
+        datePublished: publishedTime,
+        dateModified: modifiedTime,
+        author: {
+          '@type': 'Person',
+          name: author,
+          ...(author === 'Alicia' && { url: published.home }),
+        },
+        articleSection: sectionLabel,
+        ...(article.tags.length && { keywords: article.tags }),
+        ...(article.lang && { inLanguage: article.lang }),
+        ...(article.wordCount > 0 && { wordCount: article.wordCount }),
+      };
+  return {
+    title: title + collection.titleSuffix,
+    description,
+    canonical,
+    image,
+    cardAlt: locked ? SITE_TITLE : 'Share card for ' + article.title,
+    locked,
+    publishedTime,
+    modifiedTime,
+    sectionLabel,
+    ld,
+  };
+}
+
 /**
  * Article-specific head, cloned into a real static page for every published
  * document. Compile one entry shell, then render each document of the collection.
@@ -126,70 +179,28 @@ export function createSharePage(
   shell,
   { siteUrl, collection: id = 'blog', basePath = '/', preload = () => '' },
 ) {
-  const collection = collectionById.get(id);
-  if (!collection) throw new Error('未知的文章集合：' + id);
-  const site = new URL(siteUrl);
   const { text, renders } = compileShell(shell);
-  const dates = (article) => [
-    metaTag('property', 'article:published_time', new Date(article.date).toISOString()),
-    metaTag('property', 'article:modified_time', lastModified(article)),
-  ];
-  const section = (article) =>
-    metaTag('property', 'article:section', collection.sections.byId(article.section).label);
   return (article, card) => {
-    const locked = article.locked === true;
-    const title = article.unlisted ? lockedTitle(collection.id) : article.title;
-    const description = locked
-      ? lockedDescription(collection.id)
-      : article.description || collection.tagline;
-    const canonical = new URL(sharePath(basePath, article.slug), site).href;
-    const image = new URL(card.url, site).href;
-    const author = article.author || 'Alicia';
-    const publishedTime = new Date(article.date).toISOString();
-    const modifiedTime = lastModified(article);
-    const sectionLabel = collection.sections.byId(article.section).label;
-    const ld = locked
-      ? undefined
-      : {
-          '@context': 'https://schema.org',
-          '@type': collection.id === 'notes' ? 'TechArticle' : 'BlogPosting',
-          headline: article.title,
-          description,
-          url: canonical,
-          mainEntityOfPage: canonical,
-          image,
-          datePublished: publishedTime,
-          dateModified: modifiedTime,
-          author: {
-            '@type': 'Person',
-            name: author,
-            ...(author === 'Alicia' && { url: published.home }),
-          },
-          articleSection: sectionLabel,
-          ...(article.tags.length && { keywords: article.tags }),
-          ...(article.lang && { inLanguage: article.lang }),
-          ...(article.wordCount > 0 && { wordCount: article.wordCount }),
-        };
+    const head = articleHead(article, card, { siteUrl, collection: id, basePath });
+    const { locked, publishedTime, modifiedTime, sectionLabel, ld } = head;
     const page = {
-      title: title + collection.titleSuffix,
-      description,
-      canonical,
-      image,
-      cardAlt: locked ? SITE_TITLE : 'Share card for ' + article.title,
-      articleMeta: (locked
-        ? [
-            metaTag('name', 'robots', 'noindex'),
-            metaTag('name', 'locked-article', 'true'),
-            ...(article.unlisted ? [] : [...dates(article), section(article)]),
-          ]
-        : [
-            ...dates(article),
-            metaTag('name', 'author', author),
-            section(article),
-            ...article.tags.map((tag) => metaTag('property', 'article:tag', tag)),
-            jsonLdTag(ld),
-          ]
-      ).join('\n'),
+      ...head,
+      articleMeta: [
+        ...(locked
+          ? [metaTag('name', 'robots', 'noindex'), metaTag('name', 'locked-article', 'true')]
+          : []),
+        ...(publishedTime
+          ? [
+              metaTag('property', 'article:published_time', publishedTime),
+              metaTag('property', 'article:modified_time', modifiedTime),
+            ]
+          : []),
+        ...(ld ? [metaTag('name', 'author', ld.author.name)] : []),
+        ...(sectionLabel ? [metaTag('property', 'article:section', sectionLabel)] : []),
+        ...(ld
+          ? [...article.tags.map((tag) => metaTag('property', 'article:tag', tag)), jsonLdTag(ld)]
+          : []),
+      ].join('\n'),
       preloads: preload(article),
     };
     let html = text[0];

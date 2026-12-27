@@ -8,7 +8,7 @@ import {
 } from 'react';
 import Icon from '../../components/Icon';
 import { useLingeringValue } from '../../hooks/useLingering';
-import { pageLeave } from '../../pages';
+import { pageLeave } from '../../navigation';
 import type { Article } from '../types';
 import { textLanguage } from '../language.mjs';
 import { holdPlace } from './hold';
@@ -85,7 +85,7 @@ export default function ContinueReading({
   article,
 }: {
   bodyRef: RefObject<HTMLElement | null>;
-  article: Article;
+  article: Pick<Article, 'headings' | 'share'>;
 }) {
   const page = article.share?.path ?? window.location.pathname;
   const { headings } = article;

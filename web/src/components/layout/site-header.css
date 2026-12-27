@@ -132,3 +132,8 @@
     margin-left: 2px;
   }
 }
+
+[data-theme='night'] .theme-toggle .day-icon,
+:root:not([data-theme='night']) .theme-toggle .night-icon {
+  display: none;
+}

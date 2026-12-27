@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { bodyLookup, mergeNoteGroups, noteIndex, searchNoteBodies } from '../src/notes/catalog';
+import { bodyLookup, mergeNoteGroups, noteIndex, searchNoteBodies } from '../../src/notes/catalog';
 
 interface BodySearchState {
   query: string;

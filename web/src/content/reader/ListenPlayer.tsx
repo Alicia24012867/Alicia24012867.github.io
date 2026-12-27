@@ -161,7 +161,7 @@ export default function ListenPlayer({
   article,
 }: {
   bodyRef: RefObject<HTMLElement | null>;
-  article: Article;
+  article: Pick<Article, 'title' | 'lang'>;
 }) {
   const { status } = useSyncExternalStore(listening.subscribe, listening.get);
   const [section, setSection] = useState<string>();

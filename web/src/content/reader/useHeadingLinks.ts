@@ -7,7 +7,10 @@ import type { Article } from '../types';
  * pointer shortcut, kept out of the accessibility tree and tab order so headings keep their
  * own names; the contents list offers the same links to everyone.
  */
-export function useHeadingLinks(bodyRef: RefObject<HTMLElement | null>, article: Article) {
+export function useHeadingLinks(
+  bodyRef: RefObject<HTMLElement | null>,
+  article: Pick<Article, 'slug' | 'share'>,
+) {
   const page = article.share?.path;
   useEffect(() => {
     const root = bodyRef.current;
@@ -56,5 +59,5 @@ export function useHeadingLinks(bodyRef: RefObject<HTMLElement | null>, article:
       root.removeEventListener('click', onClick);
       links.forEach((link) => link.remove());
     };
-  }, [bodyRef, article.html, page]);
+  }, [bodyRef, article.slug, page]);
 }

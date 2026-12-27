@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const entries = [
   'index.html',
   'blog/index.html',
-  'wiki/index.html',
+  'src/layouts/Page.astro',
   'about/index.html',
   'guestbook/index.html',
   'observatory/index.html',
@@ -16,7 +16,9 @@ const read = (file, encoding) => readFileSync(new URL('../' + file, import.meta.
 
 test('every page names the site icon and the home screen icon', () => {
   for (const entry of entries) {
-    const html = read(entry, 'utf8');
+    const html = entry.endsWith('.astro')
+      ? read(entry, 'utf8').replaceAll('href="/', 'href="%BASE_URL%')
+      : read(entry, 'utf8');
     assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="%BASE_URL%favicon\.svg" \/>/);
     assert.match(html, /<link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon\.png" \/>/);
   }
@@ -33,7 +35,9 @@ test('the home screen icon is an opaque 180 px square PNG', () => {
 
 test('every page of the homepage’s site names its manifest, whose icons are there', () => {
   // It can be put on a home screen as an app. The blog and the wiki are not apps of their own.
-  for (const entry of entries.filter((entry) => !/^(?:blog|wiki)\//.test(entry)))
+  for (const entry of entries.filter(
+    (entry) => !entry.startsWith('blog/') && !entry.endsWith('.astro'),
+  ))
     assert.match(
       read(entry, 'utf8'),
       /<link rel="manifest" href="%BASE_URL%manifest\.webmanifest" \/>/,

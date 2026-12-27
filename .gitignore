@@ -11,3 +11,5 @@ content/locked/
 !.env.example
 .verification/
 __pycache__/
+
+.astro/

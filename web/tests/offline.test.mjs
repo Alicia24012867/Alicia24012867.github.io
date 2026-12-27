@@ -170,6 +170,16 @@ test('without a connection, a kept page opens, and any other shows the offline n
   assert.equal((await sw.get('/about/', { mode: 'navigate' })).body, '<title>Offline</title>');
 });
 
+test('a page opened by the router is also available offline at its own address', async () => {
+  const sw = worker('https://wiki.nymphilia.com');
+  sw.network.files.set('/topic/note/', page('Note'));
+  await sw.get('/topic/note/?q=code');
+  assert.equal(await sw.get('/api/private/'), 'browser');
+  sw.network.online = false;
+  assert.equal((await sw.get('/topic/note/', { mode: 'navigate' })).body, '<title>Note</title>');
+  assert.equal((await sw.get('/topic/note/?q=test')).body, '<title>Note</title>');
+});
+
 test('built files are kept once and then never fetched again', async () => {
   const sw = worker();
   sw.network.files.set('/assets/global-abc.js', { body: 'code', type: 'text/javascript' });

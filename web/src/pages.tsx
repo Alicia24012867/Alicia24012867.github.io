@@ -1,3 +1,4 @@
+import { pageDrawn, pageLeave } from './navigation';
 import { StrictMode, useLayoutEffect, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
@@ -17,9 +18,6 @@ declare global {
     styled?: Promise<unknown>;
   }
 }
-
-/** Sent just before the page is swapped, as `pagehide` would be on leaving it. */
-export const pageLeave = 'alicia-page-leave';
 
 const pages = new Map<string, () => ReactNode>();
 let root: Root | undefined;
@@ -230,9 +228,6 @@ const filled = () =>
 
 /** The path of the page drawn now: at a step back, the address has already changed. */
 let drawn = location.pathname;
-/** When it took the place of another, by the page's clock; 0 for the page opened first. */
-export let drawnAt = 0;
-
 /** The title of the document at `path`, on its own page or in a list of them, if it can be seen. */
 function titleOf(path: string) {
   const title =
@@ -287,7 +282,7 @@ async function swap(url: URL, push: boolean, top = 0, shown = false) {
       }
       root?.unmount();
       root = undefined;
-      drawnAt = performance.now();
+      pageDrawn();
       swapHead(next);
       document.body.replaceChildren(
         ...[...next.body.childNodes]

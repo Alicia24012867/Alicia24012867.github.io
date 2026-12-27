@@ -13,7 +13,7 @@ const rarerThan = 200;
  * Opened from a search, a document lightly marks where the query comes up in its text
  * until the next click or tap. Formulas and diagrams are not searched for marks.
  */
-export function useSearchMarks(bodyRef: RefObject<HTMLElement | null>, html: string) {
+export function useSearchMarks(bodyRef: RefObject<HTMLElement | null>, slug: string) {
   useEffect(() => {
     const root = bodyRef.current;
     const needle = searchTerm(collapse(queryFromSearch(window.location.search)));
@@ -36,5 +36,5 @@ export function useSearchMarks(bodyRef: RefObject<HTMLElement | null>, html: str
     };
     document.addEventListener('pointerdown', clear);
     return clear;
-  }, [bodyRef, html]);
+  }, [bodyRef, slug]);
 }
