@@ -138,7 +138,8 @@ async function run() {
     assert.match(text, /<article class="article-body"/, `${postUrl}: missing static body`);
     const ld = extractJsonLd(text, postUrl);
     assert.equal(ld['@type'], 'BlogPosting', `${postUrl}: expected BlogPosting JSON-LD`);
-    if (text.includes('article-mermaid')) {
+    // The page's own styles name the diagrams too, whether it has one or not.
+    if (text.replace(/<style\b[\s\S]*?<\/style>/g, '').includes('article-mermaid')) {
       assert.match(text, /mermaid-svg is-day/, `${postUrl}: missing static day Mermaid SVG`);
       assert.match(text, /mermaid-svg is-night/, `${postUrl}: missing static night Mermaid SVG`);
       mermaidChecked++;
