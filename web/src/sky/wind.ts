@@ -96,11 +96,13 @@ void main() {
   colour = plate + (1. - plate.a) * colour;
 }`;
 
-// At the original resolution, take out the daylight already mixed into the edge: what the sky gave to
-// a pixel goes, and no pixel is brighter than the solid ones of hers beside it.
+// At the original resolution, her edge is drawn anew in her own colours: the painted one is hardly
+// wider than a pixel and has daylight in it, which would glow against any other sky. The line
+// fades toward the tips: those, and the loose hairs, only lose what the sky gave to them.
 // Texture rows run from the top of the picture, including in this offscreen drawing.
 const separate = `
 uniform sampler2D picture, behind, outline;
+// The outline keeps .28 of each pixel of hers, and the rest only within it (scripts/sky_figure.py).
 float cover(ivec2 pixel) {
   return clamp((1. - texelFetch(outline, pixel, 0).a) / .72, 0., 1.);
 }
@@ -112,16 +114,21 @@ void main() {
     colour = vec4(paint, 1);
     return;
   }
-  vec4 plate = texelFetch(behind, pixel, 0);
-  vec3 ink = clamp(paint - (1. - a) * (plate.rgb + (1. - plate.a) * paint), 0., a);
   vec4 solid = vec4(0);
   for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
     ivec2 other = clamp(pixel + ivec2(x, y), ivec2(0), ivec2(${wide - 1}, ${high - 1}));
     solid += vec4(texelFetch(picture, other, 0).rgb, 1) * smoothstep(.9, 1., cover(other))
       / float(1 + x * x + y * y);
   }
-  if (solid.a > 0.) ink = min(ink, solid.rgb / solid.a * a);
-  colour = vec4(ink, a);
+  vec4 plate = texelFetch(behind, pixel, 0);
+  vec3 sky = plate.rgb + (1. - plate.a) * paint;
+  vec3 beside = solid.a > 0. ? solid.rgb / solid.a : vec3(1);
+  vec4 bare = vec4(min(clamp(paint - (1. - a) * sky, 0., a), beside * a), a);
+  float whole = min(1., a / .28);
+  float within = clamp((a - .28) / .72, 0., 1.);
+  vec3 line = beside * mix(vec3(.62, .56, .78), vec3(1), within);
+  vec4 lined = vec4(min(clamp(paint - (1. - whole) * sky, 0., whole), line * whole), whole);
+  colour = mix(bare, lined, smoothstep(.4, 1., solid.a));
 }`;
 
 const foreground = `${motion}
