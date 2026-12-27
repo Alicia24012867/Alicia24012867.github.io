@@ -19,7 +19,7 @@ const unusedAssets = new Set([
  * documents are never indexed. A unified `zh` language mode segments both Chinese and English
  * technical terms into one index regardless of `<html lang="en">`.
  */
-export async function buildPagefindIndex(articles, { basePath = '/', outputPath }) {
+export async function buildPagefindIndex(articles, outputPath) {
   const open = articles.filter((article) => !article.locked);
   const { index, errors } = await pagefind.createIndex({ forceLanguage: 'zh' });
   if (errors.length) throw new Error(`Pagefind createIndex failed: ${errors.join('; ')}`);
@@ -28,7 +28,7 @@ export async function buildPagefindIndex(articles, { basePath = '/', outputPath 
       const content = article.searchText?.trim();
       if (!content) continue;
       const { errors: recordErrors } = await index.addCustomRecord({
-        url: sharePath(basePath, article.slug),
+        url: sharePath('/', article.slug),
         content,
         language: 'zh',
         meta: { slug: article.slug, title: article.title },
@@ -48,7 +48,7 @@ export async function buildPagefindIndex(articles, { basePath = '/', outputPath 
 }
 
 /** Vite plugin that writes a sharded Pagefind index for `collection` into `<outDir>/pagefind/`. */
-export function pagefindPlugin(collection, { directory = 'pagefind' } = {}) {
+export function pagefindPlugin(collection) {
   let outDir = 'dist';
   return {
     name: `pagefind-${collection.collection}`,
@@ -58,10 +58,7 @@ export function pagefindPlugin(collection, { directory = 'pagefind' } = {}) {
     },
     async writeBundle() {
       const { articles } = collection.readCatalog();
-      await buildPagefindIndex(articles, {
-        basePath: collection.basePath,
-        outputPath: path.join(outDir, directory),
-      });
+      await buildPagefindIndex(articles, path.join(outDir, 'pagefind'));
     },
   };
 }

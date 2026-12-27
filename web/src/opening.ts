@@ -15,7 +15,7 @@ const fadeLimit = 700;
 /** Fallback fast-load threshold when Web Animations timing is unavailable. */
 const fallbackFast = 350;
 
-export type OpeningStroke = {
+type OpeningStroke = {
   /** Delay before the first stroke appears, in milliseconds. */
   start: number;
   /** Time when the last stroke finishes, in milliseconds. */
@@ -24,7 +24,7 @@ export type OpeningStroke = {
   elapsed: number;
 };
 
-export type OpeningState = {
+type OpeningState = {
   /** Skip animation when reduced motion is requested or the page loaded in a hidden tab. */
   immediate: boolean;
   /** True on a fresh arrival at the site in this tab (not same-site, back/forward, or seen). */
@@ -35,7 +35,7 @@ export type OpeningState = {
   sinceStart: number;
 };
 
-export type OpeningAction = { kind: 'remove' } | { kind: 'fade'; wait: number };
+type OpeningAction = { kind: 'remove' } | { kind: 'fade'; wait: number };
 
 /** Whether `referrer` belongs to the same host or another `nymphilia.com` site. */
 export function sameSite(referrer: string, host: string): boolean {
@@ -114,7 +114,7 @@ function isFirstVisit(): boolean {
   return arrival;
 }
 
-/** Clears `.opening` smoothly once the page has been drawn. Returns a cleanup for React effects. */
+/** Clears `.opening` smoothly once the page has been drawn. Returns a cleanup for page swaps. */
 export function clearOpening(): () => void {
   const opening = document.querySelector('.opening');
   if (!opening) return () => {};

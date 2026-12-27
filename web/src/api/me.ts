@@ -14,8 +14,8 @@ function set(next: State) {
   for (const listener of listeners) listener();
 }
 
-export function loadMe(force = false) {
-  if (!asked || force)
+function loadMe() {
+  if (!asked)
     asked = api<{ user: User | null }>('/api/me').then(
       ({ user }) => set({ loading: false, user }),
       // Without an answer, the page treats the reader as signed out and offers to sign in.

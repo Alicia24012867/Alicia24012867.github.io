@@ -170,7 +170,7 @@ function drawMark(context: Context, words: string, date: Date, fonts: Fonts) {
   context.textAlign = 'left';
 }
 
-export interface Writing {
+interface Writing {
   stamp?: HTMLImageElement;
   words: string;
   name: string;

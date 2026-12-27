@@ -28,7 +28,7 @@ test('Pagefind index shards public notes, drops prebuilt UI assets, and excludes
           locked: true,
         },
       ],
-      { basePath: '/', outputPath: out },
+      out,
     );
     assert.ok(fs.existsSync(path.join(out, 'pagefind.js')));
     assert.ok(fs.existsSync(path.join(out, 'pagefind-entry.json')));

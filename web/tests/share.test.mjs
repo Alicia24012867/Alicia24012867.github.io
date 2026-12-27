@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  cpSync,
   existsSync,
+  symlinkSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -11,15 +13,14 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { build, createServer, preview } from 'vite';
+import { spawnSync } from 'node:child_process';
 import { buildArticleCatalog } from '../scripts/content/catalog.mjs';
-import { articlesPlugin } from '../scripts/content/plugin.mjs';
-import {
-  createSharePage,
-  pagePreloads,
-  sharePageHtml,
-  sharePlugin,
-} from '../scripts/content/share.mjs';
+import { articleHead, jsonLd, SITE_TITLE } from '../scripts/content/share.mjs';
+import { documentPaths, serveDocuments } from '../scripts/content/routes.mjs';
+import { published } from '../src/config/sites.mjs';
+import { feedFormats } from '../src/config/feeds.mjs';
+import { sharePath } from '../src/config/sharing.mjs';
+import { lockedDescription } from '../src/config/locked.mjs';
 import { jpegSize } from '../scripts/share/jpeg.mjs';
 import {
   articleCard,
@@ -34,27 +35,6 @@ import { repoRoot, webRoot } from '../scripts/content/paths.mjs';
 
 const siteUrl = 'https://example.com/';
 
-const head = [
-  '<meta name="description" content="Listing" />',
-  '<meta property="og:title" content="Alicia’s Blog" />',
-  '<meta property="og:description" content="Listing" />',
-  '<meta property="og:type" content="website" />',
-  '<link rel="canonical" href="https://example.com/blog/" />',
-  '<meta property="og:url" content="https://example.com/blog/" />',
-  '<meta property="og:image" content="https://example.com/images/share/site.aaa.jpg" />',
-  '<meta property="og:image:alt" content="Alicia" />',
-  '<meta name="twitter:title" content="Alicia’s Blog" />',
-  '<meta name="twitter:description" content="Listing" />',
-  '<meta name="twitter:image" content="https://example.com/images/share/site.aaa.jpg" />',
-  '<meta name="twitter:image:alt" content="Alicia" />',
-].join('\n    ');
-const shell =
-  '<!doctype html>\n<html lang="en">\n  <head>\n    ' +
-  head +
-  '\n    <title>Alicia’s Blog</title>\n  </head>\n  <body>\n    <div id="root"></div>\n' +
-  '    <noscript>Please enable JavaScript to read the blog.</noscript>\n' +
-  '    <script type="module" src="/assets/blog.js"></script>\n  </body>\n</html>\n';
-
 const article = {
   slug: 'nested/中文 note',
   title: 'A < B & "C"',
@@ -67,172 +47,29 @@ const article = {
 };
 const card = { url: '/images/share/blog/nested/中文 note.abc123.jpg' };
 
-test('a static share page rewrites the entry head for one article', () => {
-  const html = sharePageHtml(shell, article, { siteUrl, card });
-  const canonical = new URL('/nested/%E4%B8%AD%E6%96%87%20note/', siteUrl).href;
-  const image = new URL(card.url, siteUrl).href;
-  assert.match(html, /<title>A &lt; B &amp; &quot;C&quot; · Alicia’s Blog<\/title>/);
-  assert.ok(html.includes('<link rel="canonical" href="' + canonical + '" />'));
-  assert.equal(html, sharePageHtml(shell, article, { siteUrl, card }));
-  for (const tag of [
-    'property="og:title" content="A &lt; B &amp; &quot;C&quot; · Alicia’s Blog"',
-    'property="og:type" content="article"',
-    'property="og:url" content="' + canonical + '"',
-    'property="og:image" content="' + image + '"',
-    'name="twitter:image" content="' + image + '"',
-    'property="article:published_time" content="2026-01-02T00:00:00.000Z"',
-    'property="article:modified_time" content="2026-02-03T04:00:00.000Z"',
-    'property="article:section" content="Life"',
-    'name="author" content="Alicia"',
-    'property="article:tag" content="中文"',
-  ])
-    assert.ok(html.includes(tag), 'missing ' + tag);
-  assert.match(html, /<noscript>A &lt; B &amp; &quot;C&quot; · Alicia’s Blog/);
-  assert.doesNotMatch(html, /Please enable JavaScript/);
-  assert.match(html, /<script type="module" src="\/assets\/blog.js"><\/script>/);
-  const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
-  assert.ok(ldMatch, 'missing JSON-LD structured data');
-  const ld = JSON.parse(ldMatch[1]);
-  assert.equal(ld['@type'], 'BlogPosting');
-  assert.equal(ld.headline, article.title);
-  assert.equal(ld.url, canonical);
-  assert.equal(ld.image, image);
-  assert.equal(ld.author.name, 'Alicia');
-  assert.deepEqual(ld.keywords, ['life', '中文']);
-  const noteHtml = sharePageHtml(
-    shell,
-    { ...article, title: 'Note </script><script>', lang: 'zh', wordCount: 420 },
-    { siteUrl, collection: 'notes', card },
-  );
-  assert.doesNotMatch(noteHtml, /<\/script><script>/);
-  const noteLd = JSON.parse(
-    noteHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1],
-  );
-  assert.equal(noteLd['@type'], 'TechArticle');
-  assert.equal(noteLd.headline, 'Note </script><script>');
-  assert.equal(noteLd.inLanguage, 'zh');
-  assert.equal(noteLd.wordCount, 420);
-  const lockedHtml = sharePageHtml(shell, { ...article, locked: true }, { siteUrl, card });
-  assert.doesNotMatch(lockedHtml, /application\/ld\+json/);
+test('article metadata uses the canonical address and escapes structured data', () => {
+  const options = { siteUrl, collection: 'blog' };
+  const head = articleHead(article, card, options);
+  assert.equal(head.title, 'A < B & "C" · Alicia’s Blog');
+  assert.equal(head.canonical, new URL('/nested/%E4%B8%AD%E6%96%87%20note/', siteUrl).href);
+  assert.equal(head.image, new URL(card.url, siteUrl).href);
+  assert.equal(head.ld['@type'], 'BlogPosting');
+  assert.equal(head.ld.headline, article.title);
+  assert.equal(head.ld.url, head.canonical);
+  assert.equal(head.ld.image, head.image);
+  assert.equal(head.ld.author.name, 'Alicia');
+  assert.deepEqual(head.ld.keywords, article.tags);
+  const note = { ...article, title: 'Note </script><script>', lang: 'zh', wordCount: 420 };
+  const data = jsonLd(articleHead(note, card, { siteUrl, collection: 'notes' }).ld);
+  assert.doesNotMatch(data, /[<>&]/);
+  const ld = JSON.parse(data);
+  assert.equal(ld['@type'], 'TechArticle');
+  assert.equal(ld.headline, note.title);
+  assert.equal(ld.inLanguage, 'zh');
+  assert.equal(ld.wordCount, 420);
   assert.throws(
-    () =>
-      sharePageHtml('<html><head></head><body></body></html>', article, {
-        siteUrl,
-        card,
-      }),
-    /分享页模板缺少/,
-  );
-  assert.throws(
-    () => sharePageHtml(shell, article, { siteUrl, collection: 'missing', card }),
+    () => articleHead(article, card, { siteUrl, collection: 'missing' }),
     /未知的文章集合/,
-  );
-});
-
-test('head replacements keep dollar sequences literal and accept unchanged values', () => {
-  const changed = { ...article, title: "$& $` $' $$", description: "$& and $'" };
-  const html = sharePageHtml(shell, changed, { siteUrl, card });
-  assert.ok(
-    html.includes('<title>' + changed.title.replaceAll('&', '&amp;') + ' · Alicia’s Blog</title>'),
-  );
-  assert.equal((html.match(/<script type="module"/g) ?? []).length, 1);
-  const sameTitleShell = shell.replace(
-    '<title>Alicia’s Blog</title>',
-    '<title>A &lt; B &amp; &quot;C&quot; · Alicia’s Blog</title>',
-  );
-  assert.doesNotThrow(() => sharePageHtml(sameTitleShell, article, { siteUrl, card }));
-});
-
-test('one compiled entry shell renders each document independently', () => {
-  const options = { siteUrl };
-  const render = createSharePage(shell, options);
-  const other = { ...article, slug: 'other', title: 'Other title', tags: [] };
-  const first = render(article, card);
-  const second = render(other, card);
-  assert.equal(first, sharePageHtml(shell, article, { ...options, card }));
-  assert.equal(second, sharePageHtml(shell, other, { ...options, card }));
-  assert.ok(second.includes('<title>Other title · Alicia’s Blog</title>'));
-  assert.doesNotMatch(second, /A &lt; B|中文/);
-  // Only the first copy of a repeated tag belongs to the document; later copies stay.
-  const repeated = shell.replace(
-    '</head>',
-    '<meta property="og:title" content="Kept" />\n  </head>',
-  );
-  assert.match(sharePageHtml(repeated, article, { ...options, card }), /content="Kept"/);
-  const formatted = shell.replace(
-    '<noscript>Please enable JavaScript to read the blog.</noscript>',
-    '<noscript\n      >Please enable JavaScript to read the blog.</noscript\n    >',
-  );
-  assert.doesNotMatch(sharePageHtml(formatted, article, { ...options, card }), /Please enable/);
-  assert.throws(() => createSharePage(shell.replace('<title>', '\0<title>'), options), /NUL/);
-});
-
-test('a document page fetches its reader, its own body and formula styles early', () => {
-  const chunk = (fileName, facadeModuleId, imports = [], css = []) => ({
-    type: 'chunk',
-    fileName,
-    facadeModuleId,
-    imports,
-    viteMetadata: { importedCss: new Set(css) },
-  });
-  const outputs = [
-    chunk('assets/blog.js', '/site/blog/index.html', ['assets/shared.js'], ['assets/blog.css']),
-    chunk('assets/shared.js', null),
-    chunk('assets/Reader.js', '/site/blog/ArticleReader.tsx', [
-      'assets/shared.js',
-      'assets/blog.js',
-      'assets/comments.js',
-    ]),
-    chunk('assets/comments.js', null, ['assets/shared.js'], ['assets/comments.css']),
-    chunk('assets/post.js', '\0virtual:articles/entry/post'),
-    chunk('assets/other.js', '\0virtual:articles/entry/other'),
-    chunk('assets/中文.js', '\0virtual:articles/entry/' + encodeURIComponent('nested/中文 note')),
-    {
-      type: 'asset',
-      fileName: 'assets/katex.css',
-      originalFileNames: ['node_modules/katex/dist/katex.min.css'],
-    },
-  ];
-  const preloads = pagePreloads(
-    Object.fromEntries(outputs.map((output) => [output.fileName, output])),
-    { root: '/site', base: '/' },
-  );
-  // The entry shell already loads its own script, shared chunks and styles.
-  const entry =
-    '<script type="module" crossorigin src="/assets/blog.js"></script>' +
-    '<link rel="modulepreload" crossorigin href="/assets/shared.js">' +
-    '<link rel="stylesheet" crossorigin href="/assets/blog.css">';
-  const blog = { moduleId: 'virtual:articles', reader: 'blog/ArticleReader.tsx' };
-  const links = (html) =>
-    [...html.matchAll(/\n {4}<link ([^>]*) crossorigin href="([^"]+)">/g)].map(
-      ([, attributes, href]) => attributes + ' ' + href,
-    );
-  assert.deepEqual(links(preloads(entry, blog, { slug: 'post' })), [
-    'rel="modulepreload" /assets/Reader.js',
-    'rel="modulepreload" /assets/comments.js',
-    'rel="modulepreload" /assets/post.js',
-    'rel="preload" as="style" /assets/comments.css',
-  ]);
-  assert.deepEqual(links(preloads(entry, blog, { slug: 'nested/中文 note', hasMath: true })), [
-    'rel="modulepreload" /assets/Reader.js',
-    'rel="modulepreload" /assets/comments.js',
-    'rel="modulepreload" /assets/中文.js',
-    'rel="preload" as="style" /assets/comments.css',
-    'rel="preload" as="style" /assets/katex.css',
-  ]);
-  // Without a reader to name, a page still fetches its own body early.
-  assert.deepEqual(links(preloads(entry, { moduleId: 'virtual:articles' }, { slug: 'other' })), [
-    'rel="modulepreload" /assets/other.js',
-  ]);
-  assert.equal(preloads(entry, blog, { slug: 'missing' }).includes('missing'), false);
-  // The links go at the end of the page head.
-  const page = shell.replace('<title>', entry + '<title>');
-  const render = createSharePage(page, {
-    siteUrl,
-    preload: (document) => preloads(page, blog, document),
-  });
-  assert.match(
-    render({ ...article, slug: 'post' }, card),
-    /<link rel="preload" as="style" crossorigin href="\/assets\/comments.css">\n {2}<\/head>/,
   );
 });
 
@@ -252,172 +89,6 @@ test('share cards stay valid when Git dates change during a commit', () => {
   // A card names the site that has the document.
   assert.equal(before.spec.footer, 'blog.nymphilia.com');
   assert.equal(articleCard(article, 'notes', options).spec.footer, 'wiki.nymphilia.com');
-});
-
-for (const mode of ['development', 'preview']) {
-  test(mode + ' serves one static page per published document', async (t) => {
-    const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'alicia-share-')));
-    t.after(() => rmSync(root, { recursive: true, force: true }));
-    for (const directory of ['blog', 'content/blog', 'content/notes', 'public/images'])
-      mkdirSync(path.join(root, directory), { recursive: true });
-    writeFileSync(path.join(root, 'main.js'), 'document.documentElement.dataset.entry = "ready";');
-    const entry = (title) =>
-      shell.replaceAll('Alicia’s Blog', title).replace('/assets/blog.js', '/main.js');
-    writeFileSync(path.join(root, 'index.html'), entry('Home'));
-    writeFileSync(path.join(root, 'blog/index.html'), entry('Blog'));
-    writeFileSync(
-      path.join(root, '404.html'),
-      '<html><head><title>Page not found</title></head><body><h1>404</h1></body></html>',
-    );
-    writeFileSync(
-      path.join(root, 'content/blog/post.md'),
-      '---\ntitle: Static share post\ndescription: Summary text\nsection: life\ntags: [life]\n---\n\nBody text.',
-    );
-    writeFileSync(path.join(root, 'content/notes/note.md'), '# Note title\n\nNote body.');
-    writeFileSync(path.join(root, 'content/blog/draft.md'), '---\ndraft: true\n---\n# Draft');
-    for (const slug of ['nested/中文 note', '100% ready', 'literal%20name', 'hash#query?']) {
-      const file = path.join(root, 'content/blog', slug + '.md');
-      mkdirSync(path.dirname(file), { recursive: true });
-      writeFileSync(file, '---\ndate: 2026-01-01\n---\n# Encoded title\n\nSummary.');
-    }
-
-    writeFileSync(path.join(root, 'public/images/summer-sky.webp'), 'fake sky bytes');
-
-    const publicRoot = path.join(root, 'public');
-    const cards = new Map();
-    for (const { id, directory } of cardCollections) {
-      const catalog = buildArticleCatalog(path.join(root, directory), () => {}, { collection: id });
-      for (const item of catalog.articles) {
-        const info = articleCard(item, id, { publicRoot });
-        cards.set(`${id}/${item.slug}`, info);
-        mkdirSync(path.dirname(info.file), { recursive: true });
-        writeFileSync(info.file, 'fake card');
-      }
-    }
-    const home = siteCard({ publicRoot });
-    mkdirSync(path.dirname(home.file), { recursive: true });
-    writeFileSync(home.file, 'fake card');
-
-    const blog = articlesPlugin({ basePath: '/blog/' });
-    const notes = articlesPlugin({
-      collection: 'notes',
-      directory: 'content/notes',
-      moduleId: 'virtual:notes',
-    });
-    const options = {
-      root,
-      configFile: false,
-      appType: 'mpa',
-      base: '/',
-      logLevel: 'silent',
-      plugins: [blog, notes, sharePlugin([blog.api, notes.api], { siteUrl })],
-    };
-    let server;
-    if (mode === 'development') {
-      server = await createServer({
-        ...options,
-        server: { host: '127.0.0.1', port: 0, hmr: false, ws: false, watch: null },
-        optimizeDeps: { noDiscovery: true, include: [] },
-      });
-      await server.listen();
-      t.after(() => server.close());
-    } else {
-      await build({
-        ...options,
-        build: {
-          rolldownOptions: {
-            input: ['index.html', 'blog/index.html', '404.html'].map((file) =>
-              path.join(root, file),
-            ),
-          },
-        },
-      });
-      assert.ok(existsSync(path.join(root, 'dist/blog/post/index.html')));
-      server = await preview({ ...options, preview: { host: '127.0.0.1', port: 0 } });
-      t.after(() => new Promise((resolve) => server.httpServer.close(resolve)));
-    }
-    const origin = 'http://127.0.0.1:' + server.httpServer.address().port;
-    const listing = await (await fetch(origin + '/blog/')).text();
-    assert.match(listing, /<title>Blog<\/title>/);
-    assert.match(listing, /name="twitter:title" content="Blog"/);
-
-    const page = await fetch(origin + '/blog/post/');
-    assert.equal(page.status, 200);
-    assert.match(page.headers.get('content-type'), /text\/html/);
-    const html = await page.text();
-    assert.match(html, /<title>Static share post · Alicia’s Blog<\/title>/);
-    assert.match(html, /content="Summary text"/);
-    assert.match(html, /property="og:type" content="article"/);
-    assert.match(html, /property="article:section" content="Life"/);
-    assert.ok(html.includes('href="https://example.com/blog/post/"'));
-    const info = cards.get('blog/post');
-    assert.ok(html.includes('content="https://example.com' + info.url + '"'));
-    assert.match(html, /<script type="module"/);
-    const indexPage = await fetch(origin + '/blog/post/index.html');
-    assert.equal(indexPage.status, 200);
-    assert.match(await indexPage.text(), /<title>Static share post · Alicia’s Blog<\/title>/);
-
-    for (const slug of ['nested/中文 note', '100% ready', 'literal%20name', 'hash#query?']) {
-      const url = '/blog/' + slug.split('/').map(encodeURIComponent).join('/') + '/';
-      const response = await fetch(origin + url);
-      assert.equal(response.status, 200, url);
-      const pageHtml = await response.text();
-      assert.match(pageHtml, /<title>Encoded title · Alicia’s Blog<\/title>/);
-      const imageUrl = pageHtml.match(/property="og:image" content="([^"]+)"/)?.[1];
-      const parsed = new URL(imageUrl);
-      assert.equal(parsed.search, '', 'card file names must not become query parameters');
-      assert.equal(parsed.hash, '', 'card file names must not become fragments');
-      assert.equal((await fetch(origin + parsed.pathname)).status, 200, imageUrl);
-    }
-
-    const note = await (await fetch(origin + '/note/')).text();
-    assert.match(note, /<title>Note title · Alicia’s Wiki<\/title>/);
-    assert.match(note, /href="https:\/\/example.com\/note\/"/);
-
-    const headResponse = await fetch(origin + '/blog/post/', { method: 'HEAD' });
-    assert.equal(headResponse.status, 200);
-    assert.equal(await headResponse.text(), '');
-    for (const missing of ['/blog/missing/', '/blog/draft/', '/deep/missing/']) {
-      const response = await fetch(origin + missing);
-      assert.equal(response.status, 404, missing + ' should not render a share page');
-    }
-    const image = await fetch(origin + info.url);
-    assert.equal(image.status, 200);
-    assert.ok((await image.arrayBuffer()).byteLength > 0);
-  });
-}
-
-test('a missing share card fails the build instead of shipping a stale preview', async (t) => {
-  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'alicia-share-missing-')));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  for (const directory of ['blog', 'content/blog', 'content/notes', 'public/images'])
-    mkdirSync(path.join(root, directory), { recursive: true });
-  writeFileSync(path.join(root, 'main.js'), 'document.documentElement.dataset.entry = "ready";');
-  for (const file of ['index.html', 'blog/index.html', '404.html'])
-    writeFileSync(path.join(root, file), shell.replace('/assets/blog.js', '/main.js'));
-  writeFileSync(path.join(root, 'content/blog/post.md'), '---\ntitle: Post\n---\n\nBody');
-  writeFileSync(path.join(root, 'public/images/summer-sky.webp'), 'fake sky bytes');
-  const blog = articlesPlugin({ basePath: '/blog/' });
-  const notes = articlesPlugin({
-    collection: 'notes',
-    directory: 'content/notes',
-    moduleId: 'virtual:notes',
-  });
-  await assert.rejects(
-    build({
-      root,
-      configFile: false,
-      appType: 'mpa',
-      logLevel: 'silent',
-      plugins: [blog, notes, sharePlugin([blog.api, notes.api], { siteUrl })],
-      build: {
-        rolldownOptions: {
-          input: ['index.html', 'blog/index.html', '404.html'].map((file) => path.join(root, file)),
-        },
-      },
-    }),
-    /缺少/,
-  );
 });
 
 test('every published document ships a current 1200x630 share card', () => {
@@ -443,27 +114,177 @@ test('every published document ships a current 1200x630 share card', () => {
   assert.deepEqual(jpegSize(stars), { width: 1200, height: 630 });
 });
 
-test('the star page shows its own card, and the other whole pages the card of the site', () => {
-  const publicDir = path.join(webRoot, 'public');
-  const plugin = sharePlugin([], { siteUrl, extraPages: ['/observatory/', '/sky/'] });
-  plugin.configResolved({ root: webRoot, base: '/', publicDir });
-  const imageOf = (page) => {
-    const { tags } = plugin.transformIndexHtml.handler('<head></head>', { path: page });
-    return tags.find(({ attrs }) => attrs.property === 'og:image').attrs.content;
+test('development uses the same document paths as the static build', () => {
+  const listed = [{ slug: '中文 note' }, { slug: 'a/%20?#' }, { slug: 'listed', locked: true }];
+  const unlisted = ['hidden'];
+  const paths = documentPaths(listed, unlisted);
+  const catalog = {
+    articles: [...listed, { slug: 'hidden', locked: true }].map((item) => ({
+      ...item,
+      share: { path: sharePath('/', item.slug) },
+    })),
   };
-  assert.equal(imageOf('/sky/index.html'), new URL(skyCard.url, siteUrl).href);
-  const cardOf = (site) => new URL(siteCard({ publicRoot: publicDir, site }).url, siteUrl).href;
-  for (const page of ['', 'observatory/'])
-    assert.equal(imageOf(`/${page}index.html`), cardOf('home'));
-  for (const [site, name] of [
-    ['blog', 'Alicia’s Blog'],
-    ['wiki', 'Alicia’s Wiki'],
-  ]) {
-    const side = sharePlugin([{ basePath: '/' }], { siteUrl, site, name });
-    side.configResolved({ root: webRoot, base: '/', publicDir });
-    const { tags } = side.transformIndexHtml.handler('<head></head>', { path: '/index.html' });
-    const said = (property) => tags.find(({ attrs }) => attrs.property === property).attrs.content;
-    assert.equal(said('og:image'), cardOf(site));
-    assert.equal(said('og:site_name'), name);
+  const serve = serveDocuments({ readCatalog: () => catalog });
+  for (const { params, props } of paths) {
+    const real = sharePath('/', props.slug);
+    const req = { url: real + '?from=index' };
+    serve(req, null, () => {});
+    assert.equal(req.url, sharePath('/', params.slug) + '?from=index');
+    if (props.slug !== '中文 note') assert.ok(!params.slug.includes(props.slug));
+    req.url = real + 'index.html';
+    serve(req, null, () => {});
+    assert.equal(req.url, sharePath('/', params.slug));
+  }
+});
+
+// Build the actual blog with its Astro layout, routes and plugins, away from the author's files.
+test('Astro publishes one page and card per post and keeps locked pages private', (t) => {
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'alicia-astro-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const web = path.join(root, 'web');
+  for (const name of [
+    'scripts',
+    'sites/blog',
+    'src',
+    'package.json',
+    'tsconfig.json',
+    'public/images',
+    'public/giscus',
+    'public/favicon.svg',
+    'public/apple-touch-icon.png',
+    'public/sw.js',
+    'public/offline.html',
+  ])
+    cpSync(path.join(webRoot, name), path.join(web, name), {
+      recursive: true,
+      filter: (file) => !['node_modules', '.astro'].includes(path.basename(file)),
+    });
+  symlinkSync(path.join(webRoot, 'node_modules'), path.join(web, 'node_modules'), 'dir');
+  const write = (file, source) => {
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, source);
+  };
+  const blog = path.join(root, 'content/blog');
+  const locked = path.join(root, 'content/locked/blog');
+  const slugs = ['nested/中文 note', '100% ready', 'literal%20name', 'hash#query?'];
+  for (const slug of slugs) write(path.join(blog, slug + '.md'), '# Encoded title\n\nBody text.');
+  write(path.join(blog, 'draft.md'), '---\ndraft: true\n---\n# Draft');
+  write(
+    path.join(blog, 'post.md'),
+    [
+      '---',
+      'title: A < B & "C"',
+      'description: Summary & more',
+      'section: life',
+      'tags: [life, 中文]',
+      'date: 2026-01-02',
+      'updated: 2026-02-03T12:00:00+08:00',
+      '---',
+      '',
+      'Visible body with $x$.',
+    ].join('\n'),
+  );
+  for (const slug of ['listed-canary', 'hidden-canary'])
+    write(
+      path.join(locked, slug + '.md'),
+      [
+        '---',
+        'title: ' + (slug === 'listed-canary' ? 'A walk in the rain' : 'CANARY-UNLISTED'),
+        'unlisted: ' + (slug === 'hidden-canary'),
+        'description: CANARY-DESC',
+        'tags: [canary-tag]',
+        'author: CanaryAuthor',
+        'section: life',
+        '---',
+        '',
+        'CANARY-BODY with $x^{271828}$.',
+      ].join('\n'),
+    );
+
+  const build = () =>
+    spawnSync(
+      process.execPath,
+      ['node_modules/astro/bin/astro.mjs', 'build', '--root', 'sites/blog', '--silent'],
+      {
+        cwd: web,
+        encoding: 'utf8',
+        env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', CI: 'true' },
+      },
+    );
+  const missing = build();
+  assert.notEqual(missing.status, 0);
+  assert.match(missing.stderr, /缺少分享图/);
+  assert.doesNotMatch(missing.stdout + missing.stderr, /canary/i);
+
+  const publicRoot = path.join(web, 'public');
+  const cards = new Map();
+  for (const item of buildArticleCatalog(blog).articles) {
+    const info = articleCard(item, 'blog', { publicRoot });
+    write(info.file, 'fixture picture');
+    cards.set(item.slug, info);
+  }
+  const result = build();
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout + result.stderr, /canary/i);
+  const dist = path.join(web, 'dist/blog');
+  const read = (name) => readFileSync(path.join(dist, name), 'utf8');
+  const page = (slug) => read(path.join(slug, 'index.html'));
+  const listing = page('');
+  assert.match(listing, /name="twitter:title" content="Alicia’s Blog"/);
+  assert.doesNotMatch(listing, /hidden-canary|CANARY-UNLISTED/);
+  for (const slug of ['draft', 'missing', 'deep/missing'])
+    assert.ok(!existsSync(path.join(dist, slug, 'index.html')));
+  for (const slug of [...slugs, 'post', 'listed-canary', 'hidden-canary']) {
+    const html = page(slug);
+    const canonical = new URL(sharePath('/', slug), published.blog).href;
+    assert.deepEqual(
+      [...html.matchAll(/rel="canonical" href="([^"]+)"/g)].map((m) => m[1]),
+      [canonical],
+    );
+    assert.ok(html.includes(`property="og:url" content="${canonical}"`));
+    assert.match(html, /property="og:type" content="article"/);
+    for (const { path: href, type } of feedFormats)
+      assert.ok(html.includes(`rel="alternate" type="${type}"`) && html.includes(`href="${href}"`));
+    const picture = cards.get(slug) ?? siteCard({ publicRoot, site: 'blog' });
+    const url = new URL(picture.url, published.blog);
+    assert.equal(url.search + url.hash, '');
+    assert.ok(html.includes(`property="og:image" content="${url.href}"`));
+    assert.ok(html.includes(`name="twitter:image" content="${url.href}"`));
+    assert.ok(readFileSync(path.join(dist, decodeURIComponent(url.pathname))).length);
+    if (cards.has(slug)) {
+      assert.match(html, /<article class="article-body"/);
+      assert.match(html, /component-url="\/assets\/PostReader\./);
+      if (slug !== 'post') assert.match(html, /<title>Encoded title · Alicia’s Blog<\/title>/);
+    } else {
+      assert.ok(html.includes(`content="${lockedDescription('blog')}"`));
+      assert.ok(html.includes(`property="og:image:alt" content="${SITE_TITLE}"`));
+      assert.match(html, /<meta name="robots" content="noindex"/);
+      assert.match(html, /<meta name="locked-article" content="true"/);
+      assert.match(html, /component-url="\/assets\/LockedPost\./);
+      assert.doesNotMatch(
+        html,
+        /CANARY-|CanaryAuthor|271828|name="author"|article:tag|ld\+json|article-body|rel="stylesheet" href="[^"]*katex|rel="modulepreload"[^>]*\/entry\//i,
+      );
+    }
+  }
+  const post = page('post');
+  assert.match(post, /<title>A &lt; B &amp; &quot;C&quot; · Alicia’s Blog<\/title>/);
+  assert.match(post, /property="og:title" content="A < B &amp; &quot;C&quot; · Alicia’s Blog"/);
+  assert.match(post, /property="article:published_time" content="2026-01-02T00:00:00.000Z"/);
+  assert.match(post, /property="article:modified_time" content="2026-02-03T04:00:00.000Z"/);
+  assert.match(post, /property="article:section" content="Life"/);
+  assert.match(post, /name="author" content="Alicia"/);
+  assert.match(post, /property="article:tag" content="中文"/);
+  assert.match(post, /rel="stylesheet" href="[^"]*katex/);
+  assert.match(page('listed-canary'), /<title>A walk in the rain · Alicia’s Blog<\/title>/);
+  assert.match(
+    page('listed-canary'),
+    /article:published_time.*article:modified_time.*article:section/s,
+  );
+  assert.match(page('hidden-canary'), /<title>A locked post · Alicia’s Blog<\/title>/);
+  assert.doesNotMatch(page('hidden-canary'), /article:/);
+  for (const file of ['sitemap.xml', 'rss.xml', 'atom.xml']) {
+    assert.match(read(file), /\/post\//);
+    assert.doesNotMatch(read(file), /canary|draft|A walk in the rain/i);
   }
 });

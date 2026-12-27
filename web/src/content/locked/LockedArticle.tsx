@@ -8,7 +8,6 @@ import { textLanguage } from '../language.mjs';
 import type { Article, ArticleBody, ArticleSummary, Waiting } from '../types';
 import { listingUrl, type Collection } from '../urls';
 
-type Reader = ComponentType<{ article: Article }>;
 type Status = 'loading' | 'signed-out' | 'not-for-you' | 'failed';
 
 /**
@@ -18,7 +17,7 @@ type Status = 'loading' | 'signed-out' | 'not-for-you' | 'failed';
 export default function LockedArticle({
   summary,
   section,
-  loadReader,
+  Reader,
   math,
   titleSuffix,
   Loading,
@@ -26,26 +25,22 @@ export default function LockedArticle({
 }: Waiting & {
   summary: ArticleSummary;
   section: Collection;
-  loadReader: () => Promise<{ default: Reader }>;
+  Reader: ComponentType<{ article: Article }>;
   titleSuffix: string;
-  math: string | (() => Promise<unknown>);
+  math: string;
 }) {
   const [status, setStatus] = useState<Status>('loading');
-  const [page, setPage] = useState<{ article: Article; Reader: Reader }>();
+  const [article, setArticle] = useState<Article>();
   const { user } = useMe();
 
   useEffect(() => {
     let cancelled = false;
     const path = pageName(section, summary.slug);
-    Promise.all([
-      api<ArticleBody & Partial<ArticleSummary>>(
-        `/api/private/document?path=${encodeURIComponent(path)}`,
-      ),
-      loadReader(),
-    ])
-      .then(async ([opened, { default: Reader }]) => {
-        if (opened.hasMath && typeof math === 'function') await math();
-        if (!cancelled) setPage({ article: { ...summary, ...opened, locked: true }, Reader });
+    api<ArticleBody & Partial<ArticleSummary>>(
+      `/api/private/document?path=${encodeURIComponent(path)}`,
+    )
+      .then((opened) => {
+        if (!cancelled) setArticle({ ...summary, ...opened, locked: true });
       })
       .catch((error: unknown) => {
         if (cancelled) return;
@@ -56,22 +51,22 @@ export default function LockedArticle({
     return () => {
       cancelled = true;
     };
-  }, [summary, section, loadReader, math]);
+  }, [summary, section]);
 
   // An unlisted document tells its title only while it is open.
   useEffect(() => {
-    if (!page) return;
-    const title = page.article.title + titleSuffix;
+    if (!article) return;
+    const title = article.title + titleSuffix;
     document.title = title;
     return () => {
       if (document.title === title) document.title = summary.title + titleSuffix;
     };
-  }, [page, summary, titleSuffix]);
+  }, [article, summary, titleSuffix]);
 
   // Attachments download under their own names; pictures and the like open in a new tab.
   useEffect(() => {
-    if (!page?.article.files) return;
-    for (const [address, name] of Object.entries(page.article.files)) {
+    if (!article?.files) return;
+    for (const [address, name] of Object.entries(article.files)) {
       const shown = /\.(avif|gif|jpe?g|png|svg|webp|pdf|txt|mp3|m4a|mp4|webm)$/i.test(name);
       for (const link of document.querySelectorAll<HTMLAnchorElement>('.article-body a[href]')) {
         if (new URL(link.href).pathname !== new URL(address, location.href).pathname) continue;
@@ -79,22 +74,20 @@ export default function LockedArticle({
         else link.download = name;
       }
     }
-  }, [page]);
+  }, [article]);
 
   // Going back shows the page as it was left, so it is left without the document.
   const leave = async () => {
     await signOut();
     setStatus('signed-out');
-    setPage(undefined);
+    setArticle(undefined);
   };
 
-  if (page)
+  if (article)
     return (
       <>
-        {page.article.hasMath && typeof math === 'string' && (
-          <link rel="stylesheet" href={math} precedence="math" />
-        )}
-        <page.Reader article={page.article} />
+        {article.hasMath && <link rel="stylesheet" href={math} precedence="math" />}
+        <Reader article={article} />
         {user && (
           <div className="locked-reader">
             <div className="article-meta">

@@ -1,5 +1,4 @@
 import { loadEnv } from 'vite';
-import { blogFeed } from '../../src/config/feeds.mjs';
 import { published, wikiUrl } from '../../src/config/sites.mjs';
 import { mockApiPlugin } from '../../scripts/api/mock.mjs';
 import { movedPlugin } from '../../scripts/content/moved.mjs';
@@ -16,17 +15,15 @@ const posts = articlesPlugin({
   sourceRoot: repoRoot,
   directory: 'content/blog',
   moduleId: 'virtual:articles',
-  linksOnly: true,
-  feed: blogFeed,
   lockedDirectory: 'content/locked/blog',
   lockedLevels: 'content/locked/access.yml',
+  publicLog: true,
 });
 const notes = articlesPlugin({
   collection: 'notes',
   sourceRoot: repoRoot,
   directory: 'content/notes',
   moduleId: 'virtual:notes',
-  linksOnly: true,
 });
 const extraPages = ['/about/', '/guestbook/', '/observatory/', '/sky/'];
 const wikiTarget =

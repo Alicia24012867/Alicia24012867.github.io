@@ -9,7 +9,7 @@ export interface Meteor {
   bright: number;
 }
 /** What draws them: the chart of the sky (chart.ts). */
-export interface Sky {
+interface Sky {
   /** Whether a place is in the open sky, and not behind a note that stands before it. */
   inSight(at: Vector, note?: DOMRect): boolean;
   drawMeteor(meteor: Meteor, tail: number, head: number, light: number): void;

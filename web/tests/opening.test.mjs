@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
-import { openingMarkup, openingStyle, smaller } from '../scripts/opening.mjs';
+import { readFileSync } from 'node:fs';
+import { openingMarkup, smaller } from '../scripts/opening.mjs';
 import { strokes } from '../src/components/signature/signature-strokes.ts';
 import { openingHold, openingPlan, sameSite } from '../src/opening.ts';
 
-const css = openingStyle();
+const css = smaller(readFileSync(new URL('../src/styles/opening.css', import.meta.url), 'utf8'));
 
 test('the sky and the whole signature stay small and step aside without scripts', () => {
   assert.match(openingMarkup, /^<div class="opening" aria-hidden="true">/);

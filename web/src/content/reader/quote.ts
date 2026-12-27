@@ -5,7 +5,7 @@ import { collapse, type Stretch } from './textMap.ts';
  * and closing words when it is long, and which match it is when the words come up more than
  * once in the article.
  */
-export interface Quote {
+interface Quote {
   start: string;
   end?: string;
   /** The passage is the nth match of `start`, counting from 1. */

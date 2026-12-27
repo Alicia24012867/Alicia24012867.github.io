@@ -11,6 +11,7 @@ import {
   skyPeriod,
   sunAngle,
 } from '../src/sky/hours.ts';
+import { moduleOn } from './site.mjs';
 import { seasonOf } from '../src/sky/seasons.ts';
 
 const minutes = Array.from({ length: 1440 }, (_, minute) => minute / 60);
@@ -209,4 +210,47 @@ test('seasons go by the date and by the half of the earth the visitor is on', ()
     'Africa/Johannesburg',
   ])
     assert.deepEqual(months(zone), [...year.slice(6), ...year.slice(0, 6)], zone);
+});
+
+test('leaving the sky ends the passing day and the minute timer', async (t) => {
+  const timers = new Set();
+  const frames = new Set();
+  const root = { dataset: {} };
+  const globals = {
+    document: Object.assign(new EventTarget(), {
+      documentElement: root,
+      querySelectorAll: () => [],
+    }),
+    window: Object.assign(new EventTarget(), {
+      matchMedia: () => ({ matches: false }),
+      setTimeout: (fn) => {
+        timers.add(fn);
+        return fn;
+      },
+      clearTimeout: (id) => timers.delete(id),
+    }),
+    requestAnimationFrame: (fn) => {
+      frames.add(fn);
+      return fn;
+    },
+    cancelAnimationFrame: (id) => frames.delete(id),
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    const before = Object.getOwnPropertyDescriptor(globalThis, key);
+    t.after(() => {
+      if (before) Object.defineProperty(globalThis, key, before);
+      else delete globalThis[key];
+    });
+    globalThis[key] = value;
+  }
+  const { follow, passDay, lookFrom } = await moduleOn(t, 'home', '/src/sky/clock.ts');
+  const stop = follow(() => {});
+  passDay();
+  assert.equal(timers.size, 1);
+  assert.equal(frames.size, 1);
+  stop();
+  assert.equal(frames.size, 0);
+  assert.equal(root.dataset.dayPasses, undefined);
+  lookFrom();
+  assert.equal(timers.size, 0);
 });

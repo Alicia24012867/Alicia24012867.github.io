@@ -1,6 +1,7 @@
 ---
 import notes, { loadArticle } from 'virtual:notes';
 import unlisted from 'virtual:notes/unlisted';
+import { documentPaths } from '../../../scripts/content/routes.mjs';
 import { articleHead } from '../../../scripts/content/share.mjs';
 import '../../../src/content/reader/reader.css';
 import { noteIndex } from '../../../src/notes/catalog';
@@ -11,12 +12,10 @@ import Reader from '../Reader';
 import Wiki from '../Wiki.astro';
 
 export function getStaticPaths() {
-  return [...notes.map(({ slug }) => slug), ...unlisted].map((slug) => ({
-    params: { slug },
-  }));
+  return documentPaths(notes, unlisted);
 }
 
-const slug = Astro.params.slug!;
+const { slug } = Astro.props;
 const note = noteIndex.bySlug.get(slug);
 const head = articleHead(
   note ?? { slug, locked: true, unlisted: true },

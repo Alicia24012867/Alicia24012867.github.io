@@ -1,7 +1,7 @@
 import { allFeatures, featuresOn } from './feature-flags.mjs';
 
 /** What each feature is, and how to try one: see feature-flags.mjs. */
-export type Feature = (typeof allFeatures)[number];
+type Feature = (typeof allFeatures)[number];
 
 const on = featuresOn(import.meta.env.VITE_FEATURES);
 

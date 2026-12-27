@@ -10,11 +10,6 @@ declare module 'virtual:articles/unlisted' {
   export default slugs;
 }
 
-declare module 'virtual:articles/latest' {
-  const latest: import('./content/types').RecentDocument | null;
-  export default latest;
-}
-
 declare module 'virtual:articles/recent' {
   const recent: import('./content/types').RecentDocument[];
   export default recent;

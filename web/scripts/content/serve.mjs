@@ -1,4 +1,4 @@
-/** Development answers for generated documents, matching how static hosting serves them. */
+/** Feeds, sitemap and robots.txt on the development server. */
 export function serveGenerated(req, res, next, type, read) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.statusCode = 405;

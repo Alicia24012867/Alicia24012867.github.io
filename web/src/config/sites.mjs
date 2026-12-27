@@ -12,7 +12,7 @@ export const blogUrl = import.meta.env?.VITE_BLOG_URL || published.blog;
 export const wikiUrl = import.meta.env?.VITE_WIKI_URL || published.wiki;
 
 /**
- * Which of them this is; scripts/site.mjs sets it for each side site.
+ * Which of them this is; scripts/site.mjs sets it for each site.
  * @type {keyof typeof published}
  */
 export const site = import.meta.env?.VITE_SITE || 'home';

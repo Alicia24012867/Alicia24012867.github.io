@@ -4,7 +4,6 @@ import path from 'node:path';
 import { buildArticleCatalog } from './catalog.mjs';
 import {
   articleModule,
-  latestModule,
   listingModule,
   lockedPayload,
   recentModule,
@@ -19,29 +18,30 @@ import { withoutCopies, writePhotoCopy } from './resize.mjs';
 import { serveGenerated } from './serve.mjs';
 import { feedFormats } from '../../src/config/feeds.mjs';
 import { pageName } from '../../src/config/sharing.mjs';
-import { collectionById, sharePath, siteCard, summaryShare, skyDigest } from '../share/spec.mjs';
+import {
+  articleCard,
+  collectionById,
+  requireCard,
+  sharePath,
+  siteCard,
+  skyDigest,
+} from '../share/spec.mjs';
 
 /**
  * The posts or the notes, as `collection` says. `directory`, `lockedDirectory` and `lockedLevels`
- * are paths from `sourceRoot`, the Vite root unless given. `reader` is the module that draws a
- * document page, so its static page can fetch it early.
- * With `linksOnly`, the documents are pages of another site: this one knows their titles and
- * addresses, and ships none of their texts, files or feeds.
+ * are paths from `sourceRoot`, the Vite root unless given.
  * `lockedDirectory` holds the collection's locked documents and `lockedLevels` the file that
  * names their levels. The built site gives them a page each, without a word of their text: that
  * goes to the sign-in service, in a bundle of its own (private.mjs). Where `publicLog`, the
  * build log never shows which locked document has an error, what it says, its photos or its
  * levels.
- * @param {{ collection?: 'blog' | 'notes', sourceRoot?: string, directory?: string, moduleId?: string, basePath?: string, linksOnly?: boolean, reader?: string, feed?: typeof import('../../src/config/feeds.mjs').blogFeed, share?: boolean, lockedDirectory?: string, lockedLevels?: string, publicLog?: boolean }} options
+ * @param {{ collection?: 'blog' | 'notes', sourceRoot?: string, directory?: string, moduleId?: string, feed?: typeof import('../../src/config/feeds.mjs').blogFeed, share?: boolean, lockedDirectory?: string, lockedLevels?: string, publicLog?: boolean }} options
  */
 export function articlesPlugin({
   collection = 'blog',
   sourceRoot,
   directory = 'content/blog',
   moduleId = 'virtual:articles',
-  basePath = '/',
-  linksOnly = false,
-  reader,
   feed,
   share = false,
   lockedDirectory,
@@ -61,6 +61,7 @@ export function articlesPlugin({
   let copyDirectory;
   let mermaidDirectory;
   let logger;
+  let building;
   let shareCards;
   let catalog;
   let feeds;
@@ -102,7 +103,6 @@ export function articlesPlugin({
       if (levels.length) watched.add(levelsFile);
       catalog = buildArticleCatalog(articleRoot, (file) => watched.add(file), {
         collection,
-        basePath,
         cache: compiled,
         changedFiles,
         publicDir,
@@ -112,19 +112,19 @@ export function articlesPlugin({
         publicLog,
       });
       catalog.levels = levels;
-      // Static share pages are built by site-share; listing entries carry the same
-      // card so a client-rendered route can update its own preview. A locked document has
-      // no card of its own, which would show its summary: it shares the site's.
+      // A locked document uses the site's card. Its own would give away the summary.
       if (share) {
         shareCards ??= {
           publicRoot: publicDir,
           sky: skyDigest(publicDir),
           site: collectionById.get(collection)?.site,
         };
-        for (const article of catalog.articles)
-          article.share = article.locked
-            ? { path: sharePath(basePath, article.slug), image: siteCard(shareCards).url }
-            : summaryShare(article, { collection, basePath }, shareCards);
+        for (const article of catalog.articles) {
+          const card = article.locked
+            ? siteCard(shareCards)
+            : (building ? requireCard : articleCard)(article, collection, shareCards);
+          article.share = { path: sharePath('/', article.slug), image: card.url };
+        }
       }
       changedFiles = new Set();
       bySlug = new Map(catalog.articles.map((article) => [article.slug, article]));
@@ -138,7 +138,7 @@ export function articlesPlugin({
     const { articles, assets, copies } = readCatalog();
     const resized = new Set([...copies.values()].map((copy) => assets.get(copy.file)));
     const open = articles.filter((article) => !article.locked);
-    return renderFeeds(open, { ...feed, basePath }, (article, url) =>
+    return renderFeeds(open, feed, (article, url) =>
       feedHtml(article.html, { url, assetUrl, copies: resized }),
     );
   };
@@ -262,16 +262,11 @@ export function articlesPlugin({
       };
     return privateRead.result;
   };
-  // Constant-time lookups for per-request consumers such as static share pages.
-  const readArticle = (slug) => {
-    readCatalog();
-    return bySlug.get(slug);
-  };
-
   return {
     name: `local-${directory}`,
-    api: { collection, basePath, moduleId, reader, readCatalog, readArticle, readPrivate },
+    api: { collection, readCatalog, readPrivate },
     configResolved(config) {
+      building = config.command === 'build';
       root = config.root;
       documentsRoot = path.resolve(config.root, sourceRoot ?? '.');
       base = config.base;
@@ -307,7 +302,6 @@ export function articlesPlugin({
         return `export default ${JSON.stringify(slugs)};`;
       }
       if (id === `${resolvedId}/search`) return searchModule(catalog);
-      if (id === `${resolvedId}/latest`) return latestModule(catalog);
       if (id === `${resolvedId}/recent`) return recentModule(catalog);
       if (id === `${resolvedId}/titles`) return titlesModule(catalog);
       const prefix = `${resolvedId}/entry/`;
@@ -315,24 +309,11 @@ export function articlesPlugin({
       const article = bySlug.get(decodeURIComponent(id.slice(prefix.length)));
       if (!article) throw new Error(`Unknown article module: ${id.slice(1)}`);
       // A locked document's text never becomes a module, which the site would publish.
-      if (article.locked) throw new Error(`Locked articles have no module: ${id.slice(1)}`);
+      if (article.locked) throw new Error('Locked articles have no module');
       return shownArticle(article, (message) => this.warn(message));
     },
-    transformIndexHtml() {
+    generateBundle(_options, bundle) {
       if (!feed) return;
-      return feedFormats.map(({ path, type, label }) => ({
-        tag: 'link',
-        attrs: {
-          rel: 'alternate',
-          type,
-          title: `${feed.title} · ${label}`,
-          href: linksOnly ? new URL(path, feed.siteUrl).href : path,
-        },
-        injectTo: 'head',
-      }));
-    },
-    async generateBundle(_options, bundle) {
-      if (!feed || linksOnly) return;
       for (const output of Object.values(bundle))
         if (output.type === 'asset' && output.fileName.startsWith(`${assetsDir}/`))
           for (const name of output.originalFileNames ?? [])
@@ -360,7 +341,7 @@ export function articlesPlugin({
       await closeMermaidRenderer();
     },
     configureServer(server) {
-      if (feed && !linksOnly)
+      if (feed)
         server.middlewares.use((req, res, next) => {
           const pathname = new URL(req.url, 'http://localhost').pathname;
           const format = feedFormats.find((format) => format.path === pathname);

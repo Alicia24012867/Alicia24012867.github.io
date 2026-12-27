@@ -22,7 +22,7 @@
 
 ### 模拟后端
 
-`npm run dev:blog` 启动博客的开发服务器时，`/api/` 由模拟后端回答，两个程序的事它都做。它有：
+`npm run dev:blog` 启动博客的 Astro 开发服务器。`web/sites/blog/astro.config.mjs` 接上模拟后端，登录服务和博客后端的请求都由它回答。它有：
 
 - 4 位虚构的读者，在 `/api/auth/login` 跳转到的页面里选一位就算登录：
   - Alicia：管理员（`admin`）
@@ -44,7 +44,7 @@ BLOG_API=http://localhost:8080 npm run dev:blog
 
 ### 前端的开关
 
-网站上用到博客后端的功能，各有一个开关，集中在 [`web/src/config/feature-flags.mjs`](../../web/src/config/feature-flags.mjs)：`comments`、`stats`、`moments`、`subscriptions`。没打开的功能照旧：评论用 giscus，其余的不出现。登录和私密文章不用开关，一直都在。博客管理页 `/admin/` 只在至少一个开关打开时才构建。
+网站上用到博客后端的功能，各有一个开关，集中在 [`web/src/config/feature-flags.mjs`](../../web/src/config/feature-flags.mjs)：`comments`、`stats`、`moments`、`subscriptions`。没打开的功能照旧：评论用 giscus，其余的不出现。登录和私密文章不用开关，一直都在。至少打开一个开关，Astro 才会生成博客的管理页 `/admin/`（`web/sites/blog/pages/admin/[...index].astro`）。
 
 开发时用 `VITE_FEATURES` 临时打开，配合模拟后端或你自己的后端试用：
 
@@ -172,7 +172,7 @@ BLOG_MAIL_KEY=…
 
 ## 私有目录
 
-网站每次构建，除了公开的 `web/dist`，还在 `web/dist-private` 写出私有目录，随发布放进服务器的 `/srv/site/private/<发布>/`，`current` 指向在线的那份。私密文章的正文和附件只出现在这里，不在公开的网站文件里。登录服务从这里取出文章，交给能读的人；博客后端只读清单，用来认识页面、判断谁能看一篇私密文章的评论。
+Astro 把公开页面写进 `web/dist/`。博客和 wiki 构建时还各写一份私有目录（`web/scripts/content/private.mjs`），放在 `web/dist-private/` 下，随发布放进服务器的 `/srv/site/private/<发布>/`，`current` 指向在线的那份。私密文章的正文和附件只出现在这里，不在公开的网站文件里。登录服务从这里取出文章，交给能读的人；博客后端只读清单，用来认识页面、判断谁能看一篇私密文章的评论。
 
 ```
 private/

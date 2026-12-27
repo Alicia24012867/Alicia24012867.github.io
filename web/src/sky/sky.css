@@ -1,4 +1,4 @@
-/* What is painted by the hour (byHour in clock.ts) goes by these numbers, each element by its own.
+/* What is painted by the hour (watchHours in clock.ts) goes by these numbers, each element by its own.
    Were they handed down in a sky, every word in it would be styled anew sixty times a second while
    a day goes by, and Safari, which keeps such styles for a minute, would fill 20 MB a second. */
 @property --light {
@@ -33,7 +33,7 @@
   --sky-ink: #b4d0e8;
   --accent-ink: #bbd3e8;
 }
-/* The light of the hour (sky/Sky.tsx): four layers over what a sky is painted with, in colours that
+/* The light of the hour (sites/home/components/SkyLight.astro): four layers over what a sky is painted with, in colours that
    each sky names. */
 .sky-light {
   position: absolute;
@@ -73,7 +73,7 @@
   fill: #dfe6ff18;
 }
 
-/* The sky in a small round window (SkyDial.tsx), --dial wide. */
+/* The sky in a small round window (sites/home/skyNote.ts), --dial wide. */
 .sky-dial {
   --dial: 64px;
   position: relative;
@@ -134,7 +134,7 @@
   mask: url('../styles/clouds.svg') 58% 100% / 380% auto no-repeat;
 }
 
-/* The time in figures (ClockTime.tsx). */
+/* The time in figures (sites/home/skyNote.ts and ClockTime.tsx). */
 /* The figures of the typeface are of different widths, so the clock is always as wide as the widest
    time, and nothing beside it moves. */
 .clock-time {
@@ -174,7 +174,7 @@
   letter-spacing: 0.06em;
 }
 
-/* What stands in the sky on a festive night (Festival.tsx). */
+/* What stands in the sky on a festive night (sites/home/festival.ts). */
 .festive {
   position: absolute;
   inset: 0;

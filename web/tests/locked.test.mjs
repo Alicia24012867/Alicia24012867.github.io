@@ -19,7 +19,7 @@ import { buildArticleCatalog } from '../scripts/content/catalog.mjs';
 import { readLevels } from '../scripts/content/levels.mjs';
 import { articlesPlugin } from '../scripts/content/plugin.mjs';
 import { privatePlugin, readPrivate } from '../scripts/content/private.mjs';
-import { createSharePage, pagePreloads, SITE_TITLE } from '../scripts/content/share.mjs';
+import { articleHead, SITE_TITLE } from '../scripts/content/share.mjs';
 import { renderSitemap } from '../scripts/content/sitemap.mjs';
 import { blogFeed } from '../src/config/feeds.mjs';
 import { lockedDescription } from '../src/config/locked.mjs';
@@ -61,8 +61,8 @@ async function lockedSite(t) {
       "import articles, { loadArticle } from 'virtual:articles';",
       "import search from 'virtual:articles/search';",
       "import titles from 'virtual:articles/titles';",
-      "import latest from 'virtual:articles/latest';",
-      'console.log(articles, search, titles, latest);',
+      "import recent from 'virtual:articles/recent';",
+      'console.log(articles, search, titles, recent);',
       "loadArticle('open');",
     ].join('\n'),
     'content/blog/open.md': '---\ntitle: Open post\ndate: 2026-01-01\n---\n\nOpen body.',
@@ -239,26 +239,7 @@ test('a public build log says a locked document has an error, never which one or
 });
 
 test('a locked page says only what its listing does, and an unlisted one not even its title', () => {
-  const shell =
-    '<!doctype html>\n<html lang="en">\n  <head>\n    ' +
-    [
-      '<meta name="description" content="Listing" />',
-      '<meta property="og:title" content="Alicia’s Blog" />',
-      '<meta property="og:description" content="Listing" />',
-      '<meta property="og:type" content="website" />',
-      '<link rel="canonical" href="https://example.com/" />',
-      '<meta property="og:url" content="https://example.com/" />',
-      '<meta property="og:image" content="https://example.com/images/share/site.aaa.jpg" />',
-      '<meta property="og:image:alt" content="Alicia" />',
-      '<meta name="twitter:title" content="Alicia’s Blog" />',
-      '<meta name="twitter:description" content="Listing" />',
-      '<meta name="twitter:image" content="https://example.com/images/share/site.aaa.jpg" />',
-      '<meta name="twitter:image:alt" content="Alicia" />',
-    ].join('\n    ') +
-    '\n    <title>Alicia’s Blog</title>\n  </head>\n  <body>\n    <div id="root"></div>\n' +
-    '    <noscript>Please enable JavaScript to read the blog.</noscript>\n' +
-    '    <script type="module" src="/assets/blog.js"></script>\n  </body>\n</html>\n';
-  const render = createSharePage(shell, { siteUrl });
+  const render = (article, card) => articleHead(article, card, { siteUrl, collection: 'blog' });
   const card = { url: '/images/share/site.bbb.jpg' };
   const trip = {
     slug: 'trip',
@@ -272,78 +253,35 @@ test('a locked page says only what its listing does, and an unlisted one not eve
     locked: true,
   };
   const listed = render(trip, card);
-  assert.ok(listed.includes('<title>A walk in the rain · Alicia’s Blog</title>'));
-  assert.ok(listed.includes(`content="${lockedDescription('blog')}"`));
-  assert.ok(listed.includes('content="https://example.com/images/share/site.bbb.jpg"'));
-  assert.ok(listed.includes(`property="og:image:alt" content="${SITE_TITLE}"`));
-  assert.match(listed, /<meta name="robots" content="noindex"/);
-  assert.match(listed, /<meta name="locked-article" content="true"/);
-  assert.match(listed, /article:published_time.*\n.*article:modified_time.*\n.*article:section/);
-  assert.doesNotMatch(listed, /CANARY|canary|name="author"|article:tag/i);
+  assert.equal(listed.title, 'A walk in the rain · Alicia’s Blog');
+  assert.equal(listed.description, lockedDescription('blog'));
+  assert.equal(listed.image, 'https://example.com/images/share/site.bbb.jpg');
+  assert.equal(listed.cardAlt, SITE_TITLE);
+  assert.equal(listed.locked, true);
+  assert.equal(listed.publishedTime, '2026-01-02T00:00:00.000Z');
+  assert.equal(listed.modifiedTime, listed.publishedTime);
+  assert.equal(listed.sectionLabel, 'Life');
+  assert.equal(listed.ld, undefined);
+  assert.doesNotMatch(JSON.stringify(listed), /canary|author|tags/i);
 
   const unlisted = render(
     { ...trip, slug: 'x7k2q', title: 'CANARY-UNLISTED', unlisted: true },
     card,
   );
-  assert.ok(unlisted.includes('<title>A locked post · Alicia’s Blog</title>'));
-  assert.match(unlisted, /<meta name="robots" content="noindex"/);
-  assert.match(unlisted, /<meta name="locked-article" content="true"/);
-  assert.doesNotMatch(unlisted, /CANARY|canary|article:|name="author"/i);
+  assert.equal(unlisted.title, 'A locked post · Alicia’s Blog');
+  assert.equal(unlisted.locked, true);
+  assert.doesNotMatch(
+    JSON.stringify(unlisted),
+    /canary|author|tags|publishedTime|modifiedTime|sectionLabel/i,
+  );
 
   // Locked documents stay out of the sitemap.
   const sitemap = renderSitemap(
-    [{ basePath: '/', articles: [{ slug: 'open', date: '2026-01-01', updated: '' }, trip] }],
+    [{ articles: [{ slug: 'open', date: '2026-01-01', updated: '' }, trip] }],
     siteUrl,
   );
   assert.ok(sitemap.includes('<loc>https://example.com/open/</loc>'));
   assert.doesNotMatch(sitemap, /trip/);
-});
-
-test('a locked page fetches what opens it, and nothing of what it holds', () => {
-  const chunk = (fileName, facadeModuleId, imports = [], css = []) => ({
-    type: 'chunk',
-    fileName,
-    facadeModuleId,
-    imports,
-    viteMetadata: { importedCss: new Set(css) },
-  });
-  const outputs = [
-    chunk('assets/blog.js', '/site/blog/index.html', ['assets/shared.js']),
-    chunk('assets/shared.js', null),
-    chunk('assets/Reader.js', '/site/blog/ArticleReader.tsx', ['assets/shared.js']),
-    chunk(
-      'assets/Locked.js',
-      '/site/src/content/locked/LockedArticle.tsx',
-      ['assets/shared.js', 'assets/client.js'],
-      ['assets/Locked.css'],
-    ),
-    chunk('assets/client.js', null),
-    chunk('assets/trip.js', '\0virtual:articles/entry/trip'),
-    {
-      type: 'asset',
-      fileName: 'assets/katex.css',
-      originalFileNames: ['node_modules/katex/dist/katex.min.css'],
-    },
-  ];
-  const preloads = pagePreloads(
-    Object.fromEntries(outputs.map((output) => [output.fileName, output])),
-    { root: '/site', base: '/', lockedReader: 'src/content/locked/LockedArticle.tsx' },
-  );
-  const entry =
-    '<script type="module" crossorigin src="/assets/blog.js"></script>' +
-    '<link rel="modulepreload" crossorigin href="/assets/shared.js">';
-  const links = (html) =>
-    [...html.matchAll(/\n {4}<link ([^>]*) crossorigin href="([^"]+)">/g)].map(
-      ([, attributes, href]) => attributes + ' ' + href,
-    );
-  const blog = { moduleId: 'virtual:articles', reader: 'blog/ArticleReader.tsx' };
-  const article = { slug: 'trip', locked: true, hasMath: true };
-  assert.deepEqual(links(preloads(entry, blog, article)), [
-    'rel="modulepreload" /assets/Reader.js',
-    'rel="modulepreload" /assets/Locked.js',
-    'rel="modulepreload" /assets/client.js',
-    'rel="preload" as="style" /assets/Locked.css',
-  ]);
 });
 
 test('a build keeps what locked documents hold out of the site, for the sign-in service', async (t) => {
@@ -489,11 +427,6 @@ test('the dev server lists locked documents, and opens them for signed-in reader
     ['trip', 'A walk in the rain'],
     ['open', 'Open post'],
   ]);
-  assert.deepEqual(await exported('virtual:articles/latest'), {
-    slug: 'trip',
-    title: 'A walk in the rain',
-    date: '2026-02-01',
-  });
   // The home page's short list says no more of a locked document than the list of posts does.
   const [newest] = await exported('virtual:articles/recent');
   assert.deepEqual(newest, {

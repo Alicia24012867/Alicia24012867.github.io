@@ -13,14 +13,13 @@ const siteUrl = 'https://example.com/';
 test('sitemap contains canonical pages and escaped article URLs with real modification dates', () => {
   const collections = [
     {
-      basePath: '/blog/',
       articles: [{ slug: "中文/a&'b", date: '2026-01-01', updated: '2026-02-01T12:00:00+08:00' }],
     },
-    { basePath: '/notes/', articles: [{ slug: 'note', date: '2026-01-02', updated: '' }] },
+    { articles: [{ slug: 'note', date: '2026-01-02', updated: '' }] },
   ];
   const sitemap = renderSitemap(collections, siteUrl);
-  assert.equal((sitemap.match(/<url>/g) ?? []).length, 5);
-  const shared = new URL(sharePath('/blog/', "中文/a&'b"), siteUrl).href;
+  assert.equal((sitemap.match(/<url>/g) ?? []).length, 3);
+  const shared = new URL(sharePath('/', "中文/a&'b"), siteUrl).href;
   assert.ok(sitemap.includes(`<loc>${xml(shared)}</loc>`));
   assert.doesNotMatch(sitemap, /\?post=/);
   assert.match(sitemap, /<lastmod>2026-02-01T04:00:00.000Z<\/lastmod>/);
@@ -34,13 +33,12 @@ test('sitemap contains canonical pages and escaped article URLs with real modifi
 });
 
 test('empty collections retain landing pages without inventing modification dates', () => {
-  const sitemap = renderSitemap(
-    [
-      { basePath: '/blog/', articles: [] },
-      { basePath: '/notes/', articles: [] },
-    ],
-    siteUrl,
-  );
+  const sitemap = renderSitemap([{ articles: [] }, { articles: [] }], siteUrl, [
+    '/about/',
+    '/sky/',
+  ]);
+  assert.ok(sitemap.includes('<loc>https://example.com/about/</loc>'));
+  assert.ok(sitemap.includes('<loc>https://example.com/sky/</loc>'));
   assert.equal((sitemap.match(/<url>/g) ?? []).length, 3);
   assert.doesNotMatch(sitemap, /lastmod|post=/);
 });
@@ -58,12 +56,11 @@ for (const mode of ['development', 'preview']) {
     writeFileSync(post, '---\ndate: 2026-01-01\n---\n# Post');
     writeFileSync(note, '---\ndate: 2026-01-02\n---\n# Note');
     writeFileSync(path.join(root, 'content/blog/draft.md'), '---\ndraft: true\n---\n# Draft');
-    const blog = articlesPlugin({ basePath: '/blog/' });
+    const blog = articlesPlugin();
     const notes = articlesPlugin({
       collection: 'notes',
       directory: 'content/notes',
       moduleId: 'virtual:notes',
-      basePath: '/notes/',
     });
     const options = {
       root,
@@ -91,8 +88,8 @@ for (const mode of ['development', 'preview']) {
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /xml/);
     const sitemap = await response.text();
-    assert.match(sitemap, /<loc>https:\/\/example.com\/blog\/post\/<\/loc>/);
-    assert.match(sitemap, /<loc>https:\/\/example.com\/notes\/note\/<\/loc>/);
+    assert.match(sitemap, /<loc>https:\/\/example.com\/post\/<\/loc>/);
+    assert.match(sitemap, /<loc>https:\/\/example.com\/note\/<\/loc>/);
     assert.doesNotMatch(sitemap, /draft|404|localhost/);
     const robots = await fetch(origin + '/robots.txt');
     assert.equal(robots.status, 200);
@@ -109,7 +106,7 @@ for (const mode of ['development', 'preview']) {
       assert.match(await (await fetch(origin + '/sitemap.xml')).text(), /2026-02-01T00:00:00.000Z/);
       rmSync(post);
       server.watcher.emit('unlink', post);
-      assert.doesNotMatch(await (await fetch(origin + '/sitemap.xml')).text(), /blog\/post\//);
+      assert.doesNotMatch(await (await fetch(origin + '/sitemap.xml')).text(), /post\//);
     }
   });
 }

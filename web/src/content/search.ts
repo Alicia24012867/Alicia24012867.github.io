@@ -69,7 +69,7 @@ export function byFit<T extends Pick<ArticleSummary, 'title' | 'description' | '
     .map(({ entry }) => entry);
 }
 
-export interface Excerpt {
+interface Excerpt {
   text: string;
   /** Where the match lies in `text`. */
   match: [number, number];

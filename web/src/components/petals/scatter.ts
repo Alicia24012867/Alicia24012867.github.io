@@ -27,14 +27,12 @@ let scrolled = 0;
 const most = 140;
 
 function cover() {
-  sheet ??= document.querySelector<HTMLElement>('.petals') ?? undefined;
+  if (!sheet?.isConnected) sheet = document.querySelector<HTMLElement>('.petals') ?? sheet;
   if (!sheet) {
     sheet = Object.assign(document.createElement('div'), {
       className: 'petals',
       ariaHidden: 'true',
     });
-    // Petals in the air fall on over the next page (src/pages.tsx).
-    sheet.dataset.lasting = '';
     sheet.append(document.createElement('canvas'));
   }
   // An open dialog is above everything on the page: the petals join it there, on top.
@@ -51,12 +49,10 @@ function cover() {
 }
 
 const page: Layer = (dt, now) => {
+  // A swap can leave the canvas behind, and closing a dialog can hide its popover.
+  if (!sheet?.isConnected) cover();
   const over = sheet!;
-  // A page swapped in meanwhile, or a dialog that took the sheet with it, leaves it behind.
-  if (!over.isConnected || (over.popover && !over.matches(':popover-open'))) {
-    over.removeAttribute('popover');
-    if (!over.isConnected) document.body.append(over);
-  }
+  if (over.popover && !over.matches(':popover-open')) over.removeAttribute('popover');
   const canvas = over.firstElementChild as HTMLCanvasElement;
   const scale = density();
   const width = Math.round(window.innerWidth * scale);
@@ -98,6 +94,7 @@ const page: Layer = (dt, now) => {
   if (over.hasAttribute('data-astro-transition-persist')) over.removeAttribute('popover');
   else over.remove();
   canvas.width = canvas.height = 0;
+  sheet = undefined;
   return false;
 };
 

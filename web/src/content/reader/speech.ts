@@ -2,7 +2,7 @@ import { quiet, symbols } from './tex.ts';
 import type { Stretch } from './textMap.ts';
 
 /** What choosing a voice looks at, of the voices a browser lists. */
-export interface VoiceInfo {
+interface VoiceInfo {
   name: string;
   lang: string;
   localService: boolean;

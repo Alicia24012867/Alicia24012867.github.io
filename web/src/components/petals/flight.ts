@@ -214,7 +214,7 @@ export const skyCount = (most: number, width: number) =>
   Math.round(most * Math.min(1.2, Math.max(0.35, width / 1440)));
 
 /** A faint star, placed by parts of the sky's width and height, that twinkles in its own time. */
-export type Star = { x: number; y: number; size: number; pace: number; phase: number };
+type Star = { x: number; y: number; size: number; pace: number; phase: number };
 
 /** Stars for the upper left of a sky, where no picture or drawing is in their way. */
 export const starsFor = (count: number, random: Random): Star[] =>

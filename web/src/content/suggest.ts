@@ -1,8 +1,8 @@
 import { articlePath, type Collection } from './urls.ts';
 
 /** Each document's slug and title, as `virtual:…/titles` lists them. */
-export type Titles = readonly (readonly [slug: string, title: string])[];
-export interface Suggestion {
+type Titles = readonly (readonly [slug: string, title: string])[];
+interface Suggestion {
   collection: Collection;
   title: string;
   path: string;

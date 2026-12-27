@@ -24,12 +24,12 @@ const notes = articlesPlugin({
   sourceRoot: repoRoot,
   directory: 'content/notes',
   moduleId: 'virtual:notes',
-  linksOnly: true,
 });
 const privatePosts = privatePlugin([posts.api], { directory: '../../dist-private' });
 
 export default site('blog', {
   port: 5193,
+  documents: posts.api,
   files: ['images/share/blog', 'giscus'],
   plugins: [
     posts,

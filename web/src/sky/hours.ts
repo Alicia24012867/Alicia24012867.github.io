@@ -21,7 +21,7 @@ export function clockIn(timeZone: string) {
 }
 
 /** The three parts of a day: day from 6:00, evening from 17:00 and night from 20:00. */
-export type SkyPeriod = 'day' | 'evening' | 'night';
+type SkyPeriod = 'day' | 'evening' | 'night';
 export function skyPeriod(date: Date): SkyPeriod {
   const hour = date.getHours();
   if (hour < 6 || hour >= 20) return 'night';

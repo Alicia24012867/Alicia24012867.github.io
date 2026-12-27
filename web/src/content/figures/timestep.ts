@@ -18,12 +18,12 @@ export const circuit = {
 /** ngspice defaults (CKTnewTask) for the tolerances; TRAPEZOIDAL up to second order. */
 export const defaults = { reltol: 1e-3, abstol: 1e-12, chgtol: 1e-14, trtol: 7 };
 
-export type Order = 1 | 2;
+type Order = 1 | 2;
 /** An accepted time point, the step that reached it and the order that computed it. */
 export type Step = { t: number; h: number; v: number; exact: number; order: Order };
 /** A step the truncation error rejected: where it would have landed. */
-export type Attempt = { t: number; h: number };
-export type Run = { steps: Step[]; rejected: Attempt[]; maxError: number; worst: number };
+type Attempt = { t: number; h: number };
+type Run = { steps: Step[]; rejected: Attempt[]; maxError: number; worst: number };
 
 const tau = circuit.resistance * circuit.capacitance;
 const maxOrder = 2;

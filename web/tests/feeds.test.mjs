@@ -35,13 +35,18 @@ test('moving the public domain preserves feed and entry identities', () => {
   const before = renderFeeds([article], {
     ...blogFeed,
     siteUrl: 'https://alicia24012867.github.io/',
-    basePath: '/blog/',
   });
   const after = renderFeeds([article], blogFeed);
   for (const format of ['/rss.xml', '/atom.xml']) {
     const identities = (xml) =>
       [...xml.matchAll(/<(?:id|guid)[^>]*>([^<]+)<\/(?:id|guid)>/g)].map((match) => match[1]);
-    assert.deepEqual(identities(after[format]), identities(before[format]));
+    const ids = identities(after[format]);
+    assert.deepEqual(ids, identities(before[format]));
+    assert.ok(
+      ids.includes(
+        'https://alicia24012867.github.io/blog/?post=' + encodeURIComponent(article.slug),
+      ),
+    );
     assert.ok(
       after[format].includes(
         new URL(sharePath('/', article.slug), 'https://blog.nymphilia.com/').href,
@@ -121,7 +126,7 @@ test('empty feeds are deterministic, include discovery metadata, and have a fall
 });
 
 for (const mode of ['development', 'preview']) {
-  test(`${mode} serves discoverable Blog feeds and excludes drafts and Notes`, async (t) => {
+  test(`${mode} serves Blog feeds and excludes drafts and Notes`, async (t) => {
     const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'alicia-feeds-')));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     for (const directory of ['blog', 'notes', 'content/blog', 'content/notes'])
@@ -183,13 +188,7 @@ for (const mode of ['development', 'preview']) {
       assert.equal(head.status, 200);
       assert.equal(await head.text(), '');
     }
-    for (const page of ['/', '/blog/', '/notes/', '/404.html']) {
-      const html = await (await fetch(origin + page)).text();
-      for (const { path: pathname, type } of feedFormats) {
-        assert.ok(html.includes(`type="${type}"`));
-        assert.ok(html.includes(`href="${pathname}"`));
-      }
-    }
+    // Page.astro supplies discovery links, checked on the rendered sites in verify-build.
     if (mode === 'development') {
       writeFileSync(published, '---\ndate: 2026-01-01\n---\n# Revised\n\nChanged summary.');
       server.watcher.emit('change', published);
@@ -328,7 +327,7 @@ test('built feeds name the files the build wrote, including ones Vite inlines in
       path.join(root, file),
       '<html><head><title>Fixture</title></head><body></body></html>',
     );
-  // Like the reader, the Blog page loads the article, so the build writes its attachments.
+  // Load the same article module as the Astro route so Vite writes its attachments.
   writeFileSync(
     path.join(root, 'blog/index.html'),
     '<html><head><title>Fixture</title></head><body><script type="module" src="./main.js"></script></body></html>',

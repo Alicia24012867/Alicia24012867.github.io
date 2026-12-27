@@ -11,7 +11,7 @@ import ListenButton from '../../src/content/reader/ListenButton';
 import ShareButton from '../../src/content/reader/ShareButton';
 import TextButton from '../../src/content/reader/TextButton';
 import { sortFromSearch } from '../../src/content/sort';
-import type { Article, ArticleSummary } from '../../src/content/types';
+import type { Article } from '../../src/content/types';
 import { queryFromSearch } from '../../src/content/urls';
 import { blogIndex } from './catalog';
 import PageStats from './PageStats';
@@ -63,12 +63,7 @@ function OpenPost({ article }: { article: Article }) {
   );
 }
 
-const loadReader = async () => ({ default: OpenPost });
 const Alone = ({ children }: { children: ReactNode }) => <ReadingPage heading={children} />;
-const Loading = (post: { summary: ArticleSummary; failed: boolean }) => (
-  <ArticleLoading {...post} />
-);
-
 export default function LockedPost({ slug, math }: { slug: string; math: string }) {
   const summary = blogIndex.bySlug.get(slug) ?? unlistedSummary('blog', slug);
   if (!summary) return null;
@@ -76,10 +71,10 @@ export default function LockedPost({ slug, math }: { slug: string; math: string 
     <LockedArticle
       summary={summary}
       section="blog"
-      loadReader={loadReader}
+      Reader={OpenPost}
       math={math}
       titleSuffix=" · Alicia’s Blog"
-      Loading={Loading}
+      Loading={ArticleLoading}
       Alone={Alone}
     />
   );

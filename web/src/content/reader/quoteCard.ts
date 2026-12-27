@@ -29,8 +29,8 @@ export function cardCode(links: readonly string[]): QrCode {
   return code;
 }
 
-export const cardWidth = 1080;
-export const cardHeight = 1440;
+const cardWidth = 1080;
+const cardHeight = 1440;
 const margin = 84;
 const column = cardWidth - margin * 2;
 // The share cards' day colours, and the home page's night: the same sky, dimmed, over a

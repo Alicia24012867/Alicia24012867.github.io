@@ -10,11 +10,10 @@ import { xml, declaration } from './xml.mjs';
 export function renderSitemap(collections, siteUrl, extraPages = []) {
   const urls = new Map([[new URL('/', siteUrl).href, '']]);
   for (const route of extraPages) urls.set(new URL(route, siteUrl).href, '');
-  for (const { basePath, articles } of collections) {
-    urls.set(new URL(basePath, siteUrl).href, '');
+  for (const { articles } of collections) {
     for (const article of articles)
       if (!article.locked)
-        urls.set(new URL(sharePath(basePath, article.slug), siteUrl).href, lastModified(article));
+        urls.set(new URL(sharePath('/', article.slug), siteUrl).href, lastModified(article));
   }
   return `${declaration}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${[...urls].map(([url, date]) => `  <url><loc>${xml(url)}</loc>${date ? `<lastmod>${date}</lastmod>` : ''}</url>`).join('\n')}
@@ -32,14 +31,7 @@ export function sitemapPlugin(collections, siteUrl, extraPages = []) {
   const readSitemap = () => {
     const catalogs = collections.map(({ readCatalog }) => readCatalog());
     if (!sitemap || catalogs.some((catalog, index) => catalog !== previous[index])) {
-      sitemap = renderSitemap(
-        catalogs.map((catalog, index) => ({
-          basePath: collections[index].basePath,
-          articles: catalog.articles,
-        })),
-        siteUrl,
-        extraPages,
-      );
+      sitemap = renderSitemap(catalogs, siteUrl, extraPages);
       previous = catalogs;
     }
     return sitemap;

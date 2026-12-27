@@ -4,7 +4,7 @@ import type { ArticleSort } from './sort';
 
 export type Collection = keyof typeof shareBases;
 
-export const collectionBase: Record<Collection, string> = shareBases;
+const collectionBase: Record<Collection, string> = shareBases;
 
 export const queryFromSearch = (search: string) => new URLSearchParams(search).get('q') ?? '';
 

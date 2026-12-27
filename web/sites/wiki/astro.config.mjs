@@ -21,6 +21,7 @@ const privateNotes = privatePlugin([notes.api], { directory: '../../dist-private
 
 export default site('wiki', {
   port: 5183,
+  documents: notes.api,
   files: ['images/share/notes'],
   plugins: [
     notes,

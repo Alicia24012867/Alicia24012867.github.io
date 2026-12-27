@@ -26,7 +26,6 @@ function OpenNote({ article }: { article: Article }) {
   );
 }
 
-const loadReader = async () => ({ default: OpenNote });
 const Alone = ({ children }: { children: ReactNode }) => <ReadingPage heading={children} />;
 
 function Loading({ summary, failed }: { summary: ArticleSummary; failed: boolean }) {
@@ -55,7 +54,7 @@ export default function LockedNote({ slug, math }: { slug: string; math: string 
     <LockedArticle
       summary={summary}
       section="notes"
-      loadReader={loadReader}
+      Reader={OpenNote}
       math={math}
       titleSuffix=" · Alicia’s Wiki"
       Loading={Loading}

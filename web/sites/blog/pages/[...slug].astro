@@ -2,10 +2,10 @@
 import articles, { loadArticle } from 'virtual:articles';
 import unlisted from 'virtual:articles/unlisted';
 import katex from 'katex/dist/katex.min.css?url';
+import { documentPaths } from '../../../scripts/content/routes.mjs';
 import { articleHead } from '../../../scripts/content/share.mjs';
 import HandwrittenSignature from '../../../src/components/signature/HandwrittenSignature';
 import { albumSlug } from '../../../src/config/album';
-import { features } from '../../../src/config/features';
 import '../../../src/content/reader/reader.css';
 import AlbumPostReader from '../AlbumPostReader';
 import Blog from '../Blog.astro';
@@ -21,12 +21,10 @@ import {
 import PostReader from '../PostReader';
 
 export function getStaticPaths() {
-  return [...articles.map(({ slug }) => slug), ...unlisted].map((slug) => ({
-    params: { slug },
-  }));
+  return documentPaths(articles, unlisted);
 }
 
-const slug = Astro.params.slug!;
+const { slug } = Astro.props;
 const post = blogIndex.bySlug.get(slug);
 const head = articleHead(
   post ?? { slug, locked: true, unlisted: true },
@@ -64,7 +62,7 @@ const postData = post && body ? {
           <PostFooter post={post} />
         </div>
         <PostPager post={post} />
-        {(features.comments || !post.locked) && <StaticCommentsShell />}
+        <StaticCommentsShell />
       </div>
       {album && (
         <script is:inline>

@@ -47,16 +47,6 @@ function paint(sky: ReturnType<typeof skyAt>, element: HTMLElement, by: Paint) {
   // What gives no light is left out (sky.css).
   if (by['--light']) element.toggleAttribute('data-unlit', !sky[by['--light']]);
 }
-/**
- * A ref for what is painted by the hour: its element has these properties from here on, written
- * past React, which a passing day would have render sixty times a second.
- */
-export const byHour = (by: Paint) => (element: HTMLElement | null) => {
-  if (!element) return;
-  painted.set(element, by);
-  paint(skyNow(), element, by);
-  return () => void painted.delete(element);
-};
 function paintAll() {
   const sky = skyNow();
   for (const [element, by] of painted) paint(sky, element, by);
@@ -70,7 +60,7 @@ function look() {
   root.dataset.sky = skyPeriod(now);
   window.clearTimeout(timer);
   // Again as soon as the next minute has begun.
-  timer = window.setTimeout(look, 60_010 - (now.getTime() % 60_000));
+  if (followers.size) timer = window.setTimeout(look, 60_010 - (now.getTime() % 60_000));
   paintAll();
   tell();
   // Only for those who were there as the hour came.
@@ -112,6 +102,9 @@ export function follow(follower: () => void) {
     followers.delete(follower);
     if (followers.size) return;
     window.clearTimeout(timer);
+    cancelAnimationFrame(running);
+    running = 0;
+    delete root.dataset.dayPasses;
     document.removeEventListener('visibilitychange', onSight);
     window.removeEventListener('pageshow', onSight);
   };
@@ -133,10 +126,10 @@ export function watchHours(scope: ParentNode = document) {
   const stops: (() => void)[] = [];
   for (const element of scope.querySelectorAll<HTMLElement>('[data-hour]')) {
     const by = hourBindings[element.dataset.hour!];
-    if (by) {
-      const stop = byHour(by)(element);
-      if (stop) stops.push(stop);
-    }
+    if (!by) continue;
+    painted.set(element, by);
+    paint(skyNow(), element, by);
+    stops.push(() => painted.delete(element));
   }
   stops.push(follow(() => {}));
   return () => {

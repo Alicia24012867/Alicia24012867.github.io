@@ -392,22 +392,20 @@ test('watcher change sets reread only edited documents and still validate attach
   );
 });
 
-test('cached backlink targets follow source edits and collection base changes', (t) => {
+test('cached backlink targets follow source edits and legacy links', (t) => {
   const root = fixture(t, {
-    'a.md': '# A\n\n<a href="/shelf/?post=b">B</a>',
+    'a.md': '# A\n\n<a href="/?post=b">B</a>',
     'b.md': '# B',
   });
   const cache = new Map();
-  const build = (basePath, changedFiles) =>
-    buildArticleCatalog(root, undefined, { cache, basePath, changedFiles });
+  const build = (changedFiles) => buildArticleCatalog(root, undefined, { cache, changedFiles });
   const incoming = (catalog) => catalog.articles.find((article) => article.slug === 'b').backlinks;
-  assert.deepEqual(incoming(build('/shelf/')), ['a']);
-  assert.deepEqual(incoming(build('/', new Set())), []);
-  assert.deepEqual(incoming(build('/shelf/', new Set())), ['a']);
+  assert.deepEqual(incoming(build()), ['a']);
+  assert.deepEqual(incoming(build(new Set())), ['a']);
   writeFileSync(path.join(root, 'a.md'), '# A\n\nNo link now.');
-  assert.deepEqual(incoming(build('/shelf/', new Set(['a.md']))), []);
+  assert.deepEqual(incoming(build(new Set(['a.md']))), []);
   writeFileSync(path.join(root, 'a.md'), '# A\n\n[B](b.md)');
-  assert.deepEqual(incoming(build('/shelf/')), ['a'], 'Standalone builds detect unreported edits');
+  assert.deepEqual(incoming(build()), ['a'], 'Standalone builds detect unreported edits');
 });
 
 test('discovery prunes private directories and retains nested and symlink file behavior', (t) => {

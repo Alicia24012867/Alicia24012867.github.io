@@ -6,7 +6,7 @@
  * stretch of the string maps back to the page and a selection maps to a stretch of it.
  */
 
-export interface Piece<T> {
+interface Piece<T> {
   node: T;
   /** Where each of the node's characters went in the string; -1 for collapsed whitespace. */
   at: Int32Array;
@@ -14,7 +14,7 @@ export interface Piece<T> {
   start: number;
 }
 
-export interface FlatText<T> {
+interface FlatText<T> {
   text: string;
   pieces: Piece<T>[];
 }

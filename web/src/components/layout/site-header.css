@@ -32,7 +32,7 @@
   --muted: #b9cee2;
   --blue-strong: #95cafa;
 }
-/* Out of sight once the page has moved (SiteHeader.tsx). */
+/* Out of sight once the page has moved (src/layouts/page.ts). */
 .page-top {
   position: absolute;
   top: 0;

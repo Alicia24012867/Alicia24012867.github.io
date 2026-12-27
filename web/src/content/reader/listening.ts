@@ -2,7 +2,7 @@
  * Shared by the Listen button in a document's header and the player below its text: whether
  * the browser can read the document aloud, whether it is, and the player's controls.
  */
-export type ListenStatus = 'off' | 'playing' | 'paused';
+type ListenStatus = 'off' | 'playing' | 'paused';
 
 interface Listening {
   status: ListenStatus;

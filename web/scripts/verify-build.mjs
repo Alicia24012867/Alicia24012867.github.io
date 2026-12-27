@@ -4,14 +4,15 @@ import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { decodeHTML } from 'entities';
-import { feedFormats } from '../src/config/feeds.mjs';
+import { blogFeed, feedFormats } from '../src/config/feeds.mjs';
 import { decodeSlug, pageName } from '../src/config/sharing.mjs';
 import { published } from '../src/config/sites.mjs';
 import { readContract } from './api/contract.mjs';
 import { buildArticleCatalog } from './content/catalog.mjs';
-import { contentRoot } from './content/paths.mjs';
+import { contentRoot, webRoot } from './content/paths.mjs';
 import { plainText } from './content/text.mjs';
 import { privateName, readPrivate } from './content/private.mjs';
+import { siteCard, skyCard } from './share/spec.mjs';
 import { jpegSize } from './share/jpeg.mjs';
 
 const report = process.argv.includes('--report');
@@ -20,8 +21,8 @@ const fontsOrigin = new URL(process.env.VITE_HOME_URL || published.home).origin;
 const sizes = {};
 const giscusThemes = ['day', 'night', 'shared'].map((theme) => `giscus/${theme}.css`);
 const deferred =
-  /virtual:|ArticleReader|PostReader|AlbumPostReader|LockedNote|LockedPost|MemoryAlbum|scatter\.|ArticleBody|ArticleComments|ListenButton|ListenPlayer|ShareButton|TextButton|SearchResults|LockedArticle|PetalField|sky\/(?:wind|canopy|falling|sights|festive|fireworks|lanterns)\.|giscus|renderMermaid|katex|content\/figures\/|guestbookNotes|postcardHost|PostcardSheet|Postcard\.|lines\/library/i;
-// Entry pages share most chunks: read and compress each file once for the whole report.
+  /virtual:|PostReader|AlbumPostReader|LockedNote|LockedPost|MemoryAlbum|scatter\.|ArticleComments|ListenButton|ListenPlayer|ShareButton|TextButton|SearchResults|LockedArticle|PetalField|sky\/(?:wind|canopy|falling|sights|festive|fireworks|lanterns)\.|giscus|renderMermaid|katex|content\/figures\/|guestbookNotes|postcardHost|PostcardSheet|Postcard\.|lines\/library/i;
+// Pages share most chunks: read and compress each file once for the whole report.
 const fileSizes = new Map();
 function fileSize(file) {
   let size = fileSizes.get(file);
@@ -38,10 +39,9 @@ const slugOf = (pathname) => decodeSlug(pathname.slice(1, -1));
 
 /**
  * Checks one of the sites; returns the slugs of its public documents and of its locked ones.
- * `moduleId` is that of its documents, if it has any; `feeds` says where the feeds named in its
- * pages are.
+ * `feeds` says where the feeds named in its pages are.
  */
-function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
+function verifySite({ name, root, pages, files = [], feeds }) {
   const siteUrl = published[name];
   const manifest = JSON.parse(fs.readFileSync(path.join(root, '.vite/manifest.json'), 'utf8'));
   const entries = new Map(
@@ -98,19 +98,10 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
       sizes[name + '/' + page] = total;
     }
   }
-  if (feeds)
-    for (const { path: pathname, type } of feedFormats)
-      for (const [page, html] of entries) {
-        assert.ok(html.includes(`type="${type}"`), `${page} does not discover ${type}`);
-        assert.ok(
-          html.includes(`href="${feeds}${pathname}"`),
-          `${page} does not link to ${pathname}`,
-        );
-      }
   const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
   assert.match(sitemap, /<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
   assert.doesNotMatch(sitemap, /404\.html|[?&](?:q|sort)=/);
-  // Reading offline: the worker, its note and the home screen manifest ship with every build.
+  // Every site has the worker and its offline page. The homepage also has a manifest.
   for (const file of ['sw.js', 'offline.html', ...files])
     assert.ok(fs.existsSync(path.join(root, file)), 'Missing file: ' + file);
   const homeHeadings = {
@@ -163,10 +154,29 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
       return /^(?:index|404)\.html$/.test(entry.name) ? [file] : [];
     });
   const pageFiles = htmlIn(root);
-  for (const file of pageFiles) {
-    const html = fs.readFileSync(file, 'utf8');
+  const checkPage = (file, html) => {
     const rel = path.relative(root, file);
     const redirect = name === 'home' && rel.startsWith('notes' + path.sep);
+    if (!redirect && !rel.startsWith('admin/')) {
+      const head = html.split('</head>', 1)[0];
+      // Do not put a locked address or its HTML in an assertion message.
+      const links = [...head.matchAll(/<link rel="canonical" href="([^"]+)"/g)];
+      if (rel !== '404.html') {
+        const og = [...head.matchAll(/<meta property="og:url" content="([^"]+)"/g)];
+        assert.ok(
+          links.length === 1 && og.length === 1 && og[0][1] === links[0][1],
+          'Each page must have one canonical address and a matching og:url',
+        );
+      }
+      if (feeds !== undefined)
+        for (const { path: pathname, type, label } of feedFormats)
+          assert.ok(
+            head.includes(
+              `<link rel="alternate" type="${type}" title="${blogFeed.title} · ${label}" href="${feeds}${pathname}"`,
+            ),
+            `${name} has a page without ${type} discovery`,
+          );
+    }
     if (!redirect) {
       assert.doesNotMatch(html, /__ALICIA_ARTICLE_ASSET_/);
       if (name === 'home') assert.ok(html.includes('data-opening'), `${rel} has no opening`);
@@ -193,6 +203,18 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
       const target = path.join(root, decodeURIComponent(pathname));
       assert.ok(fs.existsSync(target), `${rel} names ${url}, which is missing`);
     }
+  };
+  const lockedFiles = new Set();
+  for (const file of pageFiles) {
+    const html = fs.readFileSync(file, 'utf8');
+    if (html.includes('<meta name="locked-article"')) lockedFiles.add(file);
+    try {
+      checkPage(file, html);
+    } catch (error) {
+      // Assertion errors can include the entire input, even with a custom message.
+      if (lockedFiles.has(file)) throw new Error('A locked page failed verification');
+      throw error;
+    }
   }
   // Side sites reuse the homepage's fonts rather than shipping duplicate copies.
   if (name !== 'home') {
@@ -212,11 +234,12 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
     ];
     let sharedFontRefs = 0;
     for (const file of fontUsers) {
-      const label = `${name}/${path.relative(root, file)}`;
+      const label = lockedFiles.has(file)
+        ? 'A locked page'
+        : `${name}/${path.relative(root, file)}`;
       const text = fs.readFileSync(file, 'utf8');
-      assert.doesNotMatch(
-        text,
-        /(?:href="|url\(['"]?)(?:\.\.)?\/fonts\//,
+      assert.ok(
+        !/(?:href="|url\(['"]?)(?:\.\.)?\/fonts\//.test(text),
         `${label} still references a local /fonts/ path`,
       );
       for (const [, pathname] of text.matchAll(
@@ -234,7 +257,9 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
     }
     assert.ok(sharedFontRefs > 100, `${name} did not reference the shared fonts`);
   }
-  // Every published document ships a static share page with its own title card.
+  const siteImage = siteCard({ publicRoot: path.join(webRoot, 'public'), site: name }).url;
+  const siteName = { home: 'Alicia', blog: 'Alicia’s Blog', wiki: 'Alicia’s Wiki' }[name];
+  // Every public document has its own title card.
   const assertCard = (url, label) => {
     assert.ok(url, label + ' has no share card');
     const pathname = new URL(decodeHTML(url)).pathname;
@@ -244,7 +269,7 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
     // A file that is not a JPEG has no size and fails here as well.
     assert.deepEqual(jpegSize(fs.readFileSync(file)), { width: 1200, height: 630 }, url);
   };
-  // Each document's own script, by its path; a static page fetches its own early, and no other.
+  // Astro renders document bodies at build time. None may turn up in a browser script.
   const documentScripts = new Map(
     Object.entries(manifest)
       .filter(([key]) => /^(?:\.\.\/)?virtual:[^/]+\/entry\//.test(key))
@@ -252,7 +277,7 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
   );
   const bodies = new Map();
   assert.equal(documentScripts.size, 0, `${name} ships document bodies in scripts`);
-  if (moduleId) {
+  if (name !== 'home') {
     const collection = name === 'wiki' ? 'notes' : 'blog';
     const { articles } = buildArticleCatalog(path.join(contentRoot, collection), undefined, {
       collection,
@@ -264,17 +289,12 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
     .filter((url) => url.origin === new URL(siteUrl).origin)
     .map((url) => url.pathname)
     .filter((pathname) => !pages.includes(pathname.slice(1) + 'index.html'));
-  assert.ok(moduleId || !sharePages.length, `${name} has documents: ${sharePages}`);
+  assert.ok(name !== 'home' || !sharePages.length, `${name} has documents: ${sharePages}`);
   for (const pathname of sharePages) {
     const file = path.join(root, decodeURIComponent(pathname).slice(1), 'index.html');
     assert.ok(fs.existsSync(file), 'Missing static share page: ' + pathname);
     const html = fs.readFileSync(file, 'utf8');
     const canonical = new URL(pathname, siteUrl).href;
-    assert.match(
-      html,
-      /<link rel="canonical" href="[^"]+"\s*\/?>/,
-      pathname + ' has no canonical link',
-    );
     assert.equal(
       decodeHTML(html.match(/<link rel="canonical" href="([^"]+)"/)?.[1] || ''),
       canonical,
@@ -298,25 +318,27 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
       'Missing document link: ' + pathname,
     );
     bodies.delete(slugOf(pathname));
-    assertCard(html.match(/<meta property="og:image" content="([^"]+)"\s*\/?>/)?.[1], pathname);
+    assert.ok(html.includes(`property="og:image" content="${ld.image}"`), pathname);
+    assert.ok(html.includes(`name="twitter:image" content="${ld.image}"`), pathname);
+    assertCard(ld.image, pathname);
   }
   assert.equal(bodies.size, 0, `Missing public documents in ${name}`);
   for (const page of pages.filter((page) => page !== '404.html')) {
     const html = entries.get(page);
-    assert.match(
-      html,
-      /<link rel="canonical" href="[^"]+"\s*\/?>/,
-      page + ' has no canonical link',
-    );
-    assertCard(html.match(/<meta property="og:image" content="([^"]+)"\s*\/?>/)?.[1], page);
+    const canonical = new URL(page.replace(/index\.html$/, ''), siteUrl).href;
+    assert.ok(html.includes(`rel="canonical" href="${canonical}"`), page);
+    assert.ok(html.includes(`property="og:site_name" content="${siteName}"`), page);
+    const picture = new URL(page === 'sky/index.html' ? skyCard.url : siteImage, siteUrl).href;
+    assert.ok(html.includes(`property="og:image" content="${picture}"`), page);
+    assert.ok(html.includes(`name="twitter:image" content="${picture}"`), page);
+    assertCard(picture, page);
   }
   // Locked documents: a page with the site's card that says only that it is locked, out of
   // search results, and fetches no document script. Build logs are public and an unlisted one's
   // address is not, so a failure never says which page it is.
   const locked = [];
-  for (const file of pageFiles) {
+  for (const file of lockedFiles) {
     const html = fs.readFileSync(file, 'utf8');
-    if (!html.includes('<meta name="locked-article"')) continue;
     assert.ok(!html.includes('<article class="article-body"'), 'A locked document has public text');
     const island = name === 'wiki' ? 'LockedNote' : 'LockedPost';
     assert.ok(html.includes(`component-url="/assets/${island}.`), 'A locked document cannot open');
@@ -340,6 +362,7 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
       /\/images\/share\/(?:blog|wiki)\.[^/]+$/.test(card),
       'A locked document has a card of its own',
     );
+    assert.ok(card === new URL(siteImage, siteUrl).href, 'Wrong site card on a locked page');
     assertCard(card, 'A locked document');
   }
   for (const [key] of Object.entries(manifest)) {
@@ -398,7 +421,6 @@ const posts = verifySite({
   name: 'blog',
   root: path.join(out, 'blog'),
   pages: ['index.html', '404.html'],
-  moduleId: 'virtual:articles',
   files: [...giscusThemes, ...feedFormats.map((format) => format.path)],
   feeds: '',
 });
@@ -406,7 +428,6 @@ const notes = verifySite({
   name: 'wiki',
   root: path.join(out, 'wiki'),
   pages: ['index.html', '404.html'],
-  moduleId: 'virtual:notes',
 });
 for (const { path: pathname } of feedFormats) {
   const xml = fs.readFileSync(path.join(out, 'blog', pathname), 'utf8');

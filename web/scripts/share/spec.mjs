@@ -51,7 +51,7 @@ export const cardCollections = [
 export const collectionById = new Map(cardCollections.map((item) => [item.id, item]));
 
 /** Slugs become real directories: refuse names that could escape the share root. */
-export function shareSegments(slug) {
+function shareSegments(slug) {
   const segments = String(slug).split('/');
   if (segments.some((segment) => !segment || segment === '.' || segment === '..'))
     throw new Error('文章地址不能作为静态分享地址：' + slug);
@@ -118,18 +118,6 @@ export function articleCard(
     relative,
     file: path.join(publicRoot, relative),
     url: '/' + encodeSlug(relative),
-  };
-}
-
-/** Listing entries carry their card so client-rendered routes can update their own preview. */
-export function summaryShare(
-  article,
-  { collection, basePath },
-  { publicRoot, sky = skyDigest(publicRoot) } = {},
-) {
-  return {
-    path: sharePath(basePath, article.slug),
-    image: articleCard(article, collection, { publicRoot, sky }).url,
   };
 }
 

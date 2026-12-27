@@ -13,17 +13,17 @@ import { xml, declaration } from './xml.mjs';
  */
 export function renderFeeds(
   articles,
-  { siteUrl, idBaseUrl = siteUrl, title, description, author, language, basePath = '/' },
+  { siteUrl, idBaseUrl = siteUrl, title, description, author, language },
   contentOf = () => undefined,
 ) {
   const origin = new URL(siteUrl);
   if (!['http:', 'https:'].includes(origin.protocol) || origin.username || origin.password)
     throw new Error('Feed siteUrl must be an absolute HTTP(S) URL without credentials');
   const absolute = (path) => new URL(path, origin).href;
-  const home = xml(absolute(basePath));
+  const home = xml(absolute('/'));
   const entries = articles
     .map((article) => {
-      const url = absolute(sharePath(basePath, article.slug));
+      const url = absolute(sharePath('/', article.slug));
       // Writing in another language than the feed says so, for readers' voices and fonts.
       const lang =
         article.lang && article.lang.toLowerCase() !== language.toLowerCase()

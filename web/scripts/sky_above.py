@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Paint the sky over the picture of the sky, which lies behind the site's header.
 
-The picture ends below the header (src/sky/Painting.tsx). Its uppermost colours go on above it, and
+The picture ends below the header (sites/home/components/Painting.astro). Its uppermost colours go on above it, and
 flow together the higher they are, so that no cloud ends in a line:
 
     python3 scripts/sky_above.py public/images/summer-sky.webp src/sky/above.webp

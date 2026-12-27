@@ -1,6 +1,6 @@
 import { profile } from './profile.ts';
 
-export type HomepageLink = {
+type HomepageLink = {
   name: string;
   url: string;
 };

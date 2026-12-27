@@ -44,7 +44,7 @@ import Home from '../../Home.astro';
     };
 
     document.addEventListener('astro:before-swap', clear);
-    document.addEventListener('click', (event) => {
+    document.addEventListener('click', async (event) => {
       const button =
         event.target instanceof Element
           ? event.target.closest<HTMLButtonElement>('[data-copy-email]')
@@ -54,21 +54,19 @@ import Home from '../../Home.astro';
       if (!email) return;
       const status = button.closest('#contact')?.querySelector<HTMLElement>('[role="status"]');
       clear();
-      void navigator.clipboard
-        .writeText(email)
-        .then(
-          () => true,
-          () => false,
-        )
-        .then((done) => {
-          button.textContent = done ? 'Copied' : 'Couldn’t copy';
-          if (status)
-            status.textContent = done ? 'Email address copied' : 'The address wasn’t copied';
-          timer = window.setTimeout(() => {
-            button.textContent = 'Copy';
-            if (status) status.textContent = '';
-          }, 3000);
-        });
+      let done = true;
+      try {
+        await navigator.clipboard.writeText(email);
+      } catch {
+        done = false;
+      }
+      if (!button.isConnected) return;
+      button.textContent = done ? 'Copied' : 'Couldn’t copy';
+      if (status) status.textContent = done ? 'Email address copied' : 'The address wasn’t copied';
+      timer = window.setTimeout(() => {
+        button.textContent = 'Copy';
+        if (status) status.textContent = '';
+      }, 3000);
     });
   </script>
 </Home>

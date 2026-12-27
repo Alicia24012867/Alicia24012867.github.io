@@ -1,4 +1,4 @@
-/* The sea at the end of a page (Shore.tsx). The picture counts as 582 high, though its file is
+/* The sea at the end of a page (sites/home/components/Shore.astro). The picture counts as 582 high, though its file is
    larger; --u is one of those pixels on the page, and --shine-at how far from the right edge the
    light on the water is. Its horizon is at row 297. On wide screens the picture keeps to the right
    edge, where its town is; phones have the part round the light. It goes on for --beyond at both

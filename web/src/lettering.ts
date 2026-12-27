@@ -1,7 +1,7 @@
 /** Sets text into lines for a canvas, as the browser does it on a page. */
 
 /** Measures text at the size it is about to be drawn. */
-export type Measure = (text: string) => number;
+type Measure = (text: string) => number;
 
 /** Chinese and Japanese characters, which stand upright and between which a line may break. */
 export const cjk = /[⺀-〿぀-ヿ㐀-䶿一-鿿豈-﫿︰-﹏＀-￯]/;

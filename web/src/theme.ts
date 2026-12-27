@@ -1,6 +1,6 @@
 const themeKey = 'alicia-sky-theme';
-// The wiki and the homepage keep to one theme: a cookie of the domain they share tells each what
-// was chosen on the other. It is there only once the night has been.
+// The three sites share a theme. A cookie on their common domain records the reader’s choice.
+// It is there only once the night has been.
 const domain = /(?:^|\.)nymphilia\.com$/.test(window.location.hostname)
   ? '; domain=nymphilia.com'
   : '';

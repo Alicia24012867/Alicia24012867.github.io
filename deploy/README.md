@@ -2,7 +2,7 @@
 
 nymphilia.com、blog.nymphilia.com、wiki.nymphilia.com 和 auth.nymphilia.com 由 VPS（`ssh nyc`）上的 Caddy 提供。每次推送 `main`：
 
-- **网站**：GitHub Actions 构建后，同时发布到这台服务器和 GitHub Pages。主页、博客和 wiki 在同一次构建里，后两个是其中的 `blog/` 和 `wiki/` 文件夹，所以三个站总是一起上线、一起回滚。GitHub Pages 留作主页的备用：把域名解析改回 GitHub 的地址，就回到 GitHub Pages；博客和 wiki 只在这台服务器上。
+- **网站**：GitHub Actions 构建后，同时发布到这台服务器和 GitHub Pages。Astro 依次构建主页、博客和 wiki。主页在 `web/dist/`，博客和 wiki 各在其中的 `blog/` 和 `wiki/` 下。三个站一起上线、一起回滚。GitHub Pages 留作主页的备用：把域名解析改回 GitHub 的地址，就回到 GitHub Pages；博客和 wiki 只在这台服务器上。
 - **博客后端**（`server/`，用 Rust 写，见 [docs/backend/](../docs/backend/README.md)）：有 `server/Dockerfile` 之后，`server/` 有改动时，Actions 运行 `cargo test`、构建镜像，再用接口测试（[docs/api/](../docs/api/README.md)）检查镜像，全部通过才交给服务器。新镜像健康才上线，否则自动退回上一版。Caddy 把 `blog.nymphilia.com/api/` 下不归登录服务的请求都转给它。
 
 登录服务 auth.nymphilia.com 有自己的仓库 [Alicia24012867/auth](https://github.com/Alicia24012867/auth)，它的容器、Caddy 配置和发布说明都在那里。它的镜像也由这里的 `deploy`、`image` 和 `activate` 接收和上线。博客和 wiki 的登录、登出和私密文章，都由它代为回答。
@@ -109,7 +109,7 @@ ssh nyc /srv/site/bin/activate auth <40 位提交号>      # 切回这一个；�
 - 页面、`sw.js`、清单、订阅源、sitemap 和 `robots.txt` 每次都向服务器确认（`no-cache`），发布后读者立刻看到新版。
 - 图片沿用 GitHub Pages 的 10 分钟缓存。
 - 未知地址显示各自网站的 `404.html`，状态码保持 404。
-- `nymphilia.com/blog/` 和 `/wiki/` 下的地址，以及原来的 `/rss.xml`、`/atom.xml`，永久跳转到 blog.nymphilia.com 和 wiki.nymphilia.com 上对应的地址，查询参数保留。旧的 `/notes/` 不用在这里写规则：构建时在每个旧地址留了转发页。
+- `nymphilia.com/blog/` 和 `/wiki/` 下的地址，以及原来的 `/rss.xml`、`/atom.xml`，永久跳转到 blog.nymphilia.com 和 wiki.nymphilia.com 上对应的地址，查询参数保留。旧的 `/notes/` 不用在这里写规则：主页站构建时给每篇公开笔记的旧地址留了转发页（`web/scripts/content/moved.mjs`）。
 - 所有响应带 HSTS；页面和文件还带 `Access-Control-Allow-Origin: *`，与 GitHub Pages 相同。`www.nymphilia.com` 和 `http://` 一步跳转到 `https://nymphilia.com`。
 - 博客和 wiki 上的 `/api/auth/*`、`/api/me` 和 `/api/private/*` 交给登录服务。博客上其余的 `/api/` 转给容器 `blog-api` 的 8080 端口，转之前先问登录服务读者是谁，写进请求头 `X-Reader-Id`、`X-Reader-Name` 和 `X-Reader-Groups`；读者自己发来的同名请求头先删掉。
 - `/api/` 的回答不带 `Access-Control-Allow-Origin`（只给本站的页面用），缓存规则由回答的程序自己定。它没在运行时，回答 503 和一段 JSON 错误，与接口约定里的错误格式相同。

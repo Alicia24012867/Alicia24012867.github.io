@@ -4,7 +4,7 @@
 // To see one of them, add its name to the address of a page: `?weather=heavyRain`.
 
 /** What else there may be in the sky. */
-export type Sight = 'lightning' | 'rainbow' | 'fireflies' | 'glitter' | 'aurora';
+type Sight = 'lightning' | 'rainbow' | 'fireflies' | 'glitter' | 'aurora';
 export interface Weather {
   /** What it is called, and what is said of it on the homepage, in 34 characters or fewer. */
   name: string;

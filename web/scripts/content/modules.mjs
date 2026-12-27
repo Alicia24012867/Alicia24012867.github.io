@@ -65,15 +65,9 @@ export default articles;`;
 /** What a page needs that only links to a document. */
 const linkTo = ({ slug, title, date }) => ({ slug, title, date });
 
-/** The newest document alone. */
-export function latestModule({ articles }) {
-  const latest = articles.find((article) => !article.unlisted);
-  return `export default ${JSON.stringify(latest ? linkTo(latest) : null)};`;
-}
-
 /** The newest few, for the short list of the home page. */
-export function recentModule({ articles }, count = 5) {
-  const recent = articles.filter((article) => !article.unlisted).slice(0, count);
+export function recentModule({ articles }) {
+  const recent = articles.filter((article) => !article.unlisted).slice(0, 5);
   return `export default ${JSON.stringify(recent.map(linkTo))};`;
 }
 

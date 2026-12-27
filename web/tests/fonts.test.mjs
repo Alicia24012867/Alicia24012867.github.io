@@ -21,7 +21,7 @@ test('pages load their fonts from the site, never from a font service', () => {
   }
   assert.doesNotMatch(fontsCss, /https?:/);
   // Every page shares the global stylesheet, which brings the fonts with it, but for the rules of
-  // the Chinese slices: they come in last (scripts/opening.mjs), and would hold up every page.
+  // the Chinese slices: Page.astro loads them separately so they never hold up a page.
   assert.match(read('src/styles/global.css'), /^@import '\.\/fonts\.css';/);
   assert.doesNotMatch(read('src/styles/fonts.css'), /noto-(?:sans|serif)-sc\/\d/);
   assert.doesNotMatch(

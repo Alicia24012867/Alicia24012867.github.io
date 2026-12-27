@@ -4,7 +4,7 @@
  * still fits, a stronger one.
  */
 
-export type Correction = 'L' | 'M' | 'Q' | 'H';
+type Correction = 'L' | 'M' | 'Q' | 'H';
 
 export interface QrCode {
   /** Modules along each side, without the quiet zone around them. */

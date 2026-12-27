@@ -6,6 +6,7 @@ import { defineConfig } from 'astro/config';
 import { searchForWorkspaceRoot } from 'vite';
 import { published } from '../src/config/sites.mjs';
 import { contentRoot, webRoot } from './content/paths.mjs';
+import { placeDocuments, serveDocuments } from './content/routes.mjs';
 import { requireSiteCard } from './share/spec.mjs';
 import { hoverForPointers } from './hover.mjs';
 import { openingMarkup } from './opening.mjs';
@@ -39,7 +40,7 @@ async function openFirst(root) {
   );
 }
 
-export function site(name, { port, files = [], plugins }) {
+export function site(name, { port, files = [], plugins, documents }) {
   const side = name !== 'home';
   const outDir = path.join(webRoot, 'dist', side ? name : '');
   let origin;
@@ -60,6 +61,9 @@ export function site(name, { port, files = [], plugins }) {
       {
         name: 'site-files',
         hooks: {
+          'astro:server:setup'({ server }) {
+            if (documents) server.middlewares.use(serveDocuments(documents));
+          },
           async 'astro:build:start'() {
             if (side || !existsSync(outDir)) return;
             // Keep the blog and wiki intact when the homepage is built after them.
@@ -73,6 +77,7 @@ export function site(name, { port, files = [], plugins }) {
           },
           async 'astro:build:done'() {
             if (!side) return openFirst(outDir);
+            await placeDocuments(outDir, documents.readCatalog().articles);
             const names = await readdir(outDir, { recursive: true });
             const texts = await Promise.all(
               names

@@ -1,4 +1,4 @@
-export type StarFlight = {
+type StarFlight = {
   /** Where the head starts, in pixels from the sky's top left corner. */
   x: number;
   y: number;

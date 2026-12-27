@@ -18,7 +18,7 @@ export function createReferenceResolver(
   filename,
   resolveAsset,
   onArticleLink,
-  { collection = 'blog', basePath = '/' } = {},
+  { collection = 'blog' } = {},
 ) {
   return (value, image = false) => {
     if (!value || /^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(value)) return value;
@@ -29,9 +29,7 @@ export function createReferenceResolver(
       link.params.delete('post');
       const rest = link.params.toString();
       return (
-        sharePath(basePath, link.target) +
-        (rest ? '?' + rest : '') +
-        (link.hash ? '#' + link.hash : '')
+        sharePath('/', link.target) + (rest ? '?' + rest : '') + (link.hash ? '#' + link.hash : '')
       );
     }
     // Root-relative paths already resolve from the site root at any page depth.
@@ -53,7 +51,7 @@ export function createReferenceResolver(
       const slug = slugFromFile(localFile);
       onArticleLink?.(slug, value);
       const anchor = suffix.includes('#') ? suffix.slice(suffix.indexOf('#')) : '';
-      return sharePath(basePath, slug) + anchor;
+      return sharePath('/', slug) + anchor;
     }
     return resolveAsset(localFile) + suffix;
   };

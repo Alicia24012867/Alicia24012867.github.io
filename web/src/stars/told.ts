@@ -24,7 +24,7 @@ export type Thing =
   | { kind: 'sun' };
 
 /** What is said of it, a line at a time. */
-export interface Told {
+interface Told {
   name: string;
   chinese?: string | undefined;
   /** Where it belongs and how far away it is. */

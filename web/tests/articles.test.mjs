@@ -112,9 +112,9 @@ test('nested article links and attachments resolve under the article directory',
 
 test('links use the static address of their own collection and ?post= links stay reachable', () => {
   const note = compileArticle('[Next](./other.md#top)', 'source/first.md', undefined, undefined, {
-    basePath: '/shelf/',
+    collection: 'notes',
   });
-  assert.match(note.html, /href="\/shelf\/source\/other\/#top"/);
+  assert.match(note.html, /href="\/source\/other\/#top"/);
   const legacy = compileArticle('[Old](?post=nested%2Fold#intro)\n\n[Keep](?q=sky)', 'note.md');
   assert.match(legacy.html, /href="\/nested\/old\/#intro"/);
   assert.match(legacy.html, /href="\?q=sky"/);

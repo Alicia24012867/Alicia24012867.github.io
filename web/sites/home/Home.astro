@@ -8,7 +8,7 @@ import { blogUrl, wikiUrl } from '../../src/config/sites.mjs';
 import Page from '../../src/layouts/Page.astro';
 import '../../src/components/layout/site-header.css';
 
-export type SiteSection = 'home' | 'about' | 'sky' | 'guestbook' | 'not-found';
+type SiteSection = 'home' | 'about' | 'sky' | 'guestbook' | 'not-found';
 
 interface Props {
   section: SiteSection;

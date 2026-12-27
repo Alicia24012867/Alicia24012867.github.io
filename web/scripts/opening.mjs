@@ -1,8 +1,4 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { positions, strokes } from '../src/components/signature/signature-strokes.ts';
-
-const styles = path.resolve(import.meta.dirname, '../src/styles');
 
 /** Takes the comments and the spaces out of plain CSS. */
 export const smaller = (css) =>
@@ -31,7 +27,3 @@ export const openingMarkup =
   `<div class="opening" aria-hidden="true">${enough}` +
   `<svg class="opening-name" viewBox="-35 -650 2460 810"><g transform="scale(1 -1)">${name}</g></svg>` +
   '<p>Still on its way…</p></div>';
-
-/** The opening's own styles, inlined in the head so the paper is painted at once. */
-export const openingStyle = () =>
-  smaller(fs.readFileSync(path.join(styles, 'opening.css'), 'utf8'));

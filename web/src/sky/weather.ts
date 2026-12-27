@@ -109,7 +109,7 @@ function look() {
 }
 
 /** Re-applies the active weather to the root after a page swap, honouring `?weather=`. */
-export function syncWeather() {
+function syncWeather() {
   const ask = wished();
   if (isWeather(ask)) {
     if (spell.id !== ask || spell.until !== Infinity)

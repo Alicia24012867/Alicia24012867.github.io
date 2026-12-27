@@ -18,7 +18,7 @@ type Box = { top: number; height: number };
 
 export const bookmarksKey = 'alicia-reading-places';
 /** Places are kept for the most recently read documents only. */
-export const bookmarkLimit = 20;
+const bookmarkLimit = 20;
 /** Below this much progress there is nothing to come back to; from `finishedAt` it is read. */
 export const startedAt = 0.05;
 export const finishedAt = 0.95;

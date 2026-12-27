@@ -2,7 +2,7 @@ import ArticleHeader from './ArticleHeader';
 import ReadingPage from './ReadingPage';
 import type { ArticleSummary } from './types';
 
-/** The page while a document and its reader load, or the way back when they could not. */
+/** A locked post while it opens, with a way to try again if it fails. */
 export default function ArticleLoading({
   summary,
   failed,

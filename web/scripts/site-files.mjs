@@ -24,17 +24,6 @@ export function sharedFonts() {
     configResolved(config) {
       origin = fontsOriginOf(config.mode);
     },
-    transformIndexHtml: {
-      order: /** @type {const} */ ('post'),
-      handler(html) {
-        const rewritten = html.replaceAll('href="/fonts/', `href="${origin}/fonts/`);
-        if (rewritten === html) return html;
-        return rewritten.replace(
-          /(<link\s+rel="preload"\s+href="[^"]*\/fonts\/)/,
-          `<link rel="preconnect" href="${origin}" crossorigin />\n    $1`,
-        );
-      },
-    },
     generateBundle(_options, bundle) {
       for (const output of Object.values(bundle)) {
         if (output.type !== 'asset' || !output.fileName.endsWith('.css')) continue;

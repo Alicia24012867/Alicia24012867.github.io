@@ -7,7 +7,7 @@ export interface User {
   admin: boolean;
 }
 
-export interface Author {
+interface Author {
   name: string;
   signedIn: boolean;
 }
@@ -41,13 +41,13 @@ export interface AdminStats {
   pages: { path: string; views: number; likes: number; comments: number }[];
 }
 
-export interface Picture {
+interface Picture {
   url: string;
   width: number;
   height: number;
 }
 
-export interface Photo extends Picture {
+interface Photo extends Picture {
   alt: string;
   thumbnail: Picture;
 }

@@ -23,7 +23,7 @@ import { placeOf, type Thing } from './told.ts';
  * watercolour, as in an old atlas.
  */
 
-export interface Scene {
+interface Scene {
   date: Date;
   place: Place;
   /** Which way we look, in degrees from north through east. */

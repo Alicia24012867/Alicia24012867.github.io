@@ -10,23 +10,17 @@ import { blogSections, noteSections } from '../../src/config/sections.mjs';
 import { decodeSlug } from '../../src/config/sharing.mjs';
 
 /** Links written before static addresses existed still count as backlinks. */
-function pathTarget(pathname, basePath) {
-  if (!pathname.startsWith(basePath)) return undefined;
-  const rest = pathname.slice(basePath.length).replace(/\/+$/, '');
-  return rest ? decodeSlug(rest) : undefined;
-}
-
-function linkedSlugs(html, basePath) {
+function linkedSlugs(html) {
   const targets = new Set();
   const origin = 'https://content.invalid';
   for (const match of html.matchAll(/<a\b[^>]*\bhref="([^"]*)"/g)) {
     try {
-      const url = new URL(decodeHTML(match[1]), origin + basePath);
+      const url = new URL(decodeHTML(match[1]), origin);
       if (url.origin !== origin) continue;
       const target =
-        url.pathname === basePath
+        url.pathname === '/'
           ? url.searchParams.get('post')
-          : pathTarget(url.pathname, basePath);
+          : decodeSlug(url.pathname.slice(1).replace(/\/+$/, ''));
       if (target) targets.add(target);
     } catch {
       // A malformed URL cannot contribute a backlink.
@@ -80,7 +74,6 @@ export function buildArticleCatalog(
   watch = () => {},
   {
     collection = 'blog',
-    basePath = '/',
     cache = new Map(),
     changedFiles,
     publicDir,
@@ -196,7 +189,7 @@ export function buildArticleCatalog(
       compiled && changedFiles && !changedFiles.has(changeKey)
         ? compiled.source
         : fs.readFileSync(absolute, 'utf8');
-    if (!compiled || compiled.source !== source || compiled.basePath !== basePath) {
+    if (!compiled || compiled.source !== source) {
       const localAssets = new Map();
       const localLinks = [];
       let article;
@@ -212,7 +205,7 @@ export function buildArticleCatalog(
             return localAssets.get(asset);
           },
           (slug, link) => localLinks.push({ owner, slug, link, locked }),
-          { collection, basePath },
+          { collection },
         );
       } catch (error) {
         if (locked) error.message = `私密文章 ${error.message}`;
@@ -220,7 +213,6 @@ export function buildArticleCatalog(
       }
       compiled = {
         source,
-        basePath,
         article,
         localAssets,
         localLinks,
@@ -287,9 +279,8 @@ export function buildArticleCatalog(
       );
     slugs.add(article.slug);
     articles.push(article);
-    if (compiled.references?.basePath !== basePath)
-      compiled.references = { basePath, targets: linkedSlugs(compiled.article.html, basePath) };
-    outgoing.set(article.slug, compiled.references.targets);
+    compiled.targets ??= linkedSlugs(compiled.article.html);
+    outgoing.set(article.slug, compiled.targets);
   }
   for (const source of sources) reading(source.locked, () => addDocument(source));
   for (const file of cache.keys()) if (!visited.has(file)) cache.delete(file);
