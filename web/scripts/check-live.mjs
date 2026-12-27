@@ -1,0 +1,205 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import tls from 'node:tls';
+import { published } from '../src/config/sites.mjs';
+
+const sites = {
+  home: (process.env.SITE_HOME_URL || published.home).replace(/\/$/, ''),
+  blog: (process.env.SITE_BLOG_URL || published.blog).replace(/\/$/, ''),
+  wiki: (process.env.SITE_WIKI_URL || published.wiki).replace(/\/$/, ''),
+};
+const certMinDays = Number(process.env.CERT_MIN_DAYS || 14);
+const timeoutMs = Number(process.env.CHECK_TIMEOUT_MS || 15000);
+const maxAttempts = Number(process.env.CHECK_ATTEMPTS || 3);
+
+const summary = [];
+
+async function request(url, { method = 'GET', expectedStatus = 200 } = {}) {
+  let lastError;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const response = await fetch(url, {
+        method,
+        redirect: 'follow',
+        signal: AbortSignal.timeout(timeoutMs),
+        headers: { 'user-agent': 'alicia-live-monitor/1.0' },
+      });
+      if (response.status !== expectedStatus) {
+        throw new Error(
+          `${method} ${url} returned ${response.status} (expected ${expectedStatus})`,
+        );
+      }
+      const text = method === 'HEAD' ? '' : await response.text();
+      return { response, text };
+    } catch (error) {
+      lastError = error;
+      if (attempt < maxAttempts)
+        await new Promise((resolve) => setTimeout(resolve, 1500 * attempt));
+    }
+  }
+  throw lastError;
+}
+
+function checkCertificate(siteUrl) {
+  const { hostname, port, protocol } = new URL(siteUrl);
+  if (protocol !== 'https:') return Promise.resolve(null);
+  return new Promise((resolve, reject) => {
+    const socket = tls.connect(
+      { host: hostname, port: Number(port) || 443, servername: hostname, timeout: timeoutMs },
+      () => {
+        const cert = socket.getPeerCertificate();
+        socket.end();
+        if (!cert?.valid_to) return reject(new Error(`${hostname}: missing peer certificate`));
+        const expiresAt = Date.parse(cert.valid_to);
+        const daysLeft = Math.floor((expiresAt - Date.now()) / 86400000);
+        if (daysLeft < certMinDays) {
+          return reject(
+            new Error(`${hostname}: TLS certificate expires in ${daysLeft}d (< ${certMinDays}d)`),
+          );
+        }
+        resolve({ hostname, daysLeft, validTo: cert.valid_to });
+      },
+    );
+    socket.on('timeout', () => {
+      socket.destroy();
+      reject(new Error(`${hostname}: TLS handshake timed out`));
+    });
+    socket.on('error', reject);
+  });
+}
+
+function assertPageHeaders(url, headers) {
+  assert.equal(headers.get('access-control-allow-origin'), '*', `${url}: missing CORS header`);
+  assert.match(headers.get('cache-control') || '', /\bno-cache\b/i, `${url}: expected no-cache`);
+}
+
+function extractLocs(xml) {
+  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1].trim());
+}
+
+function extractJsonLd(html, url) {
+  const match = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(match, `${url}: missing application/ld+json`);
+  return JSON.parse(match[1]);
+}
+
+async function run() {
+  // 1. TLS certificate expiry on all three subdomains
+  for (const url of Object.values(sites)) {
+    const cert = await checkCertificate(url);
+    if (cert) summary.push(`- TLS \`${cert.hostname}\`: OK (${cert.daysLeft} days left)`);
+  }
+
+  // 2. Homepage core routes, rel="me", and shared font 30-day cache header
+  const { response: homeRes, text: homeHtml } = await request(`${sites.home}/`);
+  assertPageHeaders(`${sites.home}/`, homeRes.headers);
+  assert.match(homeHtml, /<h1 id="hero-title">/, 'home: missing hero heading');
+  assert.match(homeHtml, /\brel="[^"]*\bme\b[^"]*"/, 'home: missing rel="me" profile link');
+  const fontMatch = homeHtml.match(/href="(\/fonts\/[^"]+\.woff2)"/);
+  assert.ok(fontMatch, 'home: missing preloaded /fonts/*.woff2 link');
+  const fontUrl = `${sites.home}${fontMatch[1]}`;
+  const { response: fontRes } = await request(fontUrl, { method: 'HEAD' });
+  assert.equal(fontRes.headers.get('access-control-allow-origin'), '*', `${fontUrl}: missing CORS`);
+  assert.match(
+    fontRes.headers.get('cache-control') || '',
+    /\bmax-age=2592000\b/i,
+    `${fontUrl}: expected 30-day font Cache-Control`,
+  );
+  summary.push(`- Fonts \`${fontMatch[1]}\`: OK (${fontRes.headers.get('cache-control')})`);
+
+  for (const [pathname, pattern] of [
+    ['/about/', /<h1>About<span>\.<\/span><\/h1>/],
+    ['/guestbook/', /<h1>Guestbook<span>\.<\/span><\/h1>/],
+    ['/sky/', /<h1>Look up<span>\.<\/span><\/h1>/],
+    ['/observatory/', /<h1>The Observatory<\/h1>/],
+  ]) {
+    const { response, text } = await request(`${sites.home}${pathname}`);
+    assertPageHeaders(`${sites.home}${pathname}`, response.headers);
+    assert.match(text, pattern, `home${pathname}: unexpected heading`);
+  }
+
+  // 3. Blog listing, feeds, sitemap, and every public post (JSON-LD + static Mermaid)
+  const { response: blogRes, text: blogHtml } = await request(`${sites.blog}/`);
+  assertPageHeaders(`${sites.blog}/`, blogRes.headers);
+  assert.match(blogHtml, /<h1>Writing/, 'blog: missing heading');
+
+  const { text: rss } = await request(`${sites.blog}/rss.xml`);
+  assert.match(rss, /<rss\b/, 'blog rss.xml invalid');
+  const { text: atom } = await request(`${sites.blog}/atom.xml`);
+  assert.match(atom, /<feed\b/, 'blog atom.xml invalid');
+
+  const { text: blogSitemap } = await request(`${sites.blog}/sitemap.xml`);
+  const blogPosts = extractLocs(blogSitemap).filter((loc) => new URL(loc).pathname !== '/');
+  assert.ok(blogPosts.length > 0, 'blog sitemap has no posts');
+  let mermaidChecked = 0;
+  for (const postUrl of blogPosts) {
+    const { response, text } = await request(postUrl);
+    assertPageHeaders(postUrl, response.headers);
+    assert.match(text, /<article class="article-body"/, `${postUrl}: missing static body`);
+    const ld = extractJsonLd(text, postUrl);
+    assert.equal(ld['@type'], 'BlogPosting', `${postUrl}: expected BlogPosting JSON-LD`);
+    if (text.includes('article-mermaid')) {
+      assert.match(text, /mermaid-svg is-day/, `${postUrl}: missing static day Mermaid SVG`);
+      assert.match(text, /mermaid-svg is-night/, `${postUrl}: missing static night Mermaid SVG`);
+      mermaidChecked++;
+    }
+  }
+  summary.push(
+    `- Blog: OK (${blogPosts.length} posts verified, ${mermaidChecked} with static Mermaid, RSS/Atom OK)`,
+  );
+
+  // 4. Wiki listing, Pagefind sharded index, and every public note (TechArticle JSON-LD)
+  const { response: wikiRes, text: wikiHtml } = await request(`${sites.wiki}/`);
+  assertPageHeaders(`${sites.wiki}/`, wikiRes.headers);
+  assert.match(wikiHtml, /<h1>Notebook/, 'wiki: missing heading');
+
+  const { response: pfJsRes } = await request(`${sites.wiki}/pagefind/pagefind.js`, {
+    method: 'HEAD',
+  });
+  assert.equal(pfJsRes.headers.get('access-control-allow-origin'), '*', 'pagefind.js missing CORS');
+  const { response: pfEntryRes, text: pfEntryText } = await request(
+    `${sites.wiki}/pagefind/pagefind-entry.json`,
+  );
+  assert.equal(
+    pfEntryRes.headers.get('access-control-allow-origin'),
+    '*',
+    'pagefind-entry.json missing CORS',
+  );
+  const pfEntry = JSON.parse(pfEntryText);
+  assert.ok(pfEntry.languages?.zh, 'pagefind-entry.json missing zh language index');
+
+  const { text: wikiSitemap } = await request(`${sites.wiki}/sitemap.xml`);
+  const wikiNotes = extractLocs(wikiSitemap).filter((loc) => new URL(loc).pathname !== '/');
+  assert.ok(wikiNotes.length > 0, 'wiki sitemap has no notes');
+  for (const noteUrl of wikiNotes) {
+    const { response, text } = await request(noteUrl);
+    assertPageHeaders(noteUrl, response.headers);
+    assert.match(text, /<article class="article-body"/, `${noteUrl}: missing static body`);
+    const ld = extractJsonLd(text, noteUrl);
+    assert.equal(ld['@type'], 'TechArticle', `${noteUrl}: expected TechArticle JSON-LD`);
+  }
+  summary.push(`- Wiki: OK (${wikiNotes.length} notes verified, Pagefind zh index OK)`);
+
+  // 5. True HTTP 404 on unknown paths across all three sites
+  for (const [name, base] of Object.entries(sites)) {
+    const missingUrl = `${base}/__healthcheck_missing_404__/`;
+    const { response } = await request(missingUrl, { expectedStatus: 404 });
+    assert.match(
+      response.headers.get('cache-control') || '',
+      /\bno-cache\b/i,
+      `${name} 404: expected no-cache`,
+    );
+  }
+  summary.push('- 404 handling: OK across home, blog, and wiki');
+
+  const report = `### Live site health check passed\n\n${summary.join('\n')}\n`;
+  console.log(report);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
+  }
+}
+
+run().catch((error) => {
+  console.error('Live site health check failed:', error);
+  process.exit(1);
+});

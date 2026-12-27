@@ -1,0 +1,82 @@
+#!/bin/sh
+# Syncs deploy/caddy/nymphilia.caddy from CI onto the live proxy and reloads Caddy:
+#
+#   ssh -p 2222 alicia@<host> caddy < deploy/caddy/nymphilia.caddy
+#
+# bin/deploy runs it for this repository's deploy key (never for service-scoped keys).
+# The incoming snippet is checked for size, plain text, safe directives, and full Caddy
+# validation against the server's Caddyfile before the live file is touched.
+set -eu
+umask 022
+
+conf=/srv/proxy/conf
+target=$conf/nymphilia.caddy
+caddyfile=$conf/Caddyfile
+limit=$((64 * 1024))
+
+fail() {
+  echo "caddy: $*" >&2
+  exit 1
+}
+
+[ "$#" -eq 0 ] || fail "usage: caddy < nymphilia.caddy"
+[ -f "$caddyfile" ] || fail "missing $caddyfile"
+
+incoming=$(mktemp "$conf/.nymphilia.caddy.new.XXXXXX")
+check=$(mktemp "$conf/.Caddyfile.check.XXXXXX")
+cleanup() {
+  rm -f "$incoming" "$check"
+}
+trap cleanup EXIT
+
+head -c "$((limit + 1))" >"$incoming"
+size=$(stat -c %s "$incoming")
+[ "$size" -gt 0 ] || fail "empty configuration"
+[ "$size" -le "$limit" ] || fail "configuration is over 64 KiB"
+
+# Reject NUL or binary control bytes while keeping UTF-8 comments intact.
+if [ "$(tr -d '\000-\010\013\014\016-\037' <"$incoming" | wc -c)" -ne "$size" ]; then
+  fail "configuration must be plain UTF-8 text"
+fi
+
+# Never replace production TLS with test certs or import paths outside named snippets.
+if grep -Eiq '(^|[[:space:]])tls[[:space:]]+internal([[:space:]]|$)' "$incoming"; then
+  fail "tls internal is not allowed on the live proxy"
+fi
+if grep -Eq '^[[:space:]]*import[[:space:]]+[^[:space:]]*[/.*]' "$incoming"; then
+  fail "import must name a snippet, not a file path"
+fi
+for site in 'nymphilia\.com' 'blog\.nymphilia\.com' 'wiki\.nymphilia\.com'; do
+  grep -Eq "^${site}[[:space:]]*\\{" "$incoming" || fail "missing site block for ${site}"
+done
+
+new_hash=$(sha256sum "$incoming" | cut -d' ' -f1)
+if [ -f "$target" ]; then
+  old_hash=$(sha256sum "$target" | cut -d' ' -f1)
+  if [ "$new_hash" = "$old_hash" ]; then
+    echo "caddy: unchanged ($(printf '%.12s' "$new_hash"))"
+    exit 0
+  fi
+fi
+
+# Validate the candidate inside Caddy using a temporary wrapper Caddyfile first.
+chmod 644 "$incoming" "$check"
+candidate_name=$(basename "$incoming")
+check_name=$(basename "$check")
+sed "s|^[[:space:]]*import[[:space:]]\\+nymphilia\\.caddy[[:space:]]*$|import ${candidate_name}|" \
+  "$caddyfile" >"$check"
+grep -q "import ${candidate_name}" "$check" ||
+  fail "could not locate 'import nymphilia.caddy' in $caddyfile"
+
+docker exec caddy caddy validate --config "/etc/caddy/${check_name}" --adapter caddyfile >/dev/null ||
+  fail "validation failed; live configuration left untouched"
+
+backup=$conf/.nymphilia.caddy.prev
+[ ! -f "$target" ] || cp -p "$target" "$backup"
+mv "$incoming" "$target"
+if ! docker exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null; then
+  [ ! -f "$backup" ] || mv "$backup" "$target"
+  fail "reload failed; restored previous configuration"
+fi
+
+echo "caddy: reloaded ($(printf '%.12s' "$new_hash"))"

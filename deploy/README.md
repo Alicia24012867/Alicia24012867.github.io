@@ -11,21 +11,20 @@ nymphilia.com、blog.nymphilia.com、wiki.nymphilia.com 和 auth.nymphilia.com �
 
 | 仓库里                         | 服务器上                          | 作用                                                  |
 | ------------------------------ | --------------------------------- | ----------------------------------------------------- |
-| `deploy/site/deploy`           | `/srv/site/bin/deploy`            | 部署密钥唯一能运行的命令，只转交 `receive` 和 `image` |
+| `deploy/site/deploy`           | `/srv/site/bin/deploy`            | 部署密钥唯一能运行的命令，只转交 `receive`、`caddy` 和 `image` |
 | `deploy/site/receive`          | `/srv/site/bin/receive`           | 接收一次网站发布，解包后切换为在线版本                |
+| `deploy/site/caddy`            | `/srv/site/bin/caddy`             | 校验并原子更新 `nymphilia.caddy` 后重载 Caddy         |
 | `deploy/site/image`            | `/srv/site/bin/image`             | 接收一个服务的镜像，检查、载入后交给 `activate`       |
 | `deploy/site/activate`         | `/srv/site/bin/activate`          | 列出保留的网站发布或服务镜像，或切换到其中一个        |
 | `deploy/site/go-live`          | `/srv/site/bin/go-live`           | 域名指向服务器后运行，换上正式证书                    |
-| `deploy/caddy/nymphilia.caddy` | `/srv/proxy/conf/nymphilia.caddy` | 主页、博客和 wiki 的 Caddy 配置                       |
+| `deploy/caddy/nymphilia.caddy` | `/srv/proxy/conf/nymphilia.caddy` | 主页、博客和 wiki 的 Caddy 配置（随 `main` 自动同步） |
 | `deploy/site/compose.yml`      | `/srv/site/compose.yml`           | 博客后端的容器 `blog-api`                             |
 
-登录服务和网站的 Caddy 配置都由同目录的 `Caddyfile` 引入（`import`），先 `auth.caddy`，后 `nymphilia.caddy`：网站的配置用到前者的 `auth_service` 和 `auth_reader`。这些文件改动后不会自动同步，需要手动复制到服务器，再重新加载 Caddy：
+登录服务和网站的 Caddy 配置都由同目录的 `Caddyfile` 引入（`import`），先 `auth.caddy`，后 `nymphilia.caddy`：网站的配置用到前者的 `auth_service` 和 `auth_reader`。推送 `main` 时，`deploy.yml` 会通过 `bin/caddy` 自动校验并同步 `deploy/caddy/nymphilia.caddy`（内容未变时直接跳过，校验失败时不碰线上配置），并在发布后运行 `web/scripts/check-live.mjs` 验收线上三站；另由 `.github/workflows/monitor.yml` 每 6 小时定时巡检并在失败时通过 GitHub Actions 告警。`deploy/site/` 下的脚本和 `compose.yml` 改动后仍需手动复制到服务器：
 
 ```sh
-scp deploy/site/deploy deploy/site/receive deploy/site/image deploy/site/activate deploy/site/go-live nyc:/srv/site/bin/
-scp deploy/caddy/nymphilia.caddy nyc:/srv/proxy/conf/
+scp deploy/site/deploy deploy/site/receive deploy/site/caddy deploy/site/image deploy/site/activate deploy/site/go-live nyc:/srv/site/bin/
 scp deploy/site/compose.yml nyc:/srv/site/
-ssh nyc docker exec caddy caddy reload --config /etc/caddy/Caddyfile
 ```
 
 运行 `go-live` 之前，服务器上的两个 Caddy 配置比仓库里多两行测试证书的设置（`tls internal`），这时不要用仓库里的版本覆盖它们。

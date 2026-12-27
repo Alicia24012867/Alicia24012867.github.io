@@ -5,6 +5,21 @@ import { readFileSync } from 'node:fs';
 const entries = ['src/layouts/Page.astro', 'sites/blog/pages/admin/[...index].astro'];
 const read = (file, encoding) => readFileSync(new URL('../' + file, import.meta.url), encoding);
 
+/** Walks PNG chunks after the 8-byte signature and checks the image has no alpha channel or tRNS. */
+function isOpaquePng(png) {
+  const colorType = png[25];
+  if (colorType === 2) return true;
+  if (colorType !== 3) return false;
+  for (let offset = 8; offset + 12 <= png.length; ) {
+    const length = png.readUInt32BE(offset);
+    const type = png.toString('latin1', offset + 4, offset + 8);
+    if (type === 'tRNS') return false;
+    if (type === 'IEND') break;
+    offset += 12 + length;
+  }
+  return true;
+}
+
 test('every page names the site icon and the home screen icon', () => {
   for (const entry of entries) {
     const html = entry.endsWith('.astro')
@@ -20,8 +35,8 @@ test('the home screen icon is an opaque 180 px square PNG', () => {
   assert.equal(png.readUInt32BE(0), 0x89504e47);
   assert.equal(png.toString('latin1', 12, 16), 'IHDR');
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [180, 180]);
-  // Colour type 2 is RGB without alpha: iPhones would fill transparent corners with black.
-  assert.equal(png[25], 2);
+  // Opaque RGB or palette without tRNS: iPhones would fill transparent corners with black.
+  assert.ok(isOpaquePng(png), 'apple-touch-icon.png must have no transparency');
 });
 
 test('every page of the homepage’s site names its manifest, whose icons are there', () => {
@@ -39,7 +54,7 @@ test('every page of the homepage’s site names its manifest, whose icons are th
     const png = read('public' + icon.src);
     const [width, height] = icon.sizes.split('x').map(Number);
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [width, height], icon.src);
-    assert.equal(png[25], 2, `${icon.src} is opaque`);
+    assert.ok(isOpaquePng(png), `${icon.src} is opaque`);
   }
   const sizes = manifest.icons
     .filter((icon) => icon.purpose !== 'maskable')

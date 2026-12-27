@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit --pretty false",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "check": "npm test && npm run build",
+    "check:live": "node scripts/check-live.mjs",
     "format": "prettier --write src sites scripts tests public/giscus public/sw.js public/offline.html public/manifest.webmanifest *.json",
     "format:check": "prettier --check src sites scripts tests public/giscus public/sw.js public/offline.html public/manifest.webmanifest *.json",
     "bundle:report": "node scripts/verify-build.mjs --report",
