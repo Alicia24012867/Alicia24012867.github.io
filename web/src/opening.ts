@@ -1,17 +1,16 @@
 /**
  * Dismisses the opening sky and handwritten signature (scripts/opening.mjs) once the page is drawn:
- * lets a first visit finish writing the name and linger a beat before dissolving, never cuts the
- * pen off mid-stroke on slower loads, and steps straight out of the way on fast return visits or
- * when reduced motion is preferred.
+ * lets a first visit finish writing the name and linger a beat before dissolving. Whoever has seen
+ * it never waits for it again: it gives way as soon as the page is there, in mid-stroke too.
  */
 
 const seenKey = 'alicia-opened';
 const ownDomain = /(?:^|\.)nymphilia\.com$/i;
 
 /** How long the finished signature rests before fading out, in milliseconds. */
-export const openingHold = 350;
+export const openingHold = 150;
 /** Safety limit for removing `.opening` if `transitionend` does not fire. */
-const fadeLimit = 700;
+const fadeLimit = 550;
 /** Fallback fast-load threshold when Web Animations timing is unavailable. */
 const fallbackFast = 350;
 
@@ -59,7 +58,7 @@ export function openingPlan({
   if (immediate) return { kind: 'remove' };
   if (stroke) {
     const penStarted = stroke.elapsed >= stroke.start;
-    if (!firstVisit && !penStarted) return { kind: 'remove' };
+    if (!firstVisit) return penStarted ? { kind: 'fade', wait: 0 } : { kind: 'remove' };
     return {
       kind: 'fade',
       wait: Math.max(0, Math.round(stroke.end + openingHold - stroke.elapsed)),

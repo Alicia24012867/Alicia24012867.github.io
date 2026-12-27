@@ -56,7 +56,7 @@ test('first visits let the signature finish and rest before fading out', () => {
   );
 });
 
-test('return visits skip before the pen touches paper, but never cut off a visible signature', () => {
+test('return visits never wait for the signature', () => {
   // Fast return visit before stroke 1 starts: remove immediately with no flash.
   assert.deepEqual(
     openingPlan({
@@ -67,7 +67,7 @@ test('return visits skip before the pen touches paper, but never cut off a visib
     }),
     { kind: 'remove' },
   );
-  // Slow return visit where the pen has already started writing: let it finish cleanly.
+  // Slow return visit where the pen has already started writing: dissolve it at once.
   assert.deepEqual(
     openingPlan({
       immediate: false,
@@ -75,7 +75,7 @@ test('return visits skip before the pen touches paper, but never cut off a visib
       stroke: { start: 348, end: 2007, elapsed: 420 },
       sinceStart: 420,
     }),
-    { kind: 'fade', wait: Math.round(2007 + openingHold - 420) },
+    { kind: 'fade', wait: 0 },
   );
   // Reduced motion or hidden tab always clears immediately.
   assert.deepEqual(

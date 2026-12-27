@@ -20,7 +20,7 @@
 .opening.is-over {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.55s ease-out;
+  transition: opacity 0.4s ease-out;
 }
 .opening-name {
   width: min(58vw, 190px + 7vw);
