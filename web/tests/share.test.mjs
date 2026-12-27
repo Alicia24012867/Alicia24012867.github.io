@@ -149,6 +149,7 @@ test('Astro publishes one page and card per post and keeps locked pages private'
     'src',
     'package.json',
     'tsconfig.json',
+    'public/fonts/words',
     'public/images',
     'public/giscus',
     'public/favicon.svg',

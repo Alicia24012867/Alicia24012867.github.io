@@ -933,6 +933,16 @@
   text-decoration: none;
   color: var(--blue-strong);
 }
+/* The arrow back: Noto Sans SC claims the character without having it, and a whole slice of the
+   font would come for nothing. */
+.article-footnotes .footnote-back {
+  font-family:
+    'PingFang SC',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+}
 .article-footnotes {
   margin-top: 48px;
   padding-top: 22px;

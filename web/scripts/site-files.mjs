@@ -8,13 +8,11 @@ export const publicDir = path.join(webRoot, 'public');
 const defaultFontsOrigin = new URL(published.home).origin;
 export const fontsOriginOf = (mode) =>
   new URL(loadEnv(mode, webRoot, 'VITE_').VITE_HOME_URL || published.home).origin;
-const rewriteFontCss = (css, origin) =>
-  css.replace(/url\((['"]?)(?:\.\.)?\/fonts\//g, `url($1${origin}/fonts/`);
 
 /**
- * Fonts are published once on the homepage's site (dist/fonts/) with CORS enabled and reused by
- * the blog and wiki, avoiding three duplicate copies in the release and letting browsers share
- * one font cache across all three subdomains.
+ * The numbered slices of the two Chinese families, ten megabytes of them, are published once, on
+ * the homepage's site with CORS enabled, for the blog and wiki too. The few fonts that a page
+ * always needs come from its own site: another one would first have to be connected to.
  */
 export function sharedFonts() {
   let origin = defaultFontsOrigin;
@@ -27,7 +25,10 @@ export function sharedFonts() {
     generateBundle(_options, bundle) {
       for (const output of Object.values(bundle)) {
         if (output.type !== 'asset' || !output.fileName.endsWith('.css')) continue;
-        output.source = rewriteFontCss(String(output.source), origin);
+        output.source = String(output.source).replace(
+          /url\((['"]?)(?=\/fonts\/[\w-]+\/\d+\.woff2)/g,
+          `url($1${origin}`,
+        );
       }
     },
   };
@@ -47,6 +48,10 @@ export async function copySiteFiles(outDir, files, texts, origin) {
     .flatMap((text) => String(text).match(/(?<=\/)images\/[\w./%-]+\.\w+/g) ?? [])
     .map((name) => decodeURIComponent(name))
     .filter((name) => !files.some((folder) => name.startsWith(folder + '/')));
+  await cp(path.join(publicDir, 'fonts'), path.join(outDir, 'fonts'), {
+    recursive: true,
+    filter: (file) => !/fandol-kai|[\\/]\d[^\\/]*$/.test(file),
+  });
   await Promise.all(
     [...shared, ...new Set(named)].map((name) =>
       cp(path.join(publicDir, name), path.join(outDir, name), { recursive: true }),
@@ -56,9 +61,6 @@ export async function copySiteFiles(outDir, files, texts, origin) {
     const target = path.join(outDir, file);
     await writeFile(target, transform(await readFile(target, 'utf8')));
   };
-  await rewrite('offline.html', (html) => rewriteFontCss(html, origin));
-  if (files.includes('giscus'))
-    await rewrite('giscus/shared.css', (css) => rewriteFontCss(css, origin));
   if (origin !== defaultFontsOrigin)
     await rewrite('sw.js', (source) =>
       source.replace(

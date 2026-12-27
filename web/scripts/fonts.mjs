@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as prettier from 'prettier';
+import { fetchOk } from './google-fonts.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const families = [
@@ -34,18 +35,9 @@ const latinQuotes =
   'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&text=' +
   encodeURIComponent(quotes);
 const python = process.env.FONTS_PYTHON || 'python3';
-// Google picks the file format by browser; this asks for WOFF2 with character slices.
-const userAgent =
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 const fontsDir = path.join(root, 'public/fonts');
 const stylesheet = path.join(root, 'src/styles/fonts.css');
 const sliceSheet = path.join(root, 'src/styles/slices.css');
-
-const fetchOk = async (url) => {
-  const response = await fetch(url, { headers: { 'User-Agent': userAgent } });
-  if (!response.ok) throw new Error(`${response.status} ${response.statusText}: ${url}`);
-  return response;
-};
 
 const css = await (await fetchOk(request)).text();
 const faces = [...css.matchAll(/(?:\/\*\s*([\w-]+)\s*\*\/\s*)?@font-face\s*\{([^}]*)\}/g)].map(

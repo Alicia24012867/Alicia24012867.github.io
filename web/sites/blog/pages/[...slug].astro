@@ -6,6 +6,7 @@ import { documentPaths } from '../../../scripts/content/routes.mjs';
 import { articleHead } from '../../../scripts/content/share.mjs';
 import HandwrittenSignature from '../../../src/components/signature/HandwrittenSignature';
 import { albumSlug } from '../../../src/config/album';
+import Words from '../../../src/layouts/Words.astro';
 import '../../../src/content/reader/reader.css';
 import AlbumPostReader from '../AlbumPostReader';
 import Blog from '../Blog.astro';
@@ -45,6 +46,7 @@ const postData = post && body ? {
 } : undefined;
 ---
 <Blog article={head}>
+  <Words slot="head" of={'blog/' + slug} />
   {post?.hasMath && <link slot="head" rel="stylesheet" href={katex} />}
   {post && body && postData ? (
     <>

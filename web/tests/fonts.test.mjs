@@ -44,9 +44,33 @@ test('each font slice has one face, one file, and swaps in once loaded', () => {
     assert.match(face.weight, /^\d+ \d+$/, face.url);
   }
   const files = readdirSync(new URL('../public/fonts', import.meta.url), { recursive: true })
-    .filter((file) => file.endsWith('.woff2') && !file.startsWith('fandol-kai'))
+    .filter((file) => file.endsWith('.woff2') && !/^(?:fandol-kai|words)/.test(file))
     .map((file) => '/fonts/' + file.replaceAll('\\', '/'));
   assert.deepEqual(files.sort(), [...used].sort(), 'Every file in public/fonts is used once');
+});
+
+test('the small fonts of titles and documents are all there, and none is left over', () => {
+  const words = JSON.parse(read('src/config/words.json'));
+  assert.deepEqual(
+    words.titles.map(({ family }) => family),
+    ['Noto Sans SC', 'Noto Serif SC'],
+  );
+  const named = Object.values(words).flat();
+  for (const { family, text } of named) {
+    assert.match(family, /^Noto (?:Sans|Serif) SC$/);
+    // The quotes have a face of their own, which knows both their widths.
+    assert.doesNotMatch(text, /[‘’“”\w]/);
+  }
+  const files = readdirSync(new URL('../public/fonts/words', import.meta.url));
+  assert.deepEqual(files.sort(), [...new Set(named.map(({ file }) => file))].sort());
+});
+
+test('the slices come before every other face, which win the characters they share', () => {
+  const page = read('src/layouts/Page.astro');
+  const at = ['href={slices}', 'href={globals}', '<Words of="titles"', '<slot name="head"'].map(
+    (part) => page.indexOf(part),
+  );
+  assert.ok(at.every((place, i) => place > (at[i - 1] ?? 0)));
 });
 
 test('the script face of the Chinese lines has a small file for each, and none left over', () => {
@@ -105,10 +129,8 @@ test('every page preloads the Latin slices that its first screen uses', () => {
       url,
     );
   for (const entry of entries) {
-    const pattern = entry.endsWith('.astro')
-      ? /<link\s+rel="preload"\s+href=\{`\$\{fonts\}\/([^`]+)`\}\s+as="font"/g
-      : /<link\s+rel="preload"\s+href="%BASE_URL%([^"]+)"\s+as="font"/g;
-    const preloaded = [...read(entry).matchAll(pattern)].map(([, href]) => '/' + href);
+    const pattern = /<link\s+rel="preload"\s+href="([^"]+)"\s+as="font"/g;
+    const preloaded = [...read(entry).matchAll(pattern)].map(([, href]) => href);
     assert.deepEqual(preloaded.sort(), latin.sort(), entry);
   }
 });

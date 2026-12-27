@@ -1,0 +1,26 @@
+---
+import words from '../config/words.json';
+
+interface Props {
+  /** What the characters are of: `titles`, or a document as `blog/slug`. */
+  of: string;
+}
+
+type Face = { family: string; file: string; text: string };
+
+/**
+ * Small fonts with just the characters of the titles or of one document (scripts/words.mjs). They
+ * stand after the general slices, whose characters they take over.
+ */
+const faces = (words as Record<string, Face[]>)[Astro.props.of] ?? [];
+const rangeOf = (text: string) =>
+  [...text].map((character) => 'U+' + character.codePointAt(0)!.toString(16)).join();
+const css = faces
+  .map(
+    ({ family, file, text }) =>
+      `@font-face{font-family:'${family}';font-weight:400 700;font-display:swap;` +
+      `src:url('/fonts/words/${file}') format('woff2');unicode-range:${rangeOf(text)}}`,
+  )
+  .join('');
+---
+{css && <style is:inline set:html={css} />}

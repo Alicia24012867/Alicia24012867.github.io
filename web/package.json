@@ -28,6 +28,7 @@
     "share:check": "node scripts/share/cards.mjs --check",
     "share:sky": "node scripts/share/sky.mjs",
     "fonts:fetch": "node scripts/fonts.mjs",
+    "fonts:words": "node scripts/words.mjs",
     "fonts:lines": "python3 scripts/kai.py",
     "stars": "python3 scripts/catalogue.py",
     "api:mock": "node scripts/api/mock.mjs",

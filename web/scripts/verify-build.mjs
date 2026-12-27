@@ -216,47 +216,30 @@ function verifySite({ name, root, pages, files = [], feeds }) {
       throw error;
     }
   }
-  // Side sites reuse the homepage's fonts rather than shipping duplicate copies.
-  if (name !== 'home') {
-    assert.ok(
-      !fs.existsSync(path.join(root, 'fonts')),
-      `${name} ships its own fonts/ instead of reusing the homepage's`,
-    );
-    const assetCss = fs
-      .readdirSync(path.join(root, 'assets'))
-      .filter((file) => file.endsWith('.css'))
-      .map((file) => path.join(root, 'assets', file));
-    const fontUsers = [
-      ...pageFiles,
-      path.join(root, 'offline.html'),
-      ...assetCss,
-      ...(files.includes('giscus/shared.css') ? [path.join(root, 'giscus/shared.css')] : []),
-    ];
-    let sharedFontRefs = 0;
-    for (const file of fontUsers) {
-      const label = lockedFiles.has(file)
-        ? 'A locked page'
-        : `${name}/${path.relative(root, file)}`;
-      const text = fs.readFileSync(file, 'utf8');
+  // The numbered slices are published once, on the homepage's site; every other font a page names
+  // comes from the page's own.
+  const stylesheets = fs
+    .readdirSync(path.join(root, 'assets'))
+    .filter((file) => file.endsWith('.css'))
+    .map((file) => path.join(root, 'assets', file));
+  const fontUsers = [...pageFiles, path.join(root, 'offline.html'), ...stylesheets];
+  let sliceRefs = 0;
+  for (const file of fontUsers) {
+    const label = lockedFiles.has(file) ? 'A locked page' : `${name}/${path.relative(root, file)}`;
+    const text = fs.readFileSync(file, 'utf8');
+    for (const [, origin, pathname] of text.matchAll(
+      /(?:href="|url\(['"]?)(https?:\/\/[^/"')]+)?\/(fonts\/[^"')\s]+)/g,
+    )) {
+      const slice = /\/\d+\.woff2$/.test(pathname);
+      if (slice) sliceRefs++;
+      assert.equal(origin, slice && name !== 'home' ? fontsOrigin : undefined, label);
       assert.ok(
-        !/(?:href="|url\(['"]?)(?:\.\.)?\/fonts\//.test(text),
-        `${label} still references a local /fonts/ path`,
+        fs.existsSync(path.join(origin ? out : root, pathname)),
+        `${label} names a font that is not there: ${pathname}`,
       );
-      for (const [, pathname] of text.matchAll(
-        new RegExp(
-          `${fontsOrigin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\/fonts\\/[^"')\\s]+)`,
-          'g',
-        ),
-      )) {
-        sharedFontRefs++;
-        assert.ok(
-          fs.existsSync(path.join(out, decodeURIComponent(pathname).slice(1))),
-          `${label} names shared font ${pathname}, which is missing from dist/fonts/`,
-        );
-      }
     }
-    assert.ok(sharedFontRefs > 100, `${name} did not reference the shared fonts`);
   }
+  assert.ok(sliceRefs > 100, `${name} does not name the slices`);
   const siteImage = siteCard({ publicRoot: path.join(webRoot, 'public'), site: name }).url;
   const siteName = { home: 'Alicia', blog: 'Alicia’s Blog', wiki: 'Alicia’s Wiki' }[name];
   // Every public document has its own title card.
