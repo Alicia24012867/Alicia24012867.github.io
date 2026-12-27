@@ -1,4 +1,5 @@
-import { readFile, readdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import react from '@astrojs/react';
 import { defineConfig } from 'astro/config';
@@ -7,6 +8,7 @@ import { published } from '../src/config/sites.mjs';
 import { contentRoot, webRoot } from './content/paths.mjs';
 import { requireSiteCard } from './share/spec.mjs';
 import { hoverForPointers } from './hover.mjs';
+import { openingMarkup } from './opening.mjs';
 import { copySiteFiles, fontsOriginOf, publicDir, sharedFonts } from './site-files.mjs';
 
 // Astro runs Vite for the renderer too. Only the browser build writes published files.
@@ -14,6 +16,28 @@ export const clientBuild = (plugin) => ({
   ...plugin,
   applyToEnvironment: (environment) => environment.name === 'client',
 });
+
+/**
+ * Puts the styles of each page with an opening behind it: styles in the head would hold it back,
+ * and there they hold back only what comes after them.
+ */
+async function openFirst(root) {
+  const names = await readdir(root, { recursive: true });
+  const pages = names.filter((name) => name.endsWith('.html') && !/^(?:blog|wiki)\//.test(name));
+  await Promise.all(
+    pages.map(async (page) => {
+      const file = path.join(root, page);
+      const html = await readFile(file, 'utf8');
+      if (!html.includes(openingMarkup)) return;
+      const styles = html.match(/<link rel="stylesheet" href="[^"]+">/g) ?? [];
+      const head = styles.reduce((rest, style) => rest.replace(style, ''), html);
+      await writeFile(
+        file,
+        head.replace(openingMarkup, () => openingMarkup + styles.join('')),
+      );
+    }),
+  );
+}
 
 export function site(name, { port, files = [], plugins }) {
   const side = name !== 'home';
@@ -36,8 +60,19 @@ export function site(name, { port, files = [], plugins }) {
       {
         name: 'site-files',
         hooks: {
+          async 'astro:build:start'() {
+            if (side || !existsSync(outDir)) return;
+            // Keep the blog and wiki intact when the homepage is built after them.
+            const kept = new Set(['blog', 'wiki']);
+            const entries = await readdir(outDir);
+            await Promise.all(
+              entries
+                .filter((entry) => !kept.has(entry))
+                .map((entry) => rm(path.join(outDir, entry), { recursive: true, force: true })),
+            );
+          },
           async 'astro:build:done'() {
-            if (!side) return;
+            if (!side) return openFirst(outDir);
             const names = await readdir(outDir, { recursive: true });
             const texts = await Promise.all(
               names
@@ -60,6 +95,7 @@ export function site(name, { port, files = [], plugins }) {
         'import.meta.env.VITE_BUILT_YEAR': JSON.stringify(String(new Date().getFullYear())),
       },
       cacheDir: path.join(webRoot, 'node_modules', '.vite-' + name),
+      build: { emptyOutDir: side },
       css: { postcss: { plugins: [hoverForPointers()] } },
       server: { fs: { allow: [searchForWorkspaceRoot(webRoot), contentRoot] } },
       plugins: [
@@ -72,7 +108,14 @@ export function site(name, { port, files = [], plugins }) {
           },
           configEnvironment(environment) {
             if (environment === 'client')
-              return { build: { copyPublicDir: !side, manifest: true } };
+              return {
+                build: {
+                  copyPublicDir: !side,
+                  manifest: true,
+                  // Paint waits outside the styles, so that it never holds up the words.
+                  assetsInlineLimit: (file) => (file.endsWith('.avif') ? false : undefined),
+                },
+              };
           },
         },
       ],

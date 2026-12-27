@@ -1,4 +1,3 @@
-import { useEffect, useSyncExternalStore } from 'react';
 import { sky as settings } from '../config/sky';
 import { loadPetals } from '../components/petals/click';
 import { hoursOf, skyAt, skyPeriod, type lightAt } from './hours';
@@ -118,18 +117,37 @@ export function follow(follower: () => void) {
   };
 }
 
-/** Keeps the clock going on a page that shows no time, but the light of the hour. */
-export const useClock = () => useEffect(() => follow(() => {}), []);
+const hourBindings: Record<string, Paint> = {
+  dawn: { '--light': 'dawn' },
+  gold: { '--light': 'gold' },
+  dusk: { '--light': 'dusk' },
+  night: { '--light': 'night' },
+  sun: { '--way': 'sunWay', '--height': 'sunHeight' },
+  moon: { '--way': 'moonWay', '--height': 'moonHeight' },
+  'dial-sun': { '--way': 'sunWay' },
+  'dial-moon': { '--way': 'moonWay' },
+};
+
+/** Keeps every `[data-hour]` element in `scope` painted by the hour until the returned call. */
+export function watchHours(scope: ParentNode = document) {
+  const stops: (() => void)[] = [];
+  for (const element of scope.querySelectorAll<HTMLElement>('[data-hour]')) {
+    const by = hourBindings[element.dataset.hour!];
+    if (by) {
+      const stop = byHour(by)(element);
+      if (stop) stops.push(stop);
+    }
+  }
+  stops.push(follow(() => {}));
+  return () => {
+    for (const stop of stops) stop();
+  };
+}
 
 /** The time that the sky was last looked at, and the hour that it shows. */
 export const skyTime = () => ({ now, hours });
-/** The time, new with each minute. */
-export const useNow = () => useSyncExternalStore(follow, () => now);
 /** The minute of the day in the sky, that of the clock. While a day goes by, every tenth is told. */
-export const useSkyMinute = () =>
-  useSyncExternalStore(follow, () =>
-    running ? Math.floor(hours * 6) * 10 : Math.round(hours * 60),
-  );
+export const skyMinute = () => (running ? Math.floor(hours * 6) * 10 : Math.round(hours * 60));
 
 /** Runs the hours on by so many, or back. They start and end unhurried. */
 function run(by: number, seconds: number) {

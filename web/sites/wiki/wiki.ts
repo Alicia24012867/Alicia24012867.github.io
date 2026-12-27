@@ -1,5 +1,6 @@
 import { textLanguage } from '../../src/content/language.mjs';
 import { articlePath, queryFromSearch } from '../../src/content/urls';
+import { eachPage } from '../../src/layouts/eachPage';
 
 document.addEventListener('keydown', (event) => {
   if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -11,10 +12,8 @@ document.addEventListener('keydown', (event) => {
   field.select();
 });
 
-document.addEventListener('astro:page-load', () => {
-  const input = document.querySelector<HTMLInputElement>('.page-head input');
-  const container = document.getElementById('results');
-  if (!input || !container) return;
+eachPage('#results', (container) => {
+  const input = document.querySelector<HTMLInputElement>('.page-head input')!;
   const url = new URL(location.href);
   const post = url.searchParams.get('post');
   if (post && !post.split('/').some((part) => !part || part === '.' || part === '..')) {

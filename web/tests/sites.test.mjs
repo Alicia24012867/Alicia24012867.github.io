@@ -6,16 +6,7 @@ import { movedPage, movedPlugin } from '../scripts/content/moved.mjs';
 import { moduleOn } from './site.mjs';
 
 const read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
-const pages = [
-  'index.html',
-  'about/index.html',
-  'guestbook/index.html',
-  'observatory/index.html',
-  'sky/index.html',
-  '404.html',
-  'sites/blog/pages/admin/[...index].astro',
-  'src/layouts/Page.astro',
-];
+const pages = ['sites/blog/pages/admin/[...index].astro', 'src/layouts/Page.astro'];
 const scriptIn = (html) => html.match(/<script(?: is:inline)?>([\s\S]*?)<\/script>/)[1];
 
 test('an old address of a note sends its readers on, to the place they asked for', () => {
@@ -74,19 +65,14 @@ test('each site has short addresses for its own documents, and whole ones for th
 });
 
 test('every page names its script from the root, where a document’s page finds it too', () => {
-  for (const page of pages) {
-    if (page.endsWith('.astro')) {
-      if (page !== 'src/layouts/Page.astro') continue;
-      // Astro resolves these imports and emits root-relative URLs, checked in verify-build.
-      for (const source of [page, 'sites/blog/Blog.astro', 'sites/wiki/Wiki.astro']) {
-        const [, script] = read(source).match(/<script src="([^"]+)"><\/script>/);
-        assert.ok(existsSync(new URL(script, new URL('../' + source, import.meta.url))), source);
-      }
-      continue;
-    }
-    const [, script] = read(page).match(/<script type="module" src="([^"]+)"><\/script>/);
-    assert.match(script, /^\/(?!\/)/, page);
-    assert.ok(existsSync(new URL('../' + script.slice(1), import.meta.url)), page);
+  // Astro resolves these imports and emits root-relative URLs, checked in verify-build.
+  for (const source of [
+    'src/layouts/Page.astro',
+    'sites/blog/Blog.astro',
+    'sites/wiki/Wiki.astro',
+  ]) {
+    const [, script] = read(source).match(/<script src="([^"]+)"><\/script>/);
+    assert.ok(existsSync(new URL(script, new URL('../' + source, import.meta.url))), source);
   }
 });
 
@@ -99,9 +85,7 @@ test('every page opens in the theme last chosen on any of the sites', () => {
     });
     return dataset.theme;
   };
-  // It is always night at the observatory.
-  const themed = pages.filter((page) => !page.startsWith('observatory/'));
-  for (const page of [...themed, 'public/offline.html']) {
+  for (const page of [...pages, 'public/offline.html']) {
     assert.equal(themeOf(page, '', null), 'day', page);
     assert.equal(themeOf(page, '', 'night'), 'night', `${page}: chosen before there were others`);
     assert.equal(themeOf(page, 'a=b; alicia-sky-theme=night', null), 'night', page);

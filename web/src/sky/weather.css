@@ -112,11 +112,6 @@
   display: none;
   opacity: 0;
 }
-@starting-style {
-  .bright-stars {
-    opacity: 0;
-  }
-}
 
 /* A rainbow stands across the sky, behind the girl in the picture. The sun is then behind the reader. */
 [data-sight='rainbow'] :is(.sun-way, .low-sun) > * {

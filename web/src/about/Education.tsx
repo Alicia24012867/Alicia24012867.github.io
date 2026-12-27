@@ -1,7 +1,7 @@
 import '../content/entry.css';
 import Part from '../components/layout/Part';
 import { profile } from '../config/profile';
-import tsinghua from './tsinghua.webp';
+import tsinghua from './tsinghua.webp?url';
 
 const emblems: Record<string, string> = {
   'Tsinghua University': tsinghua,

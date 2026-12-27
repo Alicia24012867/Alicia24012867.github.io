@@ -1,0 +1,20 @@
+---
+import { sky } from '../../../src/config/sky';
+import '../../../src/sky/shore.css';
+import '../../../src/sky/sky.css';
+import '../../../src/sky/weather.css';
+import Fog from './Fog.astro';
+import SkyLight from './SkyLight.astro';
+
+const hasWords = Astro.slots.has('default');
+---
+<div class="shore">
+  <span class="sea-view" aria-hidden="true">
+    <i class="sea"></i>
+    <i class="sea is-wave"></i>
+    <i class="sea is-surf"></i>
+  </span>
+  {sky.light && <SkyLight />}
+  <Fog />
+  {hasWords && <div class="shore-words"><slot /></div>}
+</div>

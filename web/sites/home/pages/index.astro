@@ -1,0 +1,138 @@
+---
+import posts from 'virtual:articles/recent';
+import { SITE_DESCRIPTION, SITE_TITLE } from '../../../scripts/content/share.mjs';
+import '../../../src/components/layout/part.css';
+import { petals } from '../../../src/config/petals';
+import { profile } from '../../../src/config/profile';
+import { sky } from '../../../src/config/sky';
+import { postDay } from '../../../src/content/day';
+import '../../../src/content/entry.css';
+import { textLanguage } from '../../../src/content/language.mjs';
+import { articlePath, listingUrl } from '../../../src/content/urls';
+import '../../../src/home/home.css';
+import '../../../src/lines/drawn-line.css';
+import '../../../src/sky/sky.css';
+import '../../../src/sky/weather.css';
+import Fog from '../components/Fog.astro';
+import Painting from '../components/Painting.astro';
+import Shore from '../components/Shore.astro';
+import SkyLight from '../components/SkyLight.astro';
+import SkyPaint from '../components/SkyPaint.astro';
+import SunAndMoon from '../components/SunAndMoon.astro';
+import Home from '../Home.astro';
+
+const now = new Date();
+/** Where the parts are that this page once had, for the addresses that name them. */
+const moved = {
+  '#about': '/about/',
+  '#explore': '/about/#explore',
+  '#contact': '/about/#contact',
+  '#guestbook': '/guestbook/',
+  '#postcard': '/guestbook/#postcard',
+  '#links': '/guestbook/#friends',
+};
+---
+<Home
+  section="home"
+  title={SITE_TITLE}
+  description={SITE_DESCRIPTION}
+  canonical={Astro.site?.href}
+>
+  <Fragment slot="head">
+    <link
+      rel="preload"
+      as="image"
+      type="image/avif"
+      href="/images/summer-sky.avif"
+      fetchpriority="high"
+    />
+    <script is:inline define:vars={{ moved }}>
+      // For as long as this page is open: the parts it once had are pages of their own.
+      onhashchange = () => {
+        const place = location.pathname === '/' && moved[location.hash];
+        if (place) location.replace(place);
+      };
+      onhashchange();
+    </script>
+  </Fragment>
+
+  <section class="hero painted-sky open-sky" id="home" aria-labelledby="hero-title">
+    {sky.light && <SkyLight />}
+    <Fog />
+    <Painting alt="An illustrated girl with silver-lilac hair and a star hairpin looking toward a blue sky above the sea" />
+    <div class="hero-wash"></div>
+    <SunAndMoon />
+    <div class="shooting-sky" aria-hidden="true"></div>
+    <canvas class="petal-sky" data-petal-sky={petals.inHomeSky} aria-hidden="true"></canvas>
+    <div class="hero-inner page-width">
+      <div class="hero-copy">
+        <h1 id="hero-title">
+          <span class="hello-line">Hello, I’m</span>
+          <span class="hero-name">
+            {profile.name}
+            <span class="name-dot">.</span>
+          </span>
+        </h1>
+        <p class="hero-subtitle">Small steps under a wide blue sky.</p>
+        <p class="hero-about">{profile.interests}</p>
+        <div class="sky-note"></div>
+      </div>
+    </div>
+  </section>
+
+  {posts.length > 0 && (
+    <section class="part has-name page-width" id="writing" aria-labelledby="writing-title">
+      <header>
+        <h2 id="writing-title" class="part-name">Written along the way</h2>
+        <a href={listingUrl('blog')}>All posts</a>
+      </header>
+      <ol class="entries">
+        {posts.map(({ slug, title, date }) => (
+          <li class="entry">
+            <h3 class="article-title">
+              <a href={articlePath('blog', slug)} lang={textLanguage(title)}>
+                {title}
+              </a>
+            </h3>
+            <p class="entry-day">
+              <time datetime={date}>{postDay(date, now)}</time>
+            </p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+
+  <div id="history-host" aria-hidden="true"></div>
+
+  <Shore>
+    <figure class="drawn-line" data-line="waiting">
+      <blockquote></blockquote>
+      <figcaption></figcaption>
+      <span class="visually-hidden" role="status"></span>
+    </figure>
+  </Shore>
+
+  <SkyPaint />
+
+  <script>
+    import { eachPage } from '../../../src/layouts/eachPage';
+    import { mountDrawnLine } from '../drawnLine';
+    import { mountFestival } from '../festival';
+    import { mountPaintedSky } from '../paintedSky';
+    import { mountShootingStars } from '../shootingStars';
+    import { mountShore } from '../shore';
+    import { mountSkyNote } from '../skyNote';
+    import { mountTodayInHistory } from '../todayInHistory';
+
+    eachPage('.hero', (hero) => [
+      mountPaintedSky(hero),
+      mountSkyNote(hero.querySelector('.sky-note')!),
+      mountFestival(hero),
+      mountShootingStars(hero, hero.querySelector('.shooting-sky')!),
+      mountTodayInHistory(document.getElementById('history-host')!),
+      mountShore(document.querySelector('.shore')!),
+      mountDrawnLine(document.querySelector('.drawn-line')!),
+    ]);
+  </script>
+</Home>

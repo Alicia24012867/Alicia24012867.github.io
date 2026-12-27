@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from 'react';
 import { weathers, type Weather, type WeatherName } from '../config/weather';
 import { skyTime } from './clock';
 import { festivalOf } from './festivals';
@@ -23,7 +22,20 @@ const root = document.documentElement;
 const key = 'alicia-weather';
 const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
 /** The one that the address asks for, which stays. */
-const wished = new URLSearchParams(location.search).get('weather');
+const wished = () => new URLSearchParams(location.search).get('weather');
+
+function applyDataset(spell: Spell) {
+  // For the styles (weather.css), which have three degrees of clouds and of fog.
+  const degree = (part = 0) => (part < 0.1 ? '' : part < 0.4 ? '1' : part < 0.7 ? '2' : '3');
+  const say = (name: string, value = '') => {
+    if (value) root.dataset[name] = value;
+    else delete root.dataset[name];
+  };
+  say('weather', spell.id);
+  say('clouds', degree(spell.clouds));
+  say('fog', degree(spell.fog));
+  say('sight', spell.sight);
+}
 
 function moment(): Moment {
   const { now } = skyTime();
@@ -35,16 +47,7 @@ function moment(): Moment {
 }
 function begin(id: WeatherName, lay: Snow, until = Date.now() + stays()): Spell {
   const spell = { id, until, lay, ...weathers[id] };
-  // For the styles (weather.css), which have three degrees of clouds and of fog.
-  const degree = (part = 0) => (part < 0.1 ? '' : part < 0.4 ? '1' : part < 0.7 ? '2' : '3');
-  const say = (name: string, value = '') => {
-    if (value) root.dataset[name] = value;
-    else delete root.dataset[name];
-  };
-  say('weather', id);
-  say('clouds', degree(spell.clouds));
-  say('fog', degree(spell.fog));
-  say('sight', spell.sight);
+  applyDataset(spell);
   try {
     sessionStorage.setItem(key, JSON.stringify([id, until, lay]));
   } catch {
@@ -54,19 +57,20 @@ function begin(id: WeatherName, lay: Snow, until = Date.now() + stays()): Spell 
 }
 function initial(): Spell {
   const now = Date.now();
+  const ask = wished();
   let lay = bare(now);
   try {
     const [id, until, saved] = JSON.parse(sessionStorage.getItem(key) ?? '[]') as unknown[];
     if (isWeather(id) && (typeof until === 'number' || until === null)) {
       // A preview URL holds its weather indefinitely (Infinity is stored as null).
       lay = restoreSnow(saved, weathers[id], until ?? now, now);
-      if (!isWeather(wished) && until && until > now && suits(id, moment()))
+      if (!isWeather(ask) && until && until > now && suits(id, moment()))
         return begin(id, lay, until);
     }
   } catch {
     // Without storage it begins with none.
   }
-  return isWeather(wished) ? begin(wished, lay, Infinity) : begin(drawWeather(moment()), lay);
+  return isWeather(ask) ? begin(ask, lay, Infinity) : begin(drawWeather(moment()), lay);
 }
 
 let spell = initial();
@@ -104,9 +108,23 @@ function look() {
     );
 }
 
-function follow(follower: () => void) {
+/** Re-applies the active weather to the root after a page swap, honouring `?weather=`. */
+export function syncWeather() {
+  const ask = wished();
+  if (isWeather(ask)) {
+    if (spell.id !== ask || spell.until !== Infinity)
+      spell = begin(ask, restoreSnow(spell.lay, spell, spell.until, Date.now()), Infinity);
+    else applyDataset(spell);
+  } else {
+    if (spell.until === Infinity) spell = initial();
+    else applyDataset(spell);
+  }
+}
+
+export function followWeather(follower: () => void) {
   followers.add(follower);
   if (followers.size === 1) {
+    syncWeather();
     look();
     document.addEventListener('visibilitychange', look);
     themes.observe(root, { attributeFilter: ['data-theme'] });
@@ -121,4 +139,3 @@ function follow(follower: () => void) {
 }
 
 export const weatherNow = () => spell;
-export const useWeather = () => useSyncExternalStore(follow, weatherNow);

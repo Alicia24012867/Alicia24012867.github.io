@@ -1,0 +1,91 @@
+---
+import Icon from '../../../src/components/Icon';
+import { sky } from '../../../src/config/sky';
+import '../../../src/sky/sky.css';
+import '../../../src/sky/weather.css';
+import '../../../src/styles/not-found.css';
+import Fog from '../components/Fog.astro';
+import Painting from '../components/Painting.astro';
+import SkyLight from '../components/SkyLight.astro';
+import SkyPaint from '../components/SkyPaint.astro';
+import SunAndMoon from '../components/SunAndMoon.astro';
+import Home from '../Home.astro';
+---
+<Home
+  section="not-found"
+  title="404 · Page not found · Alicia"
+  description="This page could not be found. Return to Alicia’s homepage, Blog, or Wiki."
+  noindex
+  share={false}
+>
+  <link
+    slot="head"
+    rel="preload"
+    as="image"
+    type="image/avif"
+    href="/images/summer-sky.avif"
+    fetchpriority="high"
+  />
+  <section class="not-found painted-sky open-sky" aria-labelledby="not-found-title">
+    {sky.light && <SkyLight />}
+    <Fog />
+    <Painting alt="" />
+    <div class="not-found-wash"></div>
+    <SunAndMoon />
+    <canvas class="petal-sky" data-petal-sky="0" aria-hidden="true"></canvas>
+    <div class="not-found-inner page-width">
+      <div class="not-found-copy">
+        <h1 id="not-found-title">
+          <span class="not-found-code">404</span>
+          Page not found.
+        </h1>
+        <p>This page may have moved, or does not exist yet.</p>
+        <a class="more-link" href="/">Home <Icon name="arrow" /></a>
+      </div>
+    </div>
+  </section>
+  <SkyPaint />
+
+  <script>
+    import blogTitles from 'virtual:articles/titles';
+    import noteTitles from 'virtual:notes/titles';
+    import { textLanguage } from '../../../src/content/language.mjs';
+    import { suggestionsFor } from '../../../src/content/suggest';
+    import { eachPage } from '../../../src/layouts/eachPage';
+    import { mountPaintedSky } from '../paintedSky';
+
+    eachPage('.not-found', mountPaintedSky);
+
+    eachPage('.not-found .more-link', (more) => {
+      const suggestions = suggestionsFor(window.location.pathname, {
+        blog: blogTitles,
+        notes: noteTitles,
+      });
+      if (!suggestions.length) return;
+
+      const nav = document.createElement('nav');
+      nav.className = 'not-found-suggestions';
+      nav.setAttribute('aria-labelledby', 'not-found-suggestions');
+      const heading = document.createElement('p');
+      heading.id = 'not-found-suggestions';
+      heading.textContent = 'Perhaps you meant';
+      const list = document.createElement('ul');
+      for (const { collection, title, path } of suggestions) {
+        const li = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = path;
+        const span = document.createElement('span');
+        const lang = textLanguage(title);
+        if (lang) span.lang = lang;
+        span.textContent = title;
+        const small = document.createElement('small');
+        small.textContent = collection === 'blog' ? 'Blog' : 'Wiki';
+        link.append(span, small);
+        li.append(link);
+        list.append(li);
+      }
+      nav.append(heading, list);
+      more.before(nav);
+    });
+  </script>
+</Home>

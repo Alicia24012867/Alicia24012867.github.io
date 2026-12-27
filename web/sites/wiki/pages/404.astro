@@ -12,24 +12,9 @@ import Wiki from '../Wiki.astro';
   </div>
 <script>
   import notes from 'virtual:notes/titles';
-  import { textLanguage } from '../../../src/content/language.mjs';
-  import { suggestionsFor } from '../../../src/content/suggest';
+  import { sayWhatWasMeant } from '../../../src/content/meant';
+  import { eachPage } from '../../../src/layouts/eachPage';
 
-  document.addEventListener('astro:page-load', () => {
-    const line = document.querySelector('.missing-article p');
-    if (!line) return;
-    const meant = suggestionsFor(location.pathname, { notes });
-    if (!meant.length) return;
-    line.textContent = 'Perhaps you meant ';
-    meant.forEach(({ path, title }, index) => {
-      const link = document.createElement('a');
-      link.href = path;
-      link.lang = textLanguage(title);
-      link.textContent = title;
-      if (index) line.append(' or ');
-      line.append(link);
-    });
-    line.append('?');
-  });
+  eachPage('.missing-article p', (line) => sayWhatWasMeant(line, { notes }));
 </script>
 </Wiki>

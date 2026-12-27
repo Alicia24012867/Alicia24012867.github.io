@@ -16,7 +16,6 @@ import { build, createServer, preview } from 'vite';
 import { buildArticleCatalog } from '../scripts/content/catalog.mjs';
 import { feedHtml, renderFeeds } from '../scripts/content/feeds.mjs';
 import { articlesPlugin } from '../scripts/content/plugin.mjs';
-import { notFoundPlugin } from '../scripts/not-found.mjs';
 import { blogFeed, feedFormats } from '../src/config/feeds.mjs';
 import { sharePath } from '../src/config/sharing.mjs';
 
@@ -148,7 +147,7 @@ for (const mode of ['development', 'preview']) {
       configFile: false,
       appType: 'mpa',
       logLevel: 'silent',
-      plugins: [notFoundPlugin(), articlesPlugin({ feed: config })],
+      plugins: [articlesPlugin({ feed: config })],
     };
     let server;
     if (mode === 'development') {
@@ -353,7 +352,7 @@ test('built feeds name the files the build wrote, including ones Vite inlines in
     appType: 'mpa',
     logLevel: 'silent',
     cacheDir: path.join(root, 'cache'),
-    plugins: [notFoundPlugin(), articlesPlugin({ feed: config })],
+    plugins: [articlesPlugin({ feed: config })],
     build: { rolldownOptions: { input: pages.map((file) => path.join(root, file)) } },
   });
   const atom = readFileSync(path.join(root, 'dist/atom.xml'), 'utf8');

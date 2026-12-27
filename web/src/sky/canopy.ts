@@ -2,7 +2,7 @@ import { chipFor } from './chip';
 import { skyTime } from './clock';
 import { lightAt } from './hours';
 import { box, hold, lean, middle } from './umbrella';
-import umbrella from './umbrella.webp';
+import umbrella from './umbrella.webp?url';
 import { snowNow, weatherNow } from './weather';
 
 /**

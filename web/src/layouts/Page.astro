@@ -1,18 +1,25 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import { jsonLd, type articleHead } from '../../scripts/content/share.mjs';
+import { openingMarkup, smaller } from '../../scripts/opening.mjs';
 import { blogFeed, feedFormats } from '../config/feeds.mjs';
 import { homeUrl, site } from '../config/sites.mjs';
-import '../styles/global.css';
+import globals from '../styles/global.css?url';
+import openingRaw from '../styles/opening.css?raw';
 import slices from '../styles/slices.css?url';
 
 interface Props {
   name: string;
   title: string;
   description: string;
+  ogDescription?: string;
   canonical?: string;
   image?: string;
   cardAlt?: string;
+  themeColor?: string;
+  themed?: boolean;
+  share?: boolean;
+  opening?: boolean;
   article?: ReturnType<typeof articleHead>;
   noindex?: boolean;
   feeds?: boolean;
@@ -20,11 +27,23 @@ interface Props {
   petals?: boolean;
 }
 
-const { name, article, noindex, feeds, petals } = Astro.props;
+const {
+  name,
+  article,
+  noindex,
+  feeds,
+  petals,
+  themeColor = '#f5faff',
+  themed = true,
+  share = true,
+  opening = false,
+} = Astro.props;
 const { title, description, canonical, image, cardAlt } = article ?? Astro.props;
+const ogDescription = article ? description : (Astro.props.ogDescription ?? description);
 const picture = image ?? new URL(import.meta.env.VITE_SITE_CARD, Astro.site).href;
 const fonts = import.meta.env.PROD && site !== 'home' ? new URL(homeUrl).origin : '';
 const ld = article?.ld;
+const openingCss = opening ? smaller(openingRaw) : '';
 ---
 <!doctype html>
 <html lang="en">
@@ -32,40 +51,53 @@ const ld = article?.ld;
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {site === 'home' && <link rel="manifest" href="/manifest.webmanifest" />}
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     {fonts && <link rel="preconnect" href={fonts} crossorigin />}
     <link rel="preload" href={`${fonts}/fonts/noto-sans-sc/latin.woff2`} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={`${fonts}/fonts/playfair-display-italic/latin.woff2`} as="font" type="font/woff2" crossorigin />
-    <meta name="theme-color" content="#f5faff" />
+    <meta name="theme-color" content={themeColor} />
     <meta name="description" content={description} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:type" content={article ? 'article' : 'website'} />
-    <meta name="color-scheme" content="light dark" />
+    {share && (
+      <>
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={ogDescription} />
+        <meta property="og:type" content={article ? 'article' : 'website'} />
+      </>
+    )}
+    {themed && <meta name="color-scheme" content="light dark" />}
     <title>{title}</title>
-    <script is:inline>
-      try {
-        const theme =
-          document.cookie.match(/alicia-sky-theme=(\w+)/)?.[1] ??
-          localStorage.getItem('alicia-sky-theme');
-        document.documentElement.dataset.theme = theme === 'night' ? 'night' : 'day';
-      } catch {
-        document.documentElement.dataset.theme = 'day';
-      }
-    </script>
+    {themed && (
+      <script is:inline>
+        try {
+          const theme =
+            document.cookie.match(/alicia-sky-theme=(\w+)/)?.[1] ??
+            localStorage.getItem('alicia-sky-theme');
+          document.documentElement.dataset.theme = theme === 'night' ? 'night' : 'day';
+        } catch {
+          document.documentElement.dataset.theme = 'day';
+        }
+      </script>
+    )}
+    {/* First, so that the styles of a page or a part of it always win over those of all pages. */}
+    <link rel="stylesheet" href={globals} />
     <link rel="stylesheet" href={slices} media="print" onload="this.onload=null;this.media='all'" />
     {canonical && <link rel="canonical" href={canonical} />}
-    <meta property="og:url" content={canonical ?? Astro.site?.href} />
-    <meta property="og:image" content={picture} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={cardAlt ?? name} />
-    <meta property="og:site_name" content={name} />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={picture} />
-    <meta name="twitter:image:alt" content={cardAlt ?? name} />
+    {share && (
+      <>
+        <meta property="og:url" content={canonical ?? Astro.site?.href} />
+        <meta property="og:image" content={picture} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={cardAlt ?? name} />
+        <meta property="og:site_name" content={name} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={ogDescription} />
+        <meta name="twitter:image" content={picture} />
+        <meta name="twitter:image:alt" content={cardAlt ?? name} />
+      </>
+    )}
     {feeds && feedFormats.map(({ path, type, label }) => (
       <link rel="alternate" type={type} title={`${blogFeed.title} · ${label}`}
         href={site === 'blog' ? path : new URL(path, blogFeed.siteUrl).href} />
@@ -78,11 +110,13 @@ const ld = article?.ld;
     {article?.sectionLabel && <meta property="article:section" content={article.sectionLabel} />}
     {ld?.keywords?.map((tag: string) => <meta property="article:tag" content={tag} />)}
     {ld && <script type="application/ld+json" set:html={jsonLd(ld)} />}
+    {opening && <style data-opening set:html={openingCss} />}
     <slot name="head" />
     <ClientRouter fallback="swap" />
     <script src="./page.ts"></script>
   </head>
   <body>
+    {opening && <Fragment set:html={openingMarkup} />}
     <slot />
     {petals && (
       <div class="petals" aria-hidden="true" transition:persist="petals"><canvas width="0" height="0"></canvas></div>

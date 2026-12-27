@@ -20,7 +20,6 @@ import {
   sharePageHtml,
   sharePlugin,
 } from '../scripts/content/share.mjs';
-import { notFoundPlugin } from '../scripts/not-found.mjs';
 import { jpegSize } from '../scripts/share/jpeg.mjs';
 import {
   articleCard,
@@ -311,7 +310,7 @@ for (const mode of ['development', 'preview']) {
       appType: 'mpa',
       base: '/',
       logLevel: 'silent',
-      plugins: [notFoundPlugin(), blog, notes, sharePlugin([blog.api, notes.api], { siteUrl })],
+      plugins: [blog, notes, sharePlugin([blog.api, notes.api], { siteUrl })],
     };
     let server;
     if (mode === 'development') {

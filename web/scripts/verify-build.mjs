@@ -20,7 +20,7 @@ const fontsOrigin = new URL(process.env.VITE_HOME_URL || published.home).origin;
 const sizes = {};
 const giscusThemes = ['day', 'night', 'shared'].map((theme) => `giscus/${theme}.css`);
 const deferred =
-  /virtual:|ArticleReader|PostReader|AlbumPostReader|LockedNote|LockedPost|MemoryAlbum|scatter\.|ArticleBody|ArticleComments|ListenButton|ListenPlayer|ShareButton|TextButton|SearchResults|LockedArticle|PetalField|sky\/(?:wind|canopy|falling|sights|festive|fireworks|lanterns)\.|giscus|renderMermaid|katex|content\/figures\//i;
+  /virtual:|ArticleReader|PostReader|AlbumPostReader|LockedNote|LockedPost|MemoryAlbum|scatter\.|ArticleBody|ArticleComments|ListenButton|ListenPlayer|ShareButton|TextButton|SearchResults|LockedArticle|PetalField|sky\/(?:wind|canopy|falling|sights|festive|fireworks|lanterns)\.|giscus|renderMermaid|katex|content\/figures\/|guestbookNotes|postcardHost|PostcardSheet|Postcard\.|lines\/library/i;
 // Entry pages share most chunks: read and compress each file once for the whole report.
 const fileSizes = new Map();
 function fileSize(file) {
@@ -47,18 +47,19 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
   const entries = new Map(
     pages.map((page) => [page, fs.readFileSync(path.join(root, page), 'utf8')]),
   );
-  const astro = name !== 'home';
   const byFile = new Map(Object.entries(manifest).map(([key, chunk]) => ['/' + chunk.file, key]));
+  const islandPages = new Set(['observatory/index.html', 'sky/index.html']);
   for (const [page, html] of entries) {
     const visited = new Set();
     const files = new Set();
+    const hasIsland = name === 'home' && islandPages.has(page);
     function visit(key) {
       if (visited.has(key)) return;
       visited.add(key);
       assert.ok(!deferred.test(key), `${page} eagerly imports ${key}`);
       const chunk = manifest[key];
       assert.ok(chunk, `Missing build chunk: ${key}`);
-      if (astro) {
+      if (!hasIsland) {
         assert.doesNotMatch(key, /react|reader|search\.tsx|list\.tsx/i, page);
         const code = fs.readFileSync(path.join(root, chunk.file), 'utf8');
         assert.doesNotMatch(
@@ -74,25 +75,17 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
       }
       for (const dependency of chunk.imports ?? []) visit(dependency);
     }
-    if (astro) {
+    if (!hasIsland)
       assert.doesNotMatch(html, /<astro-island\b|<article class="article-body"/, page);
-      for (const [, url] of html.matchAll(/<(?:script|link)\b[^>]*?(?:src|href)="([^"]+\.js)"/g)) {
-        assert.ok(byFile.has(url), `${page} has an unknown script: ${url}`);
-        visit(byFile.get(url));
-      }
-      assert.ok(visited.size, `${page} has no scripts`);
-      for (const [, url] of html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)) {
-        const css = fs.readFileSync(path.join(root, url), 'utf8');
-        assert.doesNotMatch(
-          css,
-          /\.reading-layout\{|\.katex\{|@font-face\{font-family:KaTeX/,
-          page,
-        );
-        files.add(url.slice(1));
-      }
-    } else {
-      // The blog uses its listing entry for missing pages too.
-      visit(manifest[page] ? page : 'index.html');
+    for (const [, url] of html.matchAll(/<(?:script|link)\b[^>]*?(?:src|href)="([^"]+\.js)"/g)) {
+      assert.ok(byFile.has(url), `${page} has an unknown script: ${url}`);
+      visit(byFile.get(url));
+    }
+    assert.ok(visited.size, `${page} has no scripts`);
+    for (const [, url] of html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)) {
+      const css = fs.readFileSync(path.join(root, url), 'utf8');
+      assert.doesNotMatch(css, /\.reading-layout\{|\.katex\{|@font-face\{font-family:KaTeX/, page);
+      files.add(url.slice(1));
     }
     if (report) {
       const total = { js: 0, jsGzip: 0, css: 0, cssGzip: 0 };
@@ -120,13 +113,30 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
   // Reading offline: the worker, its note and the home screen manifest ship with every build.
   for (const file of ['sw.js', 'offline.html', ...files])
     assert.ok(fs.existsSync(path.join(root, file)), 'Missing file: ' + file);
+  const homeHeadings = {
+    'index.html': /<h1 id="hero-title">/,
+    'about/index.html': /<h1>About<span>\.<\/span><\/h1>/,
+    'guestbook/index.html': /<h1>Guestbook<span>\.<\/span><\/h1>/,
+    'observatory/index.html': /<h1>The Observatory<\/h1>/,
+    'sky/index.html': /<h1>Look up<span>\.<\/span><\/h1>/,
+    '404.html': /<span class="not-found-code">404<\/span>/,
+  };
   for (const [page, html] of entries) {
     if (files.includes('manifest.webmanifest'))
       assert.ok(
         html.includes('<link rel="manifest" href="/manifest.webmanifest"'),
         `${page} has no manifest`,
       );
-    if (astro) {
+    if (name === 'home') {
+      assert.ok(html.includes('<div class="opening"'), `${page} has no opening`);
+      // A visitor sees the opening while the styles are on their way: none may hold it up.
+      assert.doesNotMatch(
+        html.slice(0, html.indexOf('<div class="opening"')),
+        /<link rel="stylesheet"(?![^>]*media="print")/,
+        page,
+      );
+      assert.match(html, homeHeadings[page], page);
+    } else {
       assert.match(
         html,
         page === '404.html'
@@ -137,11 +147,7 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
             ? /<h1>Notebook/
             : /<h1>Writing/,
       );
-      continue;
     }
-    // A visitor sees the opening while the styles are on their way: none may hold it up.
-    assert.ok(html.includes('<div class="opening"'), `${page} has no opening`);
-    assert.doesNotMatch(html, /<link rel="stylesheet"(?![^>]*media="print")/, page);
   }
   const robots = fs.readFileSync(path.join(root, 'robots.txt'), 'utf8');
   assert.ok(robots.includes(`Sitemap: ${new URL('/sitemap.xml', siteUrl).href}`));
@@ -159,8 +165,12 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
   const pageFiles = htmlIn(root);
   for (const file of pageFiles) {
     const html = fs.readFileSync(file, 'utf8');
-    if (astro) {
-      assert.doesNotMatch(html, /data-opening|class="opening"|__ALICIA_ARTICLE_ASSET_/);
+    const rel = path.relative(root, file);
+    const redirect = name === 'home' && rel.startsWith('notes' + path.sep);
+    if (!redirect) {
+      assert.doesNotMatch(html, /__ALICIA_ARTICLE_ASSET_/);
+      if (name === 'home') assert.ok(html.includes('data-opening'), `${rel} has no opening`);
+      else assert.doesNotMatch(html, /data-opening|class="opening"/);
       assert.match(
         html,
         /<link rel="stylesheet" href="\/assets\/slices[^"]+\.css" media="print" onload="[^"]+media='all'"/,
@@ -169,20 +179,19 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
       assert.doesNotMatch(html, /<script[^>]* src="(?!\/assets\/)/);
     }
     for (const [, url] of html.matchAll(/\s(?:src|href|component-url|renderer-url)="([^"]+)"/g)) {
-      const name = path.relative(root, file);
       if (/^https?:/.test(url)) continue;
-      if (astro && url.startsWith('#')) {
-        if (name === '404.html') assert.ok(html.includes(`id="${url.slice(1)}"`));
+      if (url.startsWith('#')) {
+        if (rel === '404.html') assert.ok(html.includes(`id="${url.slice(1)}"`));
         continue;
       }
-      if (astro && /^(?:mailto|tel|data):/.test(url)) continue;
+      if (/^(?:mailto|tel|data):/.test(url)) continue;
       assert.ok(
-        name !== '404.html' || /^\/(?!\/)/.test(url),
+        rel !== '404.html' || /^\/(?!\/)/.test(url),
         `404 URL is not root-relative: ${url}`,
       );
-      const { pathname } = new URL(decodeHTML(url), new URL(name, siteUrl));
+      const { pathname } = new URL(decodeHTML(url), new URL(rel, siteUrl));
       const target = path.join(root, decodeURIComponent(pathname));
-      assert.ok(fs.existsSync(target), `${name} names ${url}, which is missing`);
+      assert.ok(fs.existsSync(target), `${rel} names ${url}, which is missing`);
     }
   }
   // Side sites reuse the homepage's fonts rather than shipping duplicate copies.
@@ -242,8 +251,8 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
       .map(([key, chunk]) => ['/' + chunk.file, key.replace('../', '')]),
   );
   const bodies = new Map();
-  if (astro) {
-    assert.equal(documentScripts.size, 0, `${name} ships document bodies in scripts`);
+  assert.equal(documentScripts.size, 0, `${name} ships document bodies in scripts`);
+  if (moduleId) {
     const collection = name === 'wiki' ? 'notes' : 'blog';
     const { articles } = buildArticleCatalog(path.join(contentRoot, collection), undefined, {
       collection,
@@ -280,23 +289,15 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
     assert.equal(ld['@type'], name === 'wiki' ? 'TechArticle' : 'BlogPosting', pathname);
     assert.equal(ld.url, canonical, pathname);
     assert.match(html, /<script type="module"/, pathname + ' does not boot the site');
-    const own = `${moduleId}/entry/${encodeURIComponent(slugOf(pathname))}`;
-    const early = [...html.matchAll(/<link rel="modulepreload" crossorigin href="([^"]+)">/g)]
-      .map((match) => documentScripts.get(decodeHTML(match[1])))
-      .filter(Boolean);
-    if (astro) {
-      const body = html.match(/<article class="article-body"[^>]*>([\s\S]*?)<\/article>/)?.[1];
-      assert.ok(body, pathname + ' has no static text');
-      const text = plainText(body.replace(/<svg\b[\s\S]*?<\/svg>/g, ''));
-      assert.equal(text, bodies.get(slugOf(pathname)), pathname + ' differs from its source');
-      assert.ok(
-        entries.get('index.html').includes(`href="${pathname}"`),
-        'Missing document link: ' + pathname,
-      );
-      bodies.delete(slugOf(pathname));
-    } else {
-      assert.deepEqual(early, [own], pathname + ' must fetch its own document early, and no other');
-    }
+    const body = html.match(/<article class="article-body"[^>]*>([\s\S]*?)<\/article>/)?.[1];
+    assert.ok(body, pathname + ' has no static text');
+    const text = plainText(body.replace(/<svg\b[\s\S]*?<\/svg>/g, ''));
+    assert.equal(text, bodies.get(slugOf(pathname)), pathname + ' differs from its source');
+    assert.ok(
+      entries.get('index.html').includes(`href="${pathname}"`),
+      'Missing document link: ' + pathname,
+    );
+    bodies.delete(slugOf(pathname));
     assertCard(html.match(/<meta property="og:image" content="([^"]+)"\s*\/?>/)?.[1], pathname);
   }
   assert.equal(bodies.size, 0, `Missing public documents in ${name}`);
@@ -316,17 +317,9 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
   for (const file of pageFiles) {
     const html = fs.readFileSync(file, 'utf8');
     if (!html.includes('<meta name="locked-article"')) continue;
-    if (astro) {
-      assert.ok(
-        !html.includes('<article class="article-body"'),
-        'A locked document has public text',
-      );
-      const island = name === 'wiki' ? 'LockedNote' : 'LockedPost';
-      assert.ok(
-        html.includes(`component-url="/assets/${island}.`),
-        'A locked document cannot open',
-      );
-    }
+    assert.ok(!html.includes('<article class="article-body"'), 'A locked document has public text');
+    const island = name === 'wiki' ? 'LockedNote' : 'LockedPost';
+    assert.ok(html.includes(`component-url="/assets/${island}.`), 'A locked document cannot open');
     locked.push(slugOf(new URL(html.match(/rel="canonical" href="([^"]+)"/)[1]).pathname));
     assert.ok(
       /<meta name="robots" content="noindex"\s*\/?>/.test(html),
@@ -349,13 +342,9 @@ function verifySite({ name, root, pages, moduleId, files = [], feeds }) {
     );
     assertCard(card, 'A locked document');
   }
-  for (const [key, chunk] of Object.entries(manifest)) {
+  for (const [key] of Object.entries(manifest)) {
     if (!/virtual:.*\/entry\//.test(key)) continue;
-    assert.ok(!astro, `${name} has a document script`);
-    assert.ok(moduleId && key.includes(moduleId), `${name} ships ${key}`);
-    assert.ok(chunk.isDynamicEntry, `${key} is not lazy`);
-    for (const dependency of chunk.imports ?? [])
-      assert.ok(!/virtual:.*\/entry\//.test(dependency), `${key} loads another document`);
+    assert.fail(`${name} has a document script: ${key}`);
   }
   // Mermaid diagrams render to static SVGs at build time; no diagram or KaTeX JS ships to clients.
   const assets = fs.readdirSync(path.join(root, 'assets'));

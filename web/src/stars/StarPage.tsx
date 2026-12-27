@@ -9,7 +9,8 @@ import {
 } from 'react';
 import Icon from '../components/Icon';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { hourAt, lookFrom, passDay, runTo, showHour, useNow, useSkyMinute } from '../sky/clock';
+import { hourAt, lookFrom, passDay, runTo, showHour } from '../sky/clock';
+import { useNow, useSkyMinute } from '../sky/useSky';
 import ClockTime, { twelve } from '../sky/ClockTime';
 import { clockIn, clockText, hoursOf } from '../sky/hours';
 import Moon from '../sky/Moon';

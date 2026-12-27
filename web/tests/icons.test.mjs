@@ -2,16 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const entries = [
-  'index.html',
-  'src/layouts/Page.astro',
-  'sites/blog/pages/admin/[...index].astro',
-  'about/index.html',
-  'guestbook/index.html',
-  'observatory/index.html',
-  'sky/index.html',
-  '404.html',
-];
+const entries = ['src/layouts/Page.astro', 'sites/blog/pages/admin/[...index].astro'];
 const read = (file, encoding) => readFileSync(new URL('../' + file, import.meta.url), encoding);
 
 test('every page names the site icon and the home screen icon', () => {
@@ -35,11 +26,10 @@ test('the home screen icon is an opaque 180 px square PNG', () => {
 
 test('every page of the homepage’s site names its manifest, whose icons are there', () => {
   // It can be put on a home screen as an app. The blog and the wiki are not apps of their own.
-  for (const entry of entries.filter((entry) => !entry.endsWith('.astro')))
-    assert.match(
-      read(entry, 'utf8'),
-      /<link rel="manifest" href="%BASE_URL%manifest\.webmanifest" \/>/,
-    );
+  assert.match(
+    read('src/layouts/Page.astro', 'utf8'),
+    /site === 'home' && <link rel="manifest" href="\/manifest\.webmanifest" \/>/,
+  );
   const manifest = JSON.parse(read('public/manifest.webmanifest', 'utf8'));
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.scope, '/');

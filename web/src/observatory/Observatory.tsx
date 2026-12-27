@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import posts from 'virtual:articles';
 import notes from 'virtual:notes';
 import Icon from '../components/Icon';
@@ -8,7 +9,7 @@ import { albumSlug, albumUrl } from '../config/album';
 import { textLanguage } from '../content/language.mjs';
 import { takeFocus } from '../focus';
 import Moon from '../sky/Moon';
-import { useNow } from '../sky/clock';
+import { useNow } from '../sky/useSky';
 import { moonName, moonPhase } from '../sky/hours';
 import Constellation from './Constellation';
 import { makeStars, randomStar, topics, type Star, type Topic } from './catalog';
@@ -189,20 +190,16 @@ function SkyCard({
   );
 }
 
-function ObservatoryHeader() {
+function SkyTonight() {
   const moon = moonName(moonPhase(useNow()));
-  return (
-    <header className="observatory-header">
-      <a href="/" className="brand" aria-label="Back to Alicia’s homepage">
-        Alicia<span className="brand-dot">.</span>
-      </a>
-      <div className="sky-tonight">
-        <a href="/sky/" aria-label={`${moon} tonight. Look up at the real sky`}>
-          <Moon />
-          <span>{moon}</span>
-        </a>
-      </div>
-    </header>
+  const host = document.querySelector('.sky-tonight');
+  if (!host) return null;
+  return createPortal(
+    <a href="/sky/" aria-label={`${moon} tonight. Look up at the real sky`}>
+      <Moon />
+      <span>{moon}</span>
+    </a>,
+    host,
   );
 }
 
@@ -223,12 +220,8 @@ export default function Observatory() {
   }
   const surprise = () => select(randomStar(stars, previous));
   return (
-    <main className="observatory" data-theme="night">
-      <ObservatoryHeader />
-      <div className="sky-welcome">
-        <h1>The Observatory</h1>
-        <p>Choose a star to read, or trace a constellation.</p>
-      </div>
+    <>
+      <SkyTonight />
       <div className="star-map">
         {groups.map(({ topic, entries }) => (
           <Constellation
@@ -252,6 +245,6 @@ export default function Observatory() {
         )}
       </div>
       {item && <SkyCard item={item} select={select} close={() => select()} surprise={surprise} />}
-    </main>
+    </>
   );
 }

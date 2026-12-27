@@ -1,7 +1,7 @@
 import { useId } from 'react';
-import { useNow } from './clock';
+import { useNow } from './useSky';
 import { litMoon, moonPhase } from './hours';
-import surface from './moon.svg';
+import surface from './moon.svg?url';
 
 /** The lit edge follows the phase, while the same landscape always faces us. */
 export default function Moon() {

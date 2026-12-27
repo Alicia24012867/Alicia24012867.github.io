@@ -4,15 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { markOf } from '../src/lines/draw.ts';
 import { kai } from '../src/lines/kai.ts';
 
-const entries = [
-  'index.html',
-  'src/layouts/Page.astro',
-  'about/index.html',
-  'guestbook/index.html',
-  'observatory/index.html',
-  'sky/index.html',
-  '404.html',
-];
+const entries = ['src/layouts/Page.astro'];
 const read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const fontsCss = read('src/styles/fonts.css') + read('src/styles/slices.css');
 const faces = [...fontsCss.matchAll(/@font-face\s*\{([^}]*)\}/g)].map(([, body]) => ({
@@ -88,7 +80,7 @@ test('the faces match the fonts the styles ask for', () => {
 
 test('the display face is asked for in italics, its only style', () => {
   // Safari sets a text in the next font of the list otherwise.
-  const sources = ['src', 'sites/blog', 'sites/wiki'].flatMap((folder) =>
+  const sources = ['src', 'sites/home', 'sites/blog', 'sites/wiki'].flatMap((folder) =>
     readdirSync(new URL('../' + folder, import.meta.url), { recursive: true })
       .filter((file) => file.endsWith('.css'))
       .map((file) => `${folder}/${file}`),

@@ -16,5 +16,5 @@
     "noUnusedParameters": true,
     "types": ["vite/client", "node", "astro/client"]
   },
-  "include": ["src", "sites", "vite.config.ts"]
+  "include": ["src", "sites"]
 }

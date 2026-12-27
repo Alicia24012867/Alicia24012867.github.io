@@ -1,0 +1,38 @@
+---
+import { skyCard } from '../../../../scripts/share/spec.mjs';
+import Shore from '../../components/Shore.astro';
+import Home from '../../Home.astro';
+import StarPage from '../../../../src/stars/StarPage';
+import '../../../../src/stars/stars.css';
+---
+<Home
+  section="sky"
+  title="The Sky · Alicia"
+  description="The real sky above you right now, by day and night, with the names and stories of its stars."
+  canonical={new URL('/sky/', Astro.site).href}
+  image={new URL(skyCard.url, Astro.site).href}
+  cardAlt={skyCard.alt}
+>
+  <StarPage client:only="react">
+    <section slot="fallback" class="star-sky" aria-label="The sky">
+      <div class="star-dome">
+        <div class="star-words" data-quiet="">
+          <h1>Look up<span>.</span></h1>
+          <p>
+            Drag to look round, tap a star for its story, or visit{' '}
+            <a href="/observatory/">the observatory</a>.
+          </p>
+        </div>
+      </div>
+    </section>
+  </StarPage>
+  <Shore />
+
+  <script>
+    import { eachPage } from '../../../../src/layouts/eachPage';
+    import { watchHours } from '../../../../src/sky/clock';
+    import { mountShore } from '../../shore';
+
+    eachPage('.star-site .shore', (shore) => [watchHours(shore), mountShore(shore)]);
+  </script>
+</Home>

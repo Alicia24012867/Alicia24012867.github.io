@@ -1,5 +1,6 @@
 import { sortFromSearch } from '../../src/content/sort';
 import { articlePath, listingUrl, queryFromSearch } from '../../src/content/urls';
+import { eachPage } from '../../src/layouts/eachPage';
 
 const shortcut = /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? '⌘K' : 'Ctrl+K';
 
@@ -74,7 +75,7 @@ document.addEventListener('keydown', (event) => {
   openSearch(command);
 });
 
-document.addEventListener('astro:page-load', () => {
+eachPage('body', () => {
   const button = document.querySelector<HTMLButtonElement>('.search-button');
   if (button) {
     button.title = `Search posts and notes (${shortcut})`;

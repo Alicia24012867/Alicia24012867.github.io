@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import Icon from '../../../src/components/Icon';
 import '../../../src/components/layout/site-header.css';
-import ThemeToggle from '../../../src/components/ThemeToggle';
+import { recolourClockStrip } from '../../../src/clockStrip';
+import { afterPassage, spreadFrom } from '../../../src/passage';
+import { followTheme, showTheme } from '../../../src/theme';
 import { signInUrl } from '../../../src/api/client';
 import { signOut, useMe } from '../../../src/api/me';
 import CommentsPanel from './CommentsPanel';
@@ -19,6 +22,33 @@ type Tab = (typeof tabs)[number]['id'];
 
 const tabFromHash = (): Tab =>
   tabs.find((tab) => `#${tab.id}` === window.location.hash)?.id ?? 'moments';
+
+function AdminThemeToggle() {
+  const [theme, setTheme] = useState<'day' | 'night'>(() =>
+    document.documentElement.dataset.theme === 'night' ? 'night' : 'day',
+  );
+  const [turned, setTurned] = useState(false);
+  useEffect(() => followTheme(setTheme), []);
+  useLayoutEffect(() => showTheme(theme), [theme]);
+  const label = theme === 'day' ? 'Switch to dark theme' : 'Switch to light theme';
+  return (
+    <button
+      className={`icon-button theme-toggle${turned ? ' is-turned' : ''}`}
+      onClick={(event) => {
+        void spreadFrom(event.currentTarget, () =>
+          flushSync(() => {
+            setTheme((shown) => (shown === 'day' ? 'night' : 'day'));
+            setTurned(true);
+          }),
+        ).then(() => afterPassage(recolourClockStrip));
+      }}
+      aria-label={label}
+      title={label}
+    >
+      <Icon key={theme} name={theme === 'day' ? 'sun' : 'moon'} />
+    </button>
+  );
+}
 
 /**
  * The blog's own admin page: post a Moment from the phone, read comments before they show,
@@ -52,7 +82,7 @@ export default function AdminApp() {
             </button>
           </span>
         )}
-        <ThemeToggle />
+        <AdminThemeToggle />
       </header>
       {loading ? (
         <p className="admin-note" role="status">

@@ -1,0 +1,79 @@
+---
+import '../../../../src/components/layout/page-head.css';
+import Friends from '../../../../src/guestbook/Friends';
+import '../../../../src/guestbook/guestbook.css';
+import Home from '../../Home.astro';
+---
+<Home
+  section="guestbook"
+  title="Guestbook · Alicia"
+  description="Leave a note in Alicia’s guestbook, send a postcard, or visit a few friends."
+  ogDescription="Leave a few words for whoever passes by next, or write a postcard."
+  canonical={new URL('/guestbook/', Astro.site).href}
+>
+  <header class="page-head has-facts page-width">
+    <div>
+      <h1>Guestbook<span>.</span></h1>
+      <p>
+        Leave a few words for whoever passes by next, or{' '}
+        <a href="#postcard" id="postcard" aria-haspopup="dialog">write a postcard</a>.
+      </p>
+    </div>
+  </header>
+
+  <section class="guestbook has-name page-width" aria-labelledby="notes-title">
+    <h2 id="notes-title" class="part-name">Notes</h2>
+    <div class="conversation" data-waits="" data-static="">
+      <div class="conversation-waits" role="status">
+        <p>Opening the guestbook…</p>
+      </div>
+    </div>
+  </section>
+
+  <Friends />
+
+  <script>
+    import { eachPage } from '../../../../src/layouts/eachPage';
+    import { lazily } from '../../lazily';
+
+    // The notes are fetched as they come near.
+    eachPage('.guestbook', (notes) => {
+      const load = lazily(
+        () => import('../../guestbookNotes'),
+        ({ mountGuestbookNotes }) => mountGuestbookNotes(notes),
+      );
+      const watch = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          watch.disconnect();
+          load.begin();
+        },
+        { rootMargin: '1200px 0px' },
+      );
+      watch.observe(notes);
+      return [() => watch.disconnect(), load.end];
+    });
+
+    // The postcard is fetched when it is first opened, as /guestbook/#postcard does.
+    eachPage('#postcard', (link) => {
+      const card = lazily(
+        () => import('../../postcardHost'),
+        ({ mountPostcardSheet }) => mountPostcardSheet(),
+      );
+      const open = () => {
+        if (location.hash === '#postcard') card.begin();
+      };
+      // The router follows a link within a page without telling of the new hash. This does.
+      const follow = (event: MouseEvent) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (location.hash === '#postcard') open();
+        else location.hash = '#postcard';
+      };
+      open();
+      window.addEventListener('hashchange', open);
+      link.addEventListener('click', follow);
+      return [() => window.removeEventListener('hashchange', open), card.end];
+    });
+  </script>
+</Home>

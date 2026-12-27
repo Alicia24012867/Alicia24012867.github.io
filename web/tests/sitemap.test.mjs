@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { build, createServer, preview } from 'vite';
 import { articlesPlugin } from '../scripts/content/plugin.mjs';
-import { notFoundPlugin } from '../scripts/not-found.mjs';
 import { renderSitemap, renderRobots, sitemapPlugin } from '../scripts/content/sitemap.mjs';
 import { sharePath } from '../src/config/sharing.mjs';
 import { xml } from '../scripts/content/xml.mjs';
@@ -71,7 +70,7 @@ for (const mode of ['development', 'preview']) {
       configFile: false,
       appType: 'mpa',
       logLevel: 'silent',
-      plugins: [notFoundPlugin(), blog, notes, sitemapPlugin([blog.api, notes.api], siteUrl)],
+      plugins: [blog, notes, sitemapPlugin([blog.api, notes.api], siteUrl)],
     };
     let server;
     if (mode === 'development') {

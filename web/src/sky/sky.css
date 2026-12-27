@@ -145,7 +145,7 @@
   font-variant-numeric: lining-nums;
   white-space: nowrap;
 }
-.clock-time.is-twelve {
+:where(.clock-time).is-twelve {
   min-width: 3.44em;
 }
 .clock-time > span:last-child > span {

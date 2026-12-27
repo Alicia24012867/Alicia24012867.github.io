@@ -1,13 +1,13 @@
 import { breeze } from '../components/petals/flight';
 import { pointer, rest, wake, type Layer } from './air';
-import behind from './behind.webp';
+import behind from './behind.webp?url';
 import type { canopyIn } from './canopy';
 import { chipFor } from './chip';
-import figure from './figure.webp';
+import figure from './figure.webp?url';
 import { asPainted, high, wide } from './framed';
 import { hold } from './umbrella';
 import { weatherNow } from './weather';
-import windMap from './wind.webp';
+import windMap from './wind.webp?url';
 
 /**
  * The wind in the picture of the sky. The sky behind her stands still but for its clouds, on one

@@ -70,22 +70,9 @@
     opacity: 0.7;
   }
 }
-/* Without scripts no page will come: its words for that stand under the name. */
-noscript {
-  position: fixed;
-  inset: 60% 12vw auto;
-  z-index: 101;
-  color: #dceafa;
-  font:
-    16px/1.8 Georgia,
-    serif;
-  text-align: center;
-}
-noscript a {
-  color: inherit;
-}
+/* Without scripts the words of the page are already there, so the opening steps out of the way. */
 @media (scripting: none) {
-  .opening p {
+  .opening {
     display: none;
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useSkyMinute } from './clock';
+import { useSkyMinute } from './useSky';
 import { clockText } from './hours';
 
 /** Whether the visitor's system tells the time in two halves of twelve hours. */

@@ -1,6 +1,6 @@
 ---
 import { featuresOn } from '../../../../src/config/feature-flags.mjs';
-import '../../../../src/styles/global.css';
+import globals from '../../../../src/styles/global.css?url';
 import '../../admin/admin.css';
 import AdminApp from '../../admin/AdminApp';
 
@@ -19,6 +19,7 @@ export function getStaticPaths() {
     <meta name="robots" content="noindex, nofollow" />
     <meta name="referrer" content="same-origin" />
     <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href={globals} />
     <title>Admin · Alicia</title>
     <script is:inline>
       try {

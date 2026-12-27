@@ -5,7 +5,7 @@ const domain = /(?:^|\.)nymphilia\.com$/.test(window.location.hostname)
   ? '; domain=nymphilia.com'
   : '';
 const chosen = () => document.cookie.match(new RegExp(`${themeKey}=(\\w+)`))?.[1];
-const savedTheme = () =>
+export const savedTheme = (): 'day' | 'night' =>
   (chosen() ?? localStorage.getItem(themeKey)) === 'night' ? 'night' : 'day';
 function saveTheme(theme: 'day' | 'night') {
   localStorage.setItem(themeKey, theme);

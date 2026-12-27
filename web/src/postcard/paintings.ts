@@ -1,8 +1,8 @@
-import summer from './summer.webp';
+import summer from './summer.webp?url';
 import type { PostcardPicture } from '../config/postcards';
-import bay from '../observatory/bay.webp';
-import deskDay from './desk-day.webp';
-import deskNight from './desk-night.webp';
+import bay from '../observatory/bay.webp?url';
+import deskDay from './desk-day.webp?url';
+import deskNight from './desk-night.webp?url';
 
 /** The painting on each card, and the point of it that has to be in the picture. */
 export const paintings: Record<PostcardPicture, { src: string; at: [number, number] }> = {

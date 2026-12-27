@@ -1,0 +1,37 @@
+---
+import { SITE_TITLE } from '../../../../scripts/content/share.mjs';
+import '../../../../src/components/layout/site-header.css';
+import Page from '../../../../src/layouts/Page.astro';
+import bay from '../../../../src/observatory/bay.webp?url';
+import Observatory from '../../../../src/observatory/Observatory';
+import '../../../../src/observatory/observatory.css';
+import '../../../../src/sky/sky.css';
+---
+<Page
+  name="Alicia"
+  title="The Observatory · Alicia"
+  description="Alicia’s writing and research topics, mapped as constellations above the bay."
+  canonical={new URL('/observatory/', Astro.site).href}
+  cardAlt={SITE_TITLE}
+  themeColor="#0c1842"
+  themed={false}
+  feeds
+  opening
+>
+  <link slot="head" rel="preload" as="image" href={bay} />
+  <main class="observatory" data-theme="night">
+    <header class="observatory-header">
+      <a href="/" class="brand" aria-label="Back to Alicia’s homepage">
+        Alicia<span class="brand-dot">.</span>
+      </a>
+      <div class="sky-tonight"></div>
+    </header>
+    <div class="sky-welcome">
+      <h1>The Observatory</h1>
+      <p>Choose a star to read, or trace a constellation.</p>
+    </div>
+    <Observatory client:only="react">
+      <div slot="fallback" class="star-map"></div>
+    </Observatory>
+  </main>
+</Page>

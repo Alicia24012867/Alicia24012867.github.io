@@ -1,0 +1,20 @@
+---
+import '../../../src/sky/painted.css';
+
+interface Props {
+  alt: string;
+}
+const { alt } = Astro.props;
+---
+<div class="painting">
+  <i class="painting-above"></i>
+  <picture>
+    <source srcset="/images/summer-sky.avif" type="image/avif" />
+    <img src="/images/summer-sky.webp" alt={alt} width="2000" height="1333" fetchpriority="high" />
+  </picture>
+  <i class="moonlight"></i>
+  <i class="moonlight is-on-the-sky"></i>
+</div>
+<div class="distant-snow" aria-hidden="true"><canvas width="0" height="0"></canvas></div>
+<div class="umbrella" aria-hidden="true" data-hour="night"></div>
+<div class="moving-figure" aria-hidden="true"></div>

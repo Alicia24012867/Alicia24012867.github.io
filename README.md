@@ -1,6 +1,6 @@
 # Alicia
 
-这个仓库构建三个网站，都用 React、TypeScript 和 Vite，文本使用 UTF-8：
+这个仓库构建三个网站，都用 Astro、TypeScript 和 Vite（复杂的交互部件用 React），文本使用 UTF-8：
 
 - [nymphilia.com](https://nymphilia.com/)，个人主页：主页 `/`、关于 `/about/`、留言簿 `/guestbook/`、星图 `/sky/`、天文台 `/observatory/`，以及独立的 404 页面。
 - [blog.nymphilia.com](https://blog.nymphilia.com/)，博客：`content/blog/` 里的文章，首页就是列表。搜索、评论和订阅都在这里。
@@ -15,7 +15,7 @@
 ```sh
 cd web
 npm ci
-npm run dev          # 本地开发主页，内容修改后自动刷新
+npm run dev          # 本地开发主页，在 5173 端口，内容修改后自动刷新
 npm run dev:blog     # 本地开发博客，在 5193 端口
 npm run dev:wiki     # 本地开发 wiki，在 5183 端口
 npm run format:check # 格式检查
@@ -37,14 +37,19 @@ VITE_HOME_URL=http://localhost:4173/ VITE_BLOG_URL=http://localhost:4193/ VITE_W
 ## 目录与职责
 
 ```text
-web/                 网站前端：Vite 项目，有自己的 package.json
+web/                 网站前端：三个 Astro 站点，共用一套样式、天空与内容管线，有自己的 package.json
+  sites/
+    home/            主页站的 Astro 配置、页面（/、/about/、/guestbook/、/observatory/、/sky/、404.html）、共享外壳（Home.astro）与浏览器端小脚本
+    blog/            博客的 Astro 配置、页面、文章列表、搜索框、相册、订阅和管理页（admin/）
+    wiki/            wiki 的 Astro 配置、目录页、阅读页与样式；正文的排版、搜索和链接规则与博客共用 src/
   src/
-    home/            首页：画里的问候、最新五篇，和海面上的一句话
-    about/           关于页：介绍、三个研究方向、近况与邮箱
-    guestbook/       留言簿与友情链接
+    layouts/         三个站共用的 Astro 页面外壳（Page.astro）与换页脚本（page.ts）
+    home/            首页样式、历史上今天的数据、流星轨道与特别日子的一句话
+    about/           关于页的教育、研究方向、头像与样式
+    guestbook/       友情链接与留言簿样式
     comments/        文章评论和留言簿共用的讨论区
     notes/           笔记的目录与全文索引：wiki、博客的搜索和天文台共用
-    components/      主页的布局（SiteLayout）、图标、主题、花瓣与手写签名
+    components/      共享的布局部件（Part、页头样式）、图标、花瓣与手写签名
     stars/           星图页：此刻真实的星空，默认在伦敦，访客愿意时换成自己头顶的
     observatory/     天文台页：按主题把文章和笔记排成四个星座的地图
     sky/             首页的画、吹过画里的风与首页结尾的海，访客本地的时间，以及随它变化的天光、日月、星星和季节，随机更换的天气和雨雪里的白伞，还有节日的夜空
@@ -55,22 +60,16 @@ web/                 网站前端：Vite 项目，有自己的 package.json
       reader/        正文增强、独立目录状态、回到顶部、继续阅读、朗读、分享、引文图片、代码复制、章节链接、图表渲染、图片查看器、脚注与链接预览
       figures/       正文交互图及其计算
       locked/        私密文章：登录前的提示、登录后的正文与附件
-    hooks/           URL 查询状态、页面元信息与评论组件懒加载
-    styles/          字体、主题、共享样式、水彩与动效、404 样式
+    hooks/           URL 查询状态与评论组件懒加载
+    styles/          字体、主题、共享样式、水彩与动效、开场签名与 404 样式
     lettering.ts     在画布上排中英文的换行与缩略，引文图片和明信片共用
-    layouts/         博客与 wiki 共用的 Astro 页面外壳（Page.astro）与换页脚本
-    pages.tsx        主页站内换页
+    opening.ts       主页站开场签名的收尾节奏
     passage.ts       切换主题与换页时的过渡
-    not-found.tsx    独立 404 入口
-  sites/
-    blog/            博客的 Astro 配置、页面、文章列表、搜索框、相册、订阅和管理页（admin/）
-    wiki/            wiki 的 Astro 配置、目录页、阅读页与样式；正文的排版、搜索和链接规则与博客共用 src/
-  vite.config.ts     主页的构建，输出到 dist/
   public/            原样发布的文件：图片、字体、图标、离线页和 Service Worker
   scripts/
     content/         内容发现、编译、清洗、校验和 Vite 插件；paths.mjs 指明 content/ 的位置，moved.mjs 给搬走的笔记留下转发页
     share/           分享图渲染脚本、摘要规则与生成命令
-    opening.mjs      构建时给每页写进打开时先看到的天空与签名，并让样式表不再挡住画面
+    opening.mjs      主页站开场签名的结构与压缩样式
     sky_behind.py    用主图里的云和海补出发梢后面的风景（换主图时才用）
     sky_figure.py    沿着主图里的墨线和散发描出她的轮廓，让天光避开她（换主图时才用）
     wind.py          描出首页主图里风吹得动的地方：头发、丝带和云（换主图时才用）
@@ -82,7 +81,7 @@ web/                 网站前端：Vite 项目，有自己的 package.json
     stars.py         从公开的星表整理出星图用的星星和星座连线（想增减星星时才用）
     kai.py           给语句库里的每句中文、星星的中文名各裁一个只含所需字的楷体（改过中文后运行）
     chrome.mjs       打开一个无界面的 Chrome，给内存基准和星图页的分享图用
-    site.mjs         博客和 wiki 的 Astro 构建共用的部分
+    site.mjs         三个站的 Astro 构建共用的部分
     site-files.mjs   博客和 wiki 复制静态资源与共享字体的部分
     verify-build.mjs 三个站的构建依赖边界检查与包体积报告
     benchmark-*.mjs  编译、搜索、排序、分享页与内存基准
