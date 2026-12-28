@@ -248,6 +248,10 @@
     display: none;
   }
 }
+/* The typeface of the text has no italics of its own, so its words in italics are slanted. */
+.article-body :is(em, i):not(:is(h2, h3, h4, h5, h6) *) {
+  font-synthesis-style: auto;
+}
 .article-body strong {
   color: var(--heading);
   font-weight: 600;
