@@ -190,11 +190,14 @@ function verifySite({ name, root, pages, files = [], feeds }) {
             `${name} has a page without ${type} discovery`,
           );
     }
-    const sheets = html.match(/<link\b[^>]*rel="stylesheet"[^>]*>/g) ?? [];
+    // Without scripts the font slices are a plain link; with them, no page may wait for the slices.
+    const plain =
+      /<noscript><link rel="stylesheet" href="\/assets\/slices[^"]+\.css" media="all"\s*\/?><\/noscript>/g;
+    const sheets = html.replace(plain, '').match(/<link\b[^>]*rel="stylesheet"[^>]*>/g) ?? [];
     for (const sheet of sheets)
       assert.match(
         sheet,
-        /href="\/assets\/slices[^"]+\.css" (?:media="print" onload="[^"]+media='all'"|media="all")/,
+        /href="\/assets\/slices[^"]+\.css" media="print" onload="[^"]+media='all'"/,
         rel,
       );
     if (!redirect) {
@@ -204,12 +207,8 @@ function verifySite({ name, root, pages, files = [], feeds }) {
       if (name === 'home') assert.ok(html.includes('data-opening'), `${rel} has no opening`);
       else assert.doesNotMatch(html, /data-opening|class="opening"/);
       if (!rel.startsWith('admin/')) {
-        assert.equal(sheets.length, 2, rel);
-        assert.match(
-          html,
-          /<noscript><link rel="stylesheet" href="\/assets\/slices[^"]+\.css" media="all"\s*\/?><\/noscript>/,
-          rel,
-        );
+        assert.equal(sheets.length, 1, rel);
+        assert.equal(html.match(plain)?.length, 1, rel);
       }
       assert.doesNotMatch(html, /<script[^>]* src="(?!\/assets\/)/);
     }

@@ -102,6 +102,14 @@ test('the faces match the fonts the styles ask for', () => {
   ]);
 });
 
+test('only words in italics within a text are slanted, and never the Chinese of a title', () => {
+  assert.match(read('src/styles/global.css'), /^  font-synthesis: none;$/m);
+  assert.match(
+    read('src/content/reader/reader.css'),
+    /\.article-body :is\(em, i\):not\(:is\(h2, h3, h4, h5, h6\) \*\) \{\s*font-synthesis-style: auto;/,
+  );
+});
+
 test('the display face is asked for in italics, its only style', () => {
   // Safari sets a text in the next font of the list otherwise.
   const sources = ['src', 'sites/home', 'sites/blog', 'sites/wiki'].flatMap((folder) =>
