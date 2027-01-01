@@ -4,7 +4,7 @@ import Icon from '../../src/components/Icon';
 import { feedFormats } from '../../src/config/feeds.mjs';
 import { homepageLinks, visibleLinks } from '../../src/config/links';
 import { profile } from '../../src/config/profile';
-import { blogUrl, wikiUrl } from '../../src/config/sites.mjs';
+import { blogUrl, docsUrl, wikiUrl } from '../../src/config/sites.mjs';
 import Page from '../../src/layouts/Page.astro';
 import '../../src/components/layout/site-header.css';
 
@@ -43,6 +43,7 @@ const painted: Partial<Record<SiteSection, string>> = {
 const pages = [
   { id: 'blog', label: 'Blog', href: blogUrl },
   { id: 'wiki', label: 'Wiki', href: wikiUrl },
+  { id: 'docs', label: 'Docs', href: docsUrl },
   { id: 'about', label: 'About', href: '/about/' },
 ] as const;
 const elsewhere = visibleLinks(homepageLinks);

@@ -4,7 +4,7 @@ import Page from '../../src/layouts/Page.astro';
 import Icon from '../../src/components/Icon';
 import { comments } from '../../src/config/comments';
 import { profile } from '../../src/config/profile';
-import { blogUrl, homeUrl } from '../../src/config/sites.mjs';
+import { blogUrl, docsUrl, homeUrl } from '../../src/config/sites.mjs';
 import '../../src/components/layout/site-header.css';
 import '../../src/components/layout/side-layout.css';
 import '../../src/styles/content.css';
@@ -68,6 +68,7 @@ const reading = article || missing;
       <nav class="footer-links" aria-label="Elsewhere">
         <a href={homeUrl}>nymphilia.com</a>
         <a href={blogUrl}>Blog</a>
+        <a href={docsUrl}>Docs</a>
         <a href={`https://github.com/${comments.repo}`} target="_blank" rel="noopener noreferrer">Source</a>
       </nav>
     </footer>

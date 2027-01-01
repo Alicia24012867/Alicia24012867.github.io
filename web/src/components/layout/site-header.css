@@ -118,15 +118,17 @@
   }
 }
 /* Closer together where there is little room. */
-@media (max-width: 350px) {
-  .brand {
-    font-size: 23px;
-  }
+@media (max-width: 374px) {
   .site-navigation {
     gap: 13px;
   }
   .site-navigation a {
     font-size: 16px;
+  }
+}
+@media (max-width: 350px) {
+  .brand {
+    font-size: 23px;
   }
   .header-actions {
     margin-left: 2px;

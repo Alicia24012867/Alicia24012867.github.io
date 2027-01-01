@@ -5,7 +5,7 @@ import Icon from '../../src/components/Icon';
 import { features } from '../../src/config/features';
 import { feedFormats } from '../../src/config/feeds.mjs';
 import { profile } from '../../src/config/profile';
-import { homeUrl, wikiUrl } from '../../src/config/sites.mjs';
+import { docsUrl, homeUrl, wikiUrl } from '../../src/config/sites.mjs';
 import '../../src/components/layout/site-header.css';
 import '../../src/components/layout/side-layout.css';
 import '../../src/styles/content.css';
@@ -86,6 +86,7 @@ const [feed] = feedFormats;
       <nav class="footer-links" aria-label="Elsewhere">
         <a href={homeUrl}>nymphilia.com</a>
         <a href={wikiUrl}>Wiki</a>
+        <a href={docsUrl}>Docs</a>
         <a href={feed.path} type={feed.type} aria-label={`Subscribe via ${feed.label}`}>
           {feed.label}
         </a>
