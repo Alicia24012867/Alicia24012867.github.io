@@ -173,6 +173,11 @@ export function buildDocumentCatalog(directory, watch = () => {}, publicRoot) {
     sources.set(slug, { file: absolute, mtime });
     articles.push(article);
   }
+  for (const { slug } of articles) {
+    const child = slug + '/read';
+    if (sources.has(child))
+      throw new Error(`${seen.get(child)}: 地址与 ${seen.get(slug)} 的阅读页重复，请改名`);
+  }
   articles.sort(
     (a, b) =>
       b.date.slice(0, 10).localeCompare(a.date.slice(0, 10)) ||

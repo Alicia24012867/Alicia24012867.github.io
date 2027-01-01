@@ -1,6 +1,6 @@
 # 文档与论文（docs.nymphilia.com）
 
-课程与知识总结、学术论文这类以 PDF 交付的文档，单独放在 [docs.nymphilia.com](https://docs.nymphilia.com/)，与主页、博客、wiki 在同一个仓库里构建、同时发布。整站都是静态 HTML，没有客户端框架；读者点开之前，浏览器不会下载 PDF。
+课程与知识总结、学术论文这类以 PDF 交付的文档，单独放在 [docs.nymphilia.com](https://docs.nymphilia.com/)，与主页、博客、wiki 在同一个仓库里构建、同时发布。整站都是静态 HTML，没有客户端框架。
 
 文中的 `npm run …` 命令在 `web/` 里运行，代码路径也从这里算起。文档站的页面在 `sites/docs/pages/`，构建配置在 `sites/docs/astro.config.mjs`。四个站的地址写在 `src/config/sites.mjs`。
 
@@ -11,17 +11,17 @@
 不需要在本机安装工具或运行命令：
 
 1. 打开仓库里的 `content/docs/summaries/`（课程与知识总结）或 `content/docs/papers/`（论文）。
-2. 点 **Add file → Upload files**，把 `.pdf` 拖进去；想写标题、简介、作者或引用信息时，把同名的 `.md` 一起拖进去。
+2. 点 **Add file → Upload files**，把 `.pdf` 拖进去；需要填写标题、简介、作者或引用信息时，把同名的 `.md` 一起拖进去。
 3. 提交到 `main`，GitHub Actions 会自动构建并上线。
 
 ### 在本机添加与预览
 
-1. 把 `.pdf` 放进 `content/docs/summaries/` 或 `content/docs/papers/`（需要说明时在旁边放同名的 `.md`）。
+1. 把 `.pdf` 放进上述目录（需要说明时在旁边放同名的 `.md`）。
 2. 运行 `npm run dev:docs`，打开 `http://localhost:5203/` 查看列表与文档页。
 3. 提交前运行 `npm run format:check` 与 `npm run check`，确认元信息与构建无误。
 4. 推送到 `main`，等待部署完成。
 
-不放 `.md` 也能直接发布：标题取文件名（`_` 换为空格），日期取该 PDF 的 Git 历史。但反过来，只有 `.md` 而没有同名 `.pdf` 会导致构建报错。
+不放 `.md` 也能直接发布；反过来，只有 `.md` 而没有同名 `.pdf` 会导致构建报错。
 
 ## 分区与路径
 
@@ -51,8 +51,8 @@
 | `description`      | 一句话简介；只用明确写出的内容，不会从正文自动截取                         |
 | `date` / `updated` | 发布与更新日期（`YYYY-MM-DD` 或带时区的 ISO 时间戳）；省略时读取该 PDF 的 Git 历史；`updated` 落在更晚的日子时，文档页左栏多写一行 `Updated …` |
 | `tags`             | 标签列表，写入页面的元信息与结构化数据                                     |
-| `lang`             | 语言代码（如 `zh-CN`、`en`）；省略时按标题与正文自动判断                   |
-| `draft`            | 布尔值，`true` 时排除发布（不要加引号；源文件仍在公开仓库里，见下文）      |
+| `lang`             | 语言代码（如 `zh-CN`、`en`）；省略时按正文判断，没有正文时按标题判断       |
+| `draft`            | 布尔值，`true` 时排除发布（不要加引号；见下文“公开范围”）                  |
 | `authors`          | 作者，字符串或字符串列表；论文在列表和标题下显示作者与出处，并写入 `citation_author` |
 | `venue`            | 发表出处或状态，例如 `Preprint, 2026`                                      |
 | `doi`              | `10.…/…`，也接受完整的 `https://doi.org/…`；页面上显示 `DOI` 链接，并写入 `citation_doi` |
@@ -111,11 +111,17 @@ the local truncation error with divided differences and keeps the step as long a
 the waveform allows.
 ```
 
+## 阅读与目录
+
+- **电脑端**：点击 **Read the PDF**（或 **Contents** 中的任一节）打开 `/<slug>/read/`，浏览器自带的 PDF 阅读器与文档目录并排显示；地址中带 `#page=12` 会直接定位到该页。PDF 只在读者点开时下载一次。
+- **手机与平板**：直接用系统自带的阅读器打开 PDF 文件。
+- **目录来源**：文档页与阅读页的 **Contents** 取自 PDF 自带的书签目录；用 LaTeX 排版时，加上 `\usepackage{hyperref}` 就足够生成书签。没有书签的 PDF 省略目录。
+
 ## 构建对 PDF 做了什么
 
-- **读取页数、大小与目录**：从 PDF 提取页数、文件大小和自带的书签目录（outline），生成文档页的 **Contents** 列表，每一条直接跳到 `<pdf>#page=N`。没有书签时省略目录。
-- **渲染首页预览图**：把第一页渲染成 700 和 1400 两种宽度的 AVIF 与 WebP，带内容哈希放进 `/assets/` 长期缓存。竖版页面取上部（1400×920）并柔和淡入纸面，横版页面（如幻灯片）显示整页。页面打开时只加载这张几十 KB 的小图，不碰 PDF 本体。
-- **优化下载与缓存**：构建环境装有 `qpdf` 时，先对 PDF 做线性化（Fast Web View），浏览器打开后先显示第一页而不必等整份下完；同时把发布文件的修改时间设为该 PDF 在 Git 中最后一次改动的时间，让 Caddy 的 ETag 跨发布保持不变，读者再次打开直接返回 304。
+- **读取页数、大小与书签**：从 PDF 提取页数、文件大小和书签目录。
+- **渲染首页预览图**：把第一页渲染成 700 和 1400 两种宽度的 AVIF 与 WebP，带内容哈希放进 `/assets/` 长期缓存。预览图会裁掉顶部大部分空白页边；竖版页面取上部（1400×920）并柔和淡入纸面，横版页面（如幻灯片）显示整页。白底页面在夜间主题下转为浅色墨迹。文档页打开时只加载这张几十 KB 的预览图。
+- **优化下载与缓存**：构建环境装有 `qpdf` 时，先对 PDF 做线性化（Fast Web View），打开后先显示第一页而不必等整份下完；发布文件的修改时间设为该 PDF 在 Git 中最后一次改动的时间，让 Caddy 的 ETag 跨发布保持不变，再次打开直接返回 304。
 - **元信息与学术索引**：生成静态 HTML、sitemap 与 JSON-LD（论文为 `ScholarlyArticle`，其余为 `LearningResource`），论文另输出 Google Scholar 所需的 `citation_*` 元标签。
 
 ## 公开范围与注意事项

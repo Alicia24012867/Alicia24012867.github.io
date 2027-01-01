@@ -1,0 +1,244 @@
+.pdf-view {
+  --widest: 1280px;
+  height: 100dvh;
+  overflow: clip;
+}
+.pdf-view > main {
+  min-height: 0;
+  padding-top: var(--header-height);
+}
+.pdf-layout {
+  height: 100%;
+  display: grid;
+  grid-template-columns: var(--names) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.pdf-side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 8px 40px 28px 0;
+  min-width: 0;
+}
+.pdf-side .article-title {
+  font-size: 19px;
+  line-height: 1.45;
+}
+.pdf-side a {
+  transition: color 0.2s;
+}
+.pdf-side a:hover,
+.pdf-ways,
+.pdf-sheet a {
+  color: var(--blue-strong);
+}
+/* The contents fade out into the space above and below, and their scrollbar stands beside them. */
+.pdf-side nav {
+  --fade: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding-block: var(--fade);
+  margin: calc(-1 * var(--fade)) -24px calc(-1 * var(--fade)) 0;
+  padding: var(--fade) 24px var(--fade) 0;
+  mask-image: linear-gradient(transparent, #000 var(--fade) calc(100% - var(--fade)), transparent);
+}
+.pdf-side ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.pdf-side .doc-outline-sub {
+  padding-left: 14px;
+}
+.pdf-side nav a {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-block: 5px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.pdf-side nav a:focus-visible {
+  outline-offset: -2px;
+}
+.pdf-side .doc-outline-page {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.pdf-ways {
+  display: flex;
+  gap: 22px;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.pdf-ways a:hover,
+.pdf-sheet a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.pdf-sheet {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--page);
+}
+.pdf-sheet::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.pdf-sheet p {
+  position: relative;
+  margin: 32px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.pdf-pages,
+.pdf-pages iframe {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  width: 100%;
+  height: 100%;
+}
+.pdf-pages {
+  isolation: isolate;
+  background: #fff;
+}
+/* The first pages appear with the sheet they are on, so that no colour below is half there. */
+.pdf-pages,
+.pdf-pages .shown ~ iframe {
+  transition: opacity 0.15s;
+}
+.pdf-pages:not(:has(.shown)),
+.pdf-pages iframe:not(.shown) {
+  opacity: 0;
+}
+.pdf-pages iframe:not(.shown) {
+  pointer-events: none;
+}
+/* Chrome lays the pages into dark margins, which grow with them: at their own size 5px at the
+   sides and 3px above. Here they are cut off at the left and above. At the right its scrollbar
+   is among them, 14px wide. There three layers give it the look of the site's own: dark and
+   white both end as paper, and the grey of the thumb as its blue. What is black on white paper,
+   and the dark between two pages, takes the ink of the site. Firefox has its own toolbar here. */
+@supports (width: 1cqw) and (not (-moz-appearance: none)) {
+  .pdf-pages {
+    container-type: inline-size;
+    --zoom: calc((100cqw - 14px) / (var(--width) + 10));
+    --side: calc(5 * var(--zoom) + 1px);
+    --above: calc(3 * var(--zoom) + 1px);
+    --bar: calc(14px + var(--side));
+  }
+  /* On white paper the layers may begin a pixel early; a page of another colour would show it. */
+  .pdf-sheet:not([data-ink]) .pdf-pages {
+    --bar: calc(13px + var(--side));
+  }
+  .pdf-pages iframe {
+    inset: calc(-1 * var(--above)) 0 0 calc(-1 * var(--side));
+    width: calc(100% + var(--side));
+    height: calc(100% + var(--above));
+  }
+  .pdf-ink,
+  .pdf-pages::before,
+  .pdf-bar,
+  .pdf-pages::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 0 auto;
+    width: var(--bar);
+    background: #919191;
+    mix-blend-mode: difference;
+    pointer-events: none;
+  }
+  .pdf-ink {
+    inset: 0 var(--bar) 0 0;
+    width: auto;
+    background: var(--ink);
+    mix-blend-mode: screen;
+  }
+  .pdf-sheet:not([data-ink]) .pdf-ink {
+    display: none;
+  }
+  .pdf-bar {
+    background: #9e9e9e;
+    mix-blend-mode: color-dodge;
+  }
+  .pdf-pages::after {
+    background: #b9d2e8;
+    mix-blend-mode: lighten;
+  }
+}
+@media screen {
+  [data-theme='night'] .pdf-pages {
+    background: var(--page);
+  }
+  [data-theme='night'] .pdf-pages .shown {
+    opacity: 0.84;
+  }
+  /* A page with a colour of its own keeps it, and only the scrollbar takes the site's. */
+  [data-theme='night'] .pdf-sheet:not([data-ink]) .pdf-pages::before {
+    display: none;
+  }
+  [data-theme='night'] .pdf-sheet:not([data-ink]) .pdf-bar {
+    background: #7dbbf5;
+    mix-blend-mode: multiply;
+  }
+  [data-theme='night'] .pdf-sheet:not([data-ink]) .pdf-pages::after {
+    background: var(--page);
+  }
+  /* Dark ink on white paper turns into light ink on the night. */
+  @supports not (-moz-appearance: none) {
+    [data-theme='night'] [data-ink] .pdf-pages {
+      background: #fff;
+      filter: invert(1) hue-rotate(180deg);
+      mix-blend-mode: screen;
+    }
+    [data-theme='night'] .pdf-ink {
+      background: #1e2d3e;
+    }
+    [data-theme='night'] [data-ink] .pdf-pages .shown {
+      opacity: 1;
+    }
+    [data-theme='night'] [data-ink] .pdf-pages::after {
+      background: #a3c0da;
+    }
+  }
+}
+@media (max-width: 1055.98px) {
+  .pdf-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .pdf-side {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0 14px;
+  }
+  .pdf-side .article-title {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .pdf-side .article-title:has(:focus-visible) {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  .pdf-side nav {
+    display: none;
+  }
+}

@@ -34,6 +34,8 @@ export interface DocumentSummary {
     name: string;
     bytes: number;
     pages: number;
+    /** Of its first page at its own size, in pixels. */
+    width: number;
   };
   /** The first page as a picture: its upper part, or all of it where it is wider than high. */
   preview: {

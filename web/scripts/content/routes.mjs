@@ -22,7 +22,7 @@ export function documentPaths(listed, unlisted) {
 
 // Put just the finished HTML at its real address. A document may have children there too.
 export async function placeDocuments(root, articles) {
-  for (const { slug, locked } of articles) {
+  for (const { slug, locked, pdf } of articles) {
     const name = route(slug, locked);
     if (name === slug) continue;
     const from = path.join(root, name);
@@ -30,6 +30,11 @@ export async function placeDocuments(root, articles) {
     try {
       await mkdir(to, { recursive: true });
       await rename(path.join(from, 'index.html'), path.join(to, 'index.html'));
+      if (pdf) {
+        await mkdir(path.join(to, 'read'), { recursive: true });
+        await rename(path.join(from, 'read/index.html'), path.join(to, 'read/index.html'));
+        await rmdir(path.join(from, 'read'));
+      }
       await rmdir(from);
     } catch (error) {
       if (locked) throw new Error('无法写入私密文章的页面');
@@ -48,9 +53,11 @@ export function serveDocuments({ readCatalog }) {
     const catalog = readCatalog();
     if (catalog !== previous) {
       routes.clear();
-      for (const { slug, locked, share } of catalog.articles) {
+      for (const { slug, locked, share, pdf } of catalog.articles) {
         const name = route(slug, locked);
-        routes.set(share.path, name === slug ? share.path : '/' + name + '/');
+        const target = name === slug ? share.path : '/' + name + '/';
+        routes.set(share.path, target);
+        if (pdf) routes.set(share.path + 'read/', target + 'read/');
       }
       previous = catalog;
     }

@@ -66,6 +66,19 @@
   width: 100%;
   height: auto;
 }
+/* What is black on white paper is printed in the site's own ink, as on the reading page. */
+.doc-sheet[data-ink] picture {
+  display: block;
+  position: relative;
+  isolation: isolate;
+}
+.doc-sheet[data-ink] picture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  mix-blend-mode: screen;
+}
 /* Laid over the sheet so the 1px edge takes no room from the 700px picture. */
 .doc-sheet-link {
   position: absolute;
@@ -95,9 +108,14 @@
     box-shadow: none;
   }
   [data-theme='night'] .doc-sheet[data-ink] img {
+    opacity: 1;
+  }
+  [data-theme='night'] .doc-sheet[data-ink] picture {
     filter: invert(1) hue-rotate(180deg);
     mix-blend-mode: screen;
-    opacity: 0.82;
+  }
+  [data-theme='night'] .doc-sheet[data-ink] picture::after {
+    background: #1e2d3e;
   }
 }
 
@@ -151,7 +169,7 @@
 .doc-words a {
   color: var(--blue-strong);
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-decoration-color: #7faed68c;
   text-underline-offset: 4px;
   transition: text-decoration-color 0.25s;
 }
@@ -168,7 +186,7 @@
   margin-block: 8px;
 }
 .doc-words li::marker {
-  color: var(--muted);
+  color: #7a9dbc;
 }
 .doc-words li > ul,
 .doc-words li > ol {
@@ -226,9 +244,6 @@
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
-.doc-outline-link:hover {
-  color: var(--blue-strong);
-}
 .doc-outline-page {
   flex: none;
   color: var(--muted);
@@ -242,6 +257,9 @@
   padding: 3px 0 3px 20px;
   color: var(--muted);
   font-size: var(--text-sm);
+}
+.doc-outline .doc-outline-link:hover {
+  color: var(--blue-strong);
 }
 
 /* BibTeX in small wrapping monospace, with Copy tucked beside its name. */
@@ -323,8 +341,12 @@
 }
 
 @media print {
+  .doc-ways,
   .doc-copy,
   .doc-foot {
     display: none;
+  }
+  .doc-sheet {
+    break-inside: avoid;
   }
 }

@@ -1,0 +1,48 @@
+---
+import documents from 'virtual:documents';
+import { documentPaths } from '../../../../scripts/content/routes.mjs';
+import { textLanguage } from '../../../../src/content/language.mjs';
+import { tied } from '../../../../src/content/title';
+import Docs from '../../Docs.astro';
+import DocumentOutline from '../../DocumentOutline.astro';
+import '../../read.css';
+
+export function getStaticPaths() {
+  return documentPaths(documents, []);
+}
+
+const { slug } = Astro.props;
+const document = documents.find((one) => one.slug === slug)!;
+const { title, share, outline, preview, pdf } = document;
+---
+<Docs document={document} viewer>
+  <div class="pdf-layout page-width">
+    <div class="pdf-side">
+      <h1 class="article-title" lang={textLanguage(title)}>
+        <a href={share.path}>{tied(title)}</a>
+      </h1>
+      {outline.length > 0 && (
+        <nav aria-label="Contents">
+          <DocumentOutline outline={outline} pdfUrl={pdf.url} />
+        </nav>
+      )}
+      <div class="pdf-ways">
+        <a href={pdf.url} download={pdf.name} data-astro-reload data-astro-prefetch="false">Download</a>
+        <a href={pdf.url} data-astro-reload data-astro-prefetch="false">Full window</a>
+      </div>
+    </div>
+    <div
+      class="pdf-sheet"
+      style={`--width: ${pdf.width}`}
+      data-pdf={pdf.url}
+      data-bytes={pdf.bytes}
+      data-ink={preview.ink ? '' : undefined}
+    >
+      <div class="pdf-pages"><span class="pdf-ink"></span><span class="pdf-bar"></span></div>
+      <p hidden role="alert">
+        The <a href={pdf.url} data-astro-reload data-astro-prefetch="false">PDF</a> could not be loaded here.
+      </p>
+    </div>
+  </div>
+  <script src="../../read.ts"></script>
+</Docs>

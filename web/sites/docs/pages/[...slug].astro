@@ -1,17 +1,12 @@
 ---
-import { existsSync } from 'node:fs';
-import path from 'node:path';
 import documents from 'virtual:documents';
 import katex from 'katex/dist/katex.min.css?url';
 import { documentPaths } from '../../../scripts/content/routes.mjs';
-import { documentHead } from '../../../scripts/documents/head.mjs';
-import { publicDir } from '../../../scripts/site-files.mjs';
 import Icon from '../../../src/components/Icon';
 import { docSections } from '../../../src/config/sections.mjs';
 import { fullDay } from '../../../src/content/day';
 import { textLanguage } from '../../../src/content/language.mjs';
 import { tied } from '../../../src/content/title';
-import Words from '../../../src/layouts/Words.astro';
 import Docs from '../Docs.astro';
 import DocumentCite from '../DocumentCite.astro';
 import DocumentOutline from '../DocumentOutline.astro';
@@ -25,24 +20,14 @@ export function getStaticPaths() {
 
 const { slug } = Astro.props;
 const document = documents.find((one) => one.slug === slug)!;
-const cardUrl =
-  document.share.image &&
-  existsSync(path.join(publicDir, decodeURIComponent(document.share.image)))
-    ? document.share.image
-    : import.meta.env.VITE_SITE_CARD;
-const head = documentHead(document, { url: cardUrl }, { siteUrl: Astro.site });
 const section = docSections.byId(document.section);
 const isPaper = document.section === 'papers';
 const paperLine = isPaper ? byline(document) : '';
 const changed = updatedLater(document.date, document.updated);
 ---
-<Docs article={head}>
+<Docs document={document}>
   <Fragment slot="head">
-    <Words of={'docs/' + slug} />
     {document.hasMath && <link rel="stylesheet" href={katex} />}
-    {(head.citations ?? []).map(([name, content]) => (
-      <meta name={name} content={content} />
-    ))}
   </Fragment>
   <div class="reading-page">
     <header class="reading-header has-facts doc-header">
@@ -120,7 +105,10 @@ const changed = updatedLater(document.date, document.updated);
     )}
 
     {document.outline.length > 0 && (
-      <DocumentOutline outline={document.outline} pdfUrl={document.pdf.url} />
+      <section class="doc-section has-name" aria-labelledby="doc-contents">
+        <h2 id="doc-contents" class="part-name">Contents</h2>
+        <DocumentOutline outline={document.outline} pdfUrl={document.pdf.url} />
+      </section>
     )}
 
     {document.bibtex && <DocumentCite bibtex={document.bibtex} />}

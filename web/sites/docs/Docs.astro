@@ -1,5 +1,10 @@
 ---
-import type { documentHead } from '../../scripts/documents/head.mjs';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { publicDir } from '../../scripts/site-files.mjs';
+import type { DocumentSummary } from '../../src/documents/types';
+import Words from '../../src/layouts/Words.astro';
+import { documentHead } from '../../scripts/documents/head.mjs';
 import Page from '../../src/layouts/Page.astro';
 import Icon from '../../src/components/Icon';
 import { profile } from '../../src/config/profile';
@@ -10,11 +15,17 @@ import '../../src/styles/content.css';
 import './docs.css';
 
 interface Props {
-  article?: ReturnType<typeof documentHead>;
+  document?: DocumentSummary;
+  viewer?: boolean;
   missing?: boolean;
 }
 
-const { article, missing } = Astro.props;
+const { document, viewer, missing } = Astro.props;
+const image = document?.share.image;
+const card = image && existsSync(path.join(publicDir, decodeURIComponent(image)))
+  ? image
+  : import.meta.env.VITE_SITE_CARD;
+const article = document && documentHead(document, { url: card }, { siteUrl: Astro.site });
 const name = 'Alicia’s Docs';
 const reading = article || missing;
 ---
@@ -23,12 +34,18 @@ const reading = article || missing;
   title={missing ? 'Not here yet · ' + name : name}
   description="Alicia’s documents — course summaries and papers, as PDFs to read or keep."
   canonical={missing ? undefined : Astro.site?.href}
-  article={article}
+  article={viewer && article ? { ...article, ld: undefined } : article}
   noindex={missing}
   petals
 >
-  <slot name="head" slot="head" />
-  <div class="docs paper">
+  <Fragment slot="head">
+    {document && <Words of={'docs/' + document.slug} />}
+    {!viewer && article?.citations.map(([name, content]) => (
+      <meta name={name} content={content} />
+    ))}
+    <slot name="head" />
+  </Fragment>
+  <div class:list={['docs paper', { 'pdf-view': viewer }]}>
     <a class="skip-link" href="#main">Skip to content</a>
     <span class="page-top"></span>
     <header class="site-header is-in-the-sky">
@@ -51,13 +68,27 @@ const reading = article || missing;
       </div>
     </header>
     <main id="main" tabindex="-1"><slot /></main>
-    <footer class="site-footer page-width">
-      <span>© {new Date().getFullYear()} {profile.name}</span>
-      <nav class="footer-links" aria-label="Elsewhere">
-        <a href={homeUrl}>nymphilia.com</a>
-        <a href={blogUrl}>Blog</a>
-        <a href={wikiUrl}>Wiki</a>
-      </nav>
-    </footer>
+    {!viewer && (
+      <footer class="site-footer page-width">
+        <span>© {new Date().getFullYear()} {profile.name}</span>
+        <nav class="footer-links" aria-label="Elsewhere">
+          <a href={homeUrl}>nymphilia.com</a>
+          <a href={blogUrl}>Blog</a>
+          <a href={wikiUrl}>Wiki</a>
+        </nav>
+      </footer>
+    )}
   </div>
+  <script src="./links.ts"></script>
 </Page>
+
+<style is:global>
+  [data-passage='page'] .carried-sheet {
+    view-transition-name: sheet;
+  }
+  [data-passage='page']::view-transition-group(sheet) {
+    overflow: clip;
+    animation-duration: 0.52s;
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.2, 1);
+  }
+</style>

@@ -6,6 +6,27 @@ import { published } from '../../src/config/sites.mjs';
 import { readImageSize } from '../content/images.mjs';
 import { documentHead } from './head.mjs';
 
+const tagAttr = (source, tag, match, attr, label) => {
+  const values = [...source.matchAll(new RegExp(`<${tag}\\b(?:[^>"']|"[^"]*"|'[^']*')*>`, 'gi'))]
+    .filter(([open]) => match.test(open))
+    .map(([open]) => open.match(new RegExp(`\\s${attr}="([^"]*)"`, 'i'))?.[1])
+    .filter((value) => value !== undefined)
+    .map(decodeHTML);
+  assert.equal(values.length, 1, label);
+  return values[0];
+};
+
+const titleOf = (source, label) => {
+  const values = [...source.matchAll(/<title>([\s\S]*?)<\/title>/gi)].map(([, text]) =>
+    decodeHTML(text),
+  );
+  assert.equal(values.length, 1, label);
+  return values[0];
+};
+
+const wordFonts = (html) =>
+  [...html.matchAll(/@font-face\s*\{[^}]*\/fonts\/words\/[^}]*\}/g)].map(([face]) => face).sort();
+
 export function checkDocumentLinks(html, page) {
   assert.doesNotMatch(html, /<astro-island\b/i, page);
   for (const [tag] of html.matchAll(/<(?:a|link)\b[^>]*>/gi)) {
@@ -15,6 +36,75 @@ export function checkDocumentLinks(html, page) {
     assert.match(tag, /\sdata-astro-reload(?:=""|="true")?(?=[\s>])/, page);
     assert.match(tag, /\sdata-astro-prefetch="false"/, page);
   }
+}
+
+function checkReadingPage(document, bytes, head, docHtml, readHtml) {
+  const { share, pdf } = document;
+  const readPath = share.path + 'read/';
+  checkDocumentLinks(readHtml, readPath);
+  const readHead = readHtml.split('</head>', 1)[0];
+  assert.equal(tagAttr(readHead, 'link', /\srel="canonical"/i, 'href', readPath), head.canonical);
+  assert.equal(
+    tagAttr(readHead, 'meta', /\sproperty="og:url"/i, 'content', readPath),
+    head.canonical,
+  );
+  assert.equal(titleOf(readHead, readPath), head.title);
+  assert.equal(
+    tagAttr(readHead, 'meta', /\sproperty="og:title"/i, 'content', readPath),
+    head.title,
+  );
+  assert.equal(
+    tagAttr(readHead, 'meta', /\sname="twitter:title"/i, 'content', readPath),
+    head.title,
+  );
+  assert.equal(
+    tagAttr(readHead, 'meta', /\sproperty="og:image"/i, 'content', readPath),
+    head.image,
+  );
+  assert.equal(
+    tagAttr(readHead, 'meta', /\sname="twitter:image"/i, 'content', readPath),
+    head.image,
+  );
+  assert.equal(
+    tagAttr(readHead, 'meta', /\sname="twitter:card"/i, 'content', readPath),
+    'summary_large_image',
+  );
+  assert.doesNotMatch(readHtml, /application\/ld\+json/i, readPath);
+  assert.doesNotMatch(readHtml, /<meta\b[^>]*\sname="citation_/i, readPath);
+  assert.deepEqual(wordFonts(readHtml), wordFonts(docHtml), readPath);
+
+  assert.match(readHtml, /<h1 class="article-title"/, readPath);
+  const hrefs = [...readHtml.matchAll(/\shref="([^"]*)"/g)].map(([, href]) => decodeHTML(href));
+  assert.ok(hrefs.includes(share.path), readPath);
+  assert.ok(hrefs.includes(pdf.url), readPath);
+  const sheet = readHtml.match(
+    /<(?:[^>"']|"[^"]*"|'[^']*')*\sclass="[^"]*\bpdf-sheet\b[^"]*"(?:[^>"']|"[^"]*"|'[^']*')*>/,
+  )?.[0];
+  assert.ok(sheet, readPath);
+  assert.equal(decodeHTML(sheet.match(/\sdata-pdf="([^"]*)"/)?.[1] ?? ''), pdf.url, readPath);
+  assert.equal(sheet.match(/\sdata-bytes="(\d+)"/)?.[1], String(bytes), readPath);
+
+  const expected = (document.outline ?? []).flatMap(({ title, page, items = [] }) => [
+    [title, page],
+    ...items.map((sub) => [sub.title, sub.page]),
+  ]);
+  const actual = [
+    ...readHtml.matchAll(
+      /<a\b((?:[^>"']|"[^"]*"|'[^']*')*\sclass="[^"]*\bdoc-outline-link\b[^"]*"(?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/a>/g,
+    ),
+  ].map(([, attrs, inner]) => {
+    const href = decodeHTML(attrs.match(/\shref="([^"]*)"/)?.[1] ?? '');
+    const spans = [...inner.matchAll(/<span\b[^>]*>([\s\S]*?)<\/span>/g)].map(([, text]) =>
+      decodeHTML(text).trim(),
+    );
+    return [href, spans[0], spans[1]];
+  });
+  assert.deepEqual(
+    actual,
+    expected.map(([title, page]) => [`${pdf.url}#page=${page}`, title, String(page)]),
+    readPath,
+  );
+  if (expected.length) assert.match(readHtml, /<nav\b[^>]*\saria-label="[^"]+"/, readPath);
 }
 
 export function checkDocumentPage(document, root, listing, html, ld) {
@@ -57,4 +147,8 @@ export function checkDocumentPage(document, root, listing, html, ld) {
     ([, name, content]) => [name, decodeHTML(content)],
   );
   assert.deepEqual(citations, head.citations, share.path);
+  assert.equal(titleOf(html.split('</head>', 1)[0], share.path), head.title);
+  const readFile = path.join(root, decodeURIComponent(share.path).slice(1), 'read/index.html');
+  assert.ok(fs.existsSync(readFile), 'Missing reading page: ' + share.path + 'read/');
+  checkReadingPage(document, bytes, head, html, fs.readFileSync(readFile, 'utf8'));
 }

@@ -13,6 +13,7 @@ import { contentRoot, webRoot } from './content/paths.mjs';
 import { plainText } from './content/text.mjs';
 import { privateName, readPrivate } from './content/private.mjs';
 import { buildDocumentCatalog } from './documents/catalog.mjs';
+import { prepareDocuments } from './documents/pdf.mjs';
 import { checkDocumentLinks, checkDocumentPage } from './documents/verify.mjs';
 import { filesOnHover, openingMarkup, pageScripts } from './opening.mjs';
 import { siteCard, skyCard } from './share/spec.mjs';
@@ -45,7 +46,7 @@ const slugOf = (pathname) => decodeSlug(pathname.slice(1, -1));
  * Checks one of the sites; returns the slugs of its public documents and of its locked ones.
  * `feeds` says where the feeds named in its pages are.
  */
-function verifySite({ name, root, pages, files = [], feeds }) {
+async function verifySite({ name, root, pages, files = [], feeds }) {
   const siteUrl = published[name];
   const manifest = JSON.parse(fs.readFileSync(path.join(root, '.vite/manifest.json'), 'utf8'));
   const entries = new Map(
@@ -182,7 +183,10 @@ function verifySite({ name, root, pages, files = [], feeds }) {
   if (!withoutSlices) assert.equal(slices.length, 1, name);
   const docs =
     name === 'docs' &&
-    buildDocumentCatalog(path.join(contentRoot, 'docs'), undefined, path.join(webRoot, 'public'));
+    (await prepareDocuments(
+      buildDocumentCatalog(path.join(contentRoot, 'docs'), undefined, path.join(webRoot, 'public')),
+      path.join(webRoot, 'node_modules/.vite-docs/documents'),
+    ));
   const checkPage = (file, html) => {
     const rel = path.relative(root, file);
     if (name === 'docs') checkDocumentLinks(html, rel);
@@ -226,7 +230,7 @@ function verifySite({ name, root, pages, files = [], feeds }) {
       if (withoutSlices) {
         assert.equal(sheets.length, 0, rel);
         assert.doesNotMatch(html, plain, rel);
-        assert.ok(!needsSlices(html, rel, docs.articles), `${rel} 缺少中文字体切片`);
+        assert.ok(!needsSlices(html, rel, docs.documents), `${rel} 缺少中文字体切片`);
       } else if (name === 'docs' || !rel.startsWith('admin/')) {
         const fallback = html.match(plain) ?? [];
         assert.equal(sheets.length, 1, rel);
@@ -323,7 +327,7 @@ function verifySite({ name, root, pages, files = [], feeds }) {
   const bodies = new Map();
   assert.equal(documentScripts.size, 0, `${name} ships document bodies in scripts`);
   if (name === 'docs') {
-    const { articles } = docs;
+    const { documents: articles } = docs;
     for (const article of articles) bodies.set(article.slug, article);
     for (const key of Object.keys(manifest))
       assert.doesNotMatch(key, /react|virtual:documents(?!\/titles)/i, key);
@@ -334,6 +338,16 @@ function verifySite({ name, root, pages, files = [], feeds }) {
     assert.deepEqual(
       pdfs.sort(),
       articles.map((article) => decodeURIComponent(article.pdf.url.slice(1))).sort(),
+    );
+    assert.deepEqual(
+      pageFiles.map((file) => path.relative(root, file).normalize('NFC')).sort(),
+      [
+        ...pages,
+        ...articles.flatMap(({ slug }) => [
+          path.join(slug, 'index.html'),
+          path.join(slug, 'read/index.html'),
+        ]),
+      ].sort(),
     );
   } else if (name !== 'home') {
     const collection = name === 'wiki' ? 'notes' : 'blog';
@@ -369,6 +383,7 @@ function verifySite({ name, root, pages, files = [], feeds }) {
     const source = bodies.get(slugOf(pathname));
     assert.notEqual(source, undefined, pathname);
     if (name === 'docs') {
+      assert.ok(!sharePages.includes(source.share.path + 'read/'), source.share.path + 'read/');
       checkDocumentPage(source, root, entries.get('index.html'), html, ld);
     } else {
       assert.equal(ld['@type'], name === 'wiki' ? 'TechArticle' : 'BlogPosting', pathname);
@@ -459,7 +474,7 @@ function verifySite({ name, root, pages, files = [], feeds }) {
 
 // The sites in folders of the homepage's, each with an address of its own.
 const sides = ['blog', 'wiki', 'docs'];
-verifySite({
+await verifySite({
   name: 'home',
   root: out,
   pages: [
@@ -480,19 +495,19 @@ verifySite({
   // The feeds are the blog's, and the homepage only says where.
   feeds: published.blog.replace(/\/$/, ''),
 });
-const posts = verifySite({
+const posts = await verifySite({
   name: 'blog',
   root: path.join(out, 'blog'),
   pages: ['index.html', '404.html'],
   files: [...giscusThemes, ...feedFormats.map((format) => format.path)],
   feeds: '',
 });
-const notes = verifySite({
+const notes = await verifySite({
   name: 'wiki',
   root: path.join(out, 'wiki'),
   pages: ['index.html', '404.html'],
 });
-verifySite({
+await verifySite({
   name: 'docs',
   root: path.join(out, 'docs'),
   pages: ['index.html', '404.html'],

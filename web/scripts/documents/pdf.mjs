@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
-const version = 2;
+const version = 3;
 const signature = '/ByteRange';
 const digest = (data) => createHash('sha256').update(data).digest('hex').slice(0, 16);
 
@@ -115,7 +115,8 @@ async function firstPage(page, folder) {
   const { createCanvas } = await import('@napi-rs/canvas');
   const { default: sharp } = await import('sharp');
   const width = 1400;
-  const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width });
+  const paper = page.getViewport({ scale: 1 }).width;
+  const viewport = page.getViewport({ scale: width / paper });
   const whole = viewport.width > viewport.height;
   const height = whole ? Math.max(1, Math.round(viewport.height)) : 920;
   const canvas = createCanvas(width, whole ? height : Math.floor(viewport.height));
@@ -138,7 +139,7 @@ async function firstPage(page, folder) {
       pictures.push(name);
     }
   }
-  return { width, height, whole, ink, pictures };
+  return { paper, width, height, whole, ink, pictures };
 }
 
 async function inspect(file, folder) {
@@ -214,7 +215,7 @@ export async function prepareDocuments({ articles, sources }, cacheDir) {
               : '无法读取 PDF，请检查文件：' + error.message;
         throw new Error(`${file}: ${reason}`, { cause: error });
       }
-      const { bytes, pages, outline, width, height, whole, ink, pictures, folder } = info;
+      const { bytes, pages, outline, paper, width, height, whole, ink, pictures, folder } = info;
       files.set(article.pdf.url, { file: info.file, mtime });
       const urls = pictures.map((name) => {
         const url = '/assets/' + name;
@@ -231,7 +232,9 @@ export async function prepareDocuments({ articles, sources }, cacheDir) {
         avif: `${avif} 700w, ${largeAvif} 1400w`,
         webp: `${src} 700w, ${largeWebp} 1400w`,
       };
-      documents[index] = { ...article, pdf: { ...article.pdf, bytes, pages }, preview, outline };
+      // A point is 1/72 inch, and a pixel 1/96.
+      const pdf = { ...article.pdf, bytes, pages, width: Math.round((paper * 4) / 3) };
+      documents[index] = { ...article, pdf, preview, outline };
     }
   }
   await Promise.all([worker(), worker()]);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import tls from 'node:tls';
+import { decodeHTML } from 'entities';
 import { published } from '../src/config/sites.mjs';
 
 const sites = {
@@ -198,7 +199,7 @@ async function run() {
   assert.match(listing, /<h1>Documents<span>\.<\/span><\/h1>/);
   const { text: sitemap } = await request(sites.docs + '/sitemap.xml');
   assert.match(sitemap, /<urlset\b/, 'docs sitemap is not XML');
-  const paths = extractLocs(sitemap).map((loc) => new URL(loc.replaceAll('&apos;', "'")).pathname);
+  const paths = extractLocs(sitemap).map((loc) => new URL(decodeHTML(loc)).pathname);
   assert.ok(paths.includes('/'), 'docs sitemap has no listing');
   const pages = paths.filter((path) => path !== '/');
   const listed = new Set([...listing.matchAll(/\shref="(\/[^"]+\.pdf)"/g)].map(([, href]) => href));
@@ -218,6 +219,14 @@ async function run() {
     const pdf = new URL(ld.encoding.contentUrl);
     assert.equal(pdf.pathname, path + path.split('/').at(-2) + '.pdf', url);
     assert.ok(listed.has(pdf.pathname), url);
+    const readerUrl = url + 'read/';
+    const { response: readerRes, text: readerHtml } = await request(readerUrl);
+    assertPageHeaders(readerUrl, readerRes.headers);
+    assert.equal(
+      decodeHTML(readerHtml.match(/\sdata-pdf="([^"]+)"/)?.[1] || ''),
+      pdf.pathname,
+      readerUrl,
+    );
     const address = sites.docs + pdf.pathname;
     const { response: head } = await request(address, { method: 'HEAD' });
     assertPageHeaders(address, head.headers);
@@ -229,7 +238,7 @@ async function run() {
     });
     assert.match(range.headers.get('content-range') || '', /^bytes 0-0\/\d+$/, address);
   }
-  summary.push(`- Docs: OK (${pages.length} documents and PDF ranges verified)`);
+  summary.push(`- Docs: OK (${pages.length} documents, reading pages, and PDF ranges verified)`);
 
   summary.push('- Brotli: OK across home, blog, wiki, and docs');
 
