@@ -202,7 +202,9 @@ async function run() {
   const paths = extractLocs(sitemap).map((loc) => new URL(decodeHTML(loc)).pathname);
   assert.ok(paths.includes('/'), 'docs sitemap has no listing');
   const pages = paths.filter((path) => path !== '/');
-  const listed = new Set([...listing.matchAll(/\shref="(\/[^"]+\.pdf)"/g)].map(([, href]) => href));
+  const listed = new Set(
+    [...listing.matchAll(/\shref="(\/[^"]+\/read\/)"/g)].map(([, href]) => href),
+  );
   assert.equal(listed.size, pages.length, 'docs listing and sitemap disagree');
   for (const path of pages) {
     const url = sites.docs + path;
@@ -218,7 +220,7 @@ async function run() {
     );
     const pdf = new URL(ld.encoding.contentUrl);
     assert.equal(pdf.pathname, path + path.split('/').at(-2) + '.pdf', url);
-    assert.ok(listed.has(pdf.pathname), url);
+    assert.ok(listed.has(path + 'read/'), url);
     const readerUrl = url + 'read/';
     const { response: readerRes, text: readerHtml } = await request(readerUrl);
     assertPageHeaders(readerUrl, readerRes.headers);
@@ -227,6 +229,11 @@ async function run() {
       pdf.pathname,
       readerUrl,
     );
+    // A browser runs PDF.js only as a script, whatever the server's list of types says.
+    const engine = readerHtml.match(/\shref="(\/assets\/pdf\.min\.[^"]+\.mjs)"/)?.[1];
+    assert.ok(engine, readerUrl);
+    const { response: script } = await request(sites.docs + engine, { method: 'HEAD' });
+    assert.match(script.headers.get('content-type') || '', /^text\/javascript(?:;|$)/, engine);
     const address = sites.docs + pdf.pathname;
     const { response: head } = await request(address, { method: 'HEAD' });
     assertPageHeaders(address, head.headers);
