@@ -43,11 +43,9 @@ const sections = docSections.collect([
                 <span>
                   <a
                     class="doc-pdf"
-                    href={document.pdf.url}
-                    aria-label={`PDF: ${document.title}`}
+                    href={document.share.path + 'read/'}
+                    aria-label={`Read ${document.title}`}
                     data-preview={document.preview.avif}
-                    data-astro-reload
-                    data-astro-prefetch="false"
                   >
                     PDF
                   </a>

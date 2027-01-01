@@ -1,23 +1,20 @@
 ---
 import { textLanguage } from '../../src/content/language.mjs';
-import type { DocumentSummary } from '../../src/documents/types';
+import type { DocumentSummary, OutlineItem } from '../../src/documents/types';
 
 interface Props {
   outline: DocumentSummary['outline'];
-  pdfUrl: string;
+  /** The page to read on, unless this is the one. */
+  path?: string;
 }
 
-const { outline, pdfUrl } = Astro.props;
+const { outline, path = '' } = Astro.props;
+const place = ({ page, y }: OutlineItem) => `${path}#page=${page}` + (y ? `&y=${y}` : '');
 ---
 <ol class="doc-outline">
   {outline.map((item) => (
     <li>
-      <a
-        class="doc-outline-link"
-        href={`${pdfUrl}#page=${item.page}`}
-        data-astro-reload
-        data-astro-prefetch="false"
-      >
+      <a class="doc-outline-link" href={place(item)}>
         <span lang={textLanguage(item.title)}>{item.title}</span>
         <span class="doc-outline-page" aria-label={`page ${item.page}`}>{item.page}</span>
       </a>
@@ -25,12 +22,7 @@ const { outline, pdfUrl } = Astro.props;
         <ol class="doc-outline-sub">
           {item.items.map((sub) => (
             <li>
-              <a
-                class="doc-outline-link"
-                href={`${pdfUrl}#page=${sub.page}`}
-                data-astro-reload
-                data-astro-prefetch="false"
-              >
+              <a class="doc-outline-link" href={place(sub)}>
                 <span lang={textLanguage(sub.title)}>{sub.title}</span>
                 <span class="doc-outline-page" aria-label={`page ${sub.page}`}>{sub.page}</span>
               </a>

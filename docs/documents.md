@@ -27,13 +27,13 @@
 
 分区由 `content/docs/` 下的第一层文件夹决定，不需要改页面代码。
 
-| 文件位置                               | 分区            | 页面地址与 PDF 地址                                                 |
-| -------------------------------------- | --------------- | ------------------------------------------------------------------- |
-| `summaries/linear-algebra.pdf`         | Summaries       | `/summaries/linear-algebra/`、`/summaries/linear-algebra/linear-algebra.pdf` |
-| `papers/adaptive-time-steps.pdf`       | Papers          | `/papers/adaptive-time-steps/`、`/papers/adaptive-time-steps/adaptive-time-steps.pdf` |
-| `summaries/数值分析知识总结.pdf`       | Summaries       | `/summaries/数值分析知识总结/`（浏览器自动编码）                    |
-| `slides/parallel-computing.pdf`        | slides          | `/slides/parallel-computing/`                                       |
-| `handbook.pdf`                         | Other documents | `/handbook/`                                                        |
+| 文件位置                         | 分区            | 页面地址与 PDF 地址                                                                   |
+| -------------------------------- | --------------- | ------------------------------------------------------------------------------------- |
+| `summaries/linear-algebra.pdf`   | Summaries       | `/summaries/linear-algebra/`、`/summaries/linear-algebra/linear-algebra.pdf`          |
+| `papers/adaptive-time-steps.pdf` | Papers          | `/papers/adaptive-time-steps/`、`/papers/adaptive-time-steps/adaptive-time-steps.pdf` |
+| `summaries/数值分析知识总结.pdf` | Summaries       | `/summaries/数值分析知识总结/`（浏览器自动编码）                                      |
+| `slides/parallel-computing.pdf`  | slides          | `/slides/parallel-computing/`                                                         |
+| `handbook.pdf`                   | Other documents | `/handbook/`                                                                          |
 
 - `slug` 是相对路径去掉 `.pdf`，规范化为 NFC，空白换为 `-`。PDF 发布在文档页的同一目录下，满足 Google Scholar 对论文 PDF 地址的要求。
 - **Summaries** 与 **Papers** 两个分区永远排在最前面（即使暂时为空），其余包含文档的文件夹按名称排在后面，直接放在根目录的归入 **Other documents** 排在最后。同一分区内按日期从新到旧排列，同一天按标题排序。
@@ -45,20 +45,20 @@
 
 ### 字段说明
 
-| 字段               | 规则与用途                                                                 |
-| ------------------ | -------------------------------------------------------------------------- |
-| `title`            | 文档标题；省略时取文件名，`_` 换为空格                                     |
-| `description`      | 一句话简介；只用明确写出的内容，不会从正文自动截取                         |
+| 字段               | 规则与用途                                                                                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`            | 文档标题；省略时取文件名，`_` 换为空格                                                                                                         |
+| `description`      | 一句话简介；只用明确写出的内容，不会从正文自动截取                                                                                             |
 | `date` / `updated` | 发布与更新日期（`YYYY-MM-DD` 或带时区的 ISO 时间戳）；省略时读取该 PDF 的 Git 历史；`updated` 落在更晚的日子时，文档页左栏多写一行 `Updated …` |
-| `tags`             | 标签列表，写入页面的元信息与结构化数据                                     |
-| `lang`             | 语言代码（如 `zh-CN`、`en`）；省略时按正文判断，没有正文时按标题判断       |
-| `draft`            | 布尔值，`true` 时排除发布（不要加引号；见下文“公开范围”）                  |
-| `authors`          | 作者，字符串或字符串列表；论文在列表和标题下显示作者与出处，并写入 `citation_author` |
-| `venue`            | 发表出处或状态，例如 `Preprint, 2026`                                      |
-| `doi`              | `10.…/…`，也接受完整的 `https://doi.org/…`；页面上显示 `DOI` 链接，并写入 `citation_doi` |
-| `arxiv`            | 如 `'2401.01234'`，**必须加引号**（不加引号时 YAML 会读成小数，构建会报错提醒）；显示 `arXiv` 链接并写入 `citation_arxiv_id` |
-| `code`             | 代码仓库等 `https://` 地址，页面上显示 `Code` 链接                         |
-| `bibtex`           | 多行字符串（用 `\|`），显示在文档页的 Cite 栏并提供 Copy 按钮              |
+| `tags`             | 标签列表，写入页面的元信息与结构化数据                                                                                                         |
+| `lang`             | 语言代码（如 `zh-CN`、`en`）；省略时按正文判断，没有正文时按标题判断                                                                           |
+| `draft`            | 布尔值，`true` 时排除发布（不要加引号；见下文“公开范围”）                                                                                      |
+| `authors`          | 作者，字符串或字符串列表；论文在列表和标题下显示作者与出处，并写入 `citation_author`                                                           |
+| `venue`            | 发表出处或状态，例如 `Preprint, 2026`                                                                                                          |
+| `doi`              | `10.…/…`，也接受完整的 `https://doi.org/…`；页面上显示 `DOI` 链接，并写入 `citation_doi`                                                       |
+| `arxiv`            | 如 `'2401.01234'`，**必须加引号**（不加引号时 YAML 会读成小数，构建会报错提醒）；显示 `arXiv` 链接并写入 `citation_arxiv_id`                   |
+| `code`             | 代码仓库等 `https://` 地址，页面上显示 `Code` 链接                                                                                             |
+| `bibtex`           | 多行字符串（用 `\|`），显示在文档页的 Cite 栏并提供 Copy 按钮                                                                                  |
 
 - `locked`、`access`、`unlisted` 和 `pin` 在这里没有意义；写了 `locked`、`access` 或 `unlisted` 会直接报错，避免误以为文件不会公开。
 - 正文用来写简介（论文标注为 **Abstract**），支持段落、列表、链接、强调、行内代码以及 `$...$` / `$$...$$` 公式（构建时由 KaTeX 渲染，只在有公式的页面加载数学样式）。正文不能包含图片，写了图片会报错。
@@ -113,14 +113,18 @@ the waveform allows.
 
 ## 阅读与目录
 
-- **电脑端**：点击 **Read the PDF**（或 **Contents** 中的任一节）打开 `/<slug>/read/`，浏览器自带的 PDF 阅读器与文档目录并排显示；地址中带 `#page=12` 会直接定位到该页。PDF 只在读者点开时下载一次。
-- **手机与平板**：直接用系统自带的阅读器打开 PDF 文件。
+- **阅读页**：点击 **Read the PDF**（或 **Contents** 中的任一节）打开 `/<slug>/read/`。它和文章页同一版式：左边是标题、目录、页码与缩放，右边是 PDF 的每一页，直接落在网站自己的纸面上，页与页之间、页面两侧都没有阅读器的深色底。电脑、手机和平板是同一个页面；窄屏时目录折叠在正文上方，页码显示在顶栏。
+- **页面怎么画出来**：浏览器用 [PDF.js](https://mozilla.github.io/pdf.js/) 只画视口附近的几页，离开后释放；文字可以选中、复制和用 `⌘F` / `Ctrl+F` 查找，PDF 里的链接照常可点。白天黑字换成网站的墨色，夜里白底换成夜空色、深色的字换成浅色，照片不变。
+- **页边与缩放**：构建时量出每页内容的范围，只显示有内容的部分，所以正文与网站的正文栏对齐；底色铺到页边的页面（如幻灯片）整页显示。`−` `+`、触控板双指或 `Ctrl` + 滚轮可以缩放，缩到一半以下时页面并排。
+- **地址**：`#page=12` 直接定位到第 12 页，`#page=12&y=300` 定位到该页往下 300 点的位置。
+- **打印与保存**：点 **Download** 取得原 PDF；要打印请打开 PDF 本身。
 - **目录来源**：文档页与阅读页的 **Contents** 取自 PDF 自带的书签目录；用 LaTeX 排版时，加上 `\usepackage{hyperref}` 就足够生成书签。没有书签的 PDF 省略目录。
 
 ## 构建对 PDF 做了什么
 
 - **读取页数、大小与书签**：从 PDF 提取页数、文件大小和书签目录。
 - **渲染首页预览图**：把第一页渲染成 700 和 1400 两种宽度的 AVIF 与 WebP，带内容哈希放进 `/assets/` 长期缓存。预览图会裁掉顶部大部分空白页边；竖版页面取上部（1400×920）并柔和淡入纸面，横版页面（如幻灯片）显示整页。白底页面在夜间主题下转为浅色墨迹。文档页打开时只加载这张几十 KB 的预览图。
+- **量出每页的范围**：逐页渲染一次，记下内容的边界，阅读页据此在 PDF 到达之前就排好每一页的位置，加载时不会跳动。同时记下 PDF.js 读这份文件还需要哪些字符表和字体，放进 `/assets/pdfjs-<版本>/` 并在阅读页提前取回。
 - **优化下载与缓存**：构建环境装有 `qpdf` 时，先对 PDF 做线性化（Fast Web View），打开后先显示第一页而不必等整份下完；发布文件的修改时间设为该 PDF 在 Git 中最后一次改动的时间，让 Caddy 的 ETag 跨发布保持不变，再次打开直接返回 304。
 - **元信息与学术索引**：生成静态 HTML、sitemap 与 JSON-LD（论文为 `ScholarlyArticle`，其余为 `LearningResource`），论文另输出 Google Scholar 所需的 `citation_*` 元标签。
 

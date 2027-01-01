@@ -45,7 +45,7 @@ const reading = article || missing;
     ))}
     <slot name="head" />
   </Fragment>
-  <div class:list={['docs paper', { 'pdf-view': viewer }]}>
+  <div class="docs paper">
     <a class="skip-link" href="#main">Skip to content</a>
     <span class="page-top"></span>
     <header class="site-header is-in-the-sky">
@@ -68,16 +68,14 @@ const reading = article || missing;
       </div>
     </header>
     <main id="main" tabindex="-1"><slot /></main>
-    {!viewer && (
-      <footer class="site-footer page-width">
-        <span>© {new Date().getFullYear()} {profile.name}</span>
-        <nav class="footer-links" aria-label="Elsewhere">
-          <a href={homeUrl}>nymphilia.com</a>
-          <a href={blogUrl}>Blog</a>
-          <a href={wikiUrl}>Wiki</a>
-        </nav>
-      </footer>
-    )}
+    <footer class="site-footer page-width">
+      <span>© {new Date().getFullYear()} {profile.name}</span>
+      <nav class="footer-links" aria-label="Elsewhere">
+        <a href={homeUrl}>nymphilia.com</a>
+        <a href={blogUrl}>Blog</a>
+        <a href={wikiUrl}>Wiki</a>
+      </nav>
+    </footer>
   </div>
   <script src="./links.ts"></script>
 </Page>

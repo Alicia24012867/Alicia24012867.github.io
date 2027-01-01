@@ -8,7 +8,12 @@ import { prepareDocuments } from './pdf.mjs';
 
 const listing = 'virtual:documents';
 const titles = listing + '/titles';
-const types = { '.pdf': 'application/pdf', '.avif': 'image/avif', '.webp': 'image/webp' };
+const types = {
+  '.pdf': 'application/pdf',
+  '.avif': 'image/avif',
+  '.webp': 'image/webp',
+  '.wasm': 'application/wasm',
+};
 
 export function documentsPlugin({ sourceRoot, directory = 'content/docs' } = {}) {
   let root, publicDir, cacheDir, catalog, prepared;
@@ -58,12 +63,13 @@ export function documentsPlugin({ sourceRoot, directory = 'content/docs' } = {})
       server.middlewares.use(async (req, res, next) => {
         try {
           const { pathname } = new URL(req.url, 'http://localhost');
-          const type = types[path.extname(pathname)];
-          if (!type || (!pathname.endsWith('.pdf') && !pathname.startsWith('/assets/first-page.')))
-            return next();
+          if (!/\.pdf$|^\/assets\/(?:first-page\.|pdfjs-)/.test(pathname)) return next();
           const entry = (await read()).files.get(pathname);
           if (!entry) return next();
-          res.setHeader('Content-Type', type);
+          res.setHeader(
+            'Content-Type',
+            types[path.extname(pathname)] ?? 'application/octet-stream',
+          );
           res.setHeader('Content-Length', (await stat(entry.file)).size);
           res.setHeader(
             'Cache-Control',

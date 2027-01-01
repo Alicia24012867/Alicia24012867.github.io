@@ -24,6 +24,7 @@ const section = docSections.byId(document.section);
 const isPaper = document.section === 'papers';
 const paperLine = isPaper ? byline(document) : '';
 const changed = updatedLater(document.date, document.updated);
+const reading = document.share.path + 'read/';
 ---
 <Docs document={document}>
   <Fragment slot="head">
@@ -60,14 +61,7 @@ const changed = updatedLater(document.date, document.updated);
         {document.pdf.bytes > 0 && <span>{fileSize(document.pdf.bytes)}</span>}
       </div>
       <div class="doc-ways">
-        <a
-          class="button button-primary"
-          href={document.pdf.url}
-          data-astro-reload
-          data-astro-prefetch="false"
-        >
-          Read the PDF
-        </a>
+        <a class="button button-primary" href={reading}>Read the PDF</a>
         <a
           class="doc-way"
           href={document.pdf.url}
@@ -89,7 +83,7 @@ const changed = updatedLater(document.date, document.updated);
       </div>
     </header>
 
-    <DocumentPreview preview={document.preview} title={document.title} pdfUrl={document.pdf.url} />
+    <DocumentPreview preview={document.preview} title={document.title} path={reading} pdfUrl={document.pdf.url} />
 
     {document.html && (
       isPaper ? (
@@ -107,7 +101,7 @@ const changed = updatedLater(document.date, document.updated);
     {document.outline.length > 0 && (
       <section class="doc-section has-name" aria-labelledby="doc-contents">
         <h2 id="doc-contents" class="part-name">Contents</h2>
-        <DocumentOutline outline={document.outline} pdfUrl={document.pdf.url} />
+        <DocumentOutline outline={document.outline} path={reading} />
       </section>
     )}
 

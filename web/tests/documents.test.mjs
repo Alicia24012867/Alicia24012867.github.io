@@ -18,7 +18,8 @@ import { articleCard, siteCard } from '../scripts/share/spec.mjs';
 import { needsSlices } from '../scripts/slices.mjs';
 import { sharePath } from '../src/config/sharing.mjs';
 import { published } from '../src/config/sites.mjs';
-import { amount, pageNumber, readingPath } from '../sites/docs/pdf.ts';
+import { amount } from '../sites/docs/format.ts';
+import { siteInk } from '../sites/docs/ink.ts';
 
 const publicRoot = path.join(webRoot, 'public');
 function fixture(t) {
@@ -44,14 +45,22 @@ const pdfTitle = (text) =>
     : `(${text})`;
 
 // Two pages, a named destination, a chapter with children and a bookmark without a page.
-function pdf({ wide = false, children = 1, password = false, drawing = '', chapter = 'One' } = {}) {
+function pdf({
+  wide = false,
+  both = false,
+  children = 1,
+  password = false,
+  drawing = '',
+  chapter = 'One',
+  view = '/Fit',
+} = {}) {
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R /Outlines 5 0 R /Dests << /end [4 0 R /Fit] >> >>',
     '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
     `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wide ? '400 200' : '200 400'}] /Resources <<>> ${drawing ? '/Contents ' + (8 + children) + ' 0 R' : ''} >>`,
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 400] /Resources <<>> >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${both ? '400 200' : '200 400'}] /Resources <<>> >>`,
     '<< /Type /Outlines /First 6 0 R /Last 7 0 R >>',
-    `<< /Title ${pdfTitle(chapter)} /Parent 5 0 R /Dest [3 0 R /Fit] /Next 7 0 R /First 8 0 R /Last ${7 + children} 0 R >>`,
+    `<< /Title ${pdfTitle(chapter)} /Parent 5 0 R /Dest [3 0 R ${view}] /Next 7 0 R /First 8 0 R /Last ${7 + children} 0 R >>`,
     '<< /Title (Missing) /Parent 5 0 R /Dest /missing >>',
   ];
   for (let i = 0; i < children; i++)
@@ -247,42 +256,7 @@ test('addresses must be unique and stay clear of the site’s own folders', (t) 
   assert.equal(catalog().articles.length, 2);
 });
 
-test('reading paths, page numbers and transfer amounts handle odd names and bad hashes', () => {
-  const odd = sharePath('/', 'summaries/中文-100%-?-#1');
-  assert.equal(readingPath('/papers/x/x.pdf'), '/papers/x/read/');
-  assert.equal(readingPath('/papers/x/x.pdf#page=3'), '/papers/x/read/#page=3');
-  assert.equal(readingPath('/x/x.pdf'), '/x/read/');
-  assert.equal(
-    readingPath(odd + encodeURIComponent('中文-100%-?-#1.pdf') + '#page=4'),
-    odd + 'read/#page=4',
-  );
-  assert.equal(readingPath('/a%2520b/a%2520b.pdf'), '/a%2520b/read/');
-  for (const bad of [
-    '/papers/x/other.pdf',
-    '/x.pdf',
-    '/papers/x/x.html',
-    '/papers/x/x.pdf?v=1',
-    'x/x.pdf',
-    'https://docs.nymphilia.com/x/x.pdf',
-  ])
-    assert.equal(readingPath(bad), undefined, bad);
-
-  assert.equal(pageNumber('#page=12'), 12);
-  assert.equal(pageNumber('#page=3&toolbar=0'), 3);
-  assert.equal(pageNumber('#page=07'), 7);
-  for (const hash of [
-    '',
-    '#',
-    '#main',
-    '#page=0',
-    '#page=-2',
-    '#page=1.5',
-    '#page=12x',
-    '#view=FitH&page=5',
-    '#page=' + '9'.repeat(20),
-  ])
-    assert.equal(pageNumber(hash), 1, hash);
-
+test('transfer amounts are told in megabytes', () => {
   assert.equal(amount(4_200_000, 19_400_000), '4.2 of 19.4 MB');
   assert.equal(amount(0, 500_000), '0.0 of 0.5 MB');
   assert.equal(amount(1_260_000, 1_260_000), '1.3 of 1.3 MB');
@@ -432,7 +406,54 @@ test('PDFs have two preview sizes and at most two levels of reachable bookmarks'
   write('paper.pdf', pdf({ wide: true, children: 30 }));
   const again = await read();
   assert.deepEqual(again.documents[0].preview, slides.preview);
-  assert.equal(again.files.size, 6);
+  const own = [...again.files.keys()].filter((url) => !url.startsWith('/assets/pdfjs-'));
+  assert.equal(own.length, 6);
+});
+
+test('pages are shown without their margins, and whole where a colour reaches the edge', async (t) => {
+  const { write, read } = fixture(t);
+  const drawing = '40 100 120 200 re f';
+  write('a-text.pdf', pdf({ drawing }));
+  write('b-low.pdf', pdf({ drawing, view: '/XYZ 0 150 0' }));
+  write('c-high.pdf', pdf({ drawing, view: '/XYZ 0 290 0' }));
+  write('d-slide.pdf', pdf({ wide: true, drawing: '0.8 0.9 1 rg 0 0 400 200 re f' }));
+  write('e-slides.pdf', pdf({ wide: true, both: true, drawing: '0.8 0.9 1 rg 0 0 400 200 re f' }));
+  const { documents, files } = await read();
+  const [text, low, high, slide] = ['a-text', 'b-low', 'c-high', 'd-slide'].map((slug) =>
+    documents.find((doc) => doc.slug === slug),
+  );
+  const shown = { left: 39, top: 98, width: 122, height: 205 };
+  const empty = { left: 0, top: 0, width: 200, height: 24 };
+  assert.deepEqual(text.pages, [shown, empty]);
+  assert.deepEqual(slide.pages, [{ left: 0, top: 0, width: 400, height: 200, whole: true }, empty]);
+  const deck = documents.find((doc) => doc.slug === 'e-slides');
+  const whole = { left: 0, top: 0, width: 400, height: 200, whole: true };
+  assert.deepEqual(deck.pages, [whole, whole], 'an empty slide of a set stays a slide');
+  // An entry that leads down a page says how far; one to its first lines leads to the page.
+  assert.deepEqual(
+    [text, low, high].map((doc) => doc.outline[0].y),
+    [undefined, 250, undefined],
+  );
+  for (const doc of documents) for (const url of doc.needs) assert.ok(files.has(url), url);
+});
+
+test('black becomes the ink of the site, and at night white becomes the night', () => {
+  const day = siteInk(false, '#203b58', '#ffffff');
+  assert.equal(day.change('#000000'), '#203b58');
+  assert.equal(day.change('#ffffff'), '#ffffff');
+  assert.equal(day.change('#f0c000'), '#f0c058');
+  const night = siteInk(true, '#dceafa', '#111e33');
+  assert.equal(night.change('#000000'), '#dceafa');
+  assert.equal(night.change('#ffffff'), '#111e33');
+  const [red, green, blue] = [1, 3, 5].map((at) =>
+    parseInt(night.change('#a00000').slice(at, at + 2), 16),
+  );
+  assert.ok(red > green && red > blue, 'a red stays red');
+  for (const ink of [day, night]) {
+    assert.equal(ink.origin(ink.change('#2040a0')), '#2040a0');
+    assert.equal(ink.change('rgba(0, 0, 0, 0.5)'), 'rgba(0, 0, 0, 0.5)');
+    assert.equal(ink.origin('#123456'), '#123456');
+  }
 });
 
 test('night previews allow at least 70% paper and at most 5% strong colour', async (t) => {
@@ -628,22 +649,31 @@ test('the verifier checks citations, the exact intro, previews, PDF links and th
     `<meta property="og:url" content="${head.canonical}"><meta property="og:title" content="${head.title}">` +
     `<meta name="twitter:title" content="${head.title}"><meta property="og:image" content="${head.image}">` +
     `<meta name="twitter:image" content="${head.image}"><meta name="twitter:card" content="summary_large_image">${font}`;
-  const link = `<a class="button button-primary" href="${doc.pdf.url}" data-astro-reload data-astro-prefetch="false">Open</a>`;
+  const reading = doc.share.path + 'read/';
+  const link = `<a class="button button-primary" href="${reading}">Read</a>`;
+  const file = `<a href="${doc.pdf.url}" data-astro-reload data-astro-prefetch="false">Open</a>`;
+  const outline = (path) =>
+    doc.outline
+      .flatMap((item) => [item, ...item.items])
+      .map(
+        ({ title, page }) =>
+          `<a class="doc-outline-link" href="${path}#page=${page}"><span>${title}</span><span>${page}</span></a>`,
+      )
+      .join('');
   const html =
     `<head>${meta}${head.citations.map(([name, value]) => `<meta name="${name}" content="${value}">`).join('')}</head>` +
-    `<body><h1 class="article-title">a</h1>${link}<div class="doc-words">${doc.html}</div><picture><source srcset="${doc.preview.avif}"><img srcset="${doc.preview.webp}"></picture></body>`;
-  const outline = doc.outline
-    .flatMap(({ title, page, items }) => [{ title, page }, ...items])
-    .map(
-      ({ title, page }) =>
-        `<a class="doc-outline-link" href="${doc.pdf.url}#page=${page}" data-astro-reload data-astro-prefetch="false"><span>${title}</span><span>${page}</span></a>`,
-    )
-    .join('');
+    `<body><h1 class="article-title">a</h1>${link}${file}${outline(reading)}<div class="doc-words">${doc.html}</div><picture><source srcset="${doc.preview.avif}"><img srcset="${doc.preview.webp}"></picture></body>`;
   const readHtml =
     `<head>${meta}</head><body><h1 class="article-title"><a href="${doc.share.path}">a</a></h1>` +
-    `<nav aria-label="Contents">${outline}</nav>` +
-    `<a href="${doc.pdf.url}" data-astro-reload data-astro-prefetch="false">Full window</a>` +
-    `<div class="pdf-sheet" data-pdf="${doc.pdf.url}" data-bytes="${doc.pdf.bytes}"></div></body>`;
+    `<nav aria-label="Contents">${outline('')}</nav>${file}` +
+    `<div class="pdf-pages" data-pdf="${doc.pdf.url}" data-bytes="${doc.pdf.bytes}">` +
+    doc.pages
+      .map(
+        ({ left, top, width, height }, index) =>
+          `<div id="page=${index + 1}" data-box="${[left, top, width, height].join(' ')}"></div>`,
+      )
+      .join('') +
+    '</div></body>';
   const readFile = path.join(root, doc.slug, 'read/index.html');
   fs.mkdirSync(path.dirname(readFile), { recursive: true });
   const writeRead = (markup) => fs.writeFileSync(readFile, markup);
@@ -653,7 +683,7 @@ test('the verifier checks citations, the exact intro, previews, PDF links and th
   checkDocumentLinks(html, 'a');
   for (const marker of [' data-astro-reload', ' data-astro-prefetch="false"'])
     assert.throws(() =>
-      checkDocumentLinks(link.replace(marker, '').replace('.pdf', '.pdf#page=1'), 'a'),
+      checkDocumentLinks(file.replace(marker, '').replace('.pdf', '.pdf#page=1'), 'a'),
     );
   assert.throws(() => checkDocumentLinks('<astro-island>', 'a'));
   assert.throws(() => verify(html.replace('citation_title', 'title')));
@@ -662,6 +692,8 @@ test('the verifier checks citations, the exact intro, previews, PDF links and th
     readHtml.replace(`data-pdf="${doc.pdf.url}"`, 'data-pdf="/other.pdf"'),
     readHtml.replace(`data-bytes="${doc.pdf.bytes}"`, 'data-bytes="1"'),
     readHtml.replace('<span>Two</span>', '<span>Wrong</span>'),
+    readHtml.replace('id="page=2"', 'id="page=3"'),
+    readHtml.replace(/ data-box="[^"]*"/, ''),
     readHtml.replace(
       `rel="canonical" href="${head.canonical}"`,
       `rel="canonical" href="${head.canonical}read/"`,
@@ -788,7 +820,7 @@ test('Astro publishes only the listed PDFs with their reading pages, previews, f
       html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1],
     );
     assert.ok(listing.includes(`href="${doc.share.path}"`));
-    assert.ok(listing.includes(`href="${doc.pdf.url}"`));
+    assert.ok(listing.includes(`href="${doc.share.path}read/"`));
     checkDocumentLinks(html, doc.slug);
     checkDocumentPage(doc, dist, listing, html, ld);
     const image = doc.slug === example.slug ? card.url : doc.share.image;

@@ -3,6 +3,18 @@ export interface OutlineItem {
   title: string;
   /** Counted from 1, as `#page=` in an address counts. */
   page: number;
+  /** How far down that page it is, in points, unless it is at the top. */
+  y?: number;
+}
+
+/** The part of a page that is shown, in points from the page's upper left corner. */
+export interface PageBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  /** All of the page, as its colour goes up to the edge. Any other is ink on white paper. */
+  whole?: boolean;
 }
 
 /** One of the PDFs under content/docs, with all that the site says of it. */
@@ -34,8 +46,6 @@ export interface DocumentSummary {
     name: string;
     bytes: number;
     pages: number;
-    /** Of its first page at its own size, in pixels. */
-    width: number;
   };
   /** The first page as a picture: its upper part, or all of it where it is wider than high. */
   preview: {
@@ -50,7 +60,13 @@ export interface DocumentSummary {
     webp: string;
     /** For an `img` without `srcset`. */
     src: string;
+    /** Where on the page the picture begins, and how wide the page is, in points. */
+    top: number;
+    page: number;
   };
+  pages: PageBox[];
+  /** What PDF.js asks for beside the PDF, such as tables of Chinese characters. */
+  needs: string[];
   /** Its contents, with what is under each where the list stays short. */
   outline: (OutlineItem & { items: OutlineItem[] })[];
   /** The abstract, or a few words on it, as HTML. Empty where there are none. */

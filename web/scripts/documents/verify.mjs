@@ -38,8 +38,21 @@ export function checkDocumentLinks(html, page) {
   }
 }
 
-function checkReadingPage(document, bytes, head, docHtml, readHtml) {
-  const { share, pdf } = document;
+const outlineLinks = (html) =>
+  [
+    ...html.matchAll(
+      /<a\b((?:[^>"']|"[^"]*"|'[^']*')*\sclass="[^"]*\bdoc-outline-link\b[^"]*"(?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/a>/g,
+    ),
+  ].map(([, attrs, inner]) => {
+    const href = decodeHTML(attrs.match(/\shref="([^"]*)"/)?.[1] ?? '');
+    const spans = [...inner.matchAll(/<span\b[^>]*>([\s\S]*?)<\/span>/g)].map(([, text]) =>
+      decodeHTML(text).trim(),
+    );
+    return [href, spans[0], spans[1]];
+  });
+
+function checkReadingPage(document, root, bytes, head, docHtml, readHtml) {
+  const { share, pdf, pages, needs } = document;
   const readPath = share.path + 'read/';
   checkDocumentLinks(readHtml, readPath);
   const readHead = readHtml.split('</head>', 1)[0];
@@ -77,41 +90,49 @@ function checkReadingPage(document, bytes, head, docHtml, readHtml) {
   const hrefs = [...readHtml.matchAll(/\shref="([^"]*)"/g)].map(([, href]) => decodeHTML(href));
   assert.ok(hrefs.includes(share.path), readPath);
   assert.ok(hrefs.includes(pdf.url), readPath);
-  const sheet = readHtml.match(
-    /<(?:[^>"']|"[^"]*"|'[^']*')*\sclass="[^"]*\bpdf-sheet\b[^"]*"(?:[^>"']|"[^"]*"|'[^']*')*>/,
+  const place = readHtml.match(
+    /<(?:[^>"']|"[^"]*"|'[^']*')*\sclass="[^"]*\bpdf-pages\b[^"]*"(?:[^>"']|"[^"]*"|'[^']*')*>/,
   )?.[0];
-  assert.ok(sheet, readPath);
-  assert.equal(decodeHTML(sheet.match(/\sdata-pdf="([^"]*)"/)?.[1] ?? ''), pdf.url, readPath);
-  assert.equal(sheet.match(/\sdata-bytes="(\d+)"/)?.[1], String(bytes), readPath);
-
-  const expected = (document.outline ?? []).flatMap(({ title, page, items = [] }) => [
-    [title, page],
-    ...items.map((sub) => [sub.title, sub.page]),
-  ]);
-  const actual = [
-    ...readHtml.matchAll(
-      /<a\b((?:[^>"']|"[^"]*"|'[^']*')*\sclass="[^"]*\bdoc-outline-link\b[^"]*"(?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/a>/g,
-    ),
-  ].map(([, attrs, inner]) => {
-    const href = decodeHTML(attrs.match(/\shref="([^"]*)"/)?.[1] ?? '');
-    const spans = [...inner.matchAll(/<span\b[^>]*>([\s\S]*?)<\/span>/g)].map(([, text]) =>
-      decodeHTML(text).trim(),
-    );
-    return [href, spans[0], spans[1]];
-  });
+  assert.ok(place, readPath);
+  assert.equal(decodeHTML(place.match(/\sdata-pdf="([^"]*)"/)?.[1] ?? ''), pdf.url, readPath);
+  assert.equal(place.match(/\sdata-bytes="(\d+)"/)?.[1], String(bytes), readPath);
+  const boxes = [...readHtml.matchAll(/\sdata-box="([^"]*)"/g)].map(([, box]) => box);
   assert.deepEqual(
-    actual,
-    expected.map(([title, page]) => [`${pdf.url}#page=${page}`, title, String(page)]),
+    boxes,
+    pages.map(({ left, top, width, height }) => [left, top, width, height].join(' ')),
     readPath,
+  );
+  // What PDF.js will ask for is fetched ahead, and is there.
+  for (const url of needs) {
+    assert.ok(hrefs.includes(url), readPath + ': ' + url);
+    assert.ok(fs.existsSync(path.join(root, url)), url);
+  }
+
+  const places = new Set(
+    [...readHtml.matchAll(/\sid="([^"]*)"/g)].map(([, id]) => '#' + decodeHTML(id)),
+  );
+  const entries = document.outline.flatMap((item) => [item, ...item.items]);
+  const expected = entries.map(({ title, page, y }) => [
+    `#page=${page}` + (y ? `&y=${y}` : ''),
+    title,
+    String(page),
+  ]);
+  assert.deepEqual(outlineLinks(readHtml), expected, readPath);
+  for (const [hash] of expected) assert.ok(places.has(hash), readPath + hash);
+  assert.deepEqual(
+    outlineLinks(docHtml),
+    expected.map(([hash, ...words]) => [readPath + hash, ...words]),
+    share.path,
   );
   if (expected.length) assert.match(readHtml, /<nav\b[^>]*\saria-label="[^"]+"/, readPath);
 }
 
 export function checkDocumentPage(document, root, listing, html, ld) {
   const { share, pdf, section } = document;
-  assert.ok(listing.includes(`href="${pdf.url}"`), share.path);
+  const reading = `href="${share.path}read/"`;
+  assert.ok(listing.includes(reading), share.path);
   assert.match(html, /<h1 class="article-title"/, share.path);
-  assert.ok(html.includes(`<a class="button button-primary" href="${pdf.url}"`), share.path);
+  assert.ok(html.includes(`<a class="button button-primary" ${reading}`), share.path);
   if (document.html) {
     const words = html.match(/<div class="doc-words"[^>]*>\s*/);
     assert.ok(words && html.startsWith(document.html, words.index + words[0].length), share.path);
@@ -150,5 +171,5 @@ export function checkDocumentPage(document, root, listing, html, ld) {
   assert.equal(titleOf(html.split('</head>', 1)[0], share.path), head.title);
   const readFile = path.join(root, decodeURIComponent(share.path).slice(1), 'read/index.html');
   assert.ok(fs.existsSync(readFile), 'Missing reading page: ' + share.path + 'read/');
-  checkReadingPage(document, bytes, head, html, fs.readFileSync(readFile, 'utf8'));
+  checkReadingPage(document, root, bytes, head, html, fs.readFileSync(readFile, 'utf8'));
 }

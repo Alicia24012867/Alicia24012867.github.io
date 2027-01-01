@@ -98,7 +98,15 @@ async function verifySite({ name, root, pages, files = [], feeds }) {
     const preloads = [...html.matchAll(/<link\b[^>]*rel="modulepreload"[^>]*>/g)].map(
       ([tag]) => tag.match(/href="([^"]+)"/)?.[1],
     );
-    assert.deepEqual(preloads.sort(), expected.sort(), `${page} has the wrong module preloads`);
+    // PDF.js is loaded by its address, and only to read a PDF.
+    const isEngine = (url) => /^\/assets\/pdf\.min\.[\w-]+\.mjs$/.test(url);
+    const reads = name === 'docs' && page.endsWith('/read/index.html');
+    assert.equal(preloads.filter(isEngine).length, reads ? 1 : 0, page);
+    assert.deepEqual(
+      preloads.filter((url) => !isEngine(url)).sort(),
+      expected.sort(),
+      `${page} has the wrong module preloads`,
+    );
     if (report && !html.includes('<meta name="locked-article"')) {
       const total = {
         htmlGzip: gzipSync(html).length,

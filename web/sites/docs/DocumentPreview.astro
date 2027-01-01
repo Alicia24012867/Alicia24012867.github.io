@@ -5,15 +5,17 @@ import { previewSizes } from './preview';
 interface Props {
   preview: DocumentSummary['preview'];
   title: string;
+  path: string;
   pdfUrl: string;
 }
 
-const { preview, title, pdfUrl } = Astro.props;
+const { preview, title, path, pdfUrl } = Astro.props;
 ---
 <div
   class="doc-sheet"
   data-whole={preview.whole ? '' : undefined}
   data-ink={preview.ink ? '' : undefined}
+  data-opens={pdfUrl}
 >
   <picture>
     <source type="image/avif" srcset={preview.avif} sizes={previewSizes} />
@@ -27,12 +29,5 @@ const { preview, title, pdfUrl } = Astro.props;
       decoding="async"
     />
   </picture>
-  <a
-    class="doc-sheet-link"
-    href={pdfUrl}
-    tabindex="-1"
-    aria-hidden="true"
-    data-astro-reload
-    data-astro-prefetch="false"
-  ></a>
+  <a class="doc-sheet-link" href={path} tabindex="-1" aria-hidden="true"></a>
 </div>

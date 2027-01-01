@@ -1,13 +1,13 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createReadStream, existsSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
-const version = 3;
+const version = 5;
 const signature = '/ByteRange';
 const digest = (data) => createHash('sha256').update(data).digest('hex').slice(0, 16);
 
@@ -44,7 +44,16 @@ async function linearize(file, output, bytes) {
   return size > 0 && size <= bytes * 1.05;
 }
 
-async function contents(pdf) {
+/** How far down its page an entry leads, in points, or nothing where that is the page's top. */
+async function height(pdf, page, [, kind, ...numbers], { top }) {
+  const up = { XYZ: numbers[1], FitH: numbers[0], FitBH: numbers[0], FitR: numbers[3] }[kind?.name];
+  if (!Number.isFinite(up)) return;
+  const viewport = (await pdf.getPage(page)).getViewport({ scale: 1 });
+  const y = Math.round(viewport.convertToViewportPoint(0, up)[1]);
+  return y > top + 48 && y < viewport.height ? y : undefined;
+}
+
+async function contents(pdf, boxes) {
   async function entry({ title, dest }) {
     if (!title.trim() || !dest) return;
     try {
@@ -52,7 +61,9 @@ async function contents(pdf) {
       const first = target?.[0];
       if (first == null) return;
       const page = (Number.isInteger(first) ? first : await pdf.getPageIndex(first)) + 1;
-      if (page >= 1 && page <= pdf.numPages) return { title: title.trim(), page };
+      if (page < 1 || page > pdf.numPages) return;
+      const y = await height(pdf, page, target, boxes[page - 1]);
+      return { title: title.trim(), page, ...(y && { y }) };
     } catch {
       // A broken bookmark need not keep the other chapters out of the list.
     }
@@ -139,25 +150,117 @@ async function firstPage(page, folder) {
       pictures.push(name);
     }
   }
-  return { paper, width, height, whole, ink, pictures };
+  return { paper, top, width, height, whole, ink, pictures };
 }
+
+/** Where the contents of a page begin and end, in points, and whether they stand on white paper. */
+async function extent(page, createCanvas) {
+  const viewport = page.getViewport({ scale: 1 });
+  const width = Math.ceil(viewport.width);
+  const height = Math.ceil(viewport.height);
+  const canvas = createCanvas(width, height);
+  await page.render({ canvas, viewport, background: '#fff' }).promise;
+  const bytes = canvas.data();
+  const pixels = new Uint32Array(bytes.buffer, bytes.byteOffset, width * height);
+  const white = (i) =>
+    pixels[i] === 0xffffffff || Math.min(bytes[i * 4], bytes[i * 4 + 1], bytes[i * 4 + 2]) >= 252;
+  let left = width;
+  let right = 0;
+  let top = height;
+  let bottom = 0;
+  for (let y = 0, i = 0; y < height; y++) {
+    for (let x = 0; x < width; x++, i++) {
+      if (white(i)) continue;
+      if (x < left) left = x;
+      if (x >= right) right = x + 1;
+      if (y < top) top = y;
+      bottom = y + 1;
+    }
+  }
+  let edge = 0;
+  for (let x = 0; x < width; x++) edge += white(x) + white(pixels.length - 1 - x);
+  for (let y = 0; y < height; y++) edge += white(y * width) + white(y * width + width - 1);
+  const onPaper = edge >= (width + height) * 2 * 0.98;
+  page.cleanup();
+  return { width, height, left, right, top, bottom, onPaper };
+}
+
+/**
+ * The part of each page that is shown: without the margins around its text, so that this stands
+ * in the site's own column, and as high as what is on it. Pages of one width share their edges; one
+ * with something wider on it keeps its own. A page with a colour up to its edge is shown whole, and
+ * so are the other slides of its set.
+ */
+function shownParts(extents) {
+  const edges = new Map();
+  for (const width of new Set(extents.map((page) => page.width))) {
+    const pages = extents.filter((page) => page.width === width && page.onPaper && page.right);
+    const usual = (side, part) => {
+      const places = pages.map((page) => page[side]).sort((a, b) => a - b);
+      const most = places[Math.floor((places.length - 1) * part)];
+      return places.filter((place) => Math.abs(place - most) <= 4);
+    };
+    edges.set(width, {
+      left: Math.min(...usual('left', 0.1)),
+      right: Math.max(...usual('right', 0.9)),
+    });
+  }
+  const slides = new Set();
+  for (const { width, height, onPaper } of extents)
+    if (!onPaper && width > height) slides.add(width + ' ' + height);
+  return extents.map(({ width, height, left, right, top, bottom, onPaper }) => {
+    if (!onPaper || slides.has(width + ' ' + height))
+      return { left: 0, top: 0, width, height, whole: true };
+    const shared = edges.get(width);
+    // An empty page is a short pause.
+    if (!right) return { left: 0, top: 0, width, height: 24 };
+    const x = Math.max(0, Math.min(left, shared.left) - 1);
+    const y = Math.max(0, top - 2);
+    return {
+      left: x,
+      top: y,
+      width: Math.min(width, Math.max(right, shared.right) + 1) - x,
+      height: Math.min(height, bottom + 3) - y,
+    };
+  });
+}
+
+/** PDF.js and what it reads beside a PDF: tables of characters, fonts and decoders. */
+const library = path.dirname(fileURLToPath(import.meta.resolve('pdfjs-dist/package.json')));
+const { version: libraryVersion } = JSON.parse(
+  readFileSync(path.join(library, 'package.json'), 'utf8'),
+);
+const libraryUrl = `/assets/pdfjs-${libraryVersion}/`;
 
 async function inspect(file, folder) {
   const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const root = path.dirname(fileURLToPath(import.meta.resolve('pdfjs-dist/package.json')));
+  const { createCanvas } = await import('@napi-rs/canvas');
+  const folders = { cMapUrl: 'cmaps/', standardFontDataUrl: 'standard_fonts/', wasmUrl: 'wasm/' };
+  const needs = new Set();
   const task = getDocument({
     url: pathToFileURL(file).href,
-    cMapUrl: path.join(root, 'cmaps/'),
-    standardFontDataUrl: path.join(root, 'standard_fonts/'),
-    iccUrl: path.join(root, 'iccs/'),
-    wasmUrl: path.join(root, 'wasm/'),
+    ...folders,
+    // What is read here is what a browser will ask for.
+    BinaryDataFactory: class {
+      async fetch({ kind, filename }) {
+        const name = folders[kind] + filename;
+        const data = await readFile(path.join(library, name));
+        needs.add(name);
+        return new Uint8Array(data);
+      }
+    },
     useSystemFonts: false,
     verbosity: 0,
   });
   try {
     const pdf = await task.promise;
-    const outline = await contents(pdf);
-    return { pages: pdf.numPages, outline, ...(await firstPage(await pdf.getPage(1), folder)) };
+    const extents = [];
+    for (let n = 1; n <= pdf.numPages; n++)
+      extents.push(await extent(await pdf.getPage(n), createCanvas));
+    const boxes = shownParts(extents);
+    const outline = await contents(pdf, boxes);
+    const first = await firstPage(await pdf.getPage(1), folder);
+    return { boxes, outline, needs: [...needs], ...first };
   } finally {
     await task.destroy();
   }
@@ -215,11 +318,14 @@ export async function prepareDocuments({ articles, sources }, cacheDir) {
               : '无法读取 PDF，请检查文件：' + error.message;
         throw new Error(`${file}: ${reason}`, { cause: error });
       }
-      const { bytes, pages, outline, paper, width, height, whole, ink, pictures, folder } = info;
+      const { bytes, boxes, outline, paper, top, width, height, whole, ink, pictures } = info;
       files.set(article.pdf.url, { file: info.file, mtime });
+      // Colour profiles are asked for only by a browser, so these two are always there.
+      for (const name of [...info.needs, 'wasm/qcms_bg.wasm', 'iccs/CGATS001Compat-v2-micro.icc'])
+        files.set(libraryUrl + name, { file: path.join(library, name) });
       const urls = pictures.map((name) => {
         const url = '/assets/' + name;
-        files.set(url, { file: path.join(folder, name) });
+        files.set(url, { file: path.join(info.folder, name) });
         return url;
       });
       const [avif, largeAvif, src, largeWebp] = urls;
@@ -231,10 +337,13 @@ export async function prepareDocuments({ articles, sources }, cacheDir) {
         src,
         avif: `${avif} 700w, ${largeAvif} 1400w`,
         webp: `${src} 700w, ${largeWebp} 1400w`,
+        // In points, as the pages are.
+        top: (top * paper) / width,
+        page: paper,
       };
-      // A point is 1/72 inch, and a pixel 1/96.
-      const pdf = { ...article.pdf, bytes, pages, width: Math.round((paper * 4) / 3) };
-      documents[index] = { ...article, pdf, preview, outline };
+      const pdf = { ...article.pdf, bytes, pages: boxes.length };
+      const needs = info.needs.map((name) => libraryUrl + name);
+      documents[index] = { ...article, pdf, preview, pages: boxes, outline, needs };
     }
   }
   await Promise.all([worker(), worker()]);
