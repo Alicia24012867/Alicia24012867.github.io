@@ -1,12 +1,13 @@
 # Alicia
 
-这个仓库用 Astro、TypeScript 和 Vite 构建三个网站。每页的文字都在 HTML 里。浏览器里只有复杂的交互用 React，像星图、天文台、评论和留言簿、明信片、搜索结果、相册、私密文章和阅读页上的工具。文件用 UTF-8。
+这个仓库用 Astro、TypeScript 和 Vite 构建四个网站。每页的文字都在 HTML 里。浏览器里只有复杂的交互用 React，像星图、天文台、评论和留言簿、明信片、搜索结果、相册、私密文章和阅读页上的工具。文件用 UTF-8。
 
 - [nymphilia.com](https://nymphilia.com/)，个人主页：主页 `/`、关于 `/about/`、留言簿 `/guestbook/`、星图 `/sky/`、天文台 `/observatory/`，以及独立的 404 页面。
 - [blog.nymphilia.com](https://blog.nymphilia.com/)，博客：`content/blog/` 里的文章，首页就是列表。搜索、评论和订阅都在这里。
 - [wiki.nymphilia.com](https://wiki.nymphilia.com/)，知识库：`content/notes/` 里的笔记，按主题排成目录，可以全文搜索。它是用来查东西的，所以只留文字和搜索：没有花瓣、天气和评论。
+- [docs.nymphilia.com](https://docs.nymphilia.com/)，文档：`content/docs/` 里的 PDF 课程总结与学术论文，每份文档有独立页面、首页预览图、目录与引用信息，全部静态 HTML；读者点开之前浏览器不下载 PDF。
 
-网站前端在 `web/`，文章与笔记在 `content/`，撰写说明与记录在 `docs/`。服务器上的配置和脚本在 `deploy/`（见 [deploy/README.md](deploy/README.md)）。登录服务 auth.nymphilia.com 有自己的仓库 [Alicia24012867/auth](https://github.com/Alicia24012867/auth)。本文提到的代码路径（`sites/`、`src/`、`public/`、`scripts/`、`tests/`、`dist/`）都在 `web/` 下。
+网站前端在 `web/`，文章、笔记与文档在 `content/`，撰写说明与记录在 `docs/`。服务器上的配置和脚本在 `deploy/`（见 [deploy/README.md](deploy/README.md)）。登录服务 auth.nymphilia.com 有自己的仓库 [Alicia24012867/auth](https://github.com/Alicia24012867/auth)。本文提到的代码路径（`sites/`、`src/`、`public/`、`scripts/`、`tests/`、`dist/`）都在 `web/` 下。
 
 ## 开发与验证
 
@@ -18,18 +19,20 @@ npm ci
 npm run dev          # 本地开发主页，在 5173 端口，内容修改后自动刷新
 npm run dev:blog     # 本地开发博客，在 5193 端口
 npm run dev:wiki     # 本地开发 wiki，在 5183 端口
+npm run dev:docs     # 本地开发文档站，在 5203 端口
 npm run format:check # 格式检查
-npm run check        # 自动测试、类型检查、三个站的生产构建和依赖边界校验
+npm run check        # 自动测试、类型检查、四个站的生产构建和依赖边界校验
 npm run bundle:report
 npm run preview      # 预览主页 dist/，在 4173 端口
 npm run preview:blog # 预览博客 dist/blog/，在 4193 端口
 npm run preview:wiki # 预览 wiki dist/wiki/，在 4183 端口
+npm run preview:docs # 预览文档站 dist/docs/，在 4203 端口
 ```
 
-三个站互相用完整地址链接（`src/config/sites.mjs`）。想在自己电脑上从一个点到另一个，构建时写上它们在本机的地址，再同时运行三个预览：
+四个站互相用完整地址链接（`src/config/sites.mjs`）。想在自己电脑上从一个点到另一个，构建时写上它们在本机的地址，再同时运行四个预览：
 
 ```sh
-VITE_HOME_URL=http://localhost:4173/ VITE_BLOG_URL=http://localhost:4193/ VITE_WIKI_URL=http://localhost:4183/ npm run build
+VITE_HOME_URL=http://localhost:4173/ VITE_BLOG_URL=http://localhost:4193/ VITE_WIKI_URL=http://localhost:4183/ VITE_DOCS_URL=http://localhost:4203/ npm run build
 ```
 
 需要格式化时运行 `npm run format`。测试样例由测试代码创建，不依赖线上文章数量或固定分类。验证方法与测量结果见 [性能与验证](docs/performance.md)。开发服务器里点私密文章的 Sign in，选一位虚构的读者就能打开它（见 [私密文章](docs/writing.md#私密文章)）。
@@ -37,25 +40,27 @@ VITE_HOME_URL=http://localhost:4173/ VITE_BLOG_URL=http://localhost:4193/ VITE_W
 ## 目录与职责
 
 ```text
-web/                 网站前端：三个 Astro 站点，共用一套样式、天空与内容管线，有自己的 package.json
+web/                 网站前端：四个 Astro 站点，共用一套样式、天空与内容管线，有自己的 package.json
   sites/
     home/            主页站的 Astro 配置、页面（/、/about/、/guestbook/、/observatory/、/sky/、404.html）、共享外壳（Home.astro）与浏览器端小脚本
     blog/            博客的 Astro 配置、页面、文章列表、搜索框、相册、订阅和管理页（admin/）
     wiki/            wiki 的 Astro 配置、目录页、阅读页与样式；正文的排版、搜索和链接规则与博客共用 src/
+    docs/            文档站的 Astro 配置、列表页、文档页、404、复制引用脚本与样式
   src/
-    layouts/         三个站共用的 Astro 页面外壳（Page.astro）与换页脚本（page.ts、eachPage.ts）
+    layouts/         四个站共用的 Astro 页面外壳（Page.astro）与换页脚本（page.ts、eachPage.ts）
     home/            首页样式、历史上今天的数据、流星轨道与特别日子的一句话
     about/           关于页的教育、研究方向、头像与样式
     guestbook/       友情链接与留言簿样式
     comments/        文章评论和留言簿共用的讨论区
     notes/           笔记的目录与全文索引：wiki、博客的搜索和天文台共用
+    documents/       文档站的数据类型定义
     components/      共享的布局部件（Part、页头样式）、图标、花瓣与手写签名
     stars/           星图页：此刻真实的星空，默认在伦敦，访客愿意时换成自己头顶的
     observatory/     天文台页：按主题把文章和笔记排成四个星座的地图
     sky/             首页的画、吹过画里的风与首页结尾的海，访客本地的时间，以及随它变化的天光、日月、星星和季节，随机更换的天气和雨雪里的白伞，还有节日的夜空
     lines/           首页的海面上，每次打开都随机换的一句话
     postcard/        留言簿里可以写、可以寄的明信片和它的五枚邮票，点开才下载
-    config/          个人资料、外链、研究方向、语句库、花瓣、天空、天气、节日、星星的故事、流星雨和分区预设，以及三个站的地址和静态分享地址规则
+    config/          个人资料、外链、研究方向、语句库、花瓣、天空、天气、节日、星星的故事、流星雨和分区预设，以及四个站的地址和静态分享地址规则
     content/         阅读页标题区、元信息、标签、搜索和 URL 工具
       reader/        正文增强、独立目录状态、回到顶部、继续阅读、朗读、分享、引文图片、代码复制、章节链接、图表渲染、图片查看器、脚注与链接预览
       figures/       正文交互图及其计算
@@ -68,6 +73,7 @@ web/                 网站前端：三个 Astro 站点，共用一套样式、�
   public/            原样发布的文件：图片、字体、图标、离线页和 Service Worker
   scripts/
     content/         内容发现、编译、清洗、校验和 Vite 插件；paths.mjs 指明 content/ 的位置，moved.mjs 给搬走的笔记留下转发页
+    documents/       PDF 发现、元信息与摘要解析、首页预览渲染、线性化与文档页头部元信息
     share/           分享图渲染脚本、摘要规则与生成命令
     opening.mjs      主页站开场签名的结构与压缩样式
     sky_behind.py    用主图里的云和海补出发梢后面的风景（换主图时才用）
@@ -81,15 +87,16 @@ web/                 网站前端：三个 Astro 站点，共用一套样式、�
     stars.py         从公开的星表整理出星图用的星星和星座连线（想增减星星时才用）
     kai.py           给语句库里的每句中文、星星的中文名各裁一个只含所需字的楷体（改过中文后运行）
     chrome.mjs       打开一个无界面的 Chrome，给内存基准和星图页的分享图用
-    site.mjs         三个站的 Astro 构建共用的部分
-    site-files.mjs   博客和 wiki 复制静态资源与共享字体的部分
-    verify-build.mjs 三个站的构建依赖边界检查与包体积报告
+    site.mjs         四个站的 Astro 构建共用的部分
+    site-files.mjs   博客、wiki 和文档站复制静态资源与共享字体的部分
+    verify-build.mjs 四个站的构建依赖边界检查与包体积报告
     benchmark-*.mjs  编译、搜索、排序与内存基准
   tests/             独立回归样例
 deploy/              服务器上的脚本、Caddy 配置和容器配置
 content/
   blog/              文章和附件
   notes/             笔记和附件
+  docs/              PDF 课程总结、论文与可选的同名 .md
   locked/            私密文章与笔记：私有仓库的克隆，不提交到本仓库
 docs/                撰写说明与性能记录
 ```
@@ -98,7 +105,7 @@ docs/                撰写说明与性能记录
 
 - `src/config/profile.ts`：姓名、邮箱、GitHub 和个人介绍；`interests.ts`：三个研究方向，关于页各写一句，天文台里另有一段说明和几个链接。
 - 主页的首页只有几样：一幅画和画里的问候，最新五篇，历史上今天的一件事，和结尾的海，海上的天空里写着随机的一句话。一个去处在一页里只出现一次。其余的各有一页：介绍、学校、研究方向和邮箱在 `/about/`，留言簿、明信片与友链在 `/guestbook/`。顶栏只有 Blog、Wiki、About 和主题按钮，手机上也都直接写在那里，没有菜单；星图、留言簿、GitHub 和订阅在页脚，天文台从星图页的那段话进去。从首页搬走的旧地址（`/#explore`、`/#guestbook`、`/#postcard`、`/#contact` 等）会转到新的地方（`sites/home/pages/index.astro` 的 `moved`）。各内页的标题区共用 `page-head.css`。
-- 博客和 wiki 是同一副样子（`sites/blog/Blog.astro`、`sites/wiki/Wiki.astro`）：左上角 Alicia 回到主页，旁边的站名打开列表，右边是搜索和主题；页脚写着另外两个站。
+- 博客、wiki 和文档站是同一副样子（`sites/blog/Blog.astro`、`sites/wiki/Wiki.astro`、`sites/docs/Docs.astro`）：左上角 Alicia 回到主页，旁边的站名打开列表，右边是主题按钮（博客和 wiki 还有搜索）；页脚写着另外几个站。
 - 版面只有几条规则，新加的内容照着用就能和别处一致。一幅画、一句话、一份短短的列表，此外都是文字；想加一样东西时，先看看用已有的字号、颜色和条目能不能写出来：
   - 所有页面共用一对左右边线：`src/styles/global.css` 的 `--widest`，顶栏、标题、正文和页脚都对齐它（`.page-width`）。里面分两栏：右边是内容，宽 700px（`--text`，正好是正文读着舒服的宽度）；从页面标题到最后一行都落在右边这同一条线上；左边一条窄栏（`--names`，260px，特别宽的屏幕上 320px）只放辅助的小字：小节名、`All posts` 这样的去处（`.has-name`），标题旁边的日期、时长、Listen 和 Text，或一张头像（`.has-facts`），以及文章的目录。窗口窄于 1056px 时没有窄栏，小节名回到内容上方。
   - 文字只有三层：页面标题；条目，左边标题、右边日期，下面至多一句话；小节名（`Part`），小而灰的一行，旁边可以带一个去处。层次靠留白分开，不用线、框和图标；蓝色只留给能点的字。
@@ -138,8 +145,8 @@ docs/                撰写说明与性能记录
   - 两面都画在画布上（`draw.ts`），字写得越多越小，最多 320 个字；西文用斜体衬线，中文用自托管的思源宋体（Noto Serif SC）。存下的图片把两面放在一片天空里，1500×2060，约 400–600 KB。
   - 写的内容只留在当前标签页（`alicia-postcard`），关掉就没有了；网站不上传，也收不到，寄不寄由访客决定。
 - `src/styles/global.css`：全站字体、字号、圆角、页面边距与明暗主题变量。`--sky` 是各内页顶上的一抹天色，`--veil` 是弹层后面的一层薄暮，`--header-height` 是顶栏的高度；正文分隔线上的小花是 `src/styles/flower.svg`。夜间主题的底色与卡片是同一组深蓝；引用不到这些变量的地方另抄了一份颜色，改动时要一起改：`public/offline.html`、`public/giscus/day.css`、`public/giscus/night.css`，以及画引文图片的 `quoteCard.ts` 和构建期渲染图表的 `scripts/content/mermaid.mjs`。标题换行时各行长短相近，也不会以短横线开头；正文每段的末行不会只剩一个词。正文采用 Noto Sans SC 和系统回退；品牌、标题和导航栏保留花体；代码使用等宽字体，公式保留专用字体。
-- 字体由站点自己提供，不再连接 Google 字体服务（该服务在中国大陆无法访问，曾让页面空白等待）。`npm run fonts:fetch`（`scripts/fonts.mjs`）从 Google Fonts 取回按字符范围切片的字体文件（正文 Noto Sans SC 400–700，英文标题 Playfair Display 斜体 400–600，中文标题与衬线阅读模式 Noto Serif SC 400–700）放进 `public/fonts/`，并生成全站样式引入的 `src/styles/fonts.css`，以及两套中文字体的 194 个字符切片 `src/styles/slices.css`（单独一个文件，最后才下载，不耽误页面出现）；每页只下载正文与标题实际用到的切片，每页只预加载首屏用到的 Noto Sans SC 与 Playfair Display 拉丁字符切片。切片的样式必须排在其他字体之前：切片里也有英文字母，排在后面就会盖住拉丁字符文件，纯英文的页面也要多下几百 KB。生产构建把这 10 MB 切片只发布在主页站 `dist/fonts/` 一份，博客与 wiki 引用主页站的；每页都要的几个小文件各站自带，免得先去连接另一个站。Google 的 Noto Sans SC 只有全角的弯引号 ‘ ’ “ ”，英文里每个撇号后都会空出一大块，所以该命令另用 `scripts/proportional_quotes.py` 从同一字体的日文版 Noto Sans JP 取来西文宽度的引号，做成 `public/fonts/noto-sans-sc/quotes.woff2`（需要装有 fontTools 和 brotli 的 Python 3，可用 `FONTS_PYTHON` 指定解释器）；`global.css` 只在中文以外的文字里、只对这一字体启用它们，中文仍用全角引号，代码里的中文标点也不变。引号的宽度跟着两旁的文字走：构建时（`scripts/content/html.mjs` 的 `markQuotes`）把英文文章里挨着中文的引号标为全角，中文文章里挨着英文的标为西文宽度；搜索框按输入的文字切换语言。新用的字重需落在区间内，修改字体或字重后重新运行该命令；Mermaid 读取全局字体变量。三个站共用 `src/layouts/Page.astro` 里的字体预载。
-- 中文文章另有只含所需字的小字体：`npm run fonts:words`（`scripts/words.mjs`）收集公开文章和标题里的字，从 Google Fonts 取回正好含这些字的文件，放进 `public/fonts/words/`，清单在 `src/config/words.json`，由 `src/layouts/Words.astro` 写进页面；博客和 wiki 构建时只复制自己页面用到的那几份。一篇中文文章的字体从约 1.3 MB 降到约 170 KB。发布或修改中文文章后重跑一次；没重跑也能正常显示，新字从大切片里取，只是慢一些。私密文章的字不进清单。
+- 字体由站点自己提供，不再连接 Google 字体服务（该服务在中国大陆无法访问，曾让页面空白等待）。`npm run fonts:fetch`（`scripts/fonts.mjs`）从 Google Fonts 取回按字符范围切片的字体文件（正文 Noto Sans SC 400–700，英文标题 Playfair Display 斜体 400–600，中文标题与衬线阅读模式 Noto Serif SC 400–700）放进 `public/fonts/`，并生成全站样式引入的 `src/styles/fonts.css`，以及两套中文字体的 194 个字符切片 `src/styles/slices.css`（单独一个文件，最后才下载，不耽误页面出现）；每页只下载正文与标题实际用到的切片，每页只预加载首屏用到的 Noto Sans SC 与 Playfair Display 拉丁字符切片。切片的样式必须排在其他字体之前：切片里也有英文字母，排在后面就会盖住拉丁字符文件，纯英文的页面也要多下几百 KB。生产构建把这 10 MB 切片只发布在主页站 `dist/fonts/` 一份，博客、wiki 与文档站引用主页站的；每页都要的几个小文件各站自带，免得先去连接另一个站。Google 的 Noto Sans SC 只有全角的弯引号 ‘ ’ “ ”，英文里每个撇号后都会空出一大块，所以该命令另用 `scripts/proportional_quotes.py` 从同一字体的日文版 Noto Sans JP 取来西文宽度的引号，做成 `public/fonts/noto-sans-sc/quotes.woff2`（需要装有 fontTools 和 brotli 的 Python 3，可用 `FONTS_PYTHON` 指定解释器）；`global.css` 只在中文以外的文字里、只对这一字体启用它们，中文仍用全角引号，代码里的中文标点也不变。引号的宽度跟着两旁的文字走：构建时（`scripts/content/html.mjs` 的 `markQuotes`）把英文文章里挨着中文的引号标为全角，中文文章里挨着英文的标为西文宽度；搜索框按输入的文字切换语言。新用的字重需落在区间内，修改字体或字重后重新运行该命令；Mermaid 读取全局字体变量。四个站共用 `src/layouts/Page.astro` 里的字体预载。
+- 中文文章另有只含所需字的小字体：`npm run fonts:words`（`scripts/words.mjs`）收集公开文章、文档和标题里的字，从 Google Fonts 取回正好含这些字的文件，放进 `public/fonts/words/`，清单在 `src/config/words.json`，由 `src/layouts/Words.astro` 写进页面；博客、wiki 与文档站构建时只复制自己页面用到的那几份。一篇中文文章的字体从约 1.3 MB 降到约 170 KB。发布或修改中文文章后重跑一次；没重跑也能正常显示，新字从大切片里取，只是慢一些。私密文章的字不进清单。
 - 语句库里的中文诗句用开源的 Fandol 楷体。整套字体有几 MB，所以 `npm run fonts:lines`（`scripts/kai.py`）给每一句裁出一个只含所需字的小字体，约 10 KB，放进 `public/fonts/fandol-kai/`，页面抽到哪一句才下载哪一个。改过中文句子后运行一次；没有运行时，新句子先用访客系统里的楷体，不影响部署。星图里星星和流星雨的中文名合用一个 `stars.woff2`（69 KB，点开第一颗星时才下载），由同一条命令裁出。该命令需要 TeX Live（字体在其中，也可用 `FANDOL_KAI` 指定文件）和装有 fontTools 与 brotli 的 Python 3。字体的许可（GPL 3 加字体例外）与说明在同一文件夹里。
 - iPhone 与 iPad 上的 Safari 有几处单独处理（`src/platform.ts` 判断）：切换主题后让时钟后面的一条跟着变色（`src/clockStrip.ts`）；看照片和引文图片时，屏幕上下也是夜色；选中文字后，分享引文的浮条停在屏幕下方或顶栏下面，避开系统自己的菜单；搜索框关闭后，页面回到原来的位置。原因见 [性能与验证](docs/performance.md#iphone-上的-safari)。
 - 首页和文章可共用 `public/images/` 中的资源；蓝天主图为 `summer-sky.webp`（2000×1333），页面优先使用同一幅画的 `summer-sky.avif`（体积不到一半，`src/sky/SummerSky.tsx`），不支持 AVIF 的浏览器、文章、分享图和下面的脚本使用 WebP；窗口宽 1600px 以上时首页的天空随之加高，露出更多画面；手机上图片的下缘渐隐进天色里。天光、太阳和月亮按画中人物的轮廓（`src/sky/figure.webp`，与画同样大小）避开她；有风时她单独画在另一张透明画布上，轮廓跟着头发和丝带一起动。换主图时，先把它转成 PNG，用 `avifenc -q 58 -s 2 -y 420 -d 10 --ignore-icc 主图.png public/images/summer-sky.avif` 另存一份 AVIF，重新生成[分享图](docs/sharing.md#分享图)并重启开发服务器；然后在 `scripts/sky_figure.py` 里重新描一圈轮廓、发丝和丝带，在 `scripts/sky_behind.py` 里标出要避开的小城和海鸥。在 `web/` 中先运行 `python3 scripts/sky_behind.py public/images/summer-sky.webp src/sky/behind.webp` 补出她身后的风景，再运行 `python3 scripts/sky_figure.py public/images/summer-sky.webp src/sky/figure.webp look.jpg`（需要 Pillow、numpy 和 scipy），用 `look.jpg` 检查；风吹得动的地方描在 `scripts/wind.py` 里，每次重新生成轮廓后都要接着运行 `python3 scripts/wind.py src/sky/figure.webp src/sky/wind.webp public/images/summer-sky.webp look.jpg`，再照新的位置重画白伞（见上文）；`src/sky/stars.svg` 的星星也要避开人物、海面和文字，太阳与月亮的路线在 `src/sky/painted.css` 的 `.sun-and-moon`。顶栏后面的天空和首页结尾的海也出自这幅画，换图后同样重新生成：`python3 scripts/sky_above.py public/images/summer-sky.webp src/sky/above.webp` 与 `python3 scripts/sea.py public/images/summer-sky.webp src/sky`（主图的尺寸和画里各处的位置写在 `sea.py` 开头，海平线与水面上的光在哪里，还写在 `src/sky/shore.css`）；小城的灯是照着画描在 `src/sky/town.svg` 里的。
@@ -148,7 +155,7 @@ docs/                撰写说明与性能记录
 
 ## 发布内容
 
-文章放在 `content/blog/`，笔记放在 `content/notes/`，支持 `.md` 和 `.html`。详细语法见 [文章撰写](docs/writing.md) 和 [知识库说明](docs/notes.md)。
+文章放在 `content/blog/`，笔记放在 `content/notes/`，支持 `.md` 和 `.html`；PDF 课程总结和论文放在 `content/docs/`。详细说明见 [文章撰写](docs/writing.md)、[知识库说明](docs/notes.md) 和 [文档说明](docs/documents.md)。
 
 | 行为     | Blog，在 blog.nymphilia.com                  | 笔记，在 wiki.nymphilia.com                |
 | -------- | -------------------------------------------- | ------------------------------------------ |
@@ -179,11 +186,12 @@ docs/                撰写说明与性能记录
 content/blog/moments.md                      → blog.nymphilia.com/moments/
 content/blog/2026/note.md                    → blog.nymphilia.com/2026/note/
 content/notes/source/ta_timestep_control.md  → wiki.nymphilia.com/source/ta_timestep_control/
+content/docs/summaries/linear-algebra.pdf    → docs.nymphilia.com/summaries/linear-algebra/
 ```
 
 文章和笔记原来都在主页站，在 `/blog/` 和 `/notes/` 下，旧地址仍然有效：文章的由服务器永久跳转（`deploy/caddy/nymphilia.caddy`），笔记的各留着一个小页面，把读者连同搜索词和章节一起转到 wiki（`scripts/content/moved.mjs`）。文章和笔记互相引用时照旧写 `/blog/…` 和 `/notes/…`，构建时换成实际的地址。`/blog/<地址>/` 也仍是每篇文章的名字：评论、后端和订阅的标识都用它（`src/config/sharing.mjs` 的 `pageName`），所以换了网址，已有的评论还在。
 
-博客和 wiki 各有一个 `pages/[...slug].astro`。Astro 把每篇公开文章的标题、正文和页脚直接写进 HTML，关掉脚本也能读。含公式的才带数学样式。`scripts/content/share.mjs` 整理标题、摘要、正式地址、分享图、发布日期、修改时间、作者、分区和标签。`src/layouts/Page.astro` 把它们写进页头，`canonical` 和 `og:url` 只认同一个地址，Open Graph 和 Twitter 用同一张图。结构化数据用 JSON-LD，博客是 `BlogPosting`，wiki 是 `TechArticle`。主页站用首页的分享图，星图页、博客和 wiki 各有自己的一张。本地预览也用正式域名。旧的 `?post=` 地址打开后会转到文章页，分享时直接用文章的地址。
+博客、wiki 和文档站各有自己的 `pages/[...slug].astro`。Astro 把每篇公开文章和文档的标题、正文与元信息直接写进 HTML，关掉脚本也能读。含公式的才带数学样式。`scripts/content/share.mjs` 与 `scripts/documents/head.mjs` 整理标题、摘要、正式地址、分享图、发布日期、修改时间、作者、分区和标签（论文另带 `citation_*` 元标签）。`src/layouts/Page.astro` 把它们写进页头，`canonical` 和 `og:url` 只认同一个地址，Open Graph 和 Twitter 用同一张图。结构化数据用 JSON-LD，博客是 `BlogPosting`，wiki 是 `TechArticle`，文档站论文为 `ScholarlyArticle`、其余为 `LearningResource`。主页站用首页的分享图，星图页、博客、wiki 和文档站各有自己的一张；文档站缺少单篇分享图时自动回退到文档站的那张，不让构建失败。本地预览也用正式域名。旧的 `?post=` 地址打开后会转到文章页，分享时直接用文章的地址。
 
 私密文章的页面用所在站的分享图，标注 `noindex`，只写列表里也有的标题、日期和分区。`unlisted` 的连这几样也不写。登录后才能取正文。
 
@@ -225,13 +233,13 @@ Blog 的正文及相关阅读下方提供 [giscus](https://giscus.app/) 评论�
 
 ## 搜索引擎发现
 
-每个站有自己的 `/sitemap.xml`，与各页 `canonical` 保持一致：[主页的](https://nymphilia.com/sitemap.xml)包含首页、关于、留言簿、星图和天文台，[博客的](https://blog.nymphilia.com/sitemap.xml)包含列表和所有已发布文章，[wiki 的](https://wiki.nymphilia.com/sitemap.xml)包含目录和所有笔记。草稿、私有文件、私密文章、404 和搜索排序参数不进入 sitemap。内容条目的 `lastmod` 取 YAML / Git 的实际发布时间或更新时间；这些页面不填写推测的日期，但会写入各自的 `canonical` 与分享图。
+每个站有自己的 `/sitemap.xml`，与各页 `canonical` 保持一致：[主页的](https://nymphilia.com/sitemap.xml)包含首页、关于、留言簿、星图和天文台，[博客的](https://blog.nymphilia.com/sitemap.xml)包含列表和所有已发布文章，[wiki 的](https://wiki.nymphilia.com/sitemap.xml)包含目录和所有笔记，[文档站的](https://docs.nymphilia.com/sitemap.xml)包含列表和所有已发布文档。草稿、私有文件、私密文章、404 和搜索排序参数不进入 sitemap。内容条目的 `lastmod` 取 YAML / Git 的实际发布时间或更新时间；这些页面不填写推测的日期，但会写入各自的 `canonical` 与分享图。
 
 [`/robots.txt`](https://nymphilia.com/robots.txt) 允许公开页面抓取，并声明 sitemap 的绝对地址。两者在生产构建时生成，本地开发和预览也可直接访问；复用已有内容目录缓存，内容增删改后自动更新。格式遵循 [Sitemaps 协议](https://www.sitemaps.org/protocol.html)。
 
 ## 离线阅读
 
-读过的页面保存在读者的浏览器中，没有网络时也能再次打开（`public/sw.js`，Service Worker；只在生产构建中由 `src/offline.ts` 注册，开发服务器不使用）。三个站用同一份文件，各存各的页面。
+读过的页面保存在读者的浏览器中，没有网络时也能再次打开（`public/sw.js`，Service Worker；只在生产构建中由 `src/offline.ts` 注册，开发服务器不使用）。四个站用同一份文件，各存各的页面。
 
 - 页面先从网络获取，有网络时显示最新内容；只有一分钟内刚预取过的页面，点开时直接用取回的那份，刷新则总是重新获取；成功打开的站内页面（状态正常的 HTML）按路径保存，查询参数不另存，最多保留最近的 50 页。没有网络时，读过的页面显示保存的版本（`?q=` 等参数照常生效）；没读过的页面显示 `public/offline.html` 的离线提示（样式都写在这一个文件里，颜色与版面照 `global.css`，改动时一起改），地址保持不变，下方列出本机保存的页面（最近读过的在前），恢复连接后自动刷新。
 - 构建产物（`/assets/`，文件名带内容哈希）首次使用后保存，之后直接从本机读取，最多 400 个；字体、图片、Pagefind 索引分片与网站图标（`/fonts/`、`/images/`、`/pagefind/`、`favicon.svg`）先显示保存的版本，同时在后台取回新版本供下次使用，最多 160 个。超出上限时先删除最早保存的。评论、头像等其他网站的内容，以及订阅源、非 GET 与分段请求都交给浏览器，不保存。
@@ -262,7 +270,7 @@ self.addEventListener('activate', (event) => {
 
 ## 运行与维护
 
-- 三个站共用 `src/layouts/Page.astro`。各站的顶栏和页脚在 `sites/home/Home.astro`、`sites/blog/Blog.astro` 和 `sites/wiki/Wiki.astro`。
+- 四个站共用 `src/layouts/Page.astro`。各站的顶栏和页脚在 `sites/home/Home.astro`、`sites/blog/Blog.astro`、`sites/wiki/Wiki.astro` 和 `sites/docs/Docs.astro`。
 - `scripts/share/spec.mjs` 决定分享图文案、摘要与文件名，`scripts/share/render_card.py` 负责渲染；`scripts/content/share.mjs` 给 Astro 页面准备分享信息。调整卡片文案、配色或版式时提升 `CARD_VERSION`，再运行 `npm run share:cards`。
 - 首页的最新五篇只取标题、日期和地址（`virtual:articles/recent`），关于页不取文章列表。
 - 列表只列摘要，正文在各篇的 HTML 里；生产构建由 `scripts/content/pagefind.mjs` 在 `dist/wiki/pagefind/` 生成公开笔记的 Pagefind 分片全文索引（不含私密笔记），首次搜索时才按需加载，博客与 wiki 共用这一份分片索引（开发服务器继续使用内存全文模块 `virtual:notes/search` 以便热更新），并复用已有文章映射和分组。搜索文本按需归一化，连续扩展关键词时只筛选上次结果；不同搜索实例的缓存独立。
@@ -284,16 +292,16 @@ self.addEventListener('activate', (event) => {
 - 文字设置（`TextButton`）：标题旁边（窄屏在标题下方）的 Text 打开一张小卡片，可调整正文的字号（90%–140% 五档，A 两侧按钮逐档缩放，正文、标题、代码块、表格、图注与脚注一起缩放）、行距（Compact / Normal / Relaxed）与字体（Sans 为站点正文字体；Serif 为系统衬线体，中文用宋体），改动立即生效，Reset 恢复默认。设置保存在本机（`localStorage` 的 `alicia-reading-text`，只记与默认不同的项），对本站的博客文章生效，页面在首次绘制前由 `<head>` 中的脚本标记到 `<html>` 的 `data-reading-*` 属性上，因此不会先以默认字号闪现；另一个标签页改动时当前页随之更新。默认设置下页面与原先完全一致；标题字体与交互式图表保持原样。卡片的定位、关闭与键盘行为与 Share 卡片相同（共用 `useAnchoredCard`），打印时不显示。
 - 正文用 `<figure data-figure="名称"></figure>` 放置交互图（名称登记在 `src/config/figures.mjs`，用法见 [文章撰写](docs/writing.md)）。每个交互图是独立的代码块，接近视口时才加载，加载前占位保留其高度。`timestep-control` 用于 ngspice 步长控制笔记：在 RC 低通电路上按 DCtran、CKTtrunc 与 CKTterr 的规则逐步计算，可调 reltol 并比较是否补偿 (k+1)!，图中显示接受的时间点、被拒绝的尝试、步长与相对精确解的误差；计算逻辑在 `src/content/figures/timestep.ts`，有独立测试。
 - 日期排序每篇只解析一次日期。Mermaid 图表在构建期由 `scripts/content/mermaid.mjs` 预渲染为日间/夜间两套静态 SVG（按内容哈希缓存，客户端零 Mermaid 运行时脚本）；公式样式与阅读器按需加载，签名进入视口后才初始化。
-- 构建时，`scripts/site.mjs` 按原顺序把每页显示前要等的样式表合成一个 `<style>`，主页站放在开场签名后，博客和 wiki 放在页头第一张样式表的位置。换页时 Astro 连同正文或页头一起换掉它。中文字体切片仍单独加载。浏览器共用的小脚本由 Rolldown 合并，正文后按 Vite 的清单写入 `modulepreload`，预载入口脚本的静态依赖和 `client:load` 组件及其依赖。按需加载的脚本仍等用到时再取。`npm run bundle:report` 列出公开页面压缩后的 HTML 大小、入口和静态依赖的脚本数与大小，以及内联的页面样式大小。
-- 站内换页用 `src/layouts/Page.astro` 里的 `<ClientRouter />`。链接出现在屏幕上，就趁空闲先取回那一页（省流量模式和很慢的网络除外）；指向照片等文件的链接，要等指针移上去才取。点开时，Astro 换上新页的标题、说明、样式和正文，更新地址。后退、前进时也回到上次读到的地方。跨站链接和新窗口链接照常由浏览器打开；在支持的浏览器里，指针移到另外两个站的链接上，也会先连好并取回页面。`src/layouts/page.ts` 管主题和顶栏，让空中的花瓣接着飘，文章标题从列表移到阅读页。换页前发出 `alicia-page-leave`，继续阅读据此记下位置。`src/layouts/eachPage.ts` 在进来时启动这一页的小脚本，离开时收尾，再回来时重新启动。换页读过的页面也存进离线缓存。
+- 构建时，`scripts/site.mjs` 按原顺序把每页显示前要等的样式表合成一个 `<style>`，主页站放在开场签名后，博客、wiki 和文档站放在页头第一张样式表的位置。换页时 Astro 连同正文或页头一起换掉它。中文字体切片仍单独加载。浏览器共用的小脚本由 Rolldown 合并，正文后按 Vite 的清单写入 `modulepreload`，预载入口脚本的静态依赖和 `client:load` 组件及其依赖。按需加载的脚本仍等用到时再取。`npm run bundle:report` 列出公开页面压缩后的 HTML 大小、入口和静态依赖的脚本数与大小，以及内联的页面样式大小。
+- 站内换页用 `src/layouts/Page.astro` 里的 `<ClientRouter />`。链接出现在屏幕上，就趁空闲先取回那一页（省流量模式和很慢的网络除外）；指向照片等文件的链接，要等指针移上去才取（PDF 链接不预取）。点开时，Astro 换上新页的标题、说明、样式和正文，更新地址。后退、前进时也回到上次读到的地方。跨站链接和新窗口链接照常由浏览器打开；在支持的浏览器里，指针移到另外三个站的链接上，也会先连好并取回页面（跳过 `/api/*` 和 `*.pdf`）。`src/layouts/page.ts` 管主题和顶栏，让空中的花瓣接着飘，文章标题从列表移到阅读页。换页前发出 `alicia-page-leave`，继续阅读据此记下位置。`src/layouts/eachPage.ts` 在进来时启动这一页的小脚本，离开时收尾，再回来时重新启动。换页读过的页面也存进离线缓存。
 - 过渡（`src/passage.ts`、`src/styles/passage.css`）：切换主题时，夜色或天光从按钮处向整页铺开；换页时旧页淡出、新页浮起，导航栏留在原处，文章标题在列表与阅读页之间移动，空中的花瓣继续飘落。用浏览器的 View Transitions 实现；不支持的浏览器和减少动态效果时直接切换。过渡中按下鼠标或手指时，过渡立即结束，点击照常生效。
 - `scripts/content/` 统一发现文件、清洗 HTML、渲染代码和公式、校验资源及互链，并生成摘要、正文和全文索引模块。
 - 私密文章（`scripts/content/private.mjs`、`src/content/locked/`）：构建时，它们的正文、图片和附件写进 `dist-private/`（wiki 的在 `dist-private/wiki/`），不进公开的 `dist/`；公开的只有一个页面，写着列表上也有的标题、日期和分区。发布时 `dist-private/` 放到服务器上 Caddy 看不到的目录，由登录服务读取：它在博客和 wiki 自己的地址上回答 `/api/auth/*`（登录、登出）、`/api/me`（读者是谁）和 `/api/private/*`（文章和附件），先核对读者的分组，约定见 [docs/api/](docs/api/README.md)。私密文章的页面先要正文，要不到时按原因显示 Sign in，或者说明这篇是给别的读者的。`verify-build` 检查每个私密页面都标注 `noindex`、使用所在站的分享图、不提前请求正文脚本，并确认公开的文件里没有任何一篇的文字和附件名。
 - 修改依赖时同时提交 `package.json` 和锁文件；修改内容路径时同步更新文档与互链。`package.json` 的 `overrides` 让 Mermaid 与正文共用同一版 KaTeX（Mermaid 11 自带的旧版有安全公告）；升级到自身要求 KaTeX 0.18 以上的 Mermaid 后可删除该项。
 
-发布前除自动检查外，应在桌面与窄屏复核主题、主题与换页的过渡、点击时的花瓣与首页天空的花瓣、时间与天空在清晨、白天、傍晚、晚霞和夜里的样子、点击时间播放的一天、天气与白伞、夜间流星、随机的句子、首页的最新文章与留言簿的明信片、从首页搬走的旧地址、移动导航、博客的搜索、搜索排序、返回链接、回到顶部、目录定位、章节链接、引用链接、继续阅读、朗读、分享、引文图片、代码复制、公式复制、图片查看器、脚注与链接预览、公式、交互图、签名、评论区与留言簿、离线阅读、私密文章的登录与登出、减少动态效果及 404，还有 wiki 的目录、搜索、阅读页，文章与笔记旧地址的转发，和三个站之间的来回。自动测试和构建不能代替浏览器与线上验收。
+发布前除自动检查外，应在桌面与窄屏复核主题、主题与换页的过渡、点击时的花瓣与首页天空的花瓣、时间与天空在清晨、白天、傍晚、晚霞和夜里的样子、点击时间播放的一天、天气与白伞、夜间流星、随机的句子、首页的最新文章与留言簿的明信片、从首页搬走的旧地址、移动导航、博客的搜索、搜索排序、返回链接、回到顶部、目录定位、章节链接、引用链接、继续阅读、朗读、分享、引文图片、代码复制、公式复制、图片查看器、脚注与链接预览、公式、交互图、签名、评论区与留言簿、离线阅读、私密文章的登录与登出、减少动态效果及 404，还有 wiki 的目录、搜索、阅读页，文档站的列表、文档页与 PDF 打开，文章与笔记旧地址的转发，和四个站之间的来回。自动测试和构建不能代替浏览器与线上验收。
 
-- 三个站共用昼夜主题：选过夜间主题后，选择写进 `nymphilia.com` 域名下的 cookie `alicia-sky-theme`，其他站打开时照着显示；没有这个 cookie 时读本站的 `localStorage`。cookie 里只有 `night` 或 `day`。读写规则在 `src/theme.ts`，`src/layouts/Page.astro` 里的一小段脚本在页面显示前就选好主题，`tests/sites.test.mjs` 检查它们一致。其余记在浏览器里的东西（文字设置、读到哪里）各站各记各的。登录在博客和 wiki 上一起生效。
+- 四个站共用昼夜主题：选过夜间主题后，选择写进 `nymphilia.com` 域名下的 cookie `alicia-sky-theme`，其他站打开时照着显示；没有这个 cookie 时读本站的 `localStorage`。cookie 里只有 `night` 或 `day`。读写规则在 `src/theme.ts`，`src/layouts/Page.astro` 里的一小段脚本在页面显示前就选好主题，`tests/sites.test.mjs` 检查它们一致。其余记在浏览器里的东西（文字设置、读到哪里）各站各记各的。登录在博客和 wiki 上一起生效。
 
 ## 部署
 
@@ -301,6 +309,6 @@ GitHub 仓库 **Settings → Pages → Source** 选择 **GitHub Actions**。推�
 
 私密文章用到一个 Actions secret：`LOCKED_ARTICLES_KEY`，私有仓库 `Alicia24012867/locked-articles` 的只读部署密钥，有它时工作流把私有仓库检出到 `content/locked/`。工作流的日志公开可见，所以私密文章出错时，日志只说有错，不写是哪一篇、错在哪里，也不写等级名和照片的文件名。私有仓库更新后运行 `gh workflow run deploy.yml --ref main` 重新部署。
 
-构建产物为 `web/dist/`，发布到 [nymphilia.com](https://nymphilia.com/)；博客和 wiki 在其中的 `blog/` 和 `wiki/` 文件夹里，由服务器分别作为 [blog.nymphilia.com](https://blog.nymphilia.com/) 和 [wiki.nymphilia.com](https://wiki.nymphilia.com/) 的根目录提供，三个站因此总是同时更新。GitHub Pages 的自定义域名与 DNS 需配置为 `nymphilia.com`；仓库内的站点配置只负责生成公开链接，不会修改 DNS 或 Pages 设置。每个站从自己的域名根目录开始，每页都有自己的 HTML 文件。
+构建产物为 `web/dist/`，发布到 [nymphilia.com](https://nymphilia.com/)；博客、wiki 和文档站在其中的 `blog/`、`wiki/` 和 `docs/` 文件夹里，由服务器分别作为 [blog.nymphilia.com](https://blog.nymphilia.com/)、[wiki.nymphilia.com](https://wiki.nymphilia.com/) 和 [docs.nymphilia.com](https://docs.nymphilia.com/) 的根目录提供，四个站因此总是同时更新。GitHub Pages 的自定义域名与 DNS 需配置为 `nymphilia.com`；仓库内的站点配置只负责生成公开链接，不会修改 DNS 或 Pages 设置。每个站从自己的域名根目录开始，每页都有自己的 HTML 文件。
 
-未知路径返回所在站的 `404.html`，保留原地址和 HTTP 404 状态，主页站的提供首页、Blog、Wiki 入口，博客和 wiki 的各有一条回到列表的链接；未发布的静态地址同样返回 404。地址与某篇已发布的文章或笔记相近时（拼写有误、连字符与下划线混用、大小写不同、少了所在文件夹、带了日期，或写的是标题里的词），说明下方列出最多三篇“Perhaps you meant”；找不到相近的文档时页面与原来相同。推荐只用各文档的地址与标题（`virtual:articles/titles`、`virtual:notes/titles`），随 404 页的脚本一起下载，不加载列表、正文或草稿；匹配规则在 `src/content/suggest.ts`，有独立测试。开发与预览服务采用相同的 404 行为；旧的 `?post=` 链接转到不存在的文章时也看到这一页。
+未知路径返回所在站的 `404.html`，保留原地址和 HTTP 404 状态，主页站的提供首页、Blog、Wiki 入口，博客、wiki 和文档站的各有一条回到列表的链接；未发布的静态地址同样返回 404。地址与某篇已发布的文章、笔记或文档相近时（拼写有误、连字符与下划线混用、大小写不同、少了所在文件夹、带了日期，或写的是标题里的词），说明下方列出最多三篇“Perhaps you meant”；找不到相近的文档时页面与原来相同。推荐只用各文档的地址与标题（`virtual:articles/titles`、`virtual:notes/titles`、`virtual:documents/titles`），随 404 页的脚本一起下载，不加载列表、正文或草稿；匹配规则在 `src/content/suggest.ts`，有独立测试。开发与预览服务采用相同的 404 行为；旧的 `?post=` 链接转到不存在的文章时也看到这一页。

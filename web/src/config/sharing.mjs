@@ -1,16 +1,17 @@
-import { blogUrl, homeUrl, site, wikiUrl } from './sites.mjs';
+import { blogUrl, docsUrl, homeUrl, site, wikiUrl } from './sites.mjs';
 
 // Static share addresses stay identical in the sites, the builds and the content pipeline.
 // Every published document lives at <base><slug>/ instead of a query parameter.
 
 /**
- * Where the posts and the notes are, seen from one of the sites: at the root of their own, and at
- * a whole address from any other.
+ * Where the posts, the notes and the documents are, seen from one of the sites: at the root of
+ * their own, and at a whole address from any other.
  * @param {typeof site} from
  */
 const basesFrom = (from) => ({
   blog: from === 'blog' ? '/' : blogUrl,
   notes: from === 'wiki' ? '/' : wikiUrl,
+  docs: from === 'docs' ? '/' : docsUrl,
 });
 export const shareBases = basesFrom(site);
 
@@ -49,11 +50,12 @@ export const pageName = (collection, slug) => sharePath(`/${collection}/`, slug)
 
 /**
  * Where the page of a name is, seen from one of the sites: /blog/moments/ on the blog, /notes/… on
- * the wiki, and any other, such as /about/, on the homepage's.
+ * the wiki, /docs/… on the site of the documents, and any other, such as /about/, on the homepage's.
  * @param {string} name
  */
 export function addressOf(name, from = site) {
-  const [, collection, rest] = /^\/(blog|notes)\/(.*)$/s.exec(name) ?? [];
-  if (collection) return basesFrom(from)[/** @type {'blog' | 'notes'} */ (collection)] + rest;
+  const [, collection, rest] = /^\/(blog|notes|docs)\/(.*)$/s.exec(name) ?? [];
+  if (collection)
+    return basesFrom(from)[/** @type {'blog' | 'notes' | 'docs'} */ (collection)] + rest;
   return from === 'home' ? name : homeUrl + name.slice(1);
 }

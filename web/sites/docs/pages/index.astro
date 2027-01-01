@@ -1,0 +1,78 @@
+---
+import documents from 'virtual:documents';
+import '../../../src/components/layout/page-head.css';
+import Part from '../../../src/components/layout/Part';
+import { docSections } from '../../../src/config/sections.mjs';
+import { postDay } from '../../../src/content/day';
+import '../../../src/content/entry.css';
+import { textLanguage } from '../../../src/content/language.mjs';
+import Docs from '../Docs.astro';
+import { entryAbout } from '../format';
+
+const now = new Date();
+const emptyNotes: Record<string, string> = {
+  summaries: 'Room for the first summary.',
+  papers: 'Room for the first paper.',
+};
+// Summaries and Papers always keep their place; any other folders appear once they hold something.
+const sections = docSections.collect([
+  { section: 'summaries' },
+  { section: 'papers' },
+  ...documents,
+]);
+---
+<Docs>
+  <header class="page-head has-facts page-width">
+    <div>
+      <h1>Documents<span>.</span></h1>
+      <p>Course summaries and papers, as PDFs to read or keep.</p>
+    </div>
+  </header>
+  {sections.map((section) => {
+    const items = documents.filter((document) => document.section === section.id);
+    return (
+      <Part id={section.anchorId} title={section.label}>
+        {items.length > 0 ? (
+          <ol class="entries">
+            {items.map((document) => {
+              const about = entryAbout(document);
+              return (
+                <li
+                  class="entry"
+                  data-avif={document.preview.avif}
+                  data-webp={document.preview.webp}
+                >
+                  <h3 class="article-title">
+                    <a href={document.share.path} lang={textLanguage(document.title)}>
+                      {document.title}
+                    </a>
+                  </h3>
+                  <p class="entry-day">
+                    <a
+                      class="doc-pdf"
+                      href={document.pdf.url}
+                      aria-label={`PDF: ${document.title}`}
+                      data-astro-reload
+                      data-astro-prefetch="false"
+                    >
+                      PDF
+                    </a>
+                    <time datetime={document.date}>{postDay(document.date, now)}</time>
+                  </p>
+                  {about && <p lang={textLanguage(about)}>{about}</p>}
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p class="part-empty">{emptyNotes[section.id] ?? 'Nothing here yet.'}</p>
+        )}
+      </Part>
+    );
+  })}
+  <script>
+    import { watchPreviews } from '../preview';
+
+    watchPreviews();
+  </script>
+</Docs>

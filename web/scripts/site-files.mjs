@@ -11,7 +11,7 @@ export const fontsOriginOf = (mode) =>
 
 /**
  * The numbered slices of the two Chinese families, ten megabytes of them, are published once, on
- * the homepage's site with CORS enabled, for the blog and wiki too. The few fonts that a page
+ * the homepage's site with CORS enabled, for all four sites. The few fonts that a page
  * always needs come from its own site: another one would first have to be connected to.
  */
 export function sharedFonts() {
@@ -45,7 +45,10 @@ export async function copySiteFiles(outDir, files, texts, origin) {
     ...files,
   ];
   const named = texts
-    .flatMap((text) => String(text).match(/(?<=\/)(?:images|fonts\/words)\/[\w./%-]+\.\w+/g) ?? [])
+    .flatMap(
+      (text) => String(text).match(/(?<=\/)(?:images|fonts\/words)\/[\w./%!'()*-]+\.\w+/g) ?? [],
+    )
+    .filter((name) => !name.endsWith('.pdf'))
     .map((name) => decodeURIComponent(name))
     .filter((name) => !files.some((folder) => name.startsWith(folder + '/')));
   await cp(path.join(publicDir, 'fonts'), path.join(outDir, 'fonts'), {

@@ -82,7 +82,9 @@ test('a document has one name, and an address that depends on where it is read',
   assert.equal(addressOf('/notes/a/#b', 'blog'), 'https://wiki.nymphilia.com/a/#b');
   assert.equal(addressOf('/guestbook/'), '/guestbook/');
   assert.equal(addressOf('/guestbook/', 'blog'), 'https://nymphilia.com/guestbook/');
-  // Only the two collections have sites of their own.
+  const document = pageName('docs', 'summaries/x');
+  assert.equal(addressOf(document, 'blog'), 'https://docs.nymphilia.com/summaries/x/');
+  assert.equal(addressOf(document, 'docs'), '/summaries/x/');
   assert.equal(addressOf('/blogs/'), '/blogs/');
 });
 

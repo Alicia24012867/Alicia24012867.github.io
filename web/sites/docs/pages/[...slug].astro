@@ -1,0 +1,132 @@
+---
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import documents from 'virtual:documents';
+import katex from 'katex/dist/katex.min.css?url';
+import { documentPaths } from '../../../scripts/content/routes.mjs';
+import { documentHead } from '../../../scripts/documents/head.mjs';
+import { publicDir } from '../../../scripts/site-files.mjs';
+import Icon from '../../../src/components/Icon';
+import { docSections } from '../../../src/config/sections.mjs';
+import { fullDay } from '../../../src/content/day';
+import { textLanguage } from '../../../src/content/language.mjs';
+import { tied } from '../../../src/content/title';
+import Words from '../../../src/layouts/Words.astro';
+import Docs from '../Docs.astro';
+import DocumentCite from '../DocumentCite.astro';
+import DocumentOutline from '../DocumentOutline.astro';
+import DocumentPreview from '../DocumentPreview.astro';
+import '../document.css';
+import { byline, fileSize, pageCount, updatedLater } from '../format';
+
+export function getStaticPaths() {
+  return documentPaths(documents, []);
+}
+
+const { slug } = Astro.props;
+const document = documents.find((one) => one.slug === slug)!;
+const cardUrl =
+  document.share.image &&
+  existsSync(path.join(publicDir, decodeURIComponent(document.share.image)))
+    ? document.share.image
+    : import.meta.env.VITE_SITE_CARD;
+const head = documentHead(document, { url: cardUrl }, { siteUrl: Astro.site });
+const section = docSections.byId(document.section);
+const isPaper = document.section === 'papers';
+const paperLine = isPaper ? byline(document) : '';
+const changed = updatedLater(document.date, document.updated);
+---
+<Docs article={head}>
+  <Fragment slot="head">
+    <Words of={'docs/' + slug} />
+    {document.hasMath && <link rel="stylesheet" href={katex} />}
+    {(head.citations ?? []).map(([name, content]) => (
+      <meta name={name} content={content} />
+    ))}
+  </Fragment>
+  <div class="reading-page">
+    <header class="reading-header has-facts doc-header">
+      <h1 class="article-title" lang={textLanguage(document.title)}>
+        {tied(document.title)}
+      </h1>
+      {document.description && (
+        <p class="reading-description" lang={textLanguage(document.description)}>
+          {document.description}
+        </p>
+      )}
+      {paperLine && (
+        <p class="doc-byline" lang={textLanguage(paperLine)}>
+          {paperLine}
+        </p>
+      )}
+      <div class="article-meta">
+        <span>
+          <a href={'/' + section.href}>{section.label}</a>
+        </span>
+        <span>
+          <time datetime={document.date}>{fullDay(document.date)}</time>
+        </span>
+        {changed && (
+          <span>
+            Updated <time datetime={document.updated}>{fullDay(document.updated)}</time>
+          </span>
+        )}
+        {document.pdf.pages > 0 && <span>{pageCount(document.pdf.pages)}</span>}
+        {document.pdf.bytes > 0 && <span>{fileSize(document.pdf.bytes)}</span>}
+      </div>
+      <div class="doc-ways">
+        <a
+          class="button button-primary"
+          href={document.pdf.url}
+          data-astro-reload
+          data-astro-prefetch="false"
+        >
+          Read the PDF
+        </a>
+        <a
+          class="doc-way"
+          href={document.pdf.url}
+          download={document.pdf.name}
+          data-astro-reload
+          data-astro-prefetch="false"
+        >
+          Download
+        </a>
+        {document.links.length > 0 && (
+          <span class="doc-links">
+            {document.links.map(({ label, href }) => (
+              <a class="doc-way" href={href} target="_blank" rel="noopener noreferrer">
+                {label}
+              </a>
+            ))}
+          </span>
+        )}
+      </div>
+    </header>
+
+    <DocumentPreview preview={document.preview} title={document.title} pdfUrl={document.pdf.url} />
+
+    {document.html && (
+      isPaper ? (
+        <section class="doc-section has-name" aria-labelledby="doc-abstract">
+          <h2 id="doc-abstract" class="part-name">Abstract</h2>
+          <div class="doc-words" lang={document.lang} set:html={document.html} />
+        </section>
+      ) : (
+        <div class="doc-section doc-in-column">
+          <div class="doc-words" lang={document.lang} set:html={document.html} />
+        </div>
+      )
+    )}
+
+    {document.outline.length > 0 && (
+      <DocumentOutline outline={document.outline} pdfUrl={document.pdf.url} />
+    )}
+
+    {document.bibtex && <DocumentCite bibtex={document.bibtex} />}
+
+    <footer class="doc-foot doc-in-column">
+      <a class="more-link" href="/">All documents <Icon name="arrow" /></a>
+    </footer>
+  </div>
+</Docs>

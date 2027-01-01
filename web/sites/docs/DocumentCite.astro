@@ -1,0 +1,20 @@
+---
+interface Props {
+  bibtex: string;
+}
+
+const { bibtex } = Astro.props;
+---
+<section class="doc-section has-name" data-cite aria-labelledby="doc-cite">
+  <header class="doc-cite-head">
+    <h2 id="doc-cite" class="part-name">Cite</h2>
+    <button type="button" class="doc-copy" aria-label="Copy BibTeX citation" data-copy-bibtex>
+      Copy
+    </button>
+    <span class="visually-hidden" role="status"></span>
+  </header>
+  <pre class="doc-bibtex"><code>{bibtex}</code></pre>
+</section>
+<script>
+  import './cite';
+</script>

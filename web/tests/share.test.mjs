@@ -13,6 +13,7 @@ import {
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { buildArticleCatalog } from '../scripts/content/catalog.mjs';
+import { buildDocumentCatalog } from '../scripts/documents/catalog.mjs';
 import { articleHead, jsonLd, SITE_TITLE } from '../scripts/content/share.mjs';
 import { documentPaths, serveDocuments } from '../scripts/content/routes.mjs';
 import { published } from '../src/config/sites.mjs';
@@ -92,11 +93,19 @@ test('share cards stay valid when Git dates change during a commit', () => {
 test('every published document ships a current 1200x630 share card', () => {
   const publicRoot = path.join(webRoot, 'public');
   for (const { id, directory } of cardCollections) {
-    const catalog = buildArticleCatalog(path.join(repoRoot, directory), () => {}, {
-      collection: id,
-    });
+    const root = path.join(repoRoot, directory);
+    const catalog =
+      id === 'docs'
+        ? buildDocumentCatalog(root, undefined, publicRoot)
+        : buildArticleCatalog(root, undefined, { collection: id });
     for (const item of catalog.articles) {
-      const info = requireCard(item, id, { publicRoot });
+      const info =
+        id === 'docs'
+          ? {
+              file: path.join(publicRoot, decodeURIComponent(item.share.image)),
+              relative: item.share.image,
+            }
+          : requireCard(item, id, { publicRoot });
       assert.deepEqual(
         jpegSize(readFileSync(info.file)),
         { width: 1200, height: 630 },

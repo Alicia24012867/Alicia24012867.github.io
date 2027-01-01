@@ -1,0 +1,330 @@
+/* A document's own page, kept out of the list's stylesheet. */
+
+.doc-byline {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: var(--text-base);
+  line-height: 1.65;
+}
+.reading-description + .doc-byline {
+  margin-top: 8px;
+}
+/* One filled button for the PDF, then plain blue words beside it. */
+.doc-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  margin-top: 24px;
+}
+.doc-ways > .button {
+  margin-right: 4px;
+}
+/* External paper links stay together when they wrap onto a second line on phones. */
+.doc-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+}
+.doc-way {
+  color: var(--blue-strong);
+  font-size: var(--text-sm);
+}
+.doc-way:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (min-width: 1056px) {
+  /* A paper may have title, description, authors and actions beside the facts column. */
+  .doc-header {
+    grid-template-rows: auto auto auto 1fr;
+  }
+  .doc-header > .article-meta {
+    grid-area: 1 / 1 / span 4;
+  }
+}
+
+/* The first page lies in the text column as a sheet of paper, fading softly unless shown whole. */
+.doc-sheet {
+  position: relative;
+  isolation: isolate;
+  margin-left: var(--names);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #fff;
+}
+.doc-sheet:not([data-whole]) {
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  mask-image: linear-gradient(#000 66%, #000b 80%, transparent);
+}
+.doc-sheet[data-whole] {
+  box-shadow: var(--shadow-card);
+}
+.doc-sheet img {
+  width: 100%;
+  height: auto;
+}
+/* Laid over the sheet so the 1px edge takes no room from the 700px picture. */
+.doc-sheet-link {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--line);
+  border-radius: inherit;
+  transition: border-color 0.2s;
+}
+[data-passage='theme'] .doc-sheet-link {
+  transition: none;
+}
+.doc-sheet:not([data-whole]) .doc-sheet-link {
+  border-bottom: 0;
+}
+.doc-sheet:hover .doc-sheet-link {
+  border-color: var(--control-border);
+}
+@media screen {
+  /* Dark ink on white paper turns into light ink on the night sky; any other page dims gently. */
+  [data-theme='night'] .doc-sheet {
+    background: var(--page);
+  }
+  [data-theme='night'] .doc-sheet img {
+    opacity: 0.84;
+  }
+  [data-theme='night'] .doc-sheet[data-ink] {
+    box-shadow: none;
+  }
+  [data-theme='night'] .doc-sheet[data-ink] img {
+    filter: invert(1) hue-rotate(180deg);
+    mix-blend-mode: screen;
+    opacity: 0.82;
+  }
+}
+
+/* Parts below the preview share the column's edge, with optional names in the left margin. */
+.doc-section {
+  margin-top: 48px;
+}
+/* The faded edge already leaves white space at the foot of the sheet. */
+.doc-sheet:not([data-whole]) + :is(.doc-section, .doc-foot) {
+  margin-top: 28px;
+}
+.doc-in-column {
+  margin-left: var(--names);
+}
+.doc-section > .part-name {
+  margin-bottom: 16px;
+}
+@media (min-width: 1056px) {
+  .doc-section > .part-name {
+    margin-bottom: 0;
+  }
+}
+
+/* Intro or abstract: set like an article's prose without carrying reader.css. */
+.doc-words {
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--text-reading);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.doc-words:lang(zh) {
+  line-height: 1.85;
+}
+.doc-words > :first-child {
+  margin-top: 0;
+}
+.doc-words > :last-child {
+  margin-bottom: 0;
+}
+.doc-words p {
+  margin-block: 1.375rem;
+}
+.doc-words :is(em, i) {
+  font-synthesis-style: auto;
+}
+.doc-words strong {
+  color: var(--heading);
+  font-weight: 600;
+}
+.doc-words a {
+  color: var(--blue-strong);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.25s;
+}
+.doc-words a:hover {
+  text-decoration-color: currentColor;
+}
+.doc-words ul,
+.doc-words ol {
+  padding-left: 25px;
+  margin-block: 1.375rem;
+}
+.doc-words li {
+  padding-left: 4px;
+  margin-block: 8px;
+}
+.doc-words li::marker {
+  color: var(--muted);
+}
+.doc-words li > ul,
+.doc-words li > ol {
+  margin-block: 7px;
+}
+.doc-words li > p {
+  margin-block: 8px;
+}
+.doc-words code {
+  padding: 3px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--light-blue);
+  color: var(--blue-strong);
+  font-family: var(--font-mono);
+  font-style: normal;
+  font-size: 0.85em;
+}
+.doc-words .article-math {
+  overflow-x: auto;
+  margin-block: 28px;
+  padding: 6px 0;
+  text-align: center;
+}
+.doc-words .katex {
+  font-size: 1.06em;
+  color: var(--heading);
+}
+.doc-words .formula-line {
+  white-space: nowrap;
+}
+.doc-words .katex-display {
+  margin: 0;
+}
+
+/* The PDF's own contents: title at the left, page number quietly at the right. */
+.doc-outline,
+.doc-outline-sub {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.doc-outline-link {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding-block: 5px;
+  color: var(--ink);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  transition: color 0.2s;
+}
+.doc-outline-link > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.doc-outline-link:hover {
+  color: var(--blue-strong);
+}
+.doc-outline-page {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.doc-outline-sub {
+  margin-bottom: 6px;
+}
+.doc-outline-sub .doc-outline-link {
+  padding: 3px 0 3px 20px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* BibTeX in small wrapping monospace, with Copy tucked beside its name. */
+.doc-cite-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+.doc-copy {
+  padding: 0;
+  background: none;
+  color: var(--blue-strong);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+.doc-copy:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.doc-bibtex {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1056px) {
+  .doc-cite-head {
+    display: block;
+    margin-bottom: 0;
+  }
+  .doc-copy {
+    display: block;
+  }
+}
+
+.doc-foot {
+  margin-top: 48px;
+}
+
+@media (max-width: 760px) {
+  .doc-ways {
+    margin-top: 18px;
+  }
+  .doc-section,
+  .doc-foot {
+    margin-top: 36px;
+  }
+  .doc-sheet:not([data-whole]) + :is(.doc-section, .doc-foot) {
+    margin-top: 22px;
+  }
+  .doc-section > .part-name,
+  .doc-cite-head {
+    margin-bottom: 12px;
+  }
+}
+
+@media (pointer: coarse) {
+  .doc-way,
+  .doc-copy {
+    position: relative;
+  }
+  .doc-way::after,
+  .doc-copy::after {
+    content: '';
+    position: absolute;
+    inset: -10px -8px;
+  }
+  .doc-outline-link {
+    padding-block: 7px;
+  }
+  .doc-outline-sub .doc-outline-link {
+    padding-block: 6px;
+  }
+}
+
+@media print {
+  .doc-copy,
+  .doc-foot {
+    display: none;
+  }
+}

@@ -36,3 +36,13 @@ declare module 'virtual:notes/unlisted' {
   const slugs: string[];
   export default slugs;
 }
+
+declare module 'virtual:documents' {
+  const documents: import('./documents/types').DocumentSummary[];
+  export default documents;
+}
+
+declare module 'virtual:documents/titles' {
+  const titles: [slug: string, title: string][];
+  export default titles;
+}

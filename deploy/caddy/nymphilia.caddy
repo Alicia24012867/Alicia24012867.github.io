@@ -1,4 +1,4 @@
-# nymphilia.com, blog.nymphilia.com and wiki.nymphilia.com: the three built sites, unpacked
+# nymphilia.com, blog.nymphilia.com, wiki.nymphilia.com and docs.nymphilia.com, unpacked
 # together by /srv/site/bin/receive, so that they change in the same step. The Caddyfile in
 # /srv/proxy/conf imports this file beside the git, cloud and vpn sites, and before it auth.caddy
 # from the repository of the sign-in service, whose auth_service and auth_reader are used here.
@@ -25,11 +25,11 @@
 	# Built files carry a hash of their contents in their names, so they never change.
 	@hashed path /assets/*
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
-	# Fonts rarely change under the same name, and are shared across all three sites.
+	# Fonts rarely change under the same name, and are shared across all four sites.
 	@fonts path /fonts/*
 	header @fonts Cache-Control "public, max-age=2592000, stale-while-revalidate=86400"
-	# Pages, the service worker and feeds change in place: browsers always ask.
-	@fresh path / */ *.html /sw.js /manifest.webmanifest /rss.xml /atom.xml /sitemap.xml /robots.txt
+	# Pages, PDFs, the service worker and feeds change in place: browsers always ask.
+	@fresh path / */ *.html *.pdf /sw.js /manifest.webmanifest /rss.xml /atom.xml /sitemap.xml /robots.txt
 	header @fresh Cache-Control "no-cache"
 	# Images keep the ten minutes GitHub Pages gave them.
 	header ?Cache-Control "max-age=600"
@@ -48,7 +48,7 @@
 	}
 }
 
-# On from /blog/… or /wiki/… to the site of that name, which lies in this folder of the build.
+# Each side site lives in its own folder of the build.
 (own_site) {
 	redir /{args[0]} https://{args[0]}.nymphilia.com/ permanent
 	handle_path /{args[0]}/* {
@@ -85,6 +85,7 @@ nymphilia.com {
 	# The posts were pages of this site, in /blog/, and the feeds were beside them.
 	import own_site blog
 	import own_site wiki
+	import own_site docs
 	redir /rss.xml https://blog.nymphilia.com/rss.xml permanent
 	redir /atom.xml https://blog.nymphilia.com/atom.xml permanent
 
@@ -127,6 +128,14 @@ wiki.nymphilia.com {
 	}
 	import missing_page /srv/site/public/current/wiki
 	import api_away
+}
+
+docs.nymphilia.com {
+	encode zstd gzip
+	handle {
+		import built_site /srv/site/public/current/docs
+	}
+	import missing_page /srv/site/public/current/docs
 }
 
 # Straight to the site, in one step from http:// as well.

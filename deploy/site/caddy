@@ -46,7 +46,7 @@ fi
 if grep -Eq '^[[:space:]]*import[[:space:]]+[^[:space:]]*[/.*]' "$incoming"; then
   fail "import must name a snippet, not a file path"
 fi
-for site in 'nymphilia\.com' 'blog\.nymphilia\.com' 'wiki\.nymphilia\.com'; do
+for site in 'nymphilia\.com' 'blog\.nymphilia\.com' 'wiki\.nymphilia\.com' 'docs\.nymphilia\.com'; do
   grep -Eq "^${site}[[:space:]]*\\{" "$incoming" || fail "missing site block for ${site}"
 done
 

@@ -274,9 +274,9 @@ test('math and footnotes produce readable titles, summaries and stable heading i
   assert.match(article.html, /<math\b/); // Accessible MathML accompanies the visual formula.
 });
 
-test('a path from the root leads to the one of the three sites that has the page', () => {
+test('a path from the root leads to the one of the four sites that has the page', () => {
   const source =
-    '[Post](/blog/moments/#album) [Me](/about/) [Note](/notes/source/other/?q=x) [Notes](/notes/) [Card](/images/sky.webp)';
+    '[Post](/blog/moments/#album) [Me](/about/) [Note](/notes/source/other/?q=x) [Notes](/notes/) [PDF](/docs/summaries/x/) [Card](/images/sky.webp)';
   const hrefs = (collection) =>
     [
       ...compileArticle(source, 'source/first.md', undefined, undefined, {
@@ -288,6 +288,7 @@ test('a path from the root leads to the one of the three sites that has the page
     'https://nymphilia.com/about/',
     'https://wiki.nymphilia.com/source/other/?q=x',
     'https://wiki.nymphilia.com/',
+    'https://docs.nymphilia.com/summaries/x/',
     '/images/sky.webp',
   ]);
   assert.deepEqual(hrefs('notes'), [
@@ -295,6 +296,7 @@ test('a path from the root leads to the one of the three sites that has the page
     'https://nymphilia.com/about/',
     '/source/other/?q=x',
     '/',
+    'https://docs.nymphilia.com/summaries/x/',
     '/images/sky.webp',
   ]);
 });

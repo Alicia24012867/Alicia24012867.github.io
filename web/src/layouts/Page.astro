@@ -3,7 +3,7 @@ import { ClientRouter } from 'astro:transitions';
 import { jsonLd, type articleHead } from '../../scripts/content/share.mjs';
 import { openingMarkup, smaller } from '../../scripts/opening.mjs';
 import { blogFeed, feedFormats } from '../config/feeds.mjs';
-import { blogUrl, homeUrl, site, wikiUrl } from '../config/sites.mjs';
+import { blogUrl, docsUrl, homeUrl, site, wikiUrl } from '../config/sites.mjs';
 import globals from '../styles/global.css?url';
 import openingRaw from '../styles/opening.css?raw';
 import slices from '../styles/slices.css?url';
@@ -43,14 +43,19 @@ const { title, description, canonical, image, cardAlt } = article ?? Astro.props
 const ogDescription = article ? description : (Astro.props.ogDescription ?? description);
 const picture = image ?? new URL(import.meta.env.VITE_SITE_CARD, Astro.site).href;
 const ld = article?.ld;
-// The router fetches a page of this site as a pointer comes to its link. One of the other two
+// The router fetches a page of this site as a pointer comes to its link. One of the other three
 // needs a connection of its own first: the browser makes it, and fetches the page, just as early.
-const elsewhere = [homeUrl, blogUrl, wikiUrl].filter(
+const elsewhere = [homeUrl, blogUrl, wikiUrl, docsUrl].filter(
   (url) => new URL(url).origin !== Astro.url.origin,
 );
 const links = (end: string) => ({ href_matches: elsewhere.map((url) => url + end) });
 const ahead = JSON.stringify({
-  prefetch: [{ where: { and: [links('*'), { not: links('api/*') }] }, eagerness: 'moderate' }],
+  prefetch: [
+    {
+      where: { and: [links('*'), { not: links('api/*') }, { not: links('*.pdf') }] },
+      eagerness: 'moderate',
+    },
+  ],
 });
 const openingCss = opening ? smaller(openingRaw) : '';
 ---
@@ -121,7 +126,7 @@ const openingCss = opening ? smaller(openingRaw) : '';
     {article?.locked && <meta name="locked-article" content="true" />}
     {article?.publishedTime && <meta property="article:published_time" content={article.publishedTime} />}
     {article?.modifiedTime && <meta property="article:modified_time" content={article.modifiedTime} />}
-    {ld && <meta name="author" content={ld.author.name} />}
+    {ld && [ld.author].flat().map((author) => <meta name="author" content={author.name} />)}
     {article?.sectionLabel && <meta property="article:section" content={article.sectionLabel} />}
     {ld?.keywords?.map((tag: string) => <meta property="article:tag" content={tag} />)}
     {ld && <script type="application/ld+json" set:html={jsonLd(ld)} />}

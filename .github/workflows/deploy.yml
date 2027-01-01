@@ -50,6 +50,10 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - name: Install dependencies
         run: npm ci
+      - name: Install qpdf for faster PDF opening
+        if: hashFiles('content/docs/**/*.pdf') != ''
+        continue-on-error: true
+        run: sudo apt-get update && sudo apt-get install -y qpdf
       - name: Typecheck and build
         run: npm run format:check && npm run check
       - name: Upload Pages artifact

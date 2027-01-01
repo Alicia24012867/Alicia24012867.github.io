@@ -82,3 +82,15 @@ export const noteSections = defineSections(
   'topic',
   true,
 );
+
+/** The documents' folders. The first two have their place on the page before anything is in them. */
+export const docSections = defineSections(
+  [
+    { id: 'summaries', label: 'Summaries' },
+    { id: 'papers', label: 'Papers' },
+    { id: 'other', label: 'Other documents' },
+  ],
+  'other',
+  'part',
+  true,
+);

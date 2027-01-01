@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import react from '@astrojs/react';
+import { getContainerRenderer } from '@astrojs/react/container-renderer';
 import { defineConfig } from 'astro/config';
 import { searchForWorkspaceRoot } from 'vite';
 import { published } from '../src/config/sites.mjs';
@@ -11,6 +12,7 @@ import { requireSiteCard } from './share/spec.mjs';
 import { hoverForPointers } from './hover.mjs';
 import { filesOnHover, pageStyles, preloadModules } from './opening.mjs';
 import { copySiteFiles, fontsOriginOf, publicDir, sharedFonts } from './site-files.mjs';
+import { needsSlices } from './slices.mjs';
 
 // Astro runs Vite for the renderer too. Only the browser build writes published files.
 export const clientBuild = (plugin) => ({
@@ -43,7 +45,7 @@ const codeSplitting = {
   ],
 };
 
-async function finishPages(root, side) {
+async function finishPages(root, side, docs) {
   const manifest = await readFile(path.join(root, '.vite/manifest.json'), 'utf8');
   const chunks = JSON.parse(manifest);
   const imports = new Map(
@@ -58,18 +60,21 @@ async function finishPages(root, side) {
     return styles.get(href);
   };
   const names = await readdir(root, { recursive: true });
+  const pages = new Map();
   const texts = await Promise.all(
     names
-      .filter((name) => /\.(html|js)$/.test(name) && (side || !/^(?:blog|wiki)\//.test(name)))
+      .filter((name) => /\.(html|js)$/.test(name) && (side || !/^(?:blog|wiki|docs)\//.test(name)))
       .map(async (name) => {
         const file = path.join(root, name);
         const text = await readFile(file, 'utf8');
         if (name.endsWith('.js')) return text;
         const html = filesOnHover(pageStyles(preloadModules(text, imports), style));
-        if (html !== text) await writeFile(file, html);
+        if (docs) pages.set(name, html);
+        else if (html !== text) await writeFile(file, html);
         return html;
       }),
   );
+  if (docs) await writeDocumentPages(root, pages, docs);
   // A locked document can still name the formula stylesheet in its island props.
   for (const href of styles.keys()) {
     const file = path.basename(href);
@@ -77,6 +82,23 @@ async function finishPages(root, side) {
       await rm(path.join(root, href));
   }
   return texts;
+}
+
+async function writeDocumentPages(root, pages, articles) {
+  // The router waits for a stylesheet on the next page unless this one names it too.
+  const keep = [...pages].some(([page, html]) => needsSlices(html, page, articles));
+  const links =
+    /<link rel="stylesheet" href="(\/assets\/slices\.[\w-]+\.css)"[^>]*>\s*<noscript><link rel="stylesheet" href="\1"[^>]*><\/noscript>/;
+  if (!keep) {
+    const sheet = pages.get('index.html').match(links)?.[1];
+    if (!sheet) throw new Error('文档首页缺少中文字体样式表，请检查 Page.astro');
+    await rm(path.join(root, sheet));
+  }
+  await Promise.all(
+    Array.from(pages, ([page, html]) =>
+      writeFile(path.join(root, page), keep ? html : html.replace(links, '')),
+    ),
+  );
 }
 
 export function site(name, { port, files = [], plugins, documents }) {
@@ -96,17 +118,24 @@ export function site(name, { port, files = [], plugins, documents }) {
     prefetch: { prefetchAll: true, defaultStrategy: 'viewport' },
     server: { host: '127.0.0.1', port, headers: { 'Access-Control-Allow-Origin': '*' } },
     integrations: [
-      react(),
+      name !== 'docs' && react(),
       {
         name: 'site-files',
         hooks: {
+          'astro:config:setup'({ addRenderer }) {
+            // The documents use shared components, but never hydrate them.
+            if (name === 'docs') {
+              const renderer = getContainerRenderer();
+              addRenderer({ name: renderer.name, serverEntrypoint: renderer.serverEntrypoint });
+            }
+          },
           'astro:server:setup'({ server }) {
             if (documents) server.middlewares.use(serveDocuments(documents));
           },
           async 'astro:build:start'() {
             if (side || !existsSync(outDir)) return;
-            // Keep the blog and wiki intact when the homepage is built after them.
-            const kept = new Set(['blog', 'wiki']);
+            // Keep the other sites intact when the homepage is built after them.
+            const kept = new Set(['blog', 'wiki', 'docs']);
             const entries = await readdir(outDir);
             await Promise.all(
               entries
@@ -115,9 +144,10 @@ export function site(name, { port, files = [], plugins, documents }) {
             );
           },
           async 'astro:build:done'() {
-            const texts = await finishPages(outDir, side);
+            const articles = documents?.readCatalog().articles;
+            const texts = await finishPages(outDir, side, name === 'docs' ? articles : undefined);
             if (!side) return;
-            await placeDocuments(outDir, documents.readCatalog().articles);
+            await placeDocuments(outDir, articles);
             await copySiteFiles(outDir, files, texts, origin);
           },
         },
@@ -136,7 +166,9 @@ export function site(name, { port, files = [], plugins, documents }) {
       cacheDir: path.join(webRoot, 'node_modules', '.vite-' + name),
       build: { emptyOutDir: side },
       css: { postcss: { plugins: [hoverForPointers()] } },
-      server: { fs: { allow: [searchForWorkspaceRoot(webRoot), contentRoot] } },
+      server: {
+        fs: { allow: [searchForWorkspaceRoot(webRoot), ...(name === 'docs' ? [] : [contentRoot])] },
+      },
       plugins: [
         ...plugins,
         side && sharedFonts(),

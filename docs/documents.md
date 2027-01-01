@@ -1,0 +1,141 @@
+# 文档与论文（docs.nymphilia.com）
+
+课程与知识总结、学术论文这类以 PDF 交付的文档，单独放在 [docs.nymphilia.com](https://docs.nymphilia.com/)，与主页、博客、wiki 在同一个仓库里构建、同时发布。整站都是静态 HTML，没有客户端框架；读者点开之前，浏览器不会下载 PDF。
+
+文中的 `npm run …` 命令在 `web/` 里运行，代码路径也从这里算起。文档站的页面在 `sites/docs/pages/`，构建配置在 `sites/docs/astro.config.mjs`。四个站的地址写在 `src/config/sites.mjs`。
+
+## 添加一份 PDF
+
+### 在 GitHub 网页上直接上传
+
+不需要在本机安装工具或运行命令：
+
+1. 打开仓库里的 `content/docs/summaries/`（课程与知识总结）或 `content/docs/papers/`（论文）。
+2. 点 **Add file → Upload files**，把 `.pdf` 拖进去；想写标题、简介、作者或引用信息时，把同名的 `.md` 一起拖进去。
+3. 提交到 `main`，GitHub Actions 会自动构建并上线。
+
+### 在本机添加与预览
+
+1. 把 `.pdf` 放进 `content/docs/summaries/` 或 `content/docs/papers/`（需要说明时在旁边放同名的 `.md`）。
+2. 运行 `npm run dev:docs`，打开 `http://localhost:5203/` 查看列表与文档页。
+3. 提交前运行 `npm run format:check` 与 `npm run check`，确认元信息与构建无误。
+4. 推送到 `main`，等待部署完成。
+
+不放 `.md` 也能直接发布：标题取文件名（`_` 换为空格），日期取该 PDF 的 Git 历史。但反过来，只有 `.md` 而没有同名 `.pdf` 会导致构建报错。
+
+## 分区与路径
+
+分区由 `content/docs/` 下的第一层文件夹决定，不需要改页面代码。
+
+| 文件位置                               | 分区            | 页面地址与 PDF 地址                                                 |
+| -------------------------------------- | --------------- | ------------------------------------------------------------------- |
+| `summaries/linear-algebra.pdf`         | Summaries       | `/summaries/linear-algebra/`、`/summaries/linear-algebra/linear-algebra.pdf` |
+| `papers/adaptive-time-steps.pdf`       | Papers          | `/papers/adaptive-time-steps/`、`/papers/adaptive-time-steps/adaptive-time-steps.pdf` |
+| `summaries/数值分析知识总结.pdf`       | Summaries       | `/summaries/数值分析知识总结/`（浏览器自动编码）                    |
+| `slides/parallel-computing.pdf`        | slides          | `/slides/parallel-computing/`                                       |
+| `handbook.pdf`                         | Other documents | `/handbook/`                                                        |
+
+- `slug` 是相对路径去掉 `.pdf`，规范化为 NFC，空白换为 `-`。PDF 发布在文档页的同一目录下，满足 Google Scholar 对论文 PDF 地址的要求。
+- **Summaries** 与 **Papers** 两个分区永远排在最前面（即使暂时为空），其余包含文档的文件夹按名称排在后面，直接放在根目录的归入 **Other documents** 排在最后。同一分区内按日期从新到旧排列，同一天按标题排序。
+- 以 `_` 或 `.` 开头的文件和文件夹，以及任何 `README.md`，会被忽略。文件夹不要命名为 `assets`、`fonts` 或 `images`，这些名字网站自己要用。
+
+## 可选的同名 `.md`
+
+在 PDF 旁边放一个同名的 `.md`（例如 `linear-algebra.pdf` 旁放 `linear-algebra.md`），用 YAML front matter 填写元信息，正文写简介或摘要。
+
+### 字段说明
+
+| 字段               | 规则与用途                                                                 |
+| ------------------ | -------------------------------------------------------------------------- |
+| `title`            | 文档标题；省略时取文件名，`_` 换为空格                                     |
+| `description`      | 一句话简介；只用明确写出的内容，不会从正文自动截取                         |
+| `date` / `updated` | 发布与更新日期（`YYYY-MM-DD` 或带时区的 ISO 时间戳）；省略时读取该 PDF 的 Git 历史；`updated` 落在更晚的日子时，文档页左栏多写一行 `Updated …` |
+| `tags`             | 标签列表，写入页面的元信息与结构化数据                                     |
+| `lang`             | 语言代码（如 `zh-CN`、`en`）；省略时按标题与正文自动判断                   |
+| `draft`            | 布尔值，`true` 时排除发布（不要加引号；源文件仍在公开仓库里，见下文）      |
+| `authors`          | 作者，字符串或字符串列表；论文在列表和标题下显示作者与出处，并写入 `citation_author` |
+| `venue`            | 发表出处或状态，例如 `Preprint, 2026`                                      |
+| `doi`              | `10.…/…`，也接受完整的 `https://doi.org/…`；页面上显示 `DOI` 链接，并写入 `citation_doi` |
+| `arxiv`            | 如 `'2401.01234'`，**必须加引号**（不加引号时 YAML 会读成小数，构建会报错提醒）；显示 `arXiv` 链接并写入 `citation_arxiv_id` |
+| `code`             | 代码仓库等 `https://` 地址，页面上显示 `Code` 链接                         |
+| `bibtex`           | 多行字符串（用 `\|`），显示在文档页的 Cite 栏并提供 Copy 按钮              |
+
+- `locked`、`access`、`unlisted` 和 `pin` 在这里没有意义；写了 `locked`、`access` 或 `unlisted` 会直接报错，避免误以为文件不会公开。
+- 正文用来写简介（论文标注为 **Abstract**），支持段落、列表、链接、强调、行内代码以及 `$...$` / `$$...$$` 公式（构建时由 KaTeX 渲染，只在有公式的页面加载数学样式）。正文不能包含图片，写了图片会报错。
+
+### 完整示例：课程总结
+
+`content/docs/summaries/linear-algebra.md`：
+
+```markdown
+---
+title: Linear Algebra
+description: From vector spaces to the singular value decomposition, on six pages.
+date: 2026-12-20
+tags: [mathematics]
+---
+
+A summary made while revising for the exam: the definitions and theorems that
+the rest of the course stands on, each with one example.
+
+It ends with the singular value decomposition $A = U \Sigma V^\top$.
+```
+
+### 完整示例：学术论文
+
+`content/docs/papers/adaptive-time-steps.md`：
+
+```markdown
+---
+title: Adaptive Time Steps for Stiff Circuits
+date: 2026-12-28
+authors:
+  - Alicia
+  - A. Colleague
+venue: Preprint, 2026
+doi: 10.0000/example.2026
+arxiv: '2612.00000'
+code: https://github.com/Alicia24012867/example
+tags: [simulation]
+bibtex: |
+  @article{alicia2026adaptive,
+    title  = {Adaptive Time Steps for Stiff Circuits},
+    author = {Alicia and Colleague, A.},
+    year   = {2026},
+    note   = {Preprint}
+  }
+---
+
+We describe a controller for the time step of a transient analysis. It estimates
+the local truncation error with divided differences and keeps the step as long as
+the waveform allows.
+```
+
+## 构建对 PDF 做了什么
+
+- **读取页数、大小与目录**：从 PDF 提取页数、文件大小和自带的书签目录（outline），生成文档页的 **Contents** 列表，每一条直接跳到 `<pdf>#page=N`。没有书签时省略目录。
+- **渲染首页预览图**：把第一页渲染成 700 和 1400 两种宽度的 AVIF 与 WebP，带内容哈希放进 `/assets/` 长期缓存。竖版页面取上部（1400×920）并柔和淡入纸面，横版页面（如幻灯片）显示整页。页面打开时只加载这张几十 KB 的小图，不碰 PDF 本体。
+- **优化下载与缓存**：构建环境装有 `qpdf` 时，先对 PDF 做线性化（Fast Web View），浏览器打开后先显示第一页而不必等整份下完；同时把发布文件的修改时间设为该 PDF 在 Git 中最后一次改动的时间，让 Caddy 的 ETag 跨发布保持不变，读者再次打开直接返回 304。
+- **元信息与学术索引**：生成静态 HTML、sitemap 与 JSON-LD（论文为 `ScholarlyArticle`，其余为 `LearningResource`），论文另输出 Google Scholar 所需的 `citation_*` 元标签。
+
+## 公开范围与注意事项
+
+这个仓库是公开的，docs.nymphilia.com 也没有私密文档功能：
+
+- **草稿也在公开仓库里**：`draft: true` 只让文档不出现在网站上，PDF 与 `.md` 仍保存在公开的 Git 仓库和提交历史中。
+- **PDF 自带的元数据不会被清除**：导出软件往往会把作者本名、学号、本机路径、批注或修改记录写进 PDF 属性里。提交前请先检查并清理不愿公开的元信息。
+- **只放可以公开发布的内容**：不要上传受版权限制的教材、未获许可的课件，或尚未允许公开的数据与稿件。
+
+## 文件大小限制
+
+- **GitHub 网页上传**：单个文件上限 **25 MB**。
+- **本地 `git push`**：单个文件上限 **100 MB**（超过 50 MB 时 GitHub 会给出提醒）。
+
+纯排版或矢量图的 LaTeX PDF 通常只有几十 KB 到几 MB；如果 PDF 里嵌了高分辨率图片，导出前先适当压缩，既方便读者在手机上打开，也能避免仓库体积增长过快。
+
+## 可选的本地命令
+
+这两个命令都不必每次运行，在 GitHub 网页直接拖入 PDF 也能顺利构建上线：
+
+- **`npm run share:cards`**：为文档生成专属的 1200×630 标题分享图（需要 Python 3 与 Pillow，规则见 [分享图与静态分享地址](sharing.md)）。与博客和 wiki 不同，**docs 缺少单篇分享图不会让构建失败**，会自动回退到文档站的默认分享图。
+- **`npm run fonts:words`**：收集文档标题与简介里的汉字，裁出只含所需字的小字体放进 `public/fonts/words/`，加快中文首屏显示。不运行也能正常显示，只是会从全站中文字库切片加载，略慢一些。

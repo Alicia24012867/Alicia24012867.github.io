@@ -7,6 +7,7 @@ const sites = {
   home: (process.env.SITE_HOME_URL || published.home).replace(/\/$/, ''),
   blog: (process.env.SITE_BLOG_URL || published.blog).replace(/\/$/, ''),
   wiki: (process.env.SITE_WIKI_URL || published.wiki).replace(/\/$/, ''),
+  docs: (process.env.SITE_DOCS_URL || published.docs).replace(/\/$/, ''),
 };
 const certMinDays = Number(process.env.CERT_MIN_DAYS || 14);
 const timeoutMs = Number(process.env.CHECK_TIMEOUT_MS || 15000);
@@ -14,7 +15,7 @@ const maxAttempts = Number(process.env.CHECK_ATTEMPTS || 3);
 
 const summary = [];
 
-async function request(url, { method = 'GET', expectedStatus = 200 } = {}) {
+async function request(url, { method = 'GET', expectedStatus = 200, headers } = {}) {
   let lastError;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
@@ -22,7 +23,7 @@ async function request(url, { method = 'GET', expectedStatus = 200 } = {}) {
         method,
         redirect: 'follow',
         signal: AbortSignal.timeout(timeoutMs),
-        headers: { 'user-agent': 'alicia-live-monitor/1.0' },
+        headers: { ...headers, 'user-agent': 'alicia-live-monitor/1.0' },
       });
       if (response.status !== expectedStatus) {
         throw new Error(
@@ -84,7 +85,7 @@ function extractJsonLd(html, url) {
 }
 
 async function run() {
-  // 1. TLS certificate expiry on all three subdomains
+  // 1. TLS certificate expiry on all four sites
   for (const url of Object.values(sites)) {
     const cert = await checkCertificate(url);
     if (cert) summary.push(`- TLS \`${cert.hostname}\`: OK (${cert.daysLeft} days left)`);
@@ -181,7 +182,46 @@ async function run() {
   }
   summary.push(`- Wiki: OK (${wikiNotes.length} notes verified, Pagefind zh index OK)`);
 
-  // 5. True HTTP 404 on unknown paths across all three sites
+  // 5. Documents can be read a page at a time, even when a file is large.
+  const { response: docsRes, text: listing } = await request(sites.docs + '/');
+  assertPageHeaders(sites.docs + '/', docsRes.headers);
+  assert.match(listing, /<h1>Documents<span>\.<\/span><\/h1>/);
+  const { text: sitemap } = await request(sites.docs + '/sitemap.xml');
+  assert.match(sitemap, /<urlset\b/, 'docs sitemap is not XML');
+  const paths = extractLocs(sitemap).map((loc) => new URL(loc.replaceAll('&apos;', "'")).pathname);
+  assert.ok(paths.includes('/'), 'docs sitemap has no listing');
+  const pages = paths.filter((path) => path !== '/');
+  const listed = new Set([...listing.matchAll(/\shref="(\/[^"]+\.pdf)"/g)].map(([, href]) => href));
+  assert.equal(listed.size, pages.length, 'docs listing and sitemap disagree');
+  for (const path of pages) {
+    const url = sites.docs + path;
+    assert.ok(listing.includes(`href="${path}"`), url);
+    const { response, text } = await request(url);
+    assertPageHeaders(url, response.headers);
+    assert.match(text, /<h1 class="article-title"/, url);
+    const ld = extractJsonLd(text, url);
+    assert.equal(
+      ld['@type'],
+      /^\/papers\/.+/.test(path) ? 'ScholarlyArticle' : 'LearningResource',
+      url,
+    );
+    const pdf = new URL(ld.encoding.contentUrl);
+    assert.equal(pdf.pathname, path + path.split('/').at(-2) + '.pdf', url);
+    assert.ok(listed.has(pdf.pathname), url);
+    const address = sites.docs + pdf.pathname;
+    const { response: head } = await request(address, { method: 'HEAD' });
+    assertPageHeaders(address, head.headers);
+    assert.match(head.headers.get('content-type') || '', /^application\/pdf(?:;|$)/i, address);
+    assert.equal(head.headers.get('accept-ranges'), 'bytes', address);
+    const { response: range } = await request(address, {
+      headers: { Range: 'bytes=0-0' },
+      expectedStatus: 206,
+    });
+    assert.match(range.headers.get('content-range') || '', /^bytes 0-0\/\d+$/, address);
+  }
+  summary.push(`- Docs: OK (${pages.length} documents and PDF ranges verified)`);
+
+  // 6. True HTTP 404 on unknown paths across all four sites
   for (const [name, base] of Object.entries(sites)) {
     const missingUrl = `${base}/__healthcheck_missing_404__/`;
     const { response } = await request(missingUrl, { expectedStatus: 404 });
@@ -191,7 +231,7 @@ async function run() {
       `${name} 404: expected no-cache`,
     );
   }
-  summary.push('- 404 handling: OK across home, blog, and wiki');
+  summary.push('- 404 handling: OK across home, blog, wiki, and docs');
 
   const report = `### Live site health check passed\n\n${summary.join('\n')}\n`;
   console.log(report);

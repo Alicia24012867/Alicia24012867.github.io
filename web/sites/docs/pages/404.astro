@@ -1,0 +1,20 @@
+---
+import Icon from '../../../src/components/Icon';
+import Docs from '../Docs.astro';
+---
+<Docs missing>
+  <div class="reading-page">
+    <div class="journal-empty missing-article">
+      <h1>No such document yet.</h1>
+      <p>It may have moved, or may still be a draft.</p>
+      <a class="more-link" href="/">All documents <Icon name="arrow" /></a>
+    </div>
+  </div>
+<script>
+  import docs from 'virtual:documents/titles';
+  import { sayWhatWasMeant } from '../../../src/content/meant';
+  import { eachPage } from '../../../src/layouts/eachPage';
+
+  eachPage('.missing-article p', (line) => sayWhatWasMeant(line, { docs }));
+</script>
+</Docs>

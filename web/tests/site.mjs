@@ -1,7 +1,7 @@
 import { createServer } from 'vite';
 
 /**
- * Loads a module as the pages of one site have it: `home`, `blog` or `wiki` (src/config/sites.mjs).
+ * Loads a module as the pages of one site have it: `home`, `blog`, `wiki` or `docs` (src/config/sites.mjs).
  * Without Vite, as in most tests, modules are the homepage's.
  */
 export async function moduleOn(t, site, file) {

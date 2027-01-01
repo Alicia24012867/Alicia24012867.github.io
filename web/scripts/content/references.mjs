@@ -11,8 +11,8 @@ function queryTarget(value) {
 }
 
 // The pages that a document may name from the root, as if the sites were one (addressOf).
-const pages = /^\/(?:blog|notes|about|guestbook|observatory|sky)\//;
-const siteOf = { blog: 'blog', notes: 'wiki' };
+const pages = /^\/(?:blog|notes|docs|about|guestbook|observatory|sky)\//;
+const siteOf = { blog: 'blog', notes: 'wiki', docs: 'docs' };
 
 export function createReferenceResolver(
   filename,

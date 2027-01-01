@@ -19,7 +19,7 @@ function articleDate(value, field, filename) {
   return date;
 }
 
-export function parseArticleSource(source, filename) {
+export function parseFrontMatter(source, filename) {
   let metadata = {};
   let body = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   if (body.startsWith('---\n')) {
@@ -35,6 +35,12 @@ export function parseArticleSource(source, filename) {
       throw new Error(`${filename}: front matter 必须是对象`);
     body = body.slice(match[0].length);
   }
+  return { body, metadata };
+}
+
+export function parseArticleSource(source, filename) {
+  const { body, metadata } =
+    typeof source === 'string' ? parseFrontMatter(source, filename) : source;
   if (metadata.draft != null && typeof metadata.draft !== 'boolean')
     throw new Error(`${filename}: draft 必须是布尔值 true 或 false，不要加引号`);
   if (metadata.draft === true) return null;
@@ -99,7 +105,7 @@ const git = (cwd, args) =>
 // Blog and Notes share one snapshot; locked documents come from a repository of their own.
 // Each repository keeps only its most recently used revision.
 const cachedHistories = new Map();
-function articleHistory(root) {
+export function articleHistory(root) {
   let repository;
   let revision;
   try {
@@ -175,8 +181,7 @@ export const lastModified = ({ date, updated }) =>
   new Date(Math.max(Date.parse(date), Date.parse(updated || date))).toISOString();
 
 /** Resolve explicit metadata, then Git history, then a stable local preview date. */
-export function createArticleDateResolver(root) {
-  let history;
+export function createArticleDateResolver(root, history) {
   return (article, file, absolute, compiled) => {
     let recorded;
     if (!article.date || !article.updated) {

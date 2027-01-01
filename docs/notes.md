@@ -1,6 +1,6 @@
 # Wiki / Knowledge Base
 
-笔记是持续修订的知识，用来查；Blog 是完整的文章，用来读。所以笔记有自己的网站 [wiki.nymphilia.com](https://wiki.nymphilia.com/)，与主页 nymphilia.com、博客 blog.nymphilia.com 在同一个仓库里构建、同时发布。两者共用内容编译、正文样式、目录、公式、代码和图表，但笔记按文件夹归类，支持正文搜索与反向链接。
+笔记是持续修订的知识，用来查；Blog 是完整的文章，用来读。所以笔记有自己的网站 [wiki.nymphilia.com](https://wiki.nymphilia.com/)，与主页 nymphilia.com、博客 blog.nymphilia.com、文档站 docs.nymphilia.com 在同一个仓库里构建、同时发布。两者共用内容编译、正文样式、目录、公式、代码和图表，但笔记按文件夹归类，支持正文搜索与反向链接。
 
 wiki 只留下查东西要用的：
 
@@ -8,7 +8,7 @@ wiki 只留下查东西要用的：
 - 每篇笔记的左边是本页目录，末尾是标签、反向链接（Linked from）、同主题的其他笔记（More in …），以及到 GitHub 提出修改的链接（Suggest an edit）。标题下写着最近更新的日子，History 列出这篇在 GitHub 上的每次修改。
 - 没有花瓣、天气、朗读、签名和评论；天色和字体与主页相同，昼夜主题也与主页共用。
 
-文中的 `npm run …` 命令在 `web/` 里运行，代码路径也从这里算起。wiki 的页面在 `sites/wiki/pages/`，构建配置在 `sites/wiki/astro.config.mjs`。三个站的地址写在 `src/config/sites.mjs`。
+文中的 `npm run …` 命令在 `web/` 里运行，代码路径也从这里算起。wiki 的页面在 `sites/wiki/pages/`，构建配置在 `sites/wiki/astro.config.mjs`。四个站的地址写在 `src/config/sites.mjs`。
 
 ## 添加第一篇笔记
 
@@ -85,14 +85,14 @@ tags: [优化, 机器学习]
 
 阅读页末尾的 `Linked from` 自动列出链接到当前笔记的其他笔记，同一来源只列一次，自身引用不计入，没有来源时不显示。下面的 `More in …` 列出同主题里其余的笔记。查询式（`?post=`）与静态地址链接都参与反向链接识别，但 Blog 文章里的链接不会成为反向链接。
 
-链接到文章或主页站的内容，或在文章里链接笔记，写站内路径即可，像三个站还是一个站一样：
+链接到文章、文档或主页站的内容，或在文章里链接笔记，写站内路径即可，像四个站还是一个站一样：
 
 ```markdown
 [关于 AI 的文章](/blog/thoughts_on_ai/)
 [步长控制](/notes/source/ta_timestep_control/)
 ```
 
-构建时，`/notes/…` 换成 wiki 的地址，`/blog/…` 换成 blog.nymphilia.com 的地址，`/about/`、`/guestbook/`、`/observatory/` 和 `/sky/` 换成 nymphilia.com 的地址。
+构建时，`/notes/…` 换成 wiki 的地址，`/blog/…` 换成 blog.nymphilia.com 的地址，`/docs/…` 换成 docs.nymphilia.com 的地址，`/about/`、`/guestbook/`、`/observatory/` 和 `/sky/` 换成 nymphilia.com 的地址。
 
 ## 搜索与阅读
 
@@ -103,7 +103,7 @@ tags: [优化, 机器学习]
 - 全文索引加载失败时显示重试入口；空结果可以清空查询后重新浏览。
 - 每篇公开笔记的正文都在 HTML 里。只有含公式的笔记才加载数学样式。Mermaid 图在构建时就画好，日夜各一份。
 - 打错的地址会给出最多三篇名字相近的笔记。
-- 读过的笔记没有网络时也能再打开，三个站的规则相同。
+- 读过的笔记没有网络时也能再打开，四个站的规则相同。
 
 ## 附件、迁移与删除
 

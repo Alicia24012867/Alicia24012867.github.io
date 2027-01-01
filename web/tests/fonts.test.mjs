@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { chinese, needsSlices } from '../scripts/slices.mjs';
 import { markOf } from '../src/lines/draw.ts';
 import { kai } from '../src/lines/kai.ts';
 
@@ -65,6 +66,28 @@ test('the small fonts of titles and documents are all there, and none is left ov
   assert.deepEqual(files.sort(), [...new Set(named.map(({ file }) => file))].sort());
 });
 
+test('only characters missing from the small fonts of this page need slices', () => {
+  const small =
+    "<style>@font-face{src:url('/fonts/words/a.woff2');unicode-range:U+4e2d,U+6587}</style>";
+  const english =
+    '<head><title>中文</title></head><body><a title="中文">“Here” ↩</a><script>中文</script></body>';
+  assert.equal(chinese('“文” ‘中’ ↩ 文'), '中文');
+  assert.equal(needsSlices(english), false);
+  assert.equal(needsSlices('<p>中&#x6587;</p>'), true);
+  assert.equal(needsSlices(small + '<p>中&#x6587;</p>'), false);
+  assert.equal(needsSlices(small + '<p>中文书</p>'), true);
+  const docs = [{ title: '中文' }];
+  assert.equal(needsSlices(english, 'index.html', docs), false);
+  assert.equal(needsSlices(english, '404.html', docs), true);
+  assert.equal(needsSlices(small + english, '404.html', docs), false);
+});
+
+test('the characters of a formula have their own faces', () => {
+  const math = '<span class="katex"><span>Σ</span><span><span>中文</span></span></span>';
+  assert.equal(needsSlices('<p>Here ' + math + '</p>'), false);
+  assert.equal(needsSlices('<p>' + math + ' 中文</p>'), true);
+});
+
 test('the slices come before every other face, which win the characters they share', () => {
   const page = read('src/layouts/Page.astro');
   const at = ['href={slices}', 'href={globals}', '<Words of="titles"', '<slot name="head"'].map(
@@ -112,10 +135,11 @@ test('only words in italics within a text are slanted, and never the Chinese of 
 
 test('the display face is asked for in italics, its only style', () => {
   // Safari sets a text in the next font of the list otherwise.
-  const sources = ['src', 'sites/home', 'sites/blog', 'sites/wiki'].flatMap((folder) =>
-    readdirSync(new URL('../' + folder, import.meta.url), { recursive: true })
-      .filter((file) => file.endsWith('.css'))
-      .map((file) => `${folder}/${file}`),
+  const sources = ['src', 'sites/home', 'sites/blog', 'sites/wiki', 'sites/docs'].flatMap(
+    (folder) =>
+      readdirSync(new URL('../' + folder, import.meta.url), { recursive: true })
+        .filter((file) => file.endsWith('.css'))
+        .map((file) => `${folder}/${file}`),
   );
   let rules = 0;
   for (const file of sources) {

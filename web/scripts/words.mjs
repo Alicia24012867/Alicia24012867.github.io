@@ -11,36 +11,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildArticleCatalog } from './content/catalog.mjs';
 import { contentRoot, webRoot } from './content/paths.mjs';
+import { buildDocumentCatalog } from './documents/catalog.mjs';
+import { prepareDocuments } from './documents/pdf.mjs';
 import { plainText } from './content/text.mjs';
+import { chinese } from './slices.mjs';
 import { fetchOk } from './google-fonts.mjs';
 
 const folder = path.join(webRoot, 'public/fonts/words');
 const list = path.join(webRoot, 'src/config/words.json');
 const families = { sans: 'Noto Sans SC', serif: 'Noto Serif SC' };
-
-const slices = fs.readFileSync(path.join(webRoot, 'src/styles/slices.css'), 'utf8');
-const latin = fs.readFileSync(path.join(webRoot, 'src/styles/fonts.css'), 'utf8');
-const rangesOf = (css) =>
-  [...css.matchAll(/unicode-range:([^;]+);/g)].flatMap(([, ranges]) =>
-    ranges.split(',').map((range) => {
-      const [from, to = from] = range.trim().slice(2).split('-');
-      return [parseInt(from, 16), parseInt(to, 16)];
-    }),
-  );
-const [sliced, held] = [slices, latin].map(rangesOf);
-const among = (ranges, code) => ranges.some(([from, to]) => code >= from && code <= to);
-/**
- * The characters of a text that only the slices hold, but for the quotes, which have a face,
- * and the arrow of a footnote, which the family lacks (reader.css).
- */
-const chinese = (text) =>
-  [...new Set(text)]
-    .filter((character) => {
-      const code = character.codePointAt(0);
-      return character !== '↩' && among(sliced, code) && !among(held, code);
-    })
-    .sort()
-    .join('');
 
 const documents = [];
 for (const collection of ['blog', 'notes']) {
@@ -56,6 +35,25 @@ for (const collection of ['blog', 'notes']) {
       serif: chinese([title, plainText(headings.join(' '))].join(' ')),
     });
   }
+}
+const catalog = buildDocumentCatalog(path.join(contentRoot, 'docs'));
+const { documents: pdfs } = await prepareDocuments(
+  catalog,
+  path.join(webRoot, 'node_modules/.vite-docs/documents'),
+);
+for (const { slug, title, description, tags, authors, venue, outline, html } of pdfs) {
+  const headings = outline.flatMap(({ title, items }) => [
+    title,
+    ...items.map((item) => item.title),
+  ]);
+  documents.push({
+    name: 'docs/' + slug,
+    title,
+    sans: chinese(
+      [title, description, ...tags, ...authors, venue, ...headings, plainText(html)].join(' '),
+    ),
+    serif: chinese([title, ...headings].join(' ')),
+  });
 }
 const inTitles = chinese(documents.map(({ title }) => title).join(''));
 const wanted = new Map([['titles', { sans: inTitles, serif: inTitles }]]);

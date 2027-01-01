@@ -49,19 +49,30 @@ test('each site has short addresses for its own documents, and whole ones for th
       urls.articlePath('blog', 'moments'),
       urls.articlePath('notes', 'source/a note'),
       urls.listingUrl('notes'),
+      urls.articlePath('docs', 'summaries/maths'),
       urls.absoluteUrl('/'),
     ];
   };
   const [blog, wiki] = ['https://blog.nymphilia.com/', 'https://wiki.nymphilia.com/'];
   const note = 'source/a%20note/';
+  const docs = 'https://docs.nymphilia.com/';
+  const maths = docs + 'summaries/maths/';
   assert.deepEqual(await addressesOn('home'), [
     blog + 'moments/',
     wiki + note,
     wiki,
+    maths,
     'https://nymphilia.com/',
   ]);
-  assert.deepEqual(await addressesOn('blog'), ['/moments/', wiki + note, wiki, blog]);
-  assert.deepEqual(await addressesOn('wiki'), [blog + 'moments/', '/' + note, '/', wiki]);
+  assert.deepEqual(await addressesOn('blog'), ['/moments/', wiki + note, wiki, maths, blog]);
+  assert.deepEqual(await addressesOn('wiki'), [blog + 'moments/', '/' + note, '/', maths, wiki]);
+  assert.deepEqual(await addressesOn('docs'), [
+    blog + 'moments/',
+    wiki + note,
+    wiki,
+    '/summaries/maths/',
+    docs,
+  ]);
 });
 
 test('every page names its script from the root, where a document’s page finds it too', () => {

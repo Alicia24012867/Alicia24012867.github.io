@@ -2,9 +2,12 @@ import { decodeSlug, shareBases, sharePath } from '../config/sharing.mjs';
 import { published, site } from '../config/sites.mjs';
 import type { ArticleSort } from './sort';
 
-export type Collection = keyof typeof shareBases;
+/** All that has a page of its own on one of the sites: the posts, the notes and the PDFs. */
+export type Shelf = keyof typeof shareBases;
+/** Those that are read on their page. */
+export type Collection = Exclude<Shelf, 'docs'>;
 
-const collectionBase: Record<Collection, string> = shareBases;
+const collectionBase: Record<Shelf, string> = shareBases;
 
 export const queryFromSearch = (search: string) => new URLSearchParams(search).get('q') ?? '';
 
@@ -19,7 +22,7 @@ const filterSearch = (query = '', sort: ArticleSort = 'newest') => {
 
 /** Independent static address of one document: /moments/ on the blog itself, and whole from any
  * other site. */
-export const articlePath = (collection: Collection, slug: string) =>
+export const articlePath = (collection: Shelf, slug: string) =>
   sharePath(collectionBase[collection], slug);
 
 export const articleUrl = (

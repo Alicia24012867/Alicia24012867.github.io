@@ -1,8 +1,8 @@
 # 服务器部署
 
-nymphilia.com、blog.nymphilia.com、wiki.nymphilia.com 和 auth.nymphilia.com 由 VPS（`ssh nyc`）上的 Caddy 提供。每次推送 `main`：
+nymphilia.com、blog.nymphilia.com、wiki.nymphilia.com、docs.nymphilia.com 和 auth.nymphilia.com 由 VPS（`ssh nyc`）上的 Caddy 提供。每次推送 `main`：
 
-- **网站**：GitHub Actions 构建后，同时发布到这台服务器和 GitHub Pages。Astro 依次构建主页、博客和 wiki。主页在 `web/dist/`，博客和 wiki 各在其中的 `blog/` 和 `wiki/` 下。三个站一起上线、一起回滚。GitHub Pages 留作主页的备用：把域名解析改回 GitHub 的地址，就回到 GitHub Pages；博客和 wiki 只在这台服务器上。
+- **网站**：GitHub Actions 构建后，同时发布到这台服务器和 GitHub Pages。Astro 依次构建主页、博客、wiki 和文档站。主页在 `web/dist/`，博客、wiki 和文档站各在其中的 `blog/`、`wiki/` 和 `docs/` 下。四个站一起上线、一起回滚。GitHub Pages 留作主页的备用：把域名解析改回 GitHub 的地址，就回到 GitHub Pages；博客、wiki 和文档站只在这台服务器上。
 - **博客后端**（`server/`，用 Rust 写，见 [docs/backend/](../docs/backend/README.md)）：有 `server/Dockerfile` 之后，`server/` 有改动时，Actions 运行 `cargo test`、构建镜像，再用接口测试（[docs/api/](../docs/api/README.md)）检查镜像，全部通过才交给服务器。新镜像健康才上线，否则自动退回上一版。Caddy 把 `blog.nymphilia.com/api/` 下不归登录服务的请求都转给它。
 
 登录服务 auth.nymphilia.com 有自己的仓库 [Alicia24012867/auth](https://github.com/Alicia24012867/auth)，它的容器、Caddy 配置和发布说明都在那里。它的镜像也由这里的 `deploy`、`image` 和 `activate` 接收和上线。博客和 wiki 的登录、登出和私密文章，都由它代为回答。
@@ -17,10 +17,10 @@ nymphilia.com、blog.nymphilia.com、wiki.nymphilia.com 和 auth.nymphilia.com �
 | `deploy/site/image`            | `/srv/site/bin/image`             | 接收一个服务的镜像，检查、载入后交给 `activate`       |
 | `deploy/site/activate`         | `/srv/site/bin/activate`          | 列出保留的网站发布或服务镜像，或切换到其中一个        |
 | `deploy/site/go-live`          | `/srv/site/bin/go-live`           | 域名指向服务器后运行，换上正式证书                    |
-| `deploy/caddy/nymphilia.caddy` | `/srv/proxy/conf/nymphilia.caddy` | 主页、博客和 wiki 的 Caddy 配置（随 `main` 自动同步） |
+| `deploy/caddy/nymphilia.caddy` | `/srv/proxy/conf/nymphilia.caddy` | 主页、博客、wiki 和文档站的 Caddy 配置（随 `main` 自动同步） |
 | `deploy/site/compose.yml`      | `/srv/site/compose.yml`           | 博客后端的容器 `blog-api`                             |
 
-登录服务和网站的 Caddy 配置都由同目录的 `Caddyfile` 引入（`import`），先 `auth.caddy`，后 `nymphilia.caddy`：网站的配置用到前者的 `auth_service` 和 `auth_reader`。推送 `main` 时，`deploy.yml` 会通过 `bin/caddy` 自动校验并同步 `deploy/caddy/nymphilia.caddy`（内容未变时直接跳过，校验失败时不碰线上配置），并在发布后运行 `web/scripts/check-live.mjs` 验收线上三站；另由 `.github/workflows/monitor.yml` 每 6 小时定时巡检并在失败时通过 GitHub Actions 告警。`deploy/site/` 下的脚本和 `compose.yml` 改动后仍需手动复制到服务器：
+登录服务和网站的 Caddy 配置都由同目录的 `Caddyfile` 引入（`import`），先 `auth.caddy`，后 `nymphilia.caddy`：网站的配置用到前者的 `auth_service` 和 `auth_reader`。推送 `main` 时，`deploy.yml` 会通过 `bin/caddy` 自动校验并同步 `deploy/caddy/nymphilia.caddy`（内容未变时直接跳过，校验失败时不碰线上配置），并在发布后运行 `web/scripts/check-live.mjs` 验收线上四站；另由 `.github/workflows/monitor.yml` 每 6 小时定时巡检并在失败时通过 GitHub Actions 告警。`deploy/site/` 下的脚本和 `compose.yml` 改动后仍需手动复制到服务器：
 
 ```sh
 scp deploy/site/deploy deploy/site/receive deploy/site/caddy deploy/site/image deploy/site/activate deploy/site/go-live nyc:/srv/site/bin/
@@ -41,7 +41,7 @@ scp deploy/site/compose.yml nyc:/srv/site/
    - 新增 `auth` 的 A 记录，指向 `107.170.11.167`。
 2. 运行 `ssh nyc /srv/site/bin/go-live`。已经指过来的域名换上正式证书，Caddy 在一分钟内取得；还没指过来的，它会说明原因，改好后再运行一次即可。
 
-要切回 GitHub Pages，把网站的两条记录改回原样：4 条 A 记录 `185.199.108.153` 到 `185.199.111.153`，`www` 的 CNAME 指向 `alicia24012867.github.io`。博客、wiki 和 auth.nymphilia.com 只在这台服务器上。
+要切回 GitHub Pages，把网站的两条记录改回原样：4 条 A 记录 `185.199.108.153` 到 `185.199.111.153`，`www` 的 CNAME 指向 `alicia24012867.github.io`。博客、wiki、文档站和 auth.nymphilia.com 只在这台服务器上。
 
 ## 让 blog.nymphilia.com 上线
 
@@ -58,9 +58,17 @@ scp deploy/site/compose.yml nyc:/srv/site/
 ssh nyc docker exec caddy caddy validate --config /etc/caddy/Caddyfile
 ```
 
+## 让 docs.nymphilia.com 上线
+
+只需做一次：
+
+1. 在 Cloudflare 新增 `docs` 的 A 记录，指向 `107.170.11.167`，保持“仅 DNS”（灰色云朵）。
+2. `dig +short @pat.ns.cloudflare.com docs.nymphilia.com` 返回这个地址后，把仓库里的 `deploy/caddy/nymphilia.caddy` 复制到服务器 `/srv/proxy/conf/nymphilia.caddy`，用上面的命令校验并重载 Caddy（Caddy 会在一分钟内自动签发证书）。
+3. 推送 `main`，等新的发布上线即可；之后 `deploy.yml` 会自动同步 Caddy 配置并验收四个站。
+
 ## 网站的发布如何到达服务器
 
-1. Actions 的构建把 `web/dist` 和 `web/dist-private` 打包成一个 tar：`public/` 是公开的网站文件（其中的 `blog/` 和 `wiki/` 分别是 blog.nymphilia.com 和 wiki.nymphilia.com 的根目录），`private/` 是私密文章的正文和附件，只给登录服务和博客后端读（格式见 [docs/api/README.md](../docs/api/README.md#私有目录)）。工作流不列出包里的文件名，因为 Actions 的日志是公开的。
+1. Actions 的构建把 `web/dist` 和 `web/dist-private` 打包成一个 tar：`public/` 是公开的网站文件（其中的 `blog/`、`wiki/` 和 `docs/` 分别是 blog.nymphilia.com、wiki.nymphilia.com 和 docs.nymphilia.com 的根目录），`private/` 是私密文章的正文和附件，只给登录服务和博客后端读（格式见 [docs/api/README.md](../docs/api/README.md#私有目录)）。工作流不列出包里的文件名，因为 Actions 的日志是公开的。
 2. 用部署密钥连到服务器。私钥只存在仓库的 Actions secret `VPS_DEPLOY_KEY` 中；服务器的 `~/.ssh/authorized_keys` 用 `restrict,command="/srv/site/bin/deploy"` 限制这把钥匙：只能交付网站发布（`receive`）和服务镜像（`image`），不能登录，也不能做别的事。登录服务的仓库用自己的一把，命令写作 `/srv/site/bin/deploy auth`，只能交付登录服务的镜像。工作流里写着服务器的主机密钥，不会连到冒充的服务器。
 3. `receive` 只接受普通文件和文件夹，路径必须在 `public/` 或 `private/` 里，不能有链接或 `..`；包不能超过 1 GiB，`public/` 必须有 `index.html` 和 `404.html`。
 4. 新版本解包到 `/srv/site/public/<时间>-<提交号>/`，再把 `/srv/site/public/current` 指过去。切换是一步完成的：读者要么看到旧版，要么看到新版。`private/` 同理，放在 `/srv/site/private/`，只有所有者可读，不在 Caddy 能看到的目录里；它先于 `public/` 切换，新页面上线时，它要的私密文章已经在了。容器 `auth` 和 `blog-api` 以只读方式看到 `/srv/site/private`，读 `/private/current`。
@@ -101,13 +109,14 @@ ssh nyc /srv/site/bin/activate auth <40 位提交号>      # 切回这一个；�
 
 ## Caddy 的规则
 
-主页、博客和 wiki 用同一套规则，登录服务的在它自己的仓库里：
+主页、博客、wiki 和文档站用同一套规则，登录服务的在它自己的仓库里：
 
 - `/assets/` 里的文件名带内容哈希，缓存一年（`immutable`）。
-- `/fonts/` 里的字体由三个站共享且极少原地修改，缓存 30 天（`stale-while-revalidate=86400`）。
+- `/fonts/` 里的字体由四个站共享且极少原地修改，缓存 30 天（`stale-while-revalidate=86400`）。
 - 页面、`sw.js`、清单、订阅源、sitemap 和 `robots.txt` 每次都向服务器确认（`no-cache`），发布后读者立刻看到新版。
-- 图片沿用 GitHub Pages 的 10 分钟缓存。
+- 图片沿用 GitHub Pages 的 10 分钟缓存；文档站的 PDF 保留该文件在 Git 中的最后修改时间，跨发布保持同一 ETag，再次打开直接返回 304。
 - 未知地址显示各自网站的 `404.html`，状态码保持 404。
+- `docs.nymphilia.com` 指向 `/srv/site/public/current/docs`，全部静态文件，不挂登录与 `/api/`。
 - `nymphilia.com/blog/` 和 `/wiki/` 下的地址，以及原来的 `/rss.xml`、`/atom.xml`，永久跳转到 blog.nymphilia.com 和 wiki.nymphilia.com 上对应的地址，查询参数保留。旧的 `/notes/` 不用在这里写规则：主页站构建时给每篇公开笔记的旧地址留了转发页（`web/scripts/content/moved.mjs`）。
 - 所有响应带 HSTS；页面和文件还带 `Access-Control-Allow-Origin: *`，与 GitHub Pages 相同。`www.nymphilia.com` 和 `http://` 一步跳转到 `https://nymphilia.com`。
 - 博客和 wiki 上的 `/api/auth/*`、`/api/me` 和 `/api/private/*` 交给登录服务。博客上其余的 `/api/` 转给容器 `blog-api` 的 8080 端口，转之前先问登录服务读者是谁，写进请求头 `X-Reader-Id`、`X-Reader-Name` 和 `X-Reader-Groups`；读者自己发来的同名请求头先删掉。

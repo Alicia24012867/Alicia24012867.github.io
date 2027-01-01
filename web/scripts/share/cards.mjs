@@ -12,6 +12,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { buildDocumentCatalog } from '../documents/catalog.mjs';
 import { buildArticleCatalog } from '../content/catalog.mjs';
 import { repoRoot, webRoot } from '../content/paths.mjs';
 import {
@@ -35,9 +36,11 @@ function collectCards() {
   const sky = skyDigest(publicRoot);
   const cards = [];
   for (const collection of cardCollections) {
-    const catalog = buildArticleCatalog(path.join(repoRoot, collection.directory), () => {}, {
-      collection: collection.id,
-    });
+    const root = path.join(repoRoot, collection.directory);
+    const catalog =
+      collection.id === 'docs'
+        ? buildDocumentCatalog(root)
+        : buildArticleCatalog(root, undefined, { collection: collection.id });
     for (const article of catalog.articles)
       cards.push({
         article,
@@ -82,16 +85,20 @@ const stars = path.join(publicRoot, skyCard.relative);
 const missing = [...cards, ...sites].filter((card) => !fs.existsSync(card.file));
 
 if (check) {
-  if (missing.length) {
+  const required = missing.filter((card) => card.collection?.id !== 'docs');
+  for (const card of missing)
+    if (card.collection?.id === 'docs')
+      console.warn(card.relative + '：暂用站点分享图，可运行 npm run share:cards 生成');
+  if (required.length) {
     console.error('分享图缺失或已过期，请运行 npm run share:cards：');
-    for (const card of missing) console.error('  - ' + card.relative);
+    for (const card of required) console.error('  - ' + card.relative);
     process.exit(1);
   }
   if (!fs.existsSync(stars)) {
     console.error('缺少星图页的分享图 ' + skyCard.relative + '，请运行 npm run share:sky');
     process.exit(1);
   }
-  console.log('分享图齐全：' + cards.length + ' 篇文章 + 三个站点的首页 + 星图页');
+  console.log('分享图检查通过：' + cards.length + ' 篇文章 + 四个站点的首页 + 星图页');
   process.exit(0);
 }
 
@@ -121,7 +128,7 @@ if (render.status !== 0) {
 const rendered = new Map(JSON.parse(render.stdout).cards.map((card) => [card.output, card.bytes]));
 const keep = new Set([...request.jobs.map((job) => job.output), stars]);
 const removed = pruneStale(keep);
-console.log('Pillow ' + probe.stdout.trim() + ' · ' + cards.length + ' 篇文章 + 三个站点的首页');
+console.log('Pillow ' + probe.stdout.trim() + ' · ' + cards.length + ' 篇文章 + 四个站点的首页');
 for (const card of [...cards, ...sites]) {
   const label = card.article ? card.article.title : card.spec.title;
   console.log(

@@ -1,0 +1,28 @@
+/* The documents list: a direct link to the PDF beside the day, and room for what is to come. */
+
+/* Lies over the entry's own link, so pressing PDF opens the file straight away. */
+.entry-day .doc-pdf {
+  position: relative;
+  z-index: 2;
+  color: var(--blue-strong);
+}
+.entry-day .doc-pdf:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.entry:has(.doc-pdf:hover) h3 a {
+  color: inherit;
+}
+.part-empty {
+  color: var(--muted);
+  font-size: var(--text-base);
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+@media (pointer: coarse) {
+  .entry-day .doc-pdf::after {
+    content: '';
+    position: absolute;
+    inset: -10px -6px;
+  }
+}

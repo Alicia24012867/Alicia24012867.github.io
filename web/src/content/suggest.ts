@@ -1,9 +1,9 @@
-import { articlePath, type Collection } from './urls.ts';
+import { articlePath, type Shelf } from './urls.ts';
 
 /** Each document's slug and title, as `virtual:…/titles` lists them. */
 type Titles = readonly (readonly [slug: string, title: string])[];
-interface Suggestion {
-  collection: Collection;
+interface Suggestion<C extends Shelf> {
+  collection: C;
   title: string;
   path: string;
 }
@@ -55,11 +55,11 @@ function fit(asked: string[], name: string[]) {
  * Up to `limit` published documents that a wrong address probably meant: a slug with a typo,
  * other separators or capitals, a document moved into a folder, or words from its title.
  */
-export function suggestionsFor(
+export function suggestionsFor<C extends Shelf>(
   pathname: string,
-  titles: Partial<Record<Collection, Titles>>,
+  titles: Partial<Record<C, Titles>>,
   limit = 3,
-): Suggestion[] {
+): Suggestion<C>[] {
   let path = pathname;
   try {
     path = decodeURIComponent(pathname);
@@ -71,9 +71,7 @@ export function suggestionsFor(
     .filter((segment) => segment && segment !== 'index.html')
     .slice(0, 8)
     .map((segment) => segment.slice(0, 80));
-  const named = (Object.keys(titles) as Collection[]).find(
-    (collection) => segments[0] === collection,
-  );
+  const named = (Object.keys(titles) as C[]).find((collection) => segments[0] === collection);
   const rest = named ? segments.slice(1) : segments;
   // A single letter is not enough to go on.
   const asked = [wordsOf(rest.join(' ')), wordsOf(rest.at(-1) ?? '')].filter(
@@ -81,7 +79,7 @@ export function suggestionsFor(
       words.join('').length > 1 && (index === 0 || words.join() !== all[0].join()),
   );
   if (!asked.length) return [];
-  const scored = (Object.entries(titles) as [Collection, Titles][]).flatMap(([collection, list]) =>
+  const scored = (Object.entries(titles) as [C, Titles][]).flatMap(([collection, list]) =>
     list.map(([slug, title]) => {
       const names = [wordsOf(slug), wordsOf(slug.split('/').at(-1) ?? ''), wordsOf(title)];
       const score =

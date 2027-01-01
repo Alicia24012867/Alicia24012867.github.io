@@ -12,9 +12,12 @@ import { buildArticleCatalog } from './content/catalog.mjs';
 import { contentRoot, webRoot } from './content/paths.mjs';
 import { plainText } from './content/text.mjs';
 import { privateName, readPrivate } from './content/private.mjs';
+import { buildDocumentCatalog } from './documents/catalog.mjs';
+import { checkDocumentLinks, checkDocumentPage } from './documents/verify.mjs';
 import { filesOnHover, openingMarkup, pageScripts } from './opening.mjs';
 import { siteCard, skyCard } from './share/spec.mjs';
 import { jpegSize } from './share/jpeg.mjs';
+import { needsSlices } from './slices.mjs';
 
 const report = process.argv.includes('--report');
 const out = path.resolve(process.argv.slice(2).find((arg) => arg !== '--report') || 'dist');
@@ -140,6 +143,12 @@ function verifySite({ name, root, pages, files = [], feeds }) {
       );
     if (name === 'home') {
       assert.match(html, homeHeadings[page], page);
+    } else if (name === 'docs') {
+      if (page === '404.html') assert.match(html, /<h1>No such document yet\.<\/h1>/);
+      else {
+        assert.match(html, /<h1>Documents<span>\.<\/span><\/h1>/);
+        for (const id of ['summaries', 'papers']) assert.ok(html.includes(`id="part-${id}"`), id);
+      }
     } else {
       assert.match(
         html,
@@ -167,8 +176,16 @@ function verifySite({ name, root, pages, files = [], feeds }) {
       return /^(?:index|404)\.html$/.test(entry.name) ? [file] : [];
     });
   const pageFiles = htmlIn(root);
+  const assets = fs.readdirSync(path.join(root, 'assets'));
+  const slices = assets.filter((file) => /^slices\.[\w-]+\.css$/.test(file));
+  const withoutSlices = name === 'docs' && slices.length === 0;
+  if (!withoutSlices) assert.equal(slices.length, 1, name);
+  const docs =
+    name === 'docs' &&
+    buildDocumentCatalog(path.join(contentRoot, 'docs'), undefined, path.join(webRoot, 'public'));
   const checkPage = (file, html) => {
     const rel = path.relative(root, file);
+    if (name === 'docs') checkDocumentLinks(html, rel);
     const redirect = name === 'home' && rel.startsWith('notes' + path.sep);
     if (!redirect && !rel.startsWith('admin/')) {
       const head = html.split('</head>', 1)[0];
@@ -206,9 +223,16 @@ function verifySite({ name, root, pages, files = [], feeds }) {
       assert.equal(filesOnHover(html), html, `${rel} would fetch a linked file ahead`);
       if (name === 'home') assert.ok(html.includes('data-opening'), `${rel} has no opening`);
       else assert.doesNotMatch(html, /data-opening|class="opening"/);
-      if (!rel.startsWith('admin/')) {
+      if (withoutSlices) {
+        assert.equal(sheets.length, 0, rel);
+        assert.doesNotMatch(html, plain, rel);
+        assert.ok(!needsSlices(html, rel, docs.articles), `${rel} 缺少中文字体切片`);
+      } else if (name === 'docs' || !rel.startsWith('admin/')) {
+        const fallback = html.match(plain) ?? [];
         assert.equal(sheets.length, 1, rel);
-        assert.equal(html.match(plain)?.length, 1, rel);
+        assert.equal(fallback.length, 1, rel);
+        const href = `href="/assets/${slices[0]}"`;
+        assert.ok(sheets[0].includes(href) && fallback[0].includes(href), rel);
       }
       assert.doesNotMatch(html, /<script[^>]* src="(?!\/assets\/)/);
     }
@@ -242,8 +266,7 @@ function verifySite({ name, root, pages, files = [], feeds }) {
   }
   // The numbered slices are published once, on the homepage's site; every other font a page names
   // comes from the page's own.
-  const stylesheets = fs
-    .readdirSync(path.join(root, 'assets'))
+  const stylesheets = assets
     .filter((file) => file.endsWith('.css'))
     .map((file) => path.join(root, 'assets', file));
   const fontUsers = [...pageFiles, path.join(root, 'offline.html'), ...stylesheets];
@@ -265,8 +288,9 @@ function verifySite({ name, root, pages, files = [], feeds }) {
       );
     }
   }
-  assert.ok(sliceRefs > 100, `${name} does not name the slices`);
-  // The blog and wiki each have only the small fonts of their own documents.
+  if (withoutSlices) assert.equal(sliceRefs, 0, name);
+  else assert.ok(sliceRefs > 100, `${name} does not name the slices`);
+  // The side sites each have only the small fonts of their own documents.
   if (name !== 'home')
     assert.deepEqual(
       fs.readdirSync(path.join(root, 'fonts/words')).sort(),
@@ -274,8 +298,13 @@ function verifySite({ name, root, pages, files = [], feeds }) {
       name,
     );
   const siteImage = siteCard({ publicRoot: path.join(webRoot, 'public'), site: name }).url;
-  const siteName = { home: 'Alicia', blog: 'Alicia’s Blog', wiki: 'Alicia’s Wiki' }[name];
-  // Every public document has its own title card.
+  const siteName = {
+    home: 'Alicia',
+    blog: 'Alicia’s Blog',
+    wiki: 'Alicia’s Wiki',
+    docs: 'Alicia’s Docs',
+  }[name];
+  // A document can share the card of its site.
   const assertCard = (url, label) => {
     assert.ok(url, label + ' has no share card');
     const pathname = new URL(decodeHTML(url)).pathname;
@@ -293,7 +322,20 @@ function verifySite({ name, root, pages, files = [], feeds }) {
   );
   const bodies = new Map();
   assert.equal(documentScripts.size, 0, `${name} ships document bodies in scripts`);
-  if (name !== 'home') {
+  if (name === 'docs') {
+    const { articles } = docs;
+    for (const article of articles) bodies.set(article.slug, article);
+    for (const key of Object.keys(manifest))
+      assert.doesNotMatch(key, /react|virtual:documents(?!\/titles)/i, key);
+    const pdfs = fs
+      .readdirSync(root, { recursive: true, withFileTypes: true })
+      .filter((file) => file.isFile() && file.name.endsWith('.pdf'))
+      .map((file) => path.relative(root, path.join(file.parentPath, file.name)).normalize('NFC'));
+    assert.deepEqual(
+      pdfs.sort(),
+      articles.map((article) => decodeURIComponent(article.pdf.url.slice(1))).sort(),
+    );
+  } else if (name !== 'home') {
     const collection = name === 'wiki' ? 'notes' : 'blog';
     const { articles } = buildArticleCatalog(path.join(contentRoot, collection), undefined, {
       collection,
@@ -322,13 +364,19 @@ function verifySite({ name, root, pages, files = [], feeds }) {
     const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
     assert.ok(ldMatch, pathname + ' has no JSON-LD structured data');
     const ld = JSON.parse(ldMatch[1]);
-    assert.equal(ld['@type'], name === 'wiki' ? 'TechArticle' : 'BlogPosting', pathname);
     assert.equal(ld.url, canonical, pathname);
     assert.match(html, /<script type="module"/, pathname + ' does not boot the site');
-    const body = html.match(/<article class="article-body"[^>]*>([\s\S]*?)<\/article>/)?.[1];
-    assert.ok(body, pathname + ' has no static text');
-    const text = plainText(body.replace(/<svg\b[\s\S]*?<\/svg>/g, ''));
-    assert.equal(text, bodies.get(slugOf(pathname)), pathname + ' differs from its source');
+    const source = bodies.get(slugOf(pathname));
+    assert.notEqual(source, undefined, pathname);
+    if (name === 'docs') {
+      checkDocumentPage(source, root, entries.get('index.html'), html, ld);
+    } else {
+      assert.equal(ld['@type'], name === 'wiki' ? 'TechArticle' : 'BlogPosting', pathname);
+      const body = html.match(/<article class="article-body"[^>]*>([\s\S]*?)<\/article>/)?.[1];
+      assert.ok(body, pathname + ' has no static text');
+      const text = plainText(body.replace(/<svg\b[\s\S]*?<\/svg>/g, ''));
+      assert.equal(text, source, pathname + ' differs from its source');
+    }
     assert.ok(
       entries.get('index.html').includes(`href="${pathname}"`),
       'Missing document link: ' + pathname,
@@ -386,7 +434,6 @@ function verifySite({ name, root, pages, files = [], feeds }) {
     assert.fail(`${name} has a document script: ${key}`);
   }
   // Mermaid diagrams render to static SVGs at build time; no diagram or KaTeX JS ships to clients.
-  const assets = fs.readdirSync(path.join(root, 'assets'));
   for (const file of assets) {
     assert.doesNotMatch(
       file,
@@ -411,7 +458,7 @@ function verifySite({ name, root, pages, files = [], feeds }) {
 }
 
 // The sites in folders of the homepage's, each with an address of its own.
-const sides = ['blog', 'wiki'];
+const sides = ['blog', 'wiki', 'docs'];
 verifySite({
   name: 'home',
   root: out,
@@ -445,11 +492,16 @@ const notes = verifySite({
   root: path.join(out, 'wiki'),
   pages: ['index.html', '404.html'],
 });
+verifySite({
+  name: 'docs',
+  root: path.join(out, 'docs'),
+  pages: ['index.html', '404.html'],
+});
 for (const { path: pathname } of feedFormats) {
   const xml = fs.readFileSync(path.join(out, 'blog', pathname), 'utf8');
   assert.ok(xml.startsWith('<?xml version="1.0"'), `Missing XML declaration: ${pathname}`);
   assert.ok(xml.includes(new URL(pathname, published.blog).href), `${pathname} names another site`);
-  for (const other of ['', 'wiki'])
+  for (const other of ['', 'wiki', 'docs'])
     assert.ok(!fs.existsSync(path.join(out, other, pathname)), `Only the blog has ${pathname}`);
 }
 // The notes were pages of the homepage's site: each old address still leads to the new one.

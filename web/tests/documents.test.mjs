@@ -1,0 +1,626 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import childProcess, { spawnSync } from 'node:child_process';
+import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
+import path from 'node:path';
+import { PassThrough } from 'node:stream';
+import sharp from 'sharp';
+import { webRoot } from '../scripts/content/paths.mjs';
+import { readImageSize } from '../scripts/content/images.mjs';
+import { buildDocumentCatalog } from '../scripts/documents/catalog.mjs';
+import { documentHead } from '../scripts/documents/head.mjs';
+import { prepareDocuments } from '../scripts/documents/pdf.mjs';
+import { documentsPlugin } from '../scripts/documents/plugin.mjs';
+import { checkDocumentLinks, checkDocumentPage } from '../scripts/documents/verify.mjs';
+import { articleCard, siteCard } from '../scripts/share/spec.mjs';
+import { published } from '../src/config/sites.mjs';
+
+const publicRoot = path.join(webRoot, 'public');
+function fixture(t) {
+  const base = path.join(webRoot, '.astro');
+  fs.mkdirSync(base, { recursive: true });
+  const root = fs.mkdtempSync(path.join(base, 'documents-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const docs = path.join(root, 'content/docs');
+  const cache = path.join(root, 'cache');
+  function write(name, source) {
+    const file = path.resolve(docs, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, source);
+    return file;
+  }
+  const catalog = () => buildDocumentCatalog(docs, undefined, publicRoot);
+  return { root, docs, cache, write, catalog, read: () => prepareDocuments(catalog(), cache) };
+}
+
+// Two pages, a named destination, a chapter with children and a bookmark without a page.
+function pdf({ wide = false, children = 1, password = false, drawing = '' } = {}) {
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R /Outlines 5 0 R /Dests << /end [4 0 R /Fit] >> >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wide ? '400 200' : '200 400'}] /Resources <<>> ${drawing ? '/Contents ' + (8 + children) + ' 0 R' : ''} >>`,
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 400] /Resources <<>> >>',
+    '<< /Type /Outlines /First 6 0 R /Last 7 0 R >>',
+    `<< /Title (One) /Parent 5 0 R /Dest [3 0 R /Fit] /Next 7 0 R /First 8 0 R /Last ${7 + children} 0 R >>`,
+    '<< /Title (Missing) /Parent 5 0 R /Dest /missing >>',
+  ];
+  for (let i = 0; i < children; i++)
+    objects.push(
+      `<< /Title (Two) /Parent 6 0 R /Dest /end ${i + 1 < children ? '/Next ' + (9 + i) + ' 0 R' : ''} >>`,
+    );
+  if (drawing) objects.push(`<< /Length ${drawing.length} >>\nstream\n${drawing}\nendstream`);
+  if (password)
+    objects.push(
+      `<< /Filter /Standard /V 1 /R 2 /O <${'00'.repeat(32)}> /U <${'01'.repeat(32)}> /P -4 >>`,
+    );
+  let text = '%PDF-1.4\n';
+  let table = '0000000000 65535 f \n';
+  for (const [i, body] of objects.entries()) {
+    table += String(text.length).padStart(10, '0') + ' 00000 n \n';
+    text += `${i + 1} 0 obj\n${body}\nendobj\n`;
+  }
+  const encrypt = password ? `/Encrypt ${objects.length} 0 R /ID [<1234><1234>]` : '';
+  return (
+    text +
+    `xref\n0 ${objects.length + 1}\n${table}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R ${encrypt} >>\nstartxref\n${text.length}\n%%EOF\n`
+  );
+}
+
+const front = (fields, body = '') => `---\n${fields}\n---\n${body}`;
+test('a bare PDF gets its own address, section, language and dates without a sidecar', (t) => {
+  const { write, catalog } = fixture(t);
+  assert.deepEqual(catalog().articles, []);
+  for (const file of [
+    'README.md',
+    'papers/readme.MD',
+    '.a.pdf',
+    '_old/b.pdf',
+    'other/.hidden/c.pdf',
+    'other/_draft.md',
+  ])
+    write(file, '');
+  assert.deepEqual(catalog().articles, []);
+  write('summaries/课程  提要/线性_代数 #1.pdf', pdf());
+  write('draft.pdf', '');
+  write('draft.md', front('draft: true'));
+  const [doc] = catalog().articles;
+  assert.equal(catalog().articles.length, 1);
+  assert.equal(doc.slug, 'summaries/课程-提要/线性_代数-#1');
+  assert.equal(doc.section, 'summaries');
+  assert.equal(doc.title, '线性 代数 #1');
+  assert.equal(doc.lang, 'zh-CN');
+  assert.match(doc.date, /^\d{4}-\d\d-\d\d$/);
+  assert.equal(doc.updated, '');
+  assert.equal(doc.html, '');
+  assert.equal(doc.pdf.name, '线性_代数-#1.pdf');
+  assert.equal(doc.pdf.url, doc.share.path + encodeURIComponent(doc.pdf.name));
+  assert.equal(doc.share.image, siteCard({ site: 'docs', publicRoot }).url);
+  assert.equal(articleCard(doc, 'docs', { publicRoot }).spec.eyebrow, 'DOCS / SUMMARIES');
+});
+
+test('documents sort by day then title, with NFC slugs and sanitized, typeset introductions', (t) => {
+  const { write, catalog } = fixture(t);
+  write('Cafe\u0301.pdf', pdf());
+  write('Cafe\u0301.md', front('date: 2026-10-01T23:00:00+08:00', 'Intro.'));
+  write('Methods/A.pdf', pdf());
+  write(
+    'Methods/A.md',
+    front(
+      'date: 2026-10-01\ntags: [math, math]\nlang: zh-CN\nauthors: Ada',
+      'A $x$ and `y`. [Note](/notes/source/n/) [PDF](A.pdf#page=2)\n\n- **Here**\n\n<script>alert(1)</script>',
+    ),
+  );
+  write('new.pdf', pdf());
+  write('new.md', front('title: Zoom\ndate: 2026-10-02'));
+  const articles = catalog().articles;
+  assert.deepEqual(
+    articles.map((a) => a.slug),
+    ['new', 'Methods/A', 'Café'],
+  );
+  const [, doc, loose] = articles;
+  assert.equal(loose.section, 'other');
+  assert.equal(doc.section, 'Methods');
+  assert.equal(doc.description, '');
+  assert.equal(doc.lang, 'zh-CN');
+  assert.deepEqual(doc.tags, ['math']);
+  assert.deepEqual(doc.authors, ['Ada']);
+  assert.equal(doc.hasMath, true);
+  assert.match(doc.html, /class="katex"/);
+  assert.match(doc.html, /<code>y<\/code>/);
+  assert.match(doc.html, /href="https:\/\/wiki.nymphilia.com\/source\/n\/"/);
+  assert.match(doc.html, /<strong>Here<\/strong>/);
+  assert.doesNotMatch(doc.html, /alert/);
+  assert.ok(doc.html.includes('href="/Methods/A/A.pdf#page=2"'));
+  checkDocumentLinks(doc.html, doc.slug);
+});
+
+test('the introduction supplies the language before the title, leaving out code and math', (t) => {
+  const { write, catalog } = fixture(t);
+  write('English.pdf', pdf());
+  write('English.md', '简介。 `long English code sample` $a+b+c+d$');
+  assert.equal(catalog().articles[0].lang, 'zh-CN');
+  write('English.md', front('title: 题目', 'An introduction.'));
+  assert.equal(catalog().articles[0].lang, 'en');
+  write('English.md', front('title: 题目', '  \n'));
+  assert.equal(catalog().articles[0].lang, 'zh-CN');
+  write('English.md', front('lang: fr', '简介。'));
+  assert.equal(catalog().articles[0].lang, 'fr');
+});
+
+test('PDF history supplies the dates and its modification time survives editorial overrides', (t) => {
+  const { write, catalog, root } = fixture(t);
+  write('a.pdf', pdf());
+  const first = '2026-09-20T12:00:00+08:00',
+    last = '2026-10-21T15:42:00+08:00';
+  t.mock.method(childProcess, 'execFileSync', (_cmd, args) =>
+    args[0] === 'rev-parse'
+      ? root + '\nrevision'
+      : `@${first}\0:000000 100644 0 a A\0content/docs/a.pdf\0@${last}\0:100644 100644 a b M\0content/docs/a.pdf\0`,
+  );
+  const [doc] = catalog().articles;
+  assert.equal(doc.date, first);
+  assert.equal(doc.updated, last);
+  write('a.md', front('date: 2026-01-01\nupdated: 2026-02-01'));
+  assert.equal(catalog().sources.get('a').mtime.getTime(), Date.parse(last));
+});
+
+test('privacy flags fail even when false or combined with draft, before any PDF is read', async (t) => {
+  const { write, read, cache } = fixture(t);
+  write('secret.pdf', 'private');
+  for (const field of [
+    'locked: true',
+    'locked: false',
+    'access: friends',
+    'access:',
+    'unlisted: false',
+    'locked: true\ndraft: true',
+  ]) {
+    write('secret.md', front(field));
+    await assert.rejects(async () => read(), /^Error: secret\.md: .*公开/);
+    assert.ok(!fs.existsSync(cache));
+  }
+});
+
+test('bad sidecars name the file and explain how to fix it', (t) => {
+  const { write, catalog } = fixture(t);
+  write('bad.md', '');
+  assert.throws(catalog, /bad\.md: .*PDF/);
+  write('bad.pdf', pdf());
+  for (const [fields, reason] of [
+    ['arxiv: 2401.01234', /引号.*YAML.*小数/],
+    ['arxiv: "bad"', /arxiv/],
+    ['doi: invalid', /doi/],
+    ['doi: https://doi.org/', /doi/],
+    ['code: http://example.org', /https/],
+    ['code: https://', /https/],
+    ['authors: [Ada, 3]', /authors/],
+    ['venue: 100', /venue/],
+    ['bibtex: {}', /bibtex/],
+    ['tags: math', /tags/],
+    ['lang: English', /lang/],
+    ['title: 42', /title/],
+    ['draft: "true"', /draft/],
+    ['date: 2025-02-29', /date/],
+    ['date: 2025-02-01\nupdated: 2024-01-01', /updated/],
+  ]) {
+    write('bad.md', front(fields));
+    assert.throws(
+      catalog,
+      (error) => error.message.startsWith('bad.md: ') && reason.test(error.message),
+      fields,
+    );
+  }
+  for (const body of ['![img](a.png)', '<img src="https://example.org/a.png">', '<img>']) {
+    write('bad.md', body);
+    assert.throws(catalog, /bad.md: .*图片/);
+  }
+});
+
+test('addresses must be unique and stay clear of the site’s own folders', (t) => {
+  const { write, catalog } = fixture(t);
+  for (const name of ['assets', 'fonts', 'images', 'api', 'pagefind']) {
+    const file = write(name + '/a.pdf', pdf());
+    assert.throws(catalog, /a.pdf: .*保留/);
+    fs.unlinkSync(file);
+  }
+  write('a b.pdf', pdf());
+  write('a-b.pdf', pdf());
+  assert.throws(catalog, /\.pdf: .*地址重复/);
+});
+
+test('links out of the folder cannot publish PDFs, sidecars or directories', (t) => {
+  const { write, catalog, docs } = fixture(t);
+  const outside = write('../elsewhere/private.pdf', pdf());
+  write('safe.pdf', pdf());
+  for (const name of ['leak.pdf', 'safe.md', 'folder']) {
+    const link = path.join(docs, name);
+    fs.symlinkSync(name === 'folder' ? path.dirname(outside) : outside, link);
+    assert.throws(catalog, /不可越过 docs/);
+    fs.unlinkSync(link);
+  }
+});
+
+test('only papers have citation fields, one per author, and identifiers keep their digits', (t) => {
+  const { write, catalog } = fixture(t);
+  write('papers/test.pdf', pdf());
+  write(
+    'papers/test.md',
+    front(
+      'title: Paper\nauthors: [Ada, Bo]\ndate: 2026-10-01T00:01:00+08:00\nvenue: Preprint\ndoi: https://doi.org/10.1000/a/b\narxiv: "2401.01230"\ncode: https://example.org/\nbibtex: |\n  @article{a,\n    year=2026}',
+    ),
+  );
+  const [doc] = catalog().articles;
+  doc.pdf.bytes = 123;
+  assert.equal(doc.venue, 'Preprint');
+  assert.match(doc.bibtex, /\n  year=2026/);
+  assert.deepEqual(
+    doc.links.map((link) => link.label),
+    ['DOI', 'arXiv', 'Code'],
+  );
+  const head = () => documentHead(doc, { url: '/card.jpg' }, { siteUrl: published.docs });
+  const url = 'https://docs.nymphilia.com/papers/test/test.pdf';
+  assert.deepEqual(head().citations, [
+    ['citation_title', 'Paper'],
+    ['citation_author', 'Ada'],
+    ['citation_author', 'Bo'],
+    ['citation_publication_date', '2026/10/01'],
+    ['citation_pdf_url', url],
+    ['citation_doi', '10.1000/a/b'],
+    ['citation_arxiv_id', '2401.01230'],
+  ]);
+  assert.deepEqual(
+    head().ld.author,
+    ['Ada', 'Bo'].map((name) => ({ '@type': 'Person', name })),
+  );
+  assert.equal(head().ld['@type'], 'ScholarlyArticle');
+  assert.deepEqual(head().ld.encoding, {
+    '@type': 'MediaObject',
+    contentUrl: url,
+    encodingFormat: 'application/pdf',
+    contentSize: '123 bytes',
+  });
+  doc.section = 'summaries';
+  assert.deepEqual(head().citations, []);
+  assert.equal(head().ld['@type'], 'LearningResource');
+  assert.equal(head().ld.author.url, published.home);
+});
+
+test('PDFs have two preview sizes and at most two levels of reachable bookmarks', async (t) => {
+  const { write, read, cache } = fixture(t);
+  write('paper.pdf', pdf({ children: 29 }));
+  write('slides.pdf', pdf({ wide: true, children: 30 }));
+  const { documents, files } = await read();
+  const [paper, slides] = documents;
+  assert.equal(paper.pdf.pages, 2);
+  assert.deepEqual(paper.outline, [
+    { title: 'One', page: 1, items: Array(29).fill({ title: 'Two', page: 2 }) },
+  ]);
+  assert.deepEqual(slides.outline, [{ title: 'One', page: 1, items: [] }]);
+  for (const { preview } of documents) {
+    assert.equal(preview.width, 1400);
+    assert.equal(preview.whole, preview === slides.preview);
+    assert.equal(preview.height, preview.whole ? 700 : 920);
+    for (const format of ['avif', 'webp']) {
+      const choices = preview[format].split(', ');
+      assert.equal(choices.length, 2);
+      for (const [i, choice] of choices.entries()) {
+        const [url, width] = choice.split(' ');
+        assert.match(url, /^\/assets\/first-page\.[a-f0-9]+\.(avif|webp)$/);
+        assert.ok(url.endsWith('.' + format));
+        assert.equal(width, i ? '1400w' : '700w');
+        assert.equal(readImageSize(files.get(url).file).width, parseInt(width));
+      }
+    }
+  }
+  assert.equal(fs.readdirSync(cache).length, 2);
+  write('paper.pdf', pdf({ wide: true, children: 30 }));
+  const again = await read();
+  assert.deepEqual(again.documents[0].preview, slides.preview);
+  assert.equal(again.files.size, 6);
+});
+
+test('night previews allow at least 70% paper and at most 5% strong colour', async (t) => {
+  const { write, read } = fixture(t);
+  for (const [name, black, red] of [
+    ['limit', 100, 20],
+    ['dark', 124, 0],
+    ['colour', 0, 24],
+  ])
+    write(
+      name + '.pdf',
+      pdf({ wide: true, drawing: `0 0 ${black} 200 re f 1 0 0 rg 200 0 ${red} 200 re f` }),
+    );
+  for (const { slug, preview } of (await read()).documents)
+    assert.equal(preview.ink, slug === 'limit', slug);
+});
+
+test('a preview trims only blank paper and judges the colours in the crop', async (t) => {
+  const { write, read } = fixture(t);
+  const title = '50 190 100 10 re f';
+  write('paper.pdf', pdf({ drawing: title }));
+  write('late.pdf', pdf({ drawing: '50 0 100 10 re f' }));
+  write('edge.pdf', pdf({ drawing: '0 0 1 rg 0 0 1 400 re f 0 g 50 290 100 10 re f' }));
+  write('cover.pdf', pdf({ drawing: '0 0 1 rg 0 0 200 400 re f 0 g 50 290 100 10 re f' }));
+  write('colour.pdf', pdf({ drawing: title + ' 1 0 0 rg 0 130 200 40 re f' }));
+  const { documents, files } = await read();
+  const rows = { paper: 140, late: 850, edge: 700, cover: 700, colour: 140 };
+  for (const { slug, preview } of documents) {
+    const url = preview.webp.split(', ')[1].split(' ')[0];
+    const column = await sharp(files.get(url).file)
+      .extract({ left: 700, top: 0, width: 1, height: 920 })
+      .removeAlpha()
+      .raw()
+      .toBuffer();
+    const first = column.findIndex(
+      (_, i) => i % 3 === 0 && Math.max(column[i], column[i + 1], column[i + 2]) < 100,
+    );
+    assert.equal(first / 3, rows[slug], slug);
+    assert.equal(preview.ink, !['colour', 'cover'].includes(slug), slug);
+  }
+});
+
+test('unreadable and password-protected files have distinct errors and leave no result', async (t) => {
+  const { write, read, cache } = fixture(t);
+  write('bad.pdf', 'plain text');
+  await assert.rejects(read(), /bad.pdf: .*有效的 PDF/);
+  write('bad.pdf', pdf({ password: true }));
+  await assert.rejects(read(), /bad.pdf: .*密码/);
+  assert.deepEqual(fs.readdirSync(cache), []);
+});
+
+test('qpdf warnings, missing tools, failures, signatures and size limits choose the published bytes', async (t) => {
+  const { root, write, read } = fixture(t);
+  const saved = process.env.PATH;
+  t.after(() => {
+    process.env.PATH = saved;
+  });
+  process.env.PATH = root;
+  const original = pdf();
+  const input = write('example.pdf', original);
+  const check = async (expected) => {
+    const {
+      documents: [doc],
+      files,
+    } = await read();
+    const output = files.get(doc.pdf.url).file;
+    assert.equal(doc.pdf.bytes, Buffer.byteLength(expected));
+    assert.equal(fs.readFileSync(output, 'utf8'), expected);
+    assert.equal(output === input, fs.readFileSync(input, 'utf8') === expected);
+  };
+  await check(original);
+  const log = path.join(root, 'qpdf.log');
+  const tool = path.join(root, 'qpdf');
+  for (const [status, length, keep] of [
+    [0, 4, true],
+    [3, 5, true],
+    [2, 6, false],
+    [0, original.length, false],
+  ]) {
+    const data = original + '%' + status + ' ' + length + '\n';
+    const suffix = '%'.repeat(length);
+    write('example.pdf', data);
+    fs.writeFileSync(
+      tool,
+      `#!/bin/sh
+echo "$1 $2 $3 $4 $5" >> "${log}"
+/bin/cp "$6" "$7"
+printf '%s' '${suffix}' >> "$7"
+exit ${status}
+`,
+      { mode: 0o755 },
+    );
+    await check(keep ? data + suffix : data);
+    await check(keep ? data + suffix : data);
+  }
+  const signed = original.padEnd(65533, ' ') + '/ByteRange [0 1 2 3]';
+  write('example.pdf', signed);
+  await check(signed);
+  assert.deepEqual(
+    fs.readFileSync(log, 'utf8').trim().split('\n'),
+    Array(4).fill(
+      '--linearize --object-streams=generate --recompress-flate --compression-level=9 --deterministic-id',
+    ),
+  );
+});
+
+test('the server watches the whole folder but serves only the current documents and their pictures', async (t) => {
+  const { root, docs, write, cache } = fixture(t);
+  const plugin = documentsPlugin({ sourceRoot: root });
+  plugin.configResolved({ root, publicDir: publicRoot, cacheDir: cache });
+  const watcher = new EventEmitter();
+  watcher.add = (file) => assert.equal(file, docs);
+  const invalidated = [];
+  const listing = '\0virtual:documents';
+  const titles = listing + '/titles';
+  const map = new Map([listing, titles, 'other'].map((id) => [id, id]));
+  let serve;
+  plugin.configureServer({
+    watcher,
+    moduleGraph: { idToModuleMap: map, invalidateModule: (id) => invalidated.push(id) },
+    middlewares: {
+      use: (handler) => {
+        serve = handler;
+      },
+    },
+    ws: { send: (event) => assert.equal(event.type, 'full-reload') },
+  });
+  const load = async (id, environment = 'ssr') => {
+    const code = await plugin.load.call(
+      { environment: { name: environment }, addWatchFile() {} },
+      id,
+    );
+    return JSON.parse(code.slice('export default '.length, -1));
+  };
+  const get = async (url) => {
+    const response = new PassThrough();
+    const data = [];
+    response.setHeader = (name, value) => {
+      response[name] = value;
+    };
+    response.on('data', (chunk) => data.push(chunk));
+    await serve({ url, method: 'GET' }, response, (error) => {
+      if (error) throw error;
+    });
+    return { type: response['Content-Type'], bytes: Buffer.concat(data).length };
+  };
+  assert.deepEqual(await load(listing), []);
+  const file = write('a.pdf', pdf());
+  write('a.md', 'Private body marker');
+  watcher.emit('add', file);
+  assert.deepEqual(invalidated, [listing, titles]);
+  assert.deepEqual(await load(titles, 'client'), [['a', 'a']]);
+  assert.ok(!fs.existsSync(cache));
+  await assert.rejects(load(listing, 'client'), /服务端/);
+  const [doc] = await load(listing);
+  assert.deepEqual(await get(doc.pdf.url + '?v=1'), {
+    type: 'application/pdf',
+    bytes: doc.pdf.bytes,
+  });
+  assert.equal((await get(doc.preview.src)).type, 'image/webp');
+  assert.equal((await get('/other.pdf')).bytes, 0);
+  const md = write('a.md', front('locked: true'));
+  watcher.emit('change', md);
+  await assert.rejects(get(doc.pdf.url), /locked/);
+  await assert.rejects(load(titles, 'client'), /locked/);
+  write('a.md', front('draft: true'));
+  watcher.emit('change', md);
+  assert.equal((await get(doc.pdf.url)).bytes, 0);
+  assert.deepEqual(await load(listing), []);
+  fs.unlinkSync(md);
+  watcher.emit('unlink', md);
+  assert.equal((await load(listing)).length, 1);
+});
+
+test('the verifier checks citations, the exact intro, all preview files and every PDF link', async (t) => {
+  const { write, read, root } = fixture(t);
+  write('papers/a.pdf', pdf());
+  write('papers/a.md', front('authors: Ada\ndoi: 10.1234/abc', 'Hello.'));
+  const {
+    documents: [doc],
+    files,
+  } = await read();
+  for (const [url, { file }] of files) {
+    const target = path.join(root, url);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(file, target);
+  }
+  const head = documentHead(doc, { url: doc.share.image }, { siteUrl: published.docs });
+  const link = `<a class="button button-primary" href="${doc.pdf.url}" data-astro-reload data-astro-prefetch="false">Open</a>`;
+  const html =
+    head.citations.map(([name, value]) => `<meta name="${name}" content="${value}">`).join('') +
+    `<h1 class="article-title">a</h1>${link}<div class="doc-words">${doc.html}</div><picture><source srcset="${doc.preview.avif}"><img srcset="${doc.preview.webp}"></picture>`;
+  const verify = (markup) => checkDocumentPage(doc, root, link, markup, head.ld);
+  verify(html);
+  checkDocumentLinks(html, 'a');
+  for (const marker of [' data-astro-reload', ' data-astro-prefetch="false"'])
+    assert.throws(() =>
+      checkDocumentLinks(link.replace(marker, '').replace('.pdf', '.pdf#page=1'), 'a'),
+    );
+  assert.throws(() => checkDocumentLinks('<astro-island>', 'a'));
+  assert.throws(() => verify(html.replace('citation_title', 'title')));
+  assert.throws(() => verify(html.replace('Hello.', 'Changed.')));
+  fs.unlinkSync(path.join(root, doc.preview.src));
+  assert.throws(() => verify(html));
+});
+
+test('Astro publishes only the listed PDFs with their timestamps, previews and available cards', (t) => {
+  const { root, write, catalog } = fixture(t);
+  const web = path.join(root, 'web');
+  for (const name of [
+    'scripts',
+    'sites/docs',
+    'src',
+    'package.json',
+    'tsconfig.json',
+    'public/fonts/words',
+    'public/images',
+    'public/favicon.svg',
+    'public/apple-touch-icon.png',
+    'public/sw.js',
+    'public/offline.html',
+  ])
+    fs.cpSync(path.join(webRoot, name), path.join(web, name), {
+      recursive: true,
+      filter: (file) => !['node_modules', '.astro'].includes(path.basename(file)),
+    });
+  const build = () =>
+    spawnSync(
+      process.execPath,
+      [
+        path.join(webRoot, 'node_modules/astro/bin/astro.mjs'),
+        'build',
+        '--root',
+        'sites/docs',
+        '--silent',
+      ],
+      {
+        cwd: web,
+        encoding: 'utf8',
+        env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' },
+      },
+    );
+  const dist = path.join(web, 'dist/docs');
+  const text = (file) => fs.readFileSync(path.join(dist, file), 'utf8');
+  write('draft.pdf', 'SECRET DRAFT');
+  write('draft.md', front('draft: true'));
+  write('summaries/images/中文 (1) #1.pdf', pdf());
+  write('summaries/images/中文 (1) #1.md', front('title: Example\ndate: 2026-01-01'));
+  const other = write('summaries/other.pdf', pdf({ wide: true }));
+  const time = new Date('2025-04-01T12:00:00Z');
+  fs.utimesSync(other, time, time);
+  const { articles } = catalog();
+  const example = articles.find((doc) => doc.title === 'Example');
+  const card = articleCard(example, 'docs', { publicRoot: path.join(web, 'public') });
+  fs.mkdirSync(path.dirname(card.file), { recursive: true });
+  fs.copyFileSync(siteCard({ site: 'docs', publicRoot }).file, card.file);
+  const check = spawnSync(process.execPath, ['scripts/share/cards.mjs', '--check'], {
+    cwd: web,
+    encoding: 'utf8',
+  });
+  assert.equal(check.status, 0, check.stderr);
+  assert.match(check.stderr, /docs\/summaries\/other\./);
+  const result = build();
+  assert.equal(result.status, 0, result.stderr);
+  const listing = text('index.html');
+  const pages = ['index.html', '404.html', ...articles.map(({ slug }) => slug + '/index.html')];
+  const sheets = () =>
+    fs.readdirSync(path.join(dist, 'assets')).filter((name) => name.startsWith('slices.'));
+  assert.deepEqual(sheets(), []);
+  for (const page of pages) assert.doesNotMatch(text(page), /\/assets\/slices\./);
+  checkDocumentLinks(listing, 'index');
+  assert.doesNotMatch(listing + text('sitemap.xml'), /draft/i);
+  assert.ok(!fs.existsSync(path.join(dist, 'draft')));
+  assert.doesNotMatch(text('.vite/manifest.json'), /react/i);
+  for (const doc of articles) {
+    const html = text(path.join(doc.slug, 'index.html'));
+    assert.ok(listing.includes(`href="${doc.share.path}"`));
+    assert.ok(listing.includes(`href="${doc.pdf.url}"`));
+    checkDocumentLinks(html, doc.slug);
+    const image = doc === example ? card.url : doc.share.image;
+    assert.ok(
+      html.includes(`property="og:image" content="${published.docs.slice(0, -1) + image}"`),
+    );
+    assert.ok(fs.existsSync(path.join(dist, decodeURIComponent(image))));
+    const target = path.join(dist, decodeURIComponent(doc.pdf.url));
+    assert.ok(fs.statSync(target).size > 0);
+    if (doc !== example) assert.equal(fs.statSync(target).mtimeMs, time.getTime());
+  }
+  assert.equal(
+    fs.readdirSync(path.join(dist, 'assets')).filter((name) => name.startsWith('first-page.'))
+      .length,
+    8,
+  );
+  write('summaries/other.md', '中文简介。');
+  const chinese = build();
+  assert.equal(chinese.status, 0, chinese.stderr);
+  assert.equal(sheets().length, 1);
+  for (const page of pages)
+    assert.equal(text(page).split('/assets/' + sheets()[0]).length, 3, page);
+  write('locked.pdf', 'SECRET PDF');
+  write('locked.md', front('locked: true'));
+  const failed = build();
+  assert.notEqual(failed.status, 0);
+  assert.match(failed.stderr, /locked.md: .*公开/);
+  assert.ok(!fs.existsSync(path.join(dist, 'locked')));
+});

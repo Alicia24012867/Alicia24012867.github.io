@@ -9,6 +9,7 @@ const titles = {
     ['go_live', 'A gift to myself'],
     ['before_20th_birthday', '写在20岁前'],
   ],
+  docs: [['summaries/linear-algebra', 'Linear Algebra']],
   notes: [['source/ta_timestep_control', 'Transient Analysis - timestep control']],
 };
 const blog = 'https://blog.nymphilia.com/';
@@ -41,6 +42,10 @@ test('a mistyped, respelled or moved address finds its document', () => {
     blog + 'before_20th_birthday/',
   );
   assert.deepEqual(paths('/notes/timestep/')[0], note);
+  assert.equal(
+    paths('/docs/linear-algbra/')[0],
+    'https://docs.nymphilia.com/summaries/linear-algebra/',
+  );
 });
 
 test('an address unlike every document suggests nothing', () => {

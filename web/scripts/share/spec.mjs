@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { blogSections, noteSections } from '../../src/config/sections.mjs';
+import { blogSections, docSections, noteSections } from '../../src/config/sections.mjs';
 import { published } from '../../src/config/sites.mjs';
 import { encodeSlug, sharePath as encodeSharePath } from '../../src/config/sharing.mjs';
 
@@ -46,6 +46,16 @@ export const cardCollections = [
     tagline: 'Source code readings, formulas, and algorithms.',
     titleSuffix: ' · Alicia’s Wiki',
     sections: noteSections,
+  },
+  {
+    id: 'docs',
+    site: 'docs',
+    host: hostOf('docs'),
+    directory: 'content/docs',
+    eyebrow: 'DOCS',
+    tagline: 'Course summaries and papers, as PDFs to read or keep.',
+    titleSuffix: ' · Alicia’s Docs',
+    sections: docSections,
   },
 ];
 export const collectionById = new Map(cardCollections.map((item) => [item.id, item]));
@@ -149,9 +159,15 @@ const siteCards = {
     title: 'Notebook',
     description: 'Source code readings, formulas, and algorithms kept close at hand.',
   },
+  docs: {
+    name: 'docs',
+    eyebrow: "ALICIA'S DOCS",
+    title: 'Documents',
+    description: 'Course summaries and papers, as PDFs to read or keep.',
+  },
 };
 /** @type {(keyof typeof siteCards)[]} */
-export const cardSites = ['home', 'blog', 'wiki'];
+export const cardSites = ['home', 'blog', 'wiki', 'docs'];
 
 export function siteCardSpec({ site = 'home', host } = {}) {
   const { eyebrow, title, description } = siteCards[site];
