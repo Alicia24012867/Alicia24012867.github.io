@@ -25,7 +25,7 @@ const fontsOrigin = new URL(process.env.VITE_HOME_URL || published.home).origin;
 const sizes = {};
 const giscusThemes = ['day', 'night', 'shared'].map((theme) => `giscus/${theme}.css`);
 const deferred =
-  /virtual:|PostReader|AlbumPostReader|LockedNote|LockedPost|MemoryAlbum|scatter\.|ArticleComments|ListenButton|ListenPlayer|ShareButton|TextButton|SearchResults|LockedArticle|PetalField|sky\/(?:wind|canopy|falling|sights|festive|fireworks|lanterns)\.|giscus|renderMermaid|katex|content\/figures\/|guestbookNotes|postcardHost|PostcardSheet|Postcard\.|lines\/library/i;
+  /virtual:|PostReader|AlbumPostReader|LockedNote|LockedPost|MemoryAlbum|scatter\.|waiting\.|ArticleComments|ListenButton|ListenPlayer|ShareButton|TextButton|SearchResults|LockedArticle|PetalField|sky\/(?:wind|canopy|falling|sights|festive|fireworks|lanterns)\.|giscus|renderMermaid|katex|content\/figures\/|guestbookNotes|postcardHost|PostcardSheet|Postcard\.|lines\/library/i;
 // Pages share most chunks: read and compress each file once for the whole report.
 const fileSizes = new Map();
 function fileSize(file) {

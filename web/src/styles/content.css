@@ -19,7 +19,16 @@
 }
 /* Holds the footer below the screen until the article replaces this placeholder. */
 .reading-page.is-coming {
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
+}
+.reading-page.is-coming > .waiting-place {
+  flex: 1;
+}
+.waiting-place {
+  position: relative;
+  min-height: 14rem;
 }
 .reading-header {
   margin-bottom: 48px;
@@ -80,7 +89,7 @@
   align-items: center;
   row-gap: 4px;
   margin-inline-start: calc(var(--meta-sep) * -1);
-  clip-path: inset(-8px -8px -8px var(--meta-sep));
+  clip-path: inset(-8px -8px -8px calc(var(--meta-sep) - 7px));
   color: var(--muted);
   font-size: var(--text-sm);
   line-height: 1.8;

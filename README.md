@@ -70,12 +70,13 @@ web/                 网站前端：四个 Astro 站点，共用一套样式、�
     lettering.ts     在画布上排中英文的换行与缩略，引文图片和明信片共用
     opening.ts       主页站开场签名的收尾节奏
     passage.ts       切换主题与换页时的过渡
+    wait.ts          全站共用的等待界面入口（waitIn）、主体（waiting.ts）与 React 封装（Waiting.tsx）
   public/            原样发布的文件：图片、字体、图标、离线页和 Service Worker
   scripts/
     content/         内容发现、编译、清洗、校验和 Vite 插件；paths.mjs 指明 content/ 的位置，moved.mjs 给搬走的笔记留下转发页
     documents/       PDF 发现、元信息与摘要解析、首页预览渲染、线性化与文档页头部元信息
     share/           分享图渲染脚本、摘要规则与生成命令
-    opening.mjs      主页站开场签名的结构与压缩样式
+    opening.mjs      主页站开场签名与等待界面共用的笔画结构及压缩样式
     sky_behind.py    用主图里的云和海补出发梢后面的风景（换主图时才用）
     sky_figure.py    沿着主图里的墨线和散发描出她的轮廓，让天光避开她（换主图时才用）
     wind.py          描出首页主图里风吹得动的地方：头发、丝带和云（换主图时才用）
@@ -298,6 +299,7 @@ self.addEventListener('activate', (event) => {
 - 构建时，`scripts/site.mjs` 按原顺序把每页显示前要等的样式表合成一个 `<style>`，主页站放在开场签名后，博客、wiki 和文档站放在页头第一张样式表的位置。换页时 Astro 连同正文或页头一起换掉它。中文字体切片仍单独加载。公式只带这一页用得到的 KaTeX 样式，私密文章打开后才取完整的公式样式表，字体都用单独的 WOFF2 文件。浏览器共用的小脚本由 Rolldown 合并，正文后按 Vite 的清单写入 `modulepreload`，预载入口脚本的静态依赖和 `client:load` 组件及其依赖。按需加载的脚本仍等用到时再取。`npm run bundle:report` 列出公开页面压缩后的 HTML 大小、入口和静态依赖的脚本数与大小，以及内联的页面样式大小。
 - 站内换页用 `src/layouts/Page.astro` 里的 `<ClientRouter />`。链接出现在屏幕上，就趁空闲先取回那一页（省流量模式和很慢的网络除外）；指向照片等文件的链接，要等指针移上去才取（PDF 链接不预取）。点开时，Astro 换上新页的标题、说明、样式和正文，更新地址。后退、前进时也回到上次读到的地方。跨站链接和新窗口链接照常由浏览器打开；在支持的浏览器里，指针移到另外三个站的链接上，也会先连好并取回页面（跳过 `/api/*` 和 `*.pdf`）。`src/layouts/page.ts` 管主题和顶栏，让空中的花瓣接着飘，文章标题从列表移到阅读页。换页前发出 `alicia-page-leave`，继续阅读据此记下位置。`src/layouts/eachPage.ts` 在进来时启动这一页的小脚本，离开时收尾，再回来时重新启动。换页读过的页面也存进离线缓存。
 - 过渡（`src/passage.ts`、`src/styles/passage.css`）：切换主题时，夜色或天光从按钮处向整页铺开；换页时旧页淡出、新页浮起，导航栏留在原处，文章标题在列表与阅读页之间移动，空中的花瓣继续飘落。用浏览器的 View Transitions 实现；不支持的浏览器和减少动态效果时直接切换。过渡中按下鼠标或手指时，过渡立即结束，点击照常生效。
+- 等待界面（`src/wait.ts`、`src/waiting.ts`、`src/Waiting.tsx`）：四个站共用的加载缓冲，沿用主页开场的天色、纸面与手写签名（笔画同出自 `scripts/opening.mjs`）。站内换页、跨站前往其余三站或整页内容等待超过半秒时淡入，更快到达的不受打扰；超过 9 秒多出一句 Still on its way…；覆盖整窗时留在顶栏下方，点击或按 Escape 可撤去，减少动态效果时静止显示完整签名。请求失败、改由浏览器整页打开时，它一直留到新页出现。主体与样式独立成块，首屏完成后趁浏览器空闲加载。其他页面调用 `waitIn(place, label)`（可经 `reach(part, words)` 报告进度）或在 React 中挂载 `<Waiting />` 即可复用。
 - `scripts/content/` 统一发现文件、清洗 HTML、渲染代码和公式、校验资源及互链，并生成摘要、正文和全文索引模块。
 - 私密文章（`scripts/content/private.mjs`、`src/content/locked/`）：构建时，它们的正文、图片和附件写进 `dist-private/`（wiki 的在 `dist-private/wiki/`），不进公开的 `dist/`；公开的只有一个页面，写着列表上也有的标题、日期和分区。发布时 `dist-private/` 放到服务器上 Caddy 看不到的目录，由登录服务读取：它在博客和 wiki 自己的地址上回答 `/api/auth/*`（登录、登出）、`/api/me`（读者是谁）和 `/api/private/*`（文章和附件），先核对读者的分组，约定见 [docs/api/](docs/api/README.md)。私密文章的页面先要正文，要不到时按原因显示 Sign in，或者说明这篇是给别的读者的。`verify-build` 检查每个私密页面都标注 `noindex`、使用所在站的分享图、不提前请求正文脚本，并确认公开的文件里没有任何一篇的文字和附件名。
 - 修改依赖时同时提交 `package.json` 和锁文件；修改内容路径时同步更新文档与互链。`package.json` 的 `overrides` 让 Mermaid 与正文共用同一版 KaTeX（Mermaid 11 自带的旧版有安全公告）；升级到自身要求 KaTeX 0.18 以上的 Mermaid 后可删除该项。

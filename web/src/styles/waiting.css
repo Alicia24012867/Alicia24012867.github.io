@@ -1,0 +1,135 @@
+/* The shared waiting view (src/waiting.ts): the same paper, sky and pen as the homepage opening,
+   carried inside the view so router swaps never strip its rules. */
+@property --written {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+[data-waiting-host] {
+  position: relative;
+}
+.waiting {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: 100%;
+  place-content: center;
+  justify-items: center;
+  color: #203b58;
+  animation: waiting-in 0.4s ease-out;
+}
+:root:not([data-theme='day']) .waiting {
+  color: #dceafa;
+}
+/* Over the whole window it keeps the opening's sky and sits directly under .site-header. */
+.waiting[data-whole] {
+  position: fixed;
+  z-index: 19;
+  padding-bottom: 9vh;
+  background: linear-gradient(#edf5fe, #fff 430px);
+}
+:root:not([data-theme='day']) .waiting[data-whole] {
+  background: linear-gradient(#1b3057, #111e33 430px);
+}
+/* The header stands in that sky too, however far the page below it has been scrolled, and what
+   floats over a text goes with it. */
+.site-header:has(~ .waiting[data-whole]) {
+  border-color: transparent;
+  background-color: transparent;
+}
+body:has(.waiting[data-whole]) :is(.reading-top, .continue-reading, .reader-popover) {
+  opacity: 0;
+  visibility: hidden;
+}
+.waiting svg {
+  width: min(58vw, 190px + 7vw);
+  max-width: calc(100% - 48px);
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 27;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* No fill-mode on the loop so ending animations at once leaves the base state: the written name. */
+.waiting:not([data-known]) svg {
+  animation: waiting-pen 4s linear infinite;
+}
+.waiting[data-known] svg {
+  transition: --written 0.35s ease-out;
+}
+/* Each stroke takes its share of --written, eased like the opening, and stays hidden before its
+   turn so round caps never appear as dots. */
+.waiting svg path {
+  --t: clamp(0, (var(--written) * var(--whole) - var(--at)) / var(--for), 1);
+  --e: calc(var(--t) * (0.45 + var(--t) * (1.65 - 1.1 * var(--t))));
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: calc(1 - var(--e));
+  opacity: clamp(0, var(--t) * 1000, 1);
+}
+/* Zero height in flow keeps the signature centred at the exact position of the opening. */
+.waiting small {
+  height: 0;
+  font-size: var(--text-sm, 0.875rem);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0.72;
+  translate: 0 20px;
+}
+.waiting p {
+  position: absolute;
+  top: 62%;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  font:
+    italic 15px/1.6 'Playfair Display',
+    Georgia,
+    serif;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 1.2s;
+  pointer-events: none;
+}
+.waiting:not([data-whole]) p {
+  top: calc(50% + 96px);
+}
+.waiting[data-slow] p {
+  opacity: 0.7;
+}
+@keyframes waiting-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes waiting-pen {
+  0% {
+    --written: 0;
+    opacity: 1;
+  }
+  55%,
+  90% {
+    --written: 1;
+    opacity: 1;
+  }
+  100% {
+    --written: 1;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waiting,
+  .waiting svg {
+    animation: none;
+    transition: none;
+  }
+  .waiting svg {
+    --written: 1 !important;
+  }
+}
+@media print {
+  .waiting {
+    display: none;
+  }
+}

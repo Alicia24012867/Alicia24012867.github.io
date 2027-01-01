@@ -11,7 +11,7 @@ import { placeDocuments, serveDocuments } from './content/routes.mjs';
 import { requireSiteCard } from './share/spec.mjs';
 import { hoverForPointers } from './hover.mjs';
 import { katexFonts } from './katex.mjs';
-import { filesOnHover, pageStyles, preloadModules } from './opening.mjs';
+import { filesOnHover, pageStyles, preloadModules, signatureSvg } from './opening.mjs';
 import { copySiteFiles, fontsOriginOf, publicDir, sharedFonts } from './site-files.mjs';
 import { needsSlices } from './slices.mjs';
 
@@ -29,7 +29,8 @@ const codeSplitting = {
       minShareCount: 2,
       test: (id) =>
         /astro\/dist\/prefetch\/|vite\/preload-helper/.test(id) ||
-        /src\/(?:clockStrip|navigation|passage|platform|theme)\.ts$/.test(id) ||
+        /src\/(?:clockStrip|navigation|passage|platform|theme|wait)\.ts$/.test(id) ||
+        /src\/config\/sites\.mjs$/.test(id) ||
         /src\/(?:layouts\/eachPage|components\/petals\/click)\.ts$/.test(id) ||
         /src\/content\/(?:day|language|sort|urls)\.(?:ts|mjs)$/.test(id),
     },
@@ -163,6 +164,7 @@ export function site(name, { port, files = [], plugins, documents }) {
           requireSiteCard({ publicRoot: publicDir, site: name }).url,
         ),
         'import.meta.env.VITE_BUILT_YEAR': JSON.stringify(String(new Date().getFullYear())),
+        'import.meta.env.VITE_SIGNATURE': JSON.stringify(signatureSvg),
       },
       cacheDir: path.join(webRoot, 'node_modules', '.vite-' + name),
       build: {

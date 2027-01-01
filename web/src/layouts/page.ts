@@ -1,16 +1,41 @@
 import { recolourClockStrip } from '../clockStrip';
 import { clickPetals } from '../components/petals/click';
 import '../components/petals/petals.css';
+import { blogUrl, docsUrl, homeUrl, wikiUrl } from '../config/sites.mjs';
 import { postDay } from '../content/day';
 import { pageDrawn, pageLeave } from '../navigation';
 import { keepForOffline } from '../offline';
 import { clearOpening } from '../opening';
 import { afterPassage, spreadFrom, watchPassage } from '../passage';
 import { followTheme, savedTheme, showTheme } from '../theme';
+import { waitIn, warmWaiting, type Wait } from '../wait';
 import { eachPage } from './eachPage';
 
 keepForOffline();
+warmWaiting();
 let stopOpening: (() => void) | undefined = clearOpening();
+let pageWait: Wait | undefined;
+const wholeWait = '.waiting[data-whole]';
+
+const siteOrigins = new Set([homeUrl, blogUrl, wikiUrl, docsUrl].map((url) => new URL(url).origin));
+/** Whether a page is to be expected from this address, and not a file. */
+const opensPage = ({ pathname }: { pathname: string }) =>
+  !pathname.startsWith('/api/') && !/\.(?!html?$)[a-z0-9]+$/i.test(pathname);
+
+// The browser itself loads a page of another of the four sites, and this one stays until it comes.
+document.addEventListener('click', (event) => {
+  if (event.defaultPrevented || event.button !== 0) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link =
+    event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href]');
+  if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+  if (link.origin !== location.origin && siteOrigins.has(link.origin) && opensPage(link))
+    pageWait = waitIn(document.body, 'Loading page');
+});
+window.addEventListener('pagehide', () => {
+  pageWait?.end();
+  pageWait = undefined;
+});
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let stopPetals: ReturnType<typeof clickPetals>;
@@ -71,7 +96,8 @@ function watchResting(underGlass: boolean) {
       const { effect } = animation;
       if (!(animation instanceof CSSAnimation) || !(effect instanceof KeyframeEffect)) continue;
       if (!effect.target || effect.getTiming().iterations !== Infinity) continue;
-      if (!effect.target.closest('.site-header, dialog')) observer.observe(effect.target);
+      if (!effect.target.closest(`.site-header, dialog, ${wholeWait}`))
+        observer.observe(effect.target);
     }
   };
   const begins = () => {
@@ -152,15 +178,39 @@ function carry(page: Document, path: string) {
 document.addEventListener('astro:before-preparation', (event) => {
   const load = event.loader;
   event.loader = async () => {
-    await load();
-    if (calm.matches || event.signal.aborted || event.defaultPrevented) return;
+    const wait = waitIn(document.body, 'Loading page');
+    pageWait = wait;
+    const stop = () => {
+      if (pageWait === wait) {
+        wait.end();
+        pageWait = undefined;
+      }
+    };
+    // Defer abort cleanup by a microtask so a replacement navigation can take over first.
+    event.signal.addEventListener('abort', () => queueMicrotask(stop), { once: true });
+    try {
+      await load();
+    } catch (error) {
+      stop();
+      throw error;
+    }
+    if (event.signal.aborted) return stop();
+    // The router leaves what it cannot show to the browser, which takes its time as well.
+    if (event.defaultPrevented) {
+      if (!opensPage(event.to)) stop();
+      return;
+    }
+    if (calm.matches) return;
     root.dataset.passage = 'page';
-    carry(document, event.to.pathname);
+    if (!document.querySelector(wholeWait)) carry(document, event.to.pathname);
   };
 });
 // React remembers the formula link even after Astro removes it from the head.
 let math: HTMLLinkElement | null = null;
 document.addEventListener('astro:before-swap', (event) => {
+  const waited = document.querySelector(wholeWait);
+  pageWait?.end();
+  pageWait = undefined;
   stopOpening?.();
   stopOpening = undefined;
   document.querySelector('.opening')?.remove();
@@ -186,7 +236,7 @@ document.addEventListener('astro:before-swap', (event) => {
   if (calm.matches) event.viewTransition.skipTransition();
   else {
     watchPassage(event.viewTransition);
-    carry(next, event.from.pathname);
+    if (!waited) carry(next, event.from.pathname);
   }
   event.viewTransition.finished.finally(() => {
     if (root.dataset.passage === 'page') delete root.dataset.passage;

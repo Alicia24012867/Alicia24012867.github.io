@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from 'react';
+import Waiting from '../../src/Waiting.tsx';
 import LockedArticle from '../../src/content/locked/LockedArticle';
 import { unlistedSummary } from '../../src/content/locked/unlisted';
 import ReadingPage from '../../src/content/ReadingPage';
@@ -39,9 +40,7 @@ function Loading({ summary, failed }: { summary: ArticleSummary; failed: boolean
           </button>
         </div>
       ) : (
-        <p className="reading-loading" role="status">
-          Loading…
-        </p>
+        <Waiting label="Loading note" />
       )}
     </ReadingPage>
   );

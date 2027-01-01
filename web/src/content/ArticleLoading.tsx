@@ -1,3 +1,4 @@
+import Waiting from '../Waiting.tsx';
 import ArticleHeader from './ArticleHeader';
 import ReadingPage from './ReadingPage';
 import type { ArticleSummary } from './types';
@@ -20,7 +21,7 @@ export default function ArticleLoading({
           </button>
         </div>
       ) : (
-        <p role="status">Loading article…</p>
+        <Waiting label="Loading article" className="reading-layout" />
       )}
     </ReadingPage>
   );

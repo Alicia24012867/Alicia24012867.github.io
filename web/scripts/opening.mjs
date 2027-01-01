@@ -13,12 +13,17 @@ export const smaller = (css) =>
 
 // The signature under the posts, written with a finer pen: the way of the pen without the
 // outlines of the letters, which are ten times as long.
+const whole = strokes[strokes.length - 1].end;
 const name = strokes
   .map(
     ({ letter, start, end, d }) =>
       `<path pathLength="1" transform="translate(${positions[letter]})" style="--at:${start};--for:${+(end - start).toFixed(3)}" d="${d}"/>`,
   )
   .join('');
+
+/** The pen paths of the signature, shared by the homepage opening and the waiting view. */
+export const signatureSvg = `<svg viewBox="-35 -650 2460 810" style="--whole:${whole}" aria-hidden="true"><g transform="scale(1 -1)">${name}</g></svg>`;
+
 // WebKit shows nothing of a page, and moves nothing in it, while files are on their way and there is
 // little to see. By its count an empty canvas of this size is enough, and lines and colours are not.
 const enough = '<canvas width="64" height="64"></canvas>';
@@ -26,7 +31,7 @@ const enough = '<canvas width="64" height="64"></canvas>';
 /** The paper with the signature being written on it, shown while the homepage's site arrives. */
 export const openingMarkup =
   `<div class="opening" aria-hidden="true">${enough}` +
-  `<svg class="opening-name" viewBox="-35 -650 2460 810"><g transform="scale(1 -1)">${name}</g></svg>` +
+  signatureSvg.replace('<svg ', '<svg class="opening-name" ') +
   '<p>Still on its way…</p></div>';
 
 /** Astro names the styles of the album and of locked posts on every page of the same route. */

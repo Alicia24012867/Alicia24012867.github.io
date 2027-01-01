@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import Waiting from '../../src/Waiting.tsx';
 import { isAlbumHash } from '../../src/config/album';
 import ReadingPage from '../../src/content/ReadingPage';
 import { sortFromSearch } from '../../src/content/sort';
@@ -50,7 +51,20 @@ export default function AlbumPostReader({ post }: { post: PostData }) {
       sortFromSearch(window.location.search),
     );
     return createPortal(
-      <Suspense fallback={<ReadingPage loading heading={post.title} />}>
+      <Suspense
+        fallback={
+          <ReadingPage
+            loading
+            heading={
+              <header className="reading-header has-facts">
+                <h1 className="article-title">{post.title}</h1>
+              </header>
+            }
+          >
+            <Waiting label="Loading album" className="reading-layout" />
+          </ReadingPage>
+        }
+      >
         <MemoryAlbum
           article={{ slug: post.slug, title: post.title, html: rawHtml }}
           backUrl={backUrl}
