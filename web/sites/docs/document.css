@@ -77,7 +77,7 @@
   position: absolute;
   inset: 0;
   background: var(--ink);
-  mix-blend-mode: screen;
+  mix-blend-mode: lighten;
 }
 /* Laid over the sheet so the 1px edge takes no room from the 700px picture. */
 .doc-sheet-link {
