@@ -42,6 +42,7 @@ function worker(origin = site) {
   async function fetch(request) {
     const url = keyOf(request);
     network.fetched.push(url);
+    await network.line;
     if (!network.online) throw new TypeError('Failed to fetch');
     const parsed = new URL(url);
     const file =
@@ -218,6 +219,34 @@ test('a page fetched ahead opens at once for a minute, but a reload always asks'
   sw.network.files.set('/moments/', page('Moments, edited twice'));
   const reloaded = await sw.get('/moments/', { mode: 'navigate' });
   assert.equal(reloaded.body, '<title>Moments, edited twice</title>');
+});
+
+test('a page opened while it is still fetched ahead is asked for once', async () => {
+  const sw = worker();
+  sw.network.files.set('/moments/', page('Moments'));
+  /** Opens an address while the same one is on its way, and says how often it was asked for. */
+  const during = async (path, options) => {
+    let arrive;
+    sw.network.line = new Promise((resolve) => (arrive = resolve));
+    sw.network.fetched.length = 0;
+    const ahead = sw.get(path, { mode: 'no-cors' });
+    await new Promise(setImmediate);
+    const opened = sw.get(path + '?q=sky', options);
+    await new Promise(setImmediate);
+    arrive();
+    await ahead;
+    return { ...(await opened), asked: sw.network.fetched.length };
+  };
+  const { body, asked } = await during('/moments/');
+  assert.deepEqual([body, asked], ['<title>Moments</title>', 1]);
+  // What is not kept is asked for anew, and so is a page that the browser itself opens.
+  assert.equal((await during('/missing/')).asked, 2);
+  sw.clock.now += 61_000;
+  assert.equal((await during('/moments/', { mode: 'navigate' })).asked, 2);
+  // A page that never comes leaves the copy of an earlier visit.
+  sw.clock.now += 61_000;
+  sw.network.online = false;
+  assert.equal((await during('/moments/')).body, '<title>Moments</title>');
 });
 
 test('a first visit is kept from what the page loaded before the worker took it over', async () => {

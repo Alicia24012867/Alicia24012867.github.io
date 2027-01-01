@@ -76,17 +76,29 @@ async function store({ name, key }, response) {
   await Promise.all(keys.slice(0, over).map((old) => cache.delete(old)));
 }
 
+/** Pages on their way here to be kept, by the addresses of their copies. */
+const coming = new Map();
+
 /** A page from the network, kept for later; without a connection, the kept copy or a note. */
 async function page(event, place) {
-  // The router asks for a page that it had fetched ahead once more. A reload is never answered so.
+  // The router asks once more for a page that it had fetched ahead, often while it still comes.
+  // A reload is never answered so.
   if (place && event.request.mode !== 'navigate') {
+    await coming.get(place.key);
     const kept = Date.now() - (fetchedAt.get(place.key) ?? 0) < justNow && (await keptCopy(place));
     if (kept) return kept;
   }
+  const answer = (async () => (await event.preloadResponse) ?? fetch(event.request))();
+  if (place) {
+    const stored = answer
+      .then((response) => keepable(response, place) && store(place, response.clone()))
+      .catch(() => {})
+      .finally(() => coming.get(place.key) === stored && coming.delete(place.key));
+    coming.set(place.key, stored);
+    event.waitUntil(stored);
+  }
   try {
-    const response = (await event.preloadResponse) ?? (await fetch(event.request));
-    if (place && keepable(response, place)) event.waitUntil(store(place, response.clone()));
-    return response;
+    return await answer;
   } catch {
     return (
       (place && (await keptCopy(place))) ??

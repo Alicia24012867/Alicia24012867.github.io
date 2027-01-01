@@ -95,7 +95,10 @@ test('only static dependencies and load islands follow the text, once each', () 
 
 test('links to files wait for a pointer, and only pages are fetched ahead', () => {
   const file = '<a href="/assets/photo.Ab-1.jpeg" aria-label="Full size">';
-  assert.equal(filesOnHover(file), file.replace('<a', '<a data-astro-prefetch="hover"'));
+  assert.equal(
+    filesOnHover(file),
+    file.replace('<a', '<a data-astro-reload data-astro-prefetch="hover"'),
+  );
   for (const kept of [
     filesOnHover(file),
     '<a href="/moments/">',
