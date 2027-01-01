@@ -74,6 +74,16 @@ function assertPageHeaders(url, headers) {
   assert.match(headers.get('cache-control') || '', /\bno-cache\b/i, `${url}: expected no-cache`);
 }
 
+async function firstPage(site) {
+  const url = site + '/';
+  const plain = await request(url, { headers: { 'accept-encoding': 'identity' } });
+  const packed = await request(url, { headers: { 'accept-encoding': 'br' } });
+  assert.equal(plain.response.headers.get('content-encoding'), null, `${url}：原页经过了压缩`);
+  assert.equal(packed.response.headers.get('content-encoding'), 'br', `${url}：没有使用 Brotli`);
+  assert.ok(packed.text === plain.text, `${url}：Brotli 解压后的页面与原页不同`);
+  return plain;
+}
+
 function extractLocs(xml) {
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1].trim());
 }
@@ -92,7 +102,7 @@ async function run() {
   }
 
   // 2. Homepage core routes, rel="me", and shared font 30-day cache header
-  const { response: homeRes, text: homeHtml } = await request(`${sites.home}/`);
+  const { response: homeRes, text: homeHtml } = await firstPage(sites.home);
   assertPageHeaders(`${sites.home}/`, homeRes.headers);
   assert.match(homeHtml, /<h1 id="hero-title">/, 'home: missing hero heading');
   assert.match(homeHtml, /\brel="[^"]*\bme\b[^"]*"/, 'home: missing rel="me" profile link');
@@ -120,7 +130,7 @@ async function run() {
   }
 
   // 3. Blog listing, feeds, sitemap, and every public post (JSON-LD + static Mermaid)
-  const { response: blogRes, text: blogHtml } = await request(`${sites.blog}/`);
+  const { response: blogRes, text: blogHtml } = await firstPage(sites.blog);
   assertPageHeaders(`${sites.blog}/`, blogRes.headers);
   assert.match(blogHtml, /<h1>Writing/, 'blog: missing heading');
 
@@ -151,7 +161,7 @@ async function run() {
   );
 
   // 4. Wiki listing, Pagefind sharded index, and every public note (TechArticle JSON-LD)
-  const { response: wikiRes, text: wikiHtml } = await request(`${sites.wiki}/`);
+  const { response: wikiRes, text: wikiHtml } = await firstPage(sites.wiki);
   assertPageHeaders(`${sites.wiki}/`, wikiRes.headers);
   assert.match(wikiHtml, /<h1>Notebook/, 'wiki: missing heading');
 
@@ -183,7 +193,7 @@ async function run() {
   summary.push(`- Wiki: OK (${wikiNotes.length} notes verified, Pagefind zh index OK)`);
 
   // 5. Documents can be read a page at a time, even when a file is large.
-  const { response: docsRes, text: listing } = await request(sites.docs + '/');
+  const { response: docsRes, text: listing } = await firstPage(sites.docs);
   assertPageHeaders(sites.docs + '/', docsRes.headers);
   assert.match(listing, /<h1>Documents<span>\.<\/span><\/h1>/);
   const { text: sitemap } = await request(sites.docs + '/sitemap.xml');
@@ -220,6 +230,8 @@ async function run() {
     assert.match(range.headers.get('content-range') || '', /^bytes 0-0\/\d+$/, address);
   }
   summary.push(`- Docs: OK (${pages.length} documents and PDF ranges verified)`);
+
+  summary.push('- Brotli: OK across home, blog, wiki, and docs');
 
   // 6. True HTTP 404 on unknown paths across all four sites
   for (const [name, base] of Object.entries(sites)) {

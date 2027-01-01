@@ -504,7 +504,7 @@ export class StarChart {
       paint.globalAlpha = this.clear(spot.up);
       const reach = planet === 'Venus' || planet === 'Jupiter' ? 15 : 12;
       paint.drawImage(stamp[planet], spot.x - reach, spot.y - reach, reach * 2, reach * 2);
-      paint.font = "500 11px 'Noto Sans SC', sans-serif";
+      paint.font = "500 11px 'Noto Sans SC Latin', 'Noto Sans SC', sans-serif";
       paint.textAlign = 'left';
       paint.fillStyle = `rgba(${ink.name}, 0.95)`;
       paint.fillText(planet, spot.x + 12, spot.y + 4);

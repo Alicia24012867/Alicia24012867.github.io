@@ -59,6 +59,13 @@ export class StarView {
     this.glints = glints!;
     this.chart = new StarChart(sky!, glints!);
 
+    // The names on the canvas need faces the page itself may never ask for.
+    const fonts = Promise.allSettled([
+      document.fonts.load("italic 500 13px 'Playfair Display'"),
+      document.fonts.load("italic 600 15px 'Playfair Display'"),
+      document.fonts.load("500 11px 'Noto Sans SC Latin'"),
+      document.fonts.ready,
+    ]);
     const sizes = new ResizeObserver(() => this.measure());
     sizes.observe(dome);
     // The words change with the minute and with what is up.
@@ -77,7 +84,7 @@ export class StarView {
     sight.observe(dome);
     const here = new AbortController();
     const { signal } = here;
-    void document.fonts.ready.then(() => signal.aborted || this.measure());
+    void fonts.then(() => signal.aborted || this.measure());
     dome.addEventListener('pointerdown', this.onDown, { signal });
     dome.addEventListener('pointermove', this.onMove, { signal });
     dome.addEventListener('pointerup', this.onUp, { signal });

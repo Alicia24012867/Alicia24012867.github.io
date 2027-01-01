@@ -77,6 +77,7 @@ jobs:
           printf '%s\n' "$VPS_KNOWN_HOST" > ~/.ssh/known_hosts
           printf '%s\n' "$VPS_DEPLOY_KEY" > ~/.ssh/vps_deploy
           chmod 600 ~/.ssh/vps_deploy
+          node scripts/compress.mjs dist
           mkdir release
           mv dist release/public
           mv dist-private release/private

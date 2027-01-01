@@ -14,7 +14,7 @@ const limits = { [names.pages]: 50, [names.assets]: 400, [names.files]: 160 };
 const offlinePage = '/offline.html';
 // That page is fetched as the worker is installed, which happens anew when this file changes:
 // the beginning of the page's SHA-256 stands here, so that a new edition reaches everyone.
-const offlineEdition = 'fec596a1';
+const offlineEdition = '13bf7716';
 // Fonts live once on the homepage's site and are shared by the blog and wiki (scripts/site-files.mjs).
 const sharedFontOrigin = 'https://nymphilia.com';
 const isSharedFont = (url) => url.origin === sharedFontOrigin && url.pathname.startsWith('/fonts/');

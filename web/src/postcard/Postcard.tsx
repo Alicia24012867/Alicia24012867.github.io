@@ -69,6 +69,7 @@ export default function Postcard() {
   const send = useRef<HTMLDivElement>(null);
   // How far down the mark is, and how to draw the back with it there.
   const mark = useRef(0);
+  const ready = useRef(Promise.resolve());
   const redraw = useRef(() => {});
 
   const change = (part: Partial<Draft>) => {
@@ -119,13 +120,19 @@ export default function Postcard() {
     };
     draw();
     // A script or a letter that no page has shown yet comes a moment later.
-    const texts = [draft.words, draft.name, line, ...address].filter(Boolean);
-    const missing = texts.filter((text) => !document.fonts.check(hand(fonts, 40, text), text));
-    if (missing.length || !document.fonts.check(`500 21px ${fonts.body}`))
-      void Promise.all([
-        document.fonts.load(`500 21px ${fonts.body}`).catch(() => []),
-        ...missing.map((text) => document.fonts.load(hand(fonts, 40, text), text).catch(() => [])),
-      ]).then(draw);
+    const hands = [draft.words, draft.name, line, profile.name, ...address].filter(Boolean);
+    const faces = [
+      [`400 24px ${fonts.body}`, written.join(' ')],
+      [`500 21px ${fonts.body}`, 'NYMPHILIA.COM'],
+      [`600 9px ${fonts.body}`, 'NYMPHILIA · UNDER ONE SKY'],
+      ...hands.map((text) => [hand(fonts, 40, text), text] as const),
+    ] as const;
+    const missing = faces.filter(([font, text]) => !document.fonts.check(font, text));
+    ready.current = missing.length
+      ? Promise.allSettled(missing.map(([font, text]) => document.fonts.load(font, text))).then(
+          draw,
+        )
+      : Promise.resolve();
     return () => {
       current = false;
     };
@@ -166,6 +173,8 @@ export default function Postcard() {
     let url = '';
     let current = true;
     const timer = window.setTimeout(async () => {
+      await ready.current;
+      if (!current) return;
       mark.current = 1;
       redraw.current();
       const night = document.documentElement.dataset.theme === 'night';

@@ -121,4 +121,4 @@ ssh nyc /srv/site/bin/activate auth <40 位提交号>      # 切回这一个；�
 - 所有响应带 HSTS；页面和文件还带 `Access-Control-Allow-Origin: *`，与 GitHub Pages 相同。`www.nymphilia.com` 和 `http://` 一步跳转到 `https://nymphilia.com`。
 - 博客和 wiki 上的 `/api/auth/*`、`/api/me` 和 `/api/private/*` 交给登录服务。博客上其余的 `/api/` 转给容器 `blog-api` 的 8080 端口，转之前先问登录服务读者是谁，写进请求头 `X-Reader-Id`、`X-Reader-Name` 和 `X-Reader-Groups`；读者自己发来的同名请求头先删掉。
 - `/api/` 的回答不带 `Access-Control-Allow-Origin`（只给本站的页面用），缓存规则由回答的程序自己定。它没在运行时，回答 503 和一段 JSON 错误，与接口约定里的错误格式相同。
-- 支持 zstd 和 gzip 压缩、分段下载。
+- 上传 GitHub Pages 产物后，发布脚本用 Brotli 预压缩网页、样式、脚本等文本，只把更小的 `.br` 副本随原件一起送到服务器。四个站的页面（包括 404）优先用这些副本，其他文件和 API 的回答仍可即时用 zstd 或 gzip 压缩，文件支持分段下载。

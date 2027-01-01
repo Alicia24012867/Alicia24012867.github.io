@@ -1,3 +1,4 @@
+import { formulaStyles } from './katex.mjs';
 import { positions, strokes } from '../src/components/signature/signature-strokes.ts';
 
 /** Takes the comments and the spaces out of plain CSS. */
@@ -39,7 +40,12 @@ export function pageStyles(html, read) {
   if (!sheets.length) return html;
   const css = sheets
     .filter(([, href]) => !unused(href, html))
-    .map(([, href]) => read(href))
+    .map(([, href]) => {
+      const sheet = read(href);
+      return /^\/assets\/katex\.min(?:\.[\w-]+)?\.css$/.test(href)
+        ? formulaStyles(sheet, html)
+        : sheet;
+    })
     .join('\n');
   if (/<\/style|@import/i.test(css)) throw new Error('Unsafe inline stylesheet');
   // A quoted data URL can itself contain url() inside an SVG.

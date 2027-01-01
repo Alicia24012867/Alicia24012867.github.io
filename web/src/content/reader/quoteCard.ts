@@ -161,7 +161,8 @@ export async function drawQuoteCard(
   const [image] = await Promise.all([
     skyPicture(),
     // A font that fails to load leaves its fallback in its place.
-    document.fonts.load(body(40), text.passage + text.site + text.eyebrow).catch(() => []),
+    document.fonts.load(body(40), text.passage + text.site).catch(() => []),
+    document.fonts.load(body(23, 500), text.eyebrow).catch(() => []),
     ...['“', text.title, text.author].map((words) =>
       document.fonts.load(display(40, words), words).catch(() => []),
     ),

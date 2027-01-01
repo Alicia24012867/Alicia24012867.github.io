@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
+import katex from 'katex';
 import {
   filesOnHover,
   openingMarkup,
@@ -183,4 +184,43 @@ test('same-site referrers cover the root domain, subdomains and identical local 
   assert.equal(sameSite('https://evilnymphilia.com/', 'nymphilia.com'), false);
   assert.equal(sameSite('http://127.0.0.1:4173/', '127.0.0.1'), true);
   assert.equal(sameSite('not a url', 'nymphilia.com'), false);
+});
+
+test('only the inline copy of the formula sheet follows the classes of this page', () => {
+  const main = '@font-face{font-family:KaTeX_Main;src:url(/main.woff2)}';
+  const extra = '@font-face{font-family:KaTeX_AMS;src:url(/ams.woff2)}';
+  const basic = '.katex{font:1em KaTeX_Main,serif}.katex *{border:0}';
+  const optional = '.katex .amsrm,.katex .mathbb{font-family:KaTeX_AMS}';
+  const layout =
+    '.katex-display>.katex>.katex-html{display:block}.katex .vlist>span>span{height:0}' +
+    '.katex .accent-body:not(.accent-full){width:0}.katex .katex-error{color:red}' +
+    'body{counter-reset:katexEqnNo}.katex .eqn-num:before{counter-increment:katexEqnNo}';
+  const unused = '.katex .katex-sizing.reset-size1.size8{font-size:3em}';
+  const sheet = main + extra + basic + optional + layout + unused;
+  const link = '<link rel="stylesheet" href="/assets/katex.min.A-b.css">';
+  const html =
+    '<div class="katex-display"><span class="katex"><span class="katex-html">' +
+    '<span class="vlist accent-body"><span><span>x</span></span></span></span></span></div>';
+  const styled = (body) => pageStyles(link + body, () => sheet);
+  assert.equal(styled(html), `<style data-page>${main + basic + layout}</style>${html}`);
+  assert.match(styled(html + '<span class="mathbb"></span>'), /KaTeX_AMS.*\.mathbb/);
+  assert.equal(
+    pageStyles(link.replace('katex.min', 'other'), () => sheet),
+    `<style data-page>${sheet}</style>`,
+  );
+});
+
+test('aligned equations keep their MathML spacing and both counters', () => {
+  const html = katex.renderToString(String.raw`\begin{align}a&=b\\c&=d\end{align}`, {
+    displayMode: true,
+  });
+  const sheet = readFileSync(new URL(import.meta.resolve('katex/dist/katex.min.css')), 'utf8');
+  const page = pageStyles('<link rel="stylesheet" href="/assets/katex.min.css">' + html, () =>
+    sheet.replaceAll('url(fonts/', 'url(/fonts/'),
+  );
+  assert.match(page, /\.katex \.mtr-glue\{/);
+  assert.match(page, /counter-increment:mmlEqnNo/);
+  assert.match(page, /counter-increment:katexEqnNo/);
+  assert.match(page, /\.katex-display>\.katex>\.katex-html\{/);
+  assert.doesNotMatch(page, /KaTeX_Fraktur/);
 });

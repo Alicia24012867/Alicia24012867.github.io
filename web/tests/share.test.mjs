@@ -6,6 +6,7 @@ import {
   symlinkSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -296,6 +297,16 @@ test('Astro publishes one page and card per post and keeps locked pages private'
   );
   const math = page('listed-canary').match(/\/assets\/katex[^"]+?\.css/);
   assert.ok(math && existsSync(path.join(dist, math[0])), 'Locked formulas still need their file');
+  const sheet = read(math[0]);
+  assert.equal(sheet.match(/@font-face\{/g).length, 20);
+  assert.equal(sheet.match(/\.woff2\)/g).length, 20);
+  assert.match(sheet, /\.mathbb\b/);
+  assert.doesNotMatch(post, /KaTeX_AMS|\.mathbb\b/);
+  assert.match(post, /KaTeX_Math/);
+  assert.doesNotMatch(sheet + post, /data:font|\.(?:ttf|woff)\b/);
+  const fonts = readdirSync(path.join(dist, 'assets')).filter((name) => name.startsWith('KaTeX_'));
+  assert.equal(fonts.length, 20);
+  for (const font of fonts) assert.ok(font.endsWith('.woff2') && sheet.includes('/assets/' + font));
   assert.match(page('listed-canary'), /<title>A walk in the rain · Alicia’s Blog<\/title>/);
   assert.match(
     page('listed-canary'),

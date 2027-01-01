@@ -39,14 +39,17 @@ const nightVariables = {
 };
 
 const fontFamily =
-  "'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+  "'Noto Sans SC Latin', 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+const faces = fs.readFileSync(path.join(webRoot, 'src/styles/fonts.css'), 'utf8');
 const mermaidBundle = path.join(webRoot, 'node_modules/mermaid/dist/mermaid.min.js');
 const mermaidPkg = JSON.parse(
   fs.readFileSync(path.join(webRoot, 'node_modules/mermaid/package.json'), 'utf8'),
 );
 const styleDigest = crypto
   .createHash('sha256')
-  .update(JSON.stringify({ v: mermaidPkg.version, dayVariables, nightVariables, fontFamily }))
+  .update(
+    JSON.stringify({ v: mermaidPkg.version, dayVariables, nightVariables, fontFamily, faces }),
+  )
   .digest('hex')
   .slice(0, 12);
 
@@ -75,12 +78,7 @@ async function openMermaidPage() {
     }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(`<!doctype html><html><head><meta charset="utf-8"><style>
-      @font-face {
-        font-family: 'Noto Sans SC';
-        font-style: normal;
-        font-weight: 400 700;
-        src: url('/fonts/noto-sans-sc/latin.woff2') format('woff2');
-      }
+      ${faces}
       body { margin: 0; font-family: ${fontFamily}; }
     </style><script src="/mermaid.min.js"></script></head><body></body></html>`);
   });
@@ -103,7 +101,12 @@ async function openMermaidPage() {
     await loaded;
     await browser.send(
       'Runtime.evaluate',
-      { awaitPromise: true, expression: 'document.fonts.ready' },
+      {
+        awaitPromise: true,
+        expression: `Promise.all([...document.fonts]
+          .filter(face => face.family.includes('Noto Sans SC'))
+          .map(face => face.load())).then(() => document.fonts.ready)`,
+      },
       sessionId,
     );
     return { browser, server, sessionId };

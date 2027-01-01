@@ -33,7 +33,9 @@
 	header @fresh Cache-Control "no-cache"
 	# Images keep the ten minutes GitHub Pages gave them.
 	header ?Cache-Control "max-age=600"
-	file_server
+	file_server {
+		precompressed br
+	}
 }
 
 # Unknown addresses show the site's own 404 page and keep the 404 status.
@@ -44,7 +46,9 @@
 		import site_headers
 		header Cache-Control "no-cache"
 		rewrite * /404.html
-		file_server
+		file_server {
+			precompressed br
+		}
 	}
 }
 

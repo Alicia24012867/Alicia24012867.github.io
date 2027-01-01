@@ -10,6 +10,7 @@ import { contentRoot, webRoot } from './content/paths.mjs';
 import { placeDocuments, serveDocuments } from './content/routes.mjs';
 import { requireSiteCard } from './share/spec.mjs';
 import { hoverForPointers } from './hover.mjs';
+import { katexFonts } from './katex.mjs';
 import { filesOnHover, pageStyles, preloadModules } from './opening.mjs';
 import { copySiteFiles, fontsOriginOf, publicDir, sharedFonts } from './site-files.mjs';
 import { needsSlices } from './slices.mjs';
@@ -164,8 +165,13 @@ export function site(name, { port, files = [], plugins, documents }) {
         'import.meta.env.VITE_BUILT_YEAR': JSON.stringify(String(new Date().getFullYear())),
       },
       cacheDir: path.join(webRoot, 'node_modules', '.vite-' + name),
-      build: { emptyOutDir: side },
-      css: { postcss: { plugins: [hoverForPointers()] } },
+      build: {
+        emptyOutDir: side,
+        // Pictures and fonts can be shared by pages that inline their styles.
+        assetsInlineLimit: (file) =>
+          /\.(?:avif|woff2?|ttf|otf|eot)$/i.test(file) ? false : undefined,
+      },
+      css: { postcss: { plugins: [hoverForPointers(), katexFonts()] } },
       server: {
         fs: { allow: [searchForWorkspaceRoot(webRoot), ...(name === 'docs' ? [] : [contentRoot])] },
       },
@@ -188,8 +194,6 @@ export function site(name, { port, files = [], plugins, documents }) {
                     preserveEntrySignatures: 'allow-extension',
                     output: { codeSplitting },
                   },
-                  // Paint waits outside the styles, so that it never holds up the words.
-                  assetsInlineLimit: (file) => (file.endsWith('.avif') ? false : undefined),
                 },
               };
           },
