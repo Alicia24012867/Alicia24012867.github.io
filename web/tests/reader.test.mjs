@@ -120,7 +120,7 @@ test('a kept file needs no range, and a changed or ignored range never reaches P
 });
 
 import { readDocPlaces, writeDocPlace } from '../sites/docs/progress.ts';
-import { findInPages } from '../sites/docs/search.ts';
+import { findInPages, normalizePdfText, stepMatchIndex } from '../sites/docs/search.ts';
 
 test('pictures precede text, and a failed getPage never marks a page as drawn', async (t) => {
   let watch;
@@ -188,7 +188,18 @@ test('pictures precede text, and a failed getPage never marks a page as drawn', 
   assert.ok(sheets[0].drawn);
 });
 
-test('cross-page PDF search finds case-insensitive matches across pages and respects limits', () => {
+test('cross-page PDF search normalizes wrapped CJK/Latin prose, steps safely, and respects limits', () => {
+  assert.equal(
+    normalizePdfText('单周期\n处理器与微\n体系结构\npipe-\nlined CPU\narchitecture'),
+    '单周期处理器与微体系结构 pipelined CPU architecture',
+  );
+  assert.equal(stepMatchIndex(-1, 0, 1), -1);
+  assert.equal(stepMatchIndex(-1, 1, -1), 0);
+  assert.equal(stepMatchIndex(-1, 5, 1), 0);
+  assert.equal(stepMatchIndex(-1, 5, -1), 4);
+  assert.equal(stepMatchIndex(0, 5, -1), 4);
+  assert.equal(stepMatchIndex(4, 5, 1), 0);
+
   const pages = [
     'Introduction to CPU pipelines and hazards.',
     'Amdahl Law limits speedup.',

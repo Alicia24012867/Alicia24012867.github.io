@@ -8,9 +8,10 @@ import { promisify } from 'node:util';
 
 import { height } from '../../sites/docs/places.ts';
 import { piece } from '../../sites/docs/ranges.ts';
+import { normalizePdfText } from '../../sites/docs/search.ts';
 
 const run = promisify(execFile);
-const version = 7;
+const version = 8;
 const signature = '/ByteRange';
 const digest = (data) => createHash('sha256').update(data).digest('hex').slice(0, 16);
 
@@ -177,12 +178,11 @@ async function extent(page, createCanvas) {
   for (let y = 0; y < height; y++) edge += white(y * width) + white(y * width + width - 1);
   const onPaper = edge >= (width + height) * 2 * 0.98;
   const content = await page.getTextContent();
-  const text = content.items
-    .map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : ''))
-    .join('')
-    .replace(/[ \t]+/g, ' ')
-    .replace(/\s*\n\s*/g, ' ')
-    .trim();
+  const text = normalizePdfText(
+    content.items
+      .map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : ''))
+      .join(''),
+  );
   page.cleanup();
   return { width, height, left, right, top, bottom, onPaper, text };
 }

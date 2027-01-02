@@ -28,7 +28,7 @@ const stops = (card: HTMLElement) =>
  * from the button. `onClose` must keep its identity between renders. Closed, the card is `shown`
  * a moment more, to be seen to go.
  */
-export function useAnchoredCard(open: boolean, onClose: () => void) {
+export function useAnchoredCard(open: boolean, onClose: () => void, reposition?: unknown) {
   const trigger = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<Place | null>(null);
@@ -81,7 +81,7 @@ export function useAnchoredCard(open: boolean, onClose: () => void) {
       { header },
     );
     setPlace({ ...spot, left: spot.left + window.scrollX, top: spot.top + window.scrollY });
-  }, [open, shown]);
+  }, [open, shown, reposition]);
 
   // Once the card shows, the keyboard carries on inside it.
   const ready = open && !!place;

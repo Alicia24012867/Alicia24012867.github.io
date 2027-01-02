@@ -237,6 +237,7 @@ export class Sheets {
       return;
     }
     if (ink) canvas.dataset.drawn = this.theme;
+    else if (!sheet.whole) canvas.dataset.drawn = 'day';
     const former = sheet.element.querySelector('canvas');
     if (former) {
       former.replaceWith(canvas);

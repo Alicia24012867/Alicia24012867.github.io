@@ -299,8 +299,9 @@ export default function ListenPlayer({
         caretRangeFromPoint?: (x: number, y: number) => Range | null;
       };
       const caret = doc.caretPositionFromPoint?.(x, y);
-      const node = caret?.offsetNode ?? doc.caretRangeFromPoint?.(x, y)?.startContainer;
-      const offset = caret?.offset ?? doc.caretRangeFromPoint?.(x, y)?.startOffset ?? 0;
+      const range = caret ? null : doc.caretRangeFromPoint?.(x, y);
+      const node = caret?.offsetNode ?? range?.startContainer;
+      const offset = caret?.offset ?? range?.startOffset ?? 0;
       if (node) {
         const exact = lines.findIndex((line) => {
           try {
@@ -333,7 +334,8 @@ export default function ListenPlayer({
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       if (window.getSelection()?.toString().trim()) return;
       const target = event.target instanceof Element ? event.target : null;
-      if (!target || target.closest(`a, ${unread}`)) return;
+      if (!target || target.closest(`a, summary, input, label, select, textarea, ${unread}`))
+        return;
       const hit = lineAt(event.clientX, event.clientY, session.lines);
       if (hit < 0) return;
       setFailed(false);

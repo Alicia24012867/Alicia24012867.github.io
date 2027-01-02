@@ -5,7 +5,7 @@ import { amount } from './format';
 import { address } from './places';
 import { leavePdf, openPdf } from './pdf';
 import { readDocPlaces, writeDocPlace } from './progress';
-import { findInPages, type PdfMatch } from './search';
+import { findInPages, stepMatchIndex, type PdfMatch } from './search';
 import { placeOn, readSheets, Sheets, type Sheet } from './sheets';
 
 const steps = [0.25, 0.33, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
@@ -29,6 +29,7 @@ eachPage('.pdf-pages', (place) => {
   let frame = 0;
   let zoom = 1;
   let unsign: (() => void) | undefined;
+  let onZoomChange: (() => void) | undefined;
 
   /** Where an address leads, even when it was made from a link on a page that is not read yet. */
   const target = (hash = location.hash) => {
@@ -168,6 +169,7 @@ eachPage('.pdf-pages', (place) => {
           : after.top - y + ((y - before.top) * after.height) / before.height,
       behavior: 'instant',
     });
+    onZoomChange?.();
   }
   smaller.onclick = () => resize(steps.filter((step) => step < zoom - 0.01).at(-1) ?? zoom);
   larger.onclick = () => resize(steps.find((step) => step > zoom + 0.01) ?? zoom);
@@ -340,16 +342,19 @@ eachPage('.pdf-pages', (place) => {
   const resumeBar = document.querySelector<HTMLElement>('.pdf-resume');
   const resumeGo = resumeBar?.querySelector<HTMLButtonElement>('.pdf-resume-go');
   const resumeClose = resumeBar?.querySelector<HTMLButtonElement>('.pdf-resume-close');
+  const canRestoreZoom = () => !matchMedia('(pointer: coarse), (max-width: 600px)').matches;
   let holdingResume = false;
   let saveTimer = 0;
+  const flushSave = () => {
+    if (holdingResume || resume) return;
+    writeDocPlace(storage(), docKey, current.number, sheets.length, zoom);
+  };
   const scheduleSave = () => {
     if (holdingResume || resume) return;
     clearTimeout(saveTimer);
-    saveTimer = window.setTimeout(() => {
-      if (holdingResume || resume) return;
-      writeDocPlace(storage(), docKey, current.number, sheets.length, zoom);
-    }, 350);
+    saveTimer = window.setTimeout(flushSave, 350);
   };
+  onZoomChange = scheduleSave;
   const hideResume = () => {
     holdingResume = false;
     if (resumeBar) resumeBar.hidden = true;
@@ -370,10 +375,10 @@ eachPage('.pdf-pages', (place) => {
       'click',
       () => {
         hideResume();
-        if (savedPlace.zoom && savedPlace.zoom !== 1) resize(savedPlace.zoom);
+        if (savedPlace.zoom && savedPlace.zoom !== 1 && canRestoreZoom()) resize(savedPlace.zoom);
         const sheet = sheets[savedPlace.page - 1];
         if (sheet) {
-          held = sheet;
+          current = held = sheet;
           sheet.element.scrollIntoView({ behavior: 'instant' });
           moved();
         }
@@ -388,25 +393,18 @@ eachPage('.pdf-pages', (place) => {
       },
       { signal },
     );
-  } else if (savedPlace?.zoom && savedPlace.zoom !== 1 && !location.hash) {
+  } else if (savedPlace?.zoom && savedPlace.zoom !== 1 && !location.hash && canRestoreZoom()) {
     resize(savedPlace.zoom);
   }
   window.addEventListener(
     'scroll',
     () => {
-      if (holdingResume && current.number > 2) hideResume();
+      if (holdingResume && (current.number > 1 || scrollY > innerHeight * 0.6)) hideResume();
       scheduleSave();
     },
     { passive: true, signal },
   );
-  window.addEventListener(
-    'pagehide',
-    () => {
-      if (!holdingResume && !resume)
-        writeDocPlace(storage(), docKey, current.number, sheets.length, zoom);
-    },
-    { signal },
-  );
+  window.addEventListener('pagehide', flushSave, { signal });
 
   // Night-mode toggle between site-ink recolouring and original white PDF paper.
   const paperToggle = side.querySelector<HTMLButtonElement>('.pdf-paper-toggle');
@@ -453,34 +451,52 @@ eachPage('.pdf-pages', (place) => {
     findToggle.hidden = false;
     let indexPromise: Promise<string[] | undefined> | undefined;
     let matches: PdfMatch[] = [];
+    let isTruncated = false;
     let matchIndex = -1;
     const loadText = () =>
       (indexPromise ??= fetch(textUrl, { signal })
-        .then((response) => (response.ok ? (response.json() as Promise<string[]>) : undefined))
-        .catch(() => undefined));
+        .then((response) => {
+          if (!response.ok) throw new Error('Text index unavailable');
+          return response.json() as Promise<string[]>;
+        })
+        .catch(() => {
+          // Allow retrying once back online rather than caching a transient failure forever.
+          indexPromise = undefined;
+          return undefined;
+        }));
 
     const goMatch = (next: number) => {
       if (!matches.length) return;
-      matchIndex = (next + matches.length) % matches.length;
+      matchIndex = ((next % matches.length) + matches.length) % matches.length;
       const item = matches[matchIndex];
-      findCount.textContent = `${matchIndex + 1} / ${matches.length}`;
+      findCount.textContent = `${matchIndex + 1} / ${matches.length}${isTruncated ? '+' : ''}`;
       const buttons = findList.querySelectorAll<HTMLButtonElement>('button');
       buttons.forEach((btn, idx) => {
         const active = idx === matchIndex;
         btn.classList.toggle('is-active', active);
-        if (active) btn.scrollIntoView({ block: 'nearest' });
+        if (active && findList.scrollHeight > findList.clientHeight) {
+          const { top, bottom } = btn.getBoundingClientRect();
+          const bounds = findList.getBoundingClientRect();
+          if (top < bounds.top) findList.scrollTop += top - bounds.top;
+          else if (bottom > bounds.bottom) findList.scrollTop += bottom - bounds.bottom;
+        }
       });
       const sheet = sheets[item.page - 1];
       if (sheet) {
         hideResume();
-        held = sheet;
+        current = held = sheet;
         sheet.element.scrollIntoView({ behavior: 'instant' });
         moved();
       }
     };
+    const stepMatch = (delta: 1 | -1) => {
+      const next = stepMatchIndex(matchIndex, matches.length, delta);
+      if (next >= 0) goMatch(next);
+    };
 
     const renderMatches = (found: PdfMatch[], truncated: boolean) => {
       matches = found;
+      isTruncated = truncated;
       matchIndex = -1;
       findList.replaceChildren();
       findPrev.disabled = findNext.disabled = !found.length;
@@ -539,6 +555,7 @@ eachPage('.pdf-pages', (place) => {
       findBox.hidden = false;
       findToggle.setAttribute('aria-expanded', 'true');
       void loadText();
+      if (narrow.matches) findBox.scrollIntoView({ block: 'nearest' });
       findInput.focus();
       findInput.select();
     };
@@ -553,22 +570,30 @@ eachPage('.pdf-pages', (place) => {
     });
     findClose.addEventListener('click', closeFind, { signal });
     findInput.addEventListener('input', () => void runSearch(), { signal });
-    findInput.addEventListener(
+    findBox.addEventListener(
       'keydown',
       (event) => {
         if (event.isComposing) return;
         if (event.key === 'Escape') {
           event.preventDefault();
           closeFind();
-        } else if (event.key === 'Enter' && matches.length) {
-          event.preventDefault();
-          goMatch(matchIndex + (event.shiftKey ? -1 : 1));
         }
       },
       { signal },
     );
-    findPrev.addEventListener('click', () => goMatch(matchIndex - 1), { signal });
-    findNext.addEventListener('click', () => goMatch(matchIndex + 1), { signal });
+    findInput.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.isComposing) return;
+        if (event.key === 'Enter' && matches.length) {
+          event.preventDefault();
+          stepMatch(event.shiftKey ? -1 : 1);
+        }
+      },
+      { signal },
+    );
+    findPrev.addEventListener('click', () => stepMatch(-1), { signal });
+    findNext.addEventListener('click', () => stepMatch(1), { signal });
     window.addEventListener(
       'keydown',
       (event) => {
@@ -581,12 +606,13 @@ eachPage('.pdf-pages', (place) => {
     );
   }
 
-  // Close the mobile contents drawer after tapping a chapter link so pages are immediately visible.
+  // Close the mobile contents drawer and dismiss any resume bar after jumping to a chapter.
   contents?.addEventListener(
     'click',
     (event) => {
-      if (narrow.matches && fold && event.target instanceof Element && event.target.closest('a'))
-        fold.open = false;
+      if (!(event.target instanceof Element) || !event.target.closest('a')) return;
+      hideResume();
+      if (narrow.matches && fold) fold.open = false;
     },
     { signal },
   );
@@ -596,6 +622,7 @@ eachPage('.pdf-pages', (place) => {
   void open();
 
   return () => {
+    flushSave();
     delete document.documentElement.dataset.pdfPaper;
     clearTimeout(saveTimer);
     listeners.abort();
