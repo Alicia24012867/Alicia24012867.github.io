@@ -54,6 +54,10 @@ jobs:
         if: hashFiles('content/docs/**/*.pdf') != ''
         continue-on-error: true
         run: sudo apt-get update && sudo apt-get install -y qpdf
+      # A document put here on github.com comes without the small font of its Chinese characters.
+      - name: Fetch the small fonts of new Chinese text
+        continue-on-error: true
+        run: npm run fonts:words
       - name: Typecheck and build
         run: npm run format:check && npm run check
       - name: Upload Pages artifact

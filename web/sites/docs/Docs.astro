@@ -39,7 +39,7 @@ const reading = article || missing;
   petals
 >
   <Fragment slot="head">
-    {document && <Words of={'docs/' + document.slug} />}
+    <Words of={document ? 'docs/' + document.slug : 'docs'} />
     {!viewer && article?.citations.map(([name, content]) => (
       <meta name={name} content={content} />
     ))}
