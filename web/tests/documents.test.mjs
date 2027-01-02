@@ -465,7 +465,13 @@ test('pages are shown without their margins, and whole where a colour reaches th
 });
 
 test('what the first page needs from far behind the front of a PDF is found while the site is built', async (t) => {
-  const { write, read } = fixture(t);
+  const { root, write, read } = fixture(t);
+  // Without qpdf, which would lay the file out anew and leave nothing far behind.
+  const saved = process.env.PATH;
+  t.after(() => {
+    process.env.PATH = saved;
+  });
+  process.env.PATH = root;
   write('a-short.pdf', pdf());
   // A long bookmark lies between the page and its drawing, which the table at the end follows.
   const long = pdf({ chapter: 'x'.repeat(9 * piece), drawing: '40 100 120 200 re f' });
