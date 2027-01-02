@@ -5,7 +5,7 @@ import { textLanguage } from '../content/language.mjs';
 import { excerptOf } from '../content/search';
 import slices from '../styles/slices.css?url';
 import { find, hrefOf, type Result } from './find';
-import { loadText, texts } from './pdf';
+import { connectTexts, loadText, texts } from './pdf';
 import type { SearchIndex } from './types';
 import { marksIn, queryOf, type Query } from './words';
 
@@ -94,6 +94,7 @@ export function showResults(
 
   const status = dialog.querySelector('[role="status"]')!;
   const paths = new Set(index.docs?.flatMap((page) => (page.pdf ? [page.pdf.text] : [])));
+  if (site !== 'docs' && paths.size) connectTexts();
   const expanded = new Set<string>();
   let chosen: string | undefined;
   let options: HTMLLIElement[] = [];

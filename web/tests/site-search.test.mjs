@@ -339,7 +339,7 @@ test('failed requests retry and concurrent searches share the index and each PDF
   let offline = true;
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     asked.push(String(url));
-    assert.equal(options.credentials, 'omit');
+    assert.equal(options, undefined, 'without credentials it opens another connection');
     if (offline) return new Response('', { status: 503 });
     return Response.json(url === '/search.json' ? { blog: [] } : ['Page']);
   });

@@ -6,6 +6,16 @@ import { readWords, type PageWords } from './words.ts';
 export const texts = new Map<string, PageWords[]>();
 const loading = new Map<string, Promise<PageWords[]>>();
 
+/** Opens the connection to the docs' site while the reader is still typing. */
+export function connectTexts() {
+  if (document.head.querySelector('link[rel="preconnect"]')) return;
+  const link = document.createElement('link');
+  link.rel = 'preconnect';
+  link.href = docsUrl;
+  link.crossOrigin = 'anonymous';
+  document.head.append(link);
+}
+
 export function loadText(path: string, base = docsUrl): Promise<PageWords[]> {
   const saved = texts.get(path);
   if (saved) return Promise.resolve(saved);
