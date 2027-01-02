@@ -28,8 +28,11 @@ const [first] = pages;
 <Docs document={document} viewer>
   <Fragment slot="head">
     <noscript><style is:inline>.pdf-page + .pdf-page, .pdf-count, .pdf-signature { display: none }</style></noscript>
+    {/* The picture of the first page goes before the engine, the large worker gives way to both. */}
+    <link rel="preload" as="image" type="image/avif" imagesrcset={preview.avif} imagesizes={previewSizes} fetchpriority="high" />
     <link rel="modulepreload" href={engineUrl} />
-    {[workerUrl, ...needs].map((href) => (
+    <link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="low" href={workerUrl} />
+    {needs.map((href) => (
       <link rel="preload" as="fetch" crossorigin="anonymous" href={href} />
     ))}
   </Fragment>
