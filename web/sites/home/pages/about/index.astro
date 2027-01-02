@@ -1,6 +1,7 @@
 ---
 import documents from 'virtual:documents/links';
 import Education from '../../../../src/about/Education';
+import Experience from '../../../../src/about/Experience';
 import Explore from '../../../../src/about/Explore';
 import Papers from '../../../../src/about/Papers';
 import Portrait from '../../../../src/about/Portrait';
@@ -26,6 +27,7 @@ const papers = documents.filter(({ section }) => section === 'papers');
     <Portrait />
   </header>
   <Education />
+  {profile.experience.length > 0 && <Experience jobs={profile.experience} />}
   <Explore />
   {papers.length > 0 && <Papers papers={papers} />}
   <section class="part has-name page-width" id="contact" aria-labelledby="contact-title">

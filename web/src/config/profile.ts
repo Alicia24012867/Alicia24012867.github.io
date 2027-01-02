@@ -1,4 +1,16 @@
 // Edit the homepage's personal information here.
+
+/** A place where Alicia has worked. */
+export interface Job {
+  /** 'Jul–Sep 2026', or '2026–now'. */
+  period: string;
+  place: string;
+  url?: string;
+  role: string;
+  /** What it was about, in a few words. */
+  work?: string;
+}
+
 export const profile = {
   name: 'Alicia',
   github: 'https://github.com/Alicia24012867',
@@ -20,4 +32,6 @@ export const profile = {
       degree: 'Bachelor of Science / Engineering',
     },
   ],
+  /** The latest first. The page about Alicia has no Experience until there is one. */
+  experience: [] as Job[],
 };
