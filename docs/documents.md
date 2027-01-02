@@ -11,7 +11,7 @@
 不需要在本机安装工具或运行命令：
 
 1. 打开仓库里的 `content/docs/summaries/`（课程与知识总结）或 `content/docs/papers/`（论文）。
-2. 点 **Add file → Upload files**，把 `.pdf` 拖进去；需要填写标题、简介、作者或引用信息时，把同名的 `.md` 一起拖进去。
+2. 点 **Add file → Upload files**，把 `.pdf` 拖进去；需要填写标题、简介、作者或引用信息时，把同名的 `.md` 一起拖进去；论文要提供 LaTeX 源码时，把同名的 `.zip` 或 `.tex` 也拖进去。
 3. 提交到 `main`，GitHub Actions 会自动构建并上线。
 
 ### 在本机添加与预览
@@ -38,6 +38,19 @@
 - `slug` 是相对路径去掉 `.pdf`，规范化为 NFC，空白换为 `-`。PDF 发布在文档页的同一目录下，满足 Google Scholar 对论文 PDF 地址的要求。
 - **Summaries** 与 **Papers** 两个分区永远排在最前面（即使暂时为空），其余包含文档的文件夹按名称排在后面，直接放在根目录的归入 **Other documents** 排在最后。同一分区内按日期从新到旧排列，同一天按标题排序。
 - 以 `_` 或 `.` 开头的文件和文件夹，以及任何 `README.md`，会被忽略。文件夹不要命名为 `assets`、`fonts` 或 `images`，这些名字网站自己要用。
+
+## 论文的 LaTeX 源码
+
+在 `papers/` 里，把源码和 PDF 取同一个名字放在一起，就算提供了：
+
+```text
+content/docs/papers/adaptive-time-steps.pdf
+content/docs/papers/adaptive-time-steps.zip
+```
+
+- 一个文件就直接放 `.tex`；有图片、`.bib` 或多个 `.tex` 时打包成 `.zip`（`.tar.gz`、`.tgz` 也行）。一篇论文只放一份。
+- 关于页的 **Papers**、docs 首页的列表和论文自己的页面会出现 `LaTeX` 下载链接；没有源码的论文不显示这个链接。
+- 源码按原样公开，**包括 `.tex` 里注释掉的文字和审稿意见**，放进来之前请先清理。
 
 ## 可选的同名 `.md`
 
@@ -114,7 +127,7 @@ the waveform allows.
 
 ### 主页上的文档
 
-- **论文**：`papers/` 里只要有一篇，[关于页](https://nymphilia.com/about/)就会出现 **Papers** 一栏，一篇也没有时整栏不显示。每篇写标题（点开是这里的文档页）、年份、会议或期刊名，以及作者序位，如 `First author`。这些都取自上面的 `venue` 和 `position`，不用另外填写。
+- **论文**：`papers/` 里只要有一篇，[关于页](https://nymphilia.com/about/)就会出现 **Papers** 一栏，一篇也没有时整栏不显示。每篇写标题（点开是这里的文档页）、年份、会议或期刊名，以及作者序位，如 `First author`；有 LaTeX 源码的多一个 `LaTeX` 下载链接。这些都取自上面的 `venue`、`position` 和旁边的源码文件，不用另外填写。
 - **最新五篇**：主页的列表把博客文章和这里的文档排在一起，按日期取最新的五篇，文档前面多写一个 `PDF`；其中文档最多两份，免得一次上传许多份时把文章都挤下去。
 
 ## 阅读与目录

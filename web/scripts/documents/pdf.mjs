@@ -305,7 +305,7 @@ export async function prepareDocuments({ articles, sources }, cacheDir) {
   const pending = articles.entries();
   async function worker() {
     for (const [index, article] of pending) {
-      const { file, mtime } = sources.get(article.slug);
+      const { file, mtime, latex } = sources.get(article.slug);
       let info;
       try {
         info = await prepare(file, cacheDir);
@@ -320,6 +320,7 @@ export async function prepareDocuments({ articles, sources }, cacheDir) {
       }
       const { bytes, boxes, outline, paper, top, width, height, whole, ink, pictures } = info;
       files.set(article.pdf.url, { file: info.file, mtime });
+      if (latex) files.set(article.latex.url, latex);
       // Colour profiles are asked for only by a browser, so these two are always there.
       for (const name of [...info.needs, 'wasm/qcms_bg.wasm', 'iccs/CGATS001Compat-v2-micro.icc'])
         files.set(libraryUrl + name, { file: path.join(library, name) });

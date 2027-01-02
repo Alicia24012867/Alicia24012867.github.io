@@ -61,6 +61,26 @@
   margin-inline: 0.55em;
   opacity: 0.6;
 }
+/* A file beside the day: it lies over the entry's own link, so that pressing it leads to the file. */
+.entry-day a {
+  position: relative;
+  z-index: 2;
+  color: var(--blue-strong);
+}
+.entry-day a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.entry:has(.entry-day a:hover) h3 a {
+  color: inherit;
+}
+@media (pointer: coarse) {
+  .entry-day a::after {
+    content: '';
+    position: absolute;
+    inset: -10px -6px;
+  }
+}
 @media (max-width: 600px) {
   .entries {
     gap: 12px;
@@ -70,5 +90,14 @@
   }
   .entry .entry-day {
     font-size: var(--text-xs);
+  }
+  /* Beside a day and two files the titles of a list would have too little room: they go last. */
+  .entries:has(.entry-day > :nth-child(3)) :is(h3, .entry-day) {
+    grid-area: auto / 1 / auto / -1;
+  }
+  .entries:has(.entry-day > :nth-child(3)) .entry-day {
+    order: 1;
+    justify-self: start;
+    margin-top: 4px;
   }
 }

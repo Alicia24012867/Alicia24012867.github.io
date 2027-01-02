@@ -49,6 +49,8 @@ export interface DocumentSummary {
     bytes: number;
     pages: number;
   };
+  /** The LaTeX of a paper, where it lies beside the PDF. */
+  latex: { url: string; name: string } | null;
   /** The first page as a picture: its upper part, or all of it where it is wider than high. */
   preview: {
     width: number;
@@ -81,4 +83,8 @@ export interface DocumentSummary {
 export type DocumentLink = Pick<
   DocumentSummary,
   'title' | 'date' | 'section' | 'authors' | 'venue' | 'position'
-> & { path: string };
+> & {
+  path: string;
+  /** The address of its LaTeX, or empty. */
+  latex: string;
+};

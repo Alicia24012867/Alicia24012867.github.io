@@ -339,13 +339,16 @@ async function verifySite({ name, root, pages, files = [], feeds }) {
     for (const article of articles) bodies.set(article.slug, article);
     for (const key of Object.keys(manifest))
       assert.doesNotMatch(key, /react|virtual:documents(?!\/titles)/i, key);
-    const pdfs = fs
+    const files = fs
       .readdirSync(root, { recursive: true, withFileTypes: true })
-      .filter((file) => file.isFile() && file.name.endsWith('.pdf'))
+      .filter((file) => file.isFile() && /\.(?:pdf|tex|zip|tgz|tar\.gz)$/i.test(file.name))
       .map((file) => path.relative(root, path.join(file.parentPath, file.name)).normalize('NFC'));
     assert.deepEqual(
-      pdfs.sort(),
-      articles.map((article) => decodeURIComponent(article.pdf.url.slice(1))).sort(),
+      files.sort(),
+      articles
+        .flatMap(({ pdf, latex }) => (latex ? [pdf, latex] : [pdf]))
+        .map(({ url }) => decodeURIComponent(url.slice(1)))
+        .sort(),
     );
     assert.deepEqual(
       pageFiles.map((file) => path.relative(root, file).normalize('NFC')).sort(),

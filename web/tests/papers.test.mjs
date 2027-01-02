@@ -43,6 +43,8 @@ test('the homepage learns of the documents and gets none of their files', async 
   };
   const named = 'date: 2026-12-28\nauthors: [A. Colleague, Alicia]\nvenue: Preprint, 2026';
   paper('steps', named + '\ntitle: Steps\nposition: 2');
+  fs.writeFileSync(path.join(docs, 'papers/steps.tex'), '\\documentclass{article}');
+  paper('early', named.replace('12-28', '12-27') + '\ntitle: Early');
   paper('hidden', named + '\ntitle: Hidden\ndraft: true');
 
   const plugin = documentsPlugin({ sourceRoot: root, elsewhere: true });
@@ -58,7 +60,18 @@ test('the homepage learns of the documents and gets none of their files', async 
       authors: ['A. Colleague', 'Alicia'],
       venue: 'Preprint, 2026',
       position: 2,
+      latex: '/papers/steps/steps.tex',
       path: '/papers/steps/',
+    },
+    {
+      title: 'Early',
+      date: '2026-12-27',
+      section: 'papers',
+      authors: ['A. Colleague', 'Alicia'],
+      venue: 'Preprint, 2026',
+      position: '',
+      latex: '',
+      path: '/papers/early/',
     },
   ]);
   // These are no real PDFs: to copy them it would have to read them, and fail.

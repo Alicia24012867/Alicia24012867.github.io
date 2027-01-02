@@ -50,6 +50,19 @@ const sections = docSections.collect([
                     PDF
                   </a>
                 </span>
+                {document.latex && (
+                  <span>
+                    <a
+                      href={document.latex.url}
+                      download={document.latex.name}
+                      aria-label={`LaTeX source of ${document.title}`}
+                      data-astro-reload
+                      data-astro-prefetch="false"
+                    >
+                      LaTeX
+                    </a>
+                  </span>
+                )}
               </Entry>
             ))}
           </ol>

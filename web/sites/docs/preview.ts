@@ -12,7 +12,7 @@ export function watchPreviews() {
   const reach = (event: Event) => {
     if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData)
       return;
-    if (!(event.target instanceof Element) || event.target.closest('.doc-pdf')) return;
+    if (!(event.target instanceof Element) || event.target.closest('.entry-day a')) return;
     const srcset = event.target.closest('.entry')?.querySelector<HTMLElement>('[data-preview]')
       ?.dataset.preview;
     if (!srcset || fetched.has(srcset)) return;

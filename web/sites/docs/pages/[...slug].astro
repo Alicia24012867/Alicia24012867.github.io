@@ -71,6 +71,18 @@ const reading = document.share.path + 'read/';
         >
           Download
         </a>
+        {document.latex && (
+          <a
+            class="doc-way"
+            href={document.latex.url}
+            download={document.latex.name}
+            aria-label="LaTeX source"
+            data-astro-reload
+            data-astro-prefetch="false"
+          >
+            LaTeX
+          </a>
+        )}
         {document.links.length > 0 && (
           <span class="doc-links">
             {document.links.map(({ label, href }) => (

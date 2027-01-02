@@ -256,6 +256,32 @@ test('addresses must be unique and stay clear of the site’s own folders', (t) 
   assert.equal(catalog().articles.length, 2);
 });
 
+test('a paper may bring its LaTeX, as one file with the name of its PDF', (t) => {
+  const { docs, write, catalog } = fixture(t);
+  write('papers/a b.pdf', pdf());
+  const source = write('papers/a b.TAR.GZ', 'source');
+  write('papers/bare.pdf', pdf());
+  // Beside anything else a source stays where it is.
+  write('summaries/notes.pdf', pdf());
+  write('summaries/notes.tex', 'source');
+  const { articles, sources } = catalog();
+  assert.deepEqual(Object.fromEntries(articles.map(({ slug, latex }) => [slug, latex])), {
+    'papers/a-b': { name: 'a-b.tar.gz', url: '/papers/a-b/a-b.tar.gz' },
+    'papers/bare': null,
+    'summaries/notes': null,
+  });
+  assert.equal(sources.get('papers/a-b').latex.file, source);
+  assert.equal(sources.get('papers/bare').latex, undefined);
+  const second = write('papers/a b.tex', 'source');
+  assert.throws(catalog, /papers\/a b\..*重名/);
+  fs.unlinkSync(second);
+  write('papers/steps/main.tex', 'source');
+  assert.throws(catalog, /^Error: papers\/steps\/main\.tex: .*同名.*\.zip/);
+  fs.rmSync(path.join(docs, 'papers/steps'), { recursive: true });
+  write('papers/a b.md', front('draft: true'));
+  assert.ok(!catalog().sources.has('papers/a-b'));
+});
+
 test('transfer amounts are told in megabytes', () => {
   assert.equal(amount(4_200_000, 19_400_000), '4.2 of 19.4 MB');
   assert.equal(amount(0, 500_000), '0.0 of 0.5 MB');
@@ -763,6 +789,8 @@ test('Astro publishes only the listed PDFs with their reading pages, previews, f
   write('draft.md', front('draft: true'));
   write('summaries/images/中文 100% ? #1.pdf', pdf({ chapter: '文章' }));
   write('summaries/images/中文 100% ? #1.md', front('title: Example\ndate: 2026-01-01'));
+  write('papers/steps.pdf', pdf());
+  write('papers/steps.zip', 'LATEX SOURCE');
   const other = write('summaries/other.pdf', pdf({ wide: true }));
   const time = new Date('2025-04-01T12:00:00Z');
   fs.utimesSync(other, time, time);
@@ -830,8 +858,12 @@ test('Astro publishes only the listed PDFs with their reading pages, previews, f
     assert.ok(fs.existsSync(path.join(dist, decodeURIComponent(image))));
     const target = path.join(dist, decodeURIComponent(doc.pdf.url));
     assert.ok(fs.statSync(target).size > 0);
-    if (doc.slug !== example.slug) assert.equal(fs.statSync(target).mtimeMs, time.getTime());
+    if (doc.section === 'summaries' && doc.slug !== example.slug)
+      assert.equal(fs.statSync(target).mtimeMs, time.getTime());
   }
+  assert.equal(text('papers/steps/steps.zip'), 'LATEX SOURCE');
+  // Only the paper that brought its source leads to one.
+  assert.equal(listing.match(/>\s*LaTeX\s*</g).length, 1);
   assert.equal(
     fs.readdirSync(path.join(dist, 'assets')).filter((name) => name.startsWith('first-page.'))
       .length,

@@ -16,13 +16,14 @@ const types = {
   '.wasm': 'application/wasm',
 };
 
-const linkTo = ({ title, date, section, authors, venue, position, share }) => ({
+const linkTo = ({ title, date, section, authors, venue, position, latex, share }) => ({
   title,
   date,
   section,
   authors,
   venue,
   position,
+  latex: latex?.url ?? '',
   path: share.path,
 });
 
@@ -81,8 +82,8 @@ export function documentsPlugin({
       server.middlewares.use(async (req, res, next) => {
         try {
           const { pathname } = new URL(req.url, 'http://localhost');
-          if (elsewhere || !/\.pdf$|^\/assets\/(?:first-page\.|pdfjs-)/.test(pathname))
-            return next();
+          const ours = /\.(?:pdf|tex|zip|tgz|tar\.gz)$|^\/assets\/(?:first-page\.|pdfjs-)/;
+          if (elsewhere || !ours.test(pathname)) return next();
           const entry = (await read()).files.get(pathname);
           if (!entry) return next();
           res.setHeader(

@@ -17,9 +17,16 @@ import { articleCard, siteCard, skyDigest } from '../share/spec.mjs';
 
 const reserved = new Set(['assets', 'fonts', 'images', 'api', 'pagefind']);
 const slugOf = (stem) => stem.normalize('NFC').replace(/\s+/g, '-');
-const pdfName = (slug) => path.posix.basename(slug) + '.pdf';
-const pdfUrl = (slug) => sharePath('/', slug) + encodeURIComponent(pdfName(slug));
+/** A file as it is published: in the folder of its document's page, and named like that. */
+const published = (slug, ext) => {
+  const name = path.posix.basename(slug) + '.' + ext;
+  return { name, url: sharePath('/', slug) + encodeURIComponent(name) };
+};
+const pdfUrl = (slug) => published(slug, 'pdf').url;
 
+const sectionOf = (stem) => docSections.resolve('', stem.normalize('NFC'));
+
+/** A PDF, what is said of it, and for a paper its LaTeX, all three with the same name. */
 function discover(root, watch) {
   const pairs = new Map();
   function walk(folder) {
@@ -43,13 +50,16 @@ function discover(root, watch) {
         continue;
       }
       if (!entry.isFile() && !entry.isSymbolicLink()) continue;
-      const ext = path.extname(file).slice(1).toLowerCase();
-      if (ext !== 'pdf' && ext !== 'md') continue;
-      watch(absolute);
+      const ext = /\.(pdf|md|tex|zip|tgz|tar\.gz)$/i.exec(file)?.[1].toLowerCase();
+      if (!ext) continue;
       const stem = file.slice(0, -ext.length - 1);
+      const part = ext === 'pdf' || ext === 'md' ? ext : 'latex';
+      if (part === 'latex' && sectionOf(stem) !== 'papers') continue;
+      watch(absolute);
       const pair = pairs.get(stem) ?? {};
-      if (pair[ext]) throw new Error(`${file}: 与 ${pair[ext]} 重名，请改名`);
-      pair[ext] = file;
+      if (pair[part]) throw new Error(`${file}: 与 ${pair[part]} 重名，请改名`);
+      pair[part] = file;
+      if (part === 'latex') pair.ext = ext;
       pairs.set(stem, pair);
     }
   }
@@ -139,8 +149,18 @@ export function buildDocumentCatalog(directory, watch = () => {}, publicRoot) {
   const history = articleHistory(root);
   const dates = createArticleDateResolver(root, history);
   const cards = publicRoot && { publicRoot, site: 'docs', sky: skyDigest(publicRoot) };
+  /** A file as old as its last commit, so that a release does not make it look new. */
+  const dated = (file) => {
+    const recorded = history.files.get(file);
+    const mtime = recorded ? new Date(recorded.updated || recorded.date) : fs.statSync(file).mtime;
+    return { file, mtime };
+  };
   const seen = new Map();
-  for (const [stem, { pdf, md }] of pairs) {
+  for (const [stem, { pdf, md, latex, ext }] of pairs) {
+    if (!pdf && latex)
+      throw new Error(
+        `${latex}: 找不到同名的 PDF。LaTeX 源码要和论文的 PDF 同名，有多个文件时请打包成 .zip`,
+      );
     if (!pdf) throw new Error(`${md}: 找不到同名的 PDF，请补上 ${stem}.pdf 或移走这份简介`);
     const slug = slugOf(stem);
     if (reserved.has(slug.split('/')[0].toLowerCase()))
@@ -157,19 +177,16 @@ export function buildDocumentCatalog(directory, watch = () => {}, publicRoot) {
     const { metadata, body } = parsed;
     const title = metadata.title || path.posix.basename(stem).normalize('NFC').replaceAll('_', ' ');
     const absolute = path.join(root, pdf);
-    const recorded = history.files.get(absolute);
-    const mtime = recorded
-      ? new Date(recorded.updated || recorded.date)
-      : fs.statSync(absolute).mtime;
     const article = {
       slug,
       title,
       description: metadata.description,
       ...dates(metadata, file, absolute, {}),
-      section: docSections.resolve('', stem.normalize('NFC')),
+      section: sectionOf(stem),
       tags: metadata.tags,
       ...details(front.metadata, file),
-      pdf: { name: pdfName(slug), url: pdfUrl(slug) },
+      pdf: published(slug, 'pdf'),
+      latex: latex ? published(slug, ext) : null,
       ...introduction(body, file, metadata.lang, title),
       share: { path: sharePath('/', slug), image: '' },
     };
@@ -177,7 +194,10 @@ export function buildDocumentCatalog(directory, watch = () => {}, publicRoot) {
       const card = articleCard(article, 'docs', cards);
       article.share.image = fs.existsSync(card.file) ? card.url : siteCard(cards).url;
     }
-    sources.set(slug, { file: absolute, mtime });
+    sources.set(slug, {
+      ...dated(absolute),
+      ...(latex && { latex: dated(path.join(root, latex)) }),
+    });
     articles.push(article);
   }
   for (const { slug } of articles) {

@@ -150,6 +150,10 @@ export function checkDocumentPage(document, root, listing, html, ld) {
     }
   }
   assert.deepEqual(seen, new Set(['avif700', 'avif1400', 'webp700', 'webp1400']), share.path);
+  if (document.latex) {
+    assert.ok(html.includes(`href="${document.latex.url}"`), document.latex.url);
+    assert.ok(listing.includes(`href="${document.latex.url}"`), document.latex.url);
+  }
   const file = path.join(root, decodeURIComponent(pdf.url));
   const bytes = fs.statSync(file).size;
   assert.ok(bytes > 0, pdf.url);

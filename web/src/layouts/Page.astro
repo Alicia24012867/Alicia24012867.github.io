@@ -52,7 +52,14 @@ const links = (end: string) => ({ href_matches: elsewhere.map((url) => url + end
 const ahead = JSON.stringify({
   prefetch: [
     {
-      where: { and: [links('*'), { not: links('api/*') }, { not: links('*.pdf') }] },
+      where: {
+        and: [
+          links('*'),
+          { not: links('api/*') },
+          { not: links('*.pdf') },
+          { not: { selector_matches: '[download]' } },
+        ],
+      },
       eagerness: 'moderate',
     },
   ],

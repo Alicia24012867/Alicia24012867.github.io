@@ -6,7 +6,7 @@ import Entry from '../content/Entry';
 import type { DocumentLink } from '../documents/types';
 import { appearance, authorship } from './authorship';
 
-/** Each paper with its year, where it appeared and Alicia's place among the authors. */
+/** Each paper with its year and its LaTeX, where it appeared and Alicia's place among the authors. */
 export default function Papers({ papers }: { papers: DocumentLink[] }) {
   return (
     <Part
@@ -24,7 +24,18 @@ export default function Papers({ papers }: { papers: DocumentLink[] }) {
               title={paper.title}
               about={[place, authorship(paper, profile.name)].filter(Boolean).join('\u00a0· ')}
             >
-              {year}
+              <span>{year}</span>
+              {paper.latex && (
+                <span>
+                  <a
+                    href={new URL(paper.latex, docsUrl).href}
+                    download
+                    aria-label={`LaTeX source of ${paper.title}`}
+                  >
+                    LaTeX
+                  </a>
+                </span>
+              )}
             </Entry>
           );
         })}
