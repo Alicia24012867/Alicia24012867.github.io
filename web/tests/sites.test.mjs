@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import vm from 'node:vm';
 import { movedPage, movedPlugin } from '../scripts/content/moved.mjs';
 import { moduleOn } from './site.mjs';
@@ -102,4 +103,16 @@ test('every page opens in the theme last chosen on any of the sites', () => {
     assert.equal(themeOf(page, 'a=b; alicia-sky-theme=night', null), 'night', page);
     assert.equal(themeOf(page, 'alicia-sky-theme=day; a=b', 'night'), 'day', page);
   }
+});
+
+test('the check of the live sites needs no package, as its schedule installs none', () => {
+  const imports = /^(?:import|export)\b(?:[^;']*\bfrom)?\s*'([^']+)'|\bimport\('([^']+)'\)/gm;
+  const files = ['scripts/check-live.mjs'];
+  for (const file of files)
+    for (const [, still, dynamic] of read(file).matchAll(imports)) {
+      const from = still ?? dynamic;
+      if (!from.startsWith('.')) assert.match(from, /^node:/, file);
+      else files.push(path.posix.join(path.posix.dirname(file), from));
+    }
+  assert.deepEqual(files, ['scripts/check-live.mjs', 'src/config/sites.mjs']);
 });

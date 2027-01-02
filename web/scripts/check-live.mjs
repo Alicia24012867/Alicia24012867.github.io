@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import tls from 'node:tls';
-import { decodeHTML } from 'entities';
 import { published } from '../src/config/sites.mjs';
 
 const sites = {
@@ -15,6 +14,13 @@ const timeoutMs = Number(process.env.CHECK_TIMEOUT_MS || 15000);
 const maxAttempts = Number(process.env.CHECK_ATTEMPTS || 3);
 
 const summary = [];
+
+// The schedule runs this where none of the site's packages are (.github/workflows/monitor.yml).
+const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const decoded = (text) =>
+  text.replace(/&(?:#(\d+)|#x([\da-f]+)|(amp|lt|gt|quot|apos));/gi, (_, decimal, hex, name) =>
+    name ? named[name.toLowerCase()] : String.fromCodePoint(decimal ?? parseInt(hex, 16)),
+  );
 
 async function request(url, { method = 'GET', expectedStatus = 200, headers } = {}) {
   let lastError;
@@ -199,7 +205,7 @@ async function run() {
   assert.match(listing, /<h1>Documents<span>\.<\/span><\/h1>/);
   const { text: sitemap } = await request(sites.docs + '/sitemap.xml');
   assert.match(sitemap, /<urlset\b/, 'docs sitemap is not XML');
-  const paths = extractLocs(sitemap).map((loc) => new URL(decodeHTML(loc)).pathname);
+  const paths = extractLocs(sitemap).map((loc) => new URL(decoded(loc)).pathname);
   assert.ok(paths.includes('/'), 'docs sitemap has no listing');
   const pages = paths.filter((path) => path !== '/');
   const listed = new Set(
@@ -225,7 +231,7 @@ async function run() {
     const { response: readerRes, text: readerHtml } = await request(readerUrl);
     assertPageHeaders(readerUrl, readerRes.headers);
     assert.equal(
-      decodeHTML(readerHtml.match(/\sdata-pdf="([^"]+)"/)?.[1] || ''),
+      decoded(readerHtml.match(/\sdata-pdf="([^"]+)"/)?.[1] || ''),
       pdf.pathname,
       readerUrl,
     );
