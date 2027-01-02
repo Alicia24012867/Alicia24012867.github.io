@@ -55,9 +55,16 @@ eachPage('.pdf-pages', (place) => {
   // Beside the pages the contents are open, above them they are folded, as on an article.
   const fold = side.querySelector('details');
   const narrow = matchMedia('(max-width: 1055.98px)');
-  const unfold = () => void (fold && (fold.open = !narrow.matches));
+  /** At once: while they glide shut the pages below still move, and the window misses its page. */
+  const unfold = () => {
+    if (!fold) return;
+    fold.classList.remove('is-ready');
+    fold.open = !narrow.matches;
+    // Only a fold that is ready glides, so it takes its new height before it is.
+    fold.getBoundingClientRect();
+    fold.classList.add('is-ready');
+  };
   unfold();
-  fold?.classList.add('is-ready');
   narrow.addEventListener('change', unfold, { signal });
 
   const chapters = [...(contents?.querySelectorAll('a') ?? [])]
@@ -720,7 +727,7 @@ eachPage('.pdf-pages', (place) => {
     (event) => {
       if (!(event.target instanceof Element) || !event.target.closest('a')) return;
       hideResume();
-      if (narrow.matches && fold) fold.open = false;
+      unfold();
     },
     { signal },
   );

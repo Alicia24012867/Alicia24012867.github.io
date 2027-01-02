@@ -4,6 +4,11 @@
 html:has(.pdf-layout) {
   scroll-padding-top: calc(var(--header-height) + 30px);
 }
+/* Until read.ts is there, an address leads to its page at once. A glide from the first page would
+   still be under way as the script goes there itself, and would carry the window past it. */
+html:has(.pdf-zoom[hidden]) {
+  scroll-behavior: auto;
+}
 .pdf-side .article-title {
   font-size: 19px;
   line-height: 1.45;
@@ -426,6 +431,8 @@ html:has(.pdf-layout) {
     .pdf-side details::details-content {
       block-size: 0;
       overflow: clip;
+    }
+    .pdf-side .is-ready::details-content {
       transition:
         block-size 0.35s cubic-bezier(0.3, 0.8, 0.3, 1),
         content-visibility 0.35s allow-discrete;
