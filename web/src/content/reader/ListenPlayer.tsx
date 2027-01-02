@@ -290,9 +290,61 @@ export default function ListenPlayer({
       if (listening.get().status === 'playing') pause();
     };
 
+    const lineAt = (x: number, y: number, lines: Line[]): number => {
+      const doc = document as Document & {
+        caretPositionFromPoint?: (
+          x: number,
+          y: number,
+        ) => { offsetNode: Node; offset: number } | null;
+        caretRangeFromPoint?: (x: number, y: number) => Range | null;
+      };
+      const caret = doc.caretPositionFromPoint?.(x, y);
+      const node = caret?.offsetNode ?? doc.caretRangeFromPoint?.(x, y)?.startContainer;
+      const offset = caret?.offset ?? doc.caretRangeFromPoint?.(x, y)?.startOffset ?? 0;
+      if (node) {
+        const exact = lines.findIndex((line) => {
+          try {
+            return line.range.comparePoint(node, offset) === 0;
+          } catch {
+            return false;
+          }
+        });
+        if (exact >= 0) return exact;
+      }
+      let best = -1;
+      let bestDist = 14;
+      for (let i = 0; i < lines.length; i++) {
+        for (const rect of lines[i].range.getClientRects()) {
+          if (!rect.width && !rect.height) continue;
+          const dx = x < rect.left ? rect.left - x : x > rect.right ? x - rect.right : 0;
+          const dy = y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0;
+          const dist = Math.hypot(dx, dy);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = i;
+          }
+        }
+      }
+      return best;
+    };
+
+    const onClickBody = (event: MouseEvent) => {
+      if (!session || event.defaultPrevented) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (window.getSelection()?.toString().trim()) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target || target.closest(`a, ${unread}`)) return;
+      const hit = lineAt(event.clientX, event.clientY, session.lines);
+      if (hit < 0) return;
+      setFailed(false);
+      listening.update({ status: 'playing' });
+      say(hit, false);
+    };
+
     offer();
     synth.addEventListener('voiceschanged', offer);
     listening.connect({ toggle, stop, retell });
+    root.addEventListener('click', onClickBody);
     window.addEventListener('wheel', onMove, { passive: true });
     window.addEventListener('touchmove', onMove, { passive: true });
     window.addEventListener('keydown', onKey);
@@ -301,12 +353,23 @@ export default function ListenPlayer({
       stop();
       listening.connect(undefined);
       synth.removeEventListener('voiceschanged', offer);
+      root.removeEventListener('click', onClickBody);
       window.removeEventListener('wheel', onMove);
       window.removeEventListener('touchmove', onMove);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pagehide', onHide);
     };
   }, [bodyRef, article]);
+
+  useEffect(() => {
+    const root = bodyRef.current;
+    if (!root) return;
+    if (status !== 'off') root.dataset.listening = '';
+    else delete root.dataset.listening;
+    return () => {
+      delete root.dataset.listening;
+    };
+  }, [bodyRef, status]);
 
   const reading = status !== 'off';
   const shown = useLingering(reading);

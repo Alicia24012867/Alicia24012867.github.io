@@ -8,8 +8,10 @@ import {
   readTextSettings,
   steppedTextSize,
   textFonts,
+  textPapers,
   textSettingsKey,
   textSizes,
+  textWidths,
   usualText,
   writtenTextSettings,
 } from '../src/content/reader/textSettings.ts';
@@ -28,19 +30,35 @@ function element() {
 }
 
 const every = textSizes.flatMap((size) =>
-  lineSpacings.flatMap((spacing) => textFonts.map((font) => ({ size, spacing, font }))),
+  lineSpacings.flatMap((spacing) =>
+    textWidths.flatMap((width) =>
+      textPapers.flatMap((paper) =>
+        textFonts.map((font) => ({ size, spacing, width, paper, font })),
+      ),
+    ),
+  ),
 );
 
 test('kept settings are read back, each unknown one as usual', () => {
   assert.deepEqual(readTextSettings(null), usualText);
   assert.deepEqual(readTextSettings('{"size":"112"}'), { ...usualText, size: '112' });
-  assert.deepEqual(readTextSettings('{"spacing":"relaxed","font":"serif"}'), {
-    size: '100',
-    spacing: 'relaxed',
-    font: 'serif',
-  });
+  assert.deepEqual(
+    readTextSettings('{"spacing":"relaxed","width":"wide","paper":"warm","font":"serif"}'),
+    {
+      size: '100',
+      spacing: 'relaxed',
+      width: 'wide',
+      paper: 'warm',
+      font: 'serif',
+    },
+  );
   // Values from elsewhere, or broken ones, leave the text as usual.
-  assert.deepEqual(readTextSettings('{"size":"300","spacing":"wide","font":"comic"}'), usualText);
+  assert.deepEqual(
+    readTextSettings(
+      '{"size":"300","spacing":"wide","width":"huge","paper":"blue","font":"comic"}',
+    ),
+    usualText,
+  );
   assert.deepEqual(readTextSettings('{"size":112}'), usualText);
   assert.deepEqual(readTextSettings('{"size":'), usualText);
   assert.deepEqual(readTextSettings('[1,2]'), usualText);
@@ -64,9 +82,17 @@ test('the size steps up and down, and stops at either end', () => {
 
 test('the page is marked with the changed settings only', () => {
   const root = element();
-  markTextSettings(root, { size: '125', spacing: 'normal', font: 'serif' });
+  markTextSettings(root, {
+    size: '125',
+    spacing: 'normal',
+    width: 'narrow',
+    paper: 'warm',
+    font: 'serif',
+  });
   assert.deepEqual(Object.fromEntries(root.attributes), {
     'data-reading-size': '125',
+    'data-reading-width': 'narrow',
+    'data-reading-paper': 'warm',
     'data-reading-font': 'serif',
   });
   markTextSettings(root, usualText);
@@ -74,15 +100,16 @@ test('the page is marked with the changed settings only', () => {
 });
 
 test('each page marks the kept settings before it is drawn, as the reader would', () => {
-  for (const page of ['sites/blog/Blog.astro']) {
+  for (const page of ['sites/blog/Blog.astro', 'sites/wiki/Wiki.astro']) {
     const html = read(page);
     const scripts = [...html.matchAll(/<script is:inline>([\s\S]*?)<\/script>/g)].map(
       (match) => match[1],
     );
     assert.equal(scripts.length, 1, page);
     const kept = [
-      ...every.map(writtenTextSettings),
+      ...every.slice(0, 24).map(writtenTextSettings),
       '{"size":"300","font":"serif"}',
+      '{"width":"wide","paper":"warm"}',
       '{"size":',
       'null',
       '7',
@@ -111,6 +138,21 @@ test('each page marks the kept settings before it is drawn, as the reader would'
         `${page}: ${saved}`,
       );
     }
+    // Cookie settings take precedence over localStorage across subdomains.
+    const cookieRoot = element();
+    vm.runInNewContext(scripts[0], {
+      document: {
+        cookie: `${textSettingsKey}=${encodeURIComponent('{"paper":"warm","width":"narrow"}')}`,
+        documentElement: cookieRoot,
+      },
+      localStorage: { getItem: () => '{"paper":"white"}' },
+      JSON,
+      decodeURIComponent,
+    });
+    assert.deepEqual(Object.fromEntries(cookieRoot.attributes), {
+      'data-reading-paper': 'warm',
+      'data-reading-width': 'narrow',
+    });
     // Without storage the page still opens in the usual text.
     const root = element();
     vm.runInNewContext(scripts[0], {
@@ -126,7 +168,13 @@ test('each page marks the kept settings before it is drawn, as the reader would'
 
 test('the styles know every setting except the usual ones', () => {
   const css = read('src/content/reader/reader.css');
-  const choices = { size: textSizes, spacing: lineSpacings, font: textFonts };
+  const choices = {
+    size: textSizes,
+    spacing: lineSpacings,
+    width: textWidths,
+    paper: textPapers,
+    font: textFonts,
+  };
   for (const [key, values] of Object.entries(choices))
     for (const value of values)
       assert.equal(

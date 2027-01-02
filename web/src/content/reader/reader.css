@@ -102,12 +102,13 @@
     margin: 0 0 12px;
   }
 }
-/* The reader's own text size, line spacing and font, from Text in a document's details. Each
-   scales or spaces the text from its usual value; with none chosen, every value is the usual. */
+/* The reader's own text size, line spacing, measure, paper tone and font, from Text in a
+   document's details. Each alters the text from its usual value; with none chosen, every value is
+   the usual. */
 :root {
   --font-serif:
-    'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Noto Serif SC', 'Songti SC',
-    'Noto Serif CJK SC', 'Source Han Serif SC', STSong, SimSun, serif;
+    'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Noto Serif SC',
+    'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', STSong, SimSun, serif;
 }
 :root[data-reading-size='90'] {
   --reading-scale: 0.9;
@@ -130,18 +131,59 @@
 :root[data-reading-font='serif'] {
   --font-reading: var(--font-serif);
 }
+:root[data-reading-width='narrow'] {
+  --text: 580px;
+}
+:root[data-reading-width='wide'] {
+  --text: 820px;
+}
+:root[data-reading-paper='warm'] {
+  --page: #faf6ee;
+  --surface: #fffdf8;
+  --section: #f4efe4;
+  --light-blue: #efe8da;
+  --line: #e6dfd0;
+  --sky: #f3ede0;
+  --header: rgba(250, 246, 238, 0.94);
+  --ink: #2c3746;
+  --heading: #1f2e40;
+  --muted: #5b6570;
+}
+:root[data-theme='night'][data-reading-paper='warm'] {
+  --page: #171a24;
+  --surface: #1f2433;
+  --section: #1b202d;
+  --light-blue: #262e42;
+  --line: #2f3649;
+  --sky: #1d2333;
+  --header: #171a24ec;
+  --ink: #d2d6df;
+  --heading: #e6e8ef;
+  --muted: #9da4b2;
+}
 .article-body {
   min-width: 0;
   color: var(--ink);
   font-family: var(--font-reading, var(--font-body));
   font-size: calc(var(--text-reading) * var(--reading-scale, 1));
+  font-optical-sizing: auto;
   line-height: calc(var(--leading) + var(--reading-leading, 0));
   overflow-wrap: anywhere;
+  text-autospace: normal;
+  text-spacing-trim: space-first;
+  hanging-punctuation: first allow-end last;
   /* Chinese fills its lines evenly, and wants more room between them. */
   --leading: 1.7;
 }
 .article-body:lang(zh) {
   --leading: 1.85;
+}
+.article-body :is(p, li, blockquote):not(:lang(zh)) {
+  hyphens: auto;
+  hyphenate-limit-chars: 7 3 3;
+}
+.article-body :is(code, pre, a, kbd, samp, var, abbr, h2, h3, h4, h5, h6) {
+  hyphens: none;
 }
 .article-body > :first-child {
   margin-top: 0;
@@ -1736,14 +1778,89 @@ body:has(.continue-reading, .listen-player) .quote-link.at-foot {
     transform: translate(-50%, 8px);
   }
 }
+/* Right-margin sidenotes shown on wide screens beside their inline references. */
+.article-sidenotes {
+  position: absolute;
+  inset: 0 auto 0 calc(100% + 36px);
+  width: 212px;
+  pointer-events: none;
+}
+.article-sidenote {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 7px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+  pointer-events: auto;
+  transition: color 0.2s;
+}
+.article-sidenote.is-active {
+  color: var(--ink);
+}
+.article-sidenote-number {
+  color: var(--blue-strong);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.article-sidenote-body p {
+  margin: 0;
+}
+.article-sidenote-body p + p {
+  margin-top: 6px;
+}
+.article-sidenote-body a {
+  color: var(--blue-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* While listening, clicking any readable paragraph jumps the voice to that sentence. */
+.article-body[data-listening] :is(p, li, blockquote) {
+  cursor: pointer;
+}
 @media print {
+  :root,
+  [data-theme='night'],
+  :root[data-reading-paper='warm'],
+  :root[data-theme='night'][data-reading-paper='warm'] {
+    --page: #fff;
+    --surface: #fff;
+    --section: #f7f7f7;
+    --ink: #111;
+    --heading: #000;
+    --muted: #444;
+    --line: #ccc;
+  }
   [data-theme='night'] .article-mermaid .mermaid-svg.is-day {
     display: block;
   }
   [data-theme='night'] .article-mermaid .mermaid-svg.is-night {
     display: none;
   }
+  .article-body :is(h2, h3, h4, h5, h6) {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .article-body :is(figure, pre, blockquote, table, .article-math, .article-mermaid) {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .article-body :is(p, li) {
+    orphans: 3;
+    widows: 3;
+  }
+  .article-body a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    color: #555;
+    font-size: 0.8em;
+    font-weight: 400;
+    word-break: break-all;
+  }
   .article-toc,
+  .article-sidenotes,
   .article-comments,
   .reading-top,
   .reader-popover,

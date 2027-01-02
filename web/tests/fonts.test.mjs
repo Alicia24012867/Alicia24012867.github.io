@@ -182,11 +182,15 @@ test('the faces match the fonts the styles ask for', () => {
   assert.doesNotMatch(global, /STXingkai|Xingkai SC|华文行楷/);
   assert.doesNotMatch(offline, /STXingkai|Xingkai SC|华文行楷/);
   assert.deepEqual([...new Set(faces.map((face) => face.family))].sort(), [
+    'Newsreader',
     'Noto Sans SC',
     'Noto Sans SC Latin',
     'Noto Serif SC',
     'Playfair Display',
   ]);
+  const editorial = faces.filter(({ family }) => family === 'Newsreader');
+  assert.deepEqual([...new Set(editorial.map((face) => face.style))].sort(), ['italic', 'normal']);
+  for (const face of editorial) assert.equal(face.weight, '400 700', face.url);
 });
 
 test('only words in italics within a text are slanted, and never the Chinese of a title', () => {

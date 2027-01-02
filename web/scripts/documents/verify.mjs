@@ -96,6 +96,10 @@ function checkReadingPage(document, root, bytes, head, docHtml, readHtml) {
   assert.ok(place, readPath);
   assert.equal(decodeHTML(place.match(/\sdata-pdf="([^"]*)"/)?.[1] ?? ''), pdf.url, readPath);
   assert.equal(place.match(/\sdata-bytes="(\d+)"/)?.[1], String(bytes), readPath);
+  assert.equal(decodeHTML(place.match(/\sdata-text="([^"]*)"/)?.[1] ?? ''), pdf.text, readPath);
+  const textFile = path.join(root, decodeURIComponent(pdf.text));
+  assert.ok(fs.existsSync(textFile), readPath + ': missing text index ' + pdf.text);
+  assert.equal(JSON.parse(fs.readFileSync(textFile, 'utf8')).length, pages.length, pdf.text);
   const boxes = [...readHtml.matchAll(/\sdata-box="([^"]*)"/g)].map(([, box]) => box);
   assert.deepEqual(
     boxes,

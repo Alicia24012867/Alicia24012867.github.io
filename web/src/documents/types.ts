@@ -50,6 +50,8 @@ export interface DocumentSummary {
     /** The parts of it that are fetched at once: `655360-688128 1015808-1037111`. */
     early: string;
     pages: number;
+    /** Plain text per page as JSON, fetched lazily when searching inside the PDF. */
+    text: string;
   };
   /** The LaTeX of a paper, where it lies beside the PDF. */
   latex: { url: string; name: string } | null;

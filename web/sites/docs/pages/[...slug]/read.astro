@@ -22,8 +22,17 @@ const { title, share, outline, preview, pdf, pages, needs } = document;
 // Letters of 10 points are then 16 pixels high, as high as they become; slides fill the column.
 const most = Math.max(...pages.map((page) => (page.whole ? Infinity : page.width * 1.6)));
 const part = (value: number, whole: number) => ((100 * value) / whole).toFixed(3) + '%';
-const places = outline.flatMap((item) => [item, ...item.items]).filter((item) => item.y);
-const [first] = pages;
+const seenPlaces = new Set<string>();
+const places = outline
+  .flatMap((item) => [item, ...item.items])
+  .filter((item) => {
+    if (!item.y) return false;
+    const key = `${item.page}:${item.y}`;
+    if (seenPlaces.has(key)) return false;
+    seenPlaces.add(key);
+    return true;
+  });
+const hasInkPages = pages.some((page) => !page.whole);
 ---
 <Docs document={document} viewer>
   <Fragment slot="head">
@@ -41,6 +50,29 @@ const [first] = pages;
       <h1 class="article-title" lang={textLanguage(title)}>
         <a href={share.path}>{tied(title)}</a>
       </h1>
+      <div class="pdf-find" hidden>
+        <div class="pdf-find-bar">
+          <input
+            type="search"
+            class="pdf-find-input"
+            placeholder="Find in PDF"
+            aria-label="Find in PDF"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <span class="pdf-find-count" aria-live="polite"></span>
+          <button type="button" class="pdf-find-prev" aria-label="Previous match" title="Previous match (Shift+Enter)" disabled>
+            <Icon name="arrow" className="pdf-find-up" />
+          </button>
+          <button type="button" class="pdf-find-next" aria-label="Next match" title="Next match (Enter)" disabled>
+            <Icon name="arrow" className="pdf-find-down" />
+          </button>
+          <button type="button" class="pdf-find-close" aria-label="Close find" title="Close (Esc)">
+            <Icon name="close" />
+          </button>
+        </div>
+        <ol class="pdf-find-results" hidden></ol>
+      </div>
       {outline.length > 0 && (
         <nav aria-label="Contents">
           <details open>
@@ -69,7 +101,23 @@ const [first] = pages;
             <Icon name="plus" />
           </button>
         </span>
-        <a href={pdf.url} download={pdf.name} data-astro-reload data-astro-prefetch="false">Download</a>
+        <div class="pdf-tools">
+          <button type="button" class="pdf-find-toggle" aria-expanded="false" hidden>
+            Find
+          </button>
+          {hasInkPages && (
+            <button
+              type="button"
+              class="pdf-paper-toggle"
+              aria-pressed="false"
+              title="Toggle original white paper and colours in night mode"
+              hidden
+            >
+              Original paper
+            </button>
+          )}
+          <a href={pdf.url} download={pdf.name} data-astro-reload data-astro-prefetch="false">Download</a>
+        </div>
       </div>
     </div>
     <div class="pdf-sheets" style={Number.isFinite(most) ? `--most: ${most.toFixed()}px` : undefined}>
@@ -80,6 +128,7 @@ const [first] = pages;
         data-pdf={pdf.url}
         data-bytes={pdf.bytes}
         data-early={pdf.early}
+        data-text={pdf.text}
       >
         {pages.map(({ left, top, width, height, whole }, index) => (
           <div
@@ -120,6 +169,12 @@ const [first] = pages;
       <noscript>
         <p class="pdf-failed">Without JavaScript, please open the <a href={pdf.url} data-astro-reload data-astro-prefetch="false">PDF itself</a>.</p>
       </noscript>
+    </div>
+    <div class="pdf-resume" role="region" aria-label="Continue reading" hidden>
+      <button type="button" class="pdf-resume-go"></button>
+      <button type="button" class="icon-button pdf-resume-close" aria-label="Dismiss">
+        <Icon name="close" />
+      </button>
     </div>
   </div>
   <script src="../../read.ts"></script>

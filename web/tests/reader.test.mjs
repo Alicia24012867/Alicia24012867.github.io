@@ -119,6 +119,9 @@ test('a kept file needs no range, and a changed or ignored range never reaches P
   assert.equal(await request(0, [last]), 1);
 });
 
+import { readDocPlaces, writeDocPlace } from '../sites/docs/progress.ts';
+import { findInPages } from '../sites/docs/search.ts';
+
 test('pictures precede text, and a failed getPage never marks a page as drawn', async (t) => {
   let watch;
   const events = [];
@@ -183,4 +186,50 @@ test('pictures precede text, and a failed getPage never marks a page as drawn', 
   await failure.promise;
   assert.equal(sheets[1].drawn, undefined);
   assert.ok(sheets[0].drawn);
+});
+
+test('cross-page PDF search finds case-insensitive matches across pages and respects limits', () => {
+  const pages = [
+    'Introduction to CPU pipelines and hazards.',
+    'Amdahl Law limits speedup.',
+    'A five-stage PIPELINE executes instructions in parallel; pipeline stalls hurt CPI.',
+  ];
+  assert.deepEqual(findInPages(pages, '   '), { matches: [], truncated: false });
+  const result = findInPages(pages, 'pipeline');
+  assert.equal(result.truncated, false);
+  assert.equal(result.matches.length, 3);
+  assert.deepEqual(
+    result.matches.map((m) => [m.page, m.hit]),
+    [
+      [1, 'pipeline'],
+      [3, 'PIPELINE'],
+      [3, 'pipeline'],
+    ],
+  );
+  const capped = findInPages(pages, 'pipeline', 2);
+  assert.equal(capped.truncated, true);
+  assert.equal(capped.matches.length, 2);
+});
+
+test('PDF reading progress remembers mid-document page and zoom and clears at start or end', () => {
+  const map = new Map();
+  const store = {
+    getItem: (k) => map.get(k) ?? null,
+    setItem: (k, v) => map.set(k, v),
+    removeItem: (k) => map.delete(k),
+  };
+  writeDocPlace(store, '/summaries/co/read/', 24, 70, 1.25, 100);
+  assert.deepEqual(readDocPlaces(store)['/summaries/co/read/'], {
+    page: 24,
+    zoom: 1.25,
+    savedAt: 100,
+  });
+  // Finishing the last page clears the saved place.
+  writeDocPlace(store, '/summaries/co/read/', 70, 70, 1.25, 200);
+  assert.equal(readDocPlaces(store)['/summaries/co/read/'], undefined);
+  // Returning to page 1 at 100% also clears it.
+  writeDocPlace(store, '/summaries/co/read/', 5, 70, 1, 300);
+  assert.equal(readDocPlaces(store)['/summaries/co/read/']?.page, 5);
+  writeDocPlace(store, '/summaries/co/read/', 1, 70, 1, 400);
+  assert.equal(readDocPlaces(store)['/summaries/co/read/'], undefined);
 });

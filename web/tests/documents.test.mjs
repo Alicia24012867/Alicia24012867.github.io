@@ -433,8 +433,9 @@ test('PDFs have two preview sizes and at most two levels of reachable bookmarks'
   write('paper.pdf', pdf({ wide: true, children: 30 }));
   const again = await read();
   assert.deepEqual(again.documents[0].preview, slides.preview);
+  assert.match(again.documents[0].pdf.text, /^\/assets\/text\.[a-f0-9]+\.json$/);
   const own = [...again.files.keys()].filter((url) => !url.startsWith('/assets/pdfjs-'));
-  assert.equal(own.length, 6);
+  assert.equal(own.length, 7);
 });
 
 test('pages are shown without their margins, and whole where a colour reaches the edge', async (t) => {
@@ -714,7 +715,7 @@ test('the verifier checks citations, the exact intro, previews, PDF links and th
   const readHtml =
     `<head>${meta}</head><body><h1 class="article-title"><a href="${doc.share.path}">a</a></h1>` +
     `<nav aria-label="Contents">${outline('')}</nav>${file}` +
-    `<div class="pdf-pages" data-pdf="${doc.pdf.url}" data-bytes="${doc.pdf.bytes}">` +
+    `<div class="pdf-pages" data-pdf="${doc.pdf.url}" data-bytes="${doc.pdf.bytes}" data-text="${doc.pdf.text}">` +
     doc.pages
       .map(
         ({ left, top, width, height }, index) =>

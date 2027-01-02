@@ -4,6 +4,8 @@ import { steadyMarking } from './marking';
 import { amount } from './format';
 import { address } from './places';
 import { leavePdf, openPdf } from './pdf';
+import { readDocPlaces, writeDocPlace } from './progress';
+import { findInPages, type PdfMatch } from './search';
 import { placeOn, readSheets, Sheets, type Sheet } from './sheets';
 
 const steps = [0.25, 0.33, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
@@ -327,11 +329,275 @@ eachPage('.pdf-pages', (place) => {
   window.addEventListener('online', again, { signal });
   contents?.addEventListener('click', again, { signal });
 
+  const storage = () => {
+    try {
+      return window.localStorage;
+    } catch {
+      return undefined;
+    }
+  };
+  const docKey = window.location.pathname;
+  const resumeBar = document.querySelector<HTMLElement>('.pdf-resume');
+  const resumeGo = resumeBar?.querySelector<HTMLButtonElement>('.pdf-resume-go');
+  const resumeClose = resumeBar?.querySelector<HTMLButtonElement>('.pdf-resume-close');
+  let holdingResume = false;
+  let saveTimer = 0;
+  const scheduleSave = () => {
+    if (holdingResume || resume) return;
+    clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(() => {
+      if (holdingResume || resume) return;
+      writeDocPlace(storage(), docKey, current.number, sheets.length, zoom);
+    }, 350);
+  };
+  const hideResume = () => {
+    holdingResume = false;
+    if (resumeBar) resumeBar.hidden = true;
+  };
+  const savedPlace =
+    !location.hash && !history.state?.scrollY ? readDocPlaces(storage())[docKey] : undefined;
+  if (
+    savedPlace &&
+    savedPlace.page > 1 &&
+    savedPlace.page <= sheets.length &&
+    resumeBar &&
+    resumeGo
+  ) {
+    holdingResume = true;
+    resumeGo.textContent = `Continue from page ${savedPlace.page}`;
+    resumeBar.hidden = false;
+    resumeGo.addEventListener(
+      'click',
+      () => {
+        hideResume();
+        if (savedPlace.zoom && savedPlace.zoom !== 1) resize(savedPlace.zoom);
+        const sheet = sheets[savedPlace.page - 1];
+        if (sheet) {
+          held = sheet;
+          sheet.element.scrollIntoView({ behavior: 'instant' });
+          moved();
+        }
+      },
+      { signal },
+    );
+    resumeClose?.addEventListener(
+      'click',
+      () => {
+        hideResume();
+        writeDocPlace(storage(), docKey, 1, sheets.length, 1);
+      },
+      { signal },
+    );
+  } else if (savedPlace?.zoom && savedPlace.zoom !== 1 && !location.hash) {
+    resize(savedPlace.zoom);
+  }
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (holdingResume && current.number > 2) hideResume();
+      scheduleSave();
+    },
+    { passive: true, signal },
+  );
+  window.addEventListener(
+    'pagehide',
+    () => {
+      if (!holdingResume && !resume)
+        writeDocPlace(storage(), docKey, current.number, sheets.length, zoom);
+    },
+    { signal },
+  );
+
+  // Night-mode toggle between site-ink recolouring and original white PDF paper.
+  const paperToggle = side.querySelector<HTMLButtonElement>('.pdf-paper-toggle');
+  const setPaper = (original: boolean) => {
+    const root = document.documentElement;
+    if (original) root.dataset.pdfPaper = 'original';
+    else delete root.dataset.pdfPaper;
+    if (paperToggle) {
+      paperToggle.setAttribute('aria-pressed', String(original));
+      paperToggle.textContent = original ? 'Night ink' : 'Original paper';
+    }
+    void view?.draw();
+  };
+  if (paperToggle) {
+    paperToggle.hidden = false;
+    paperToggle.addEventListener(
+      'click',
+      () => setPaper(document.documentElement.dataset.pdfPaper !== 'original'),
+      { signal },
+    );
+  }
+
+  // Lazy cross-page search over the build-generated plain-text index (data-text).
+  const textUrl = place.dataset.text;
+  const findToggle = side.querySelector<HTMLButtonElement>('.pdf-find-toggle');
+  const findBox = side.querySelector<HTMLElement>('.pdf-find');
+  const findInput = findBox?.querySelector<HTMLInputElement>('.pdf-find-input');
+  const findCount = findBox?.querySelector<HTMLElement>('.pdf-find-count');
+  const findPrev = findBox?.querySelector<HTMLButtonElement>('.pdf-find-prev');
+  const findNext = findBox?.querySelector<HTMLButtonElement>('.pdf-find-next');
+  const findClose = findBox?.querySelector<HTMLButtonElement>('.pdf-find-close');
+  const findList = findBox?.querySelector<HTMLOListElement>('.pdf-find-results');
+  if (
+    textUrl &&
+    findToggle &&
+    findBox &&
+    findInput &&
+    findCount &&
+    findPrev &&
+    findNext &&
+    findClose &&
+    findList
+  ) {
+    findToggle.hidden = false;
+    let indexPromise: Promise<string[] | undefined> | undefined;
+    let matches: PdfMatch[] = [];
+    let matchIndex = -1;
+    const loadText = () =>
+      (indexPromise ??= fetch(textUrl, { signal })
+        .then((response) => (response.ok ? (response.json() as Promise<string[]>) : undefined))
+        .catch(() => undefined));
+
+    const goMatch = (next: number) => {
+      if (!matches.length) return;
+      matchIndex = (next + matches.length) % matches.length;
+      const item = matches[matchIndex];
+      findCount.textContent = `${matchIndex + 1} / ${matches.length}`;
+      const buttons = findList.querySelectorAll<HTMLButtonElement>('button');
+      buttons.forEach((btn, idx) => {
+        const active = idx === matchIndex;
+        btn.classList.toggle('is-active', active);
+        if (active) btn.scrollIntoView({ block: 'nearest' });
+      });
+      const sheet = sheets[item.page - 1];
+      if (sheet) {
+        hideResume();
+        held = sheet;
+        sheet.element.scrollIntoView({ behavior: 'instant' });
+        moved();
+      }
+    };
+
+    const renderMatches = (found: PdfMatch[], truncated: boolean) => {
+      matches = found;
+      matchIndex = -1;
+      findList.replaceChildren();
+      findPrev.disabled = findNext.disabled = !found.length;
+      if (!findInput.value.trim()) {
+        findCount.textContent = '';
+        findList.hidden = true;
+        return;
+      }
+      if (!found.length) {
+        findCount.textContent = '0';
+        findList.hidden = true;
+        return;
+      }
+      findCount.textContent = `${found.length}${truncated ? '+' : ''}`;
+      const fragment = document.createDocumentFragment();
+      found.forEach((item, idx) => {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const snippet = document.createElement('span');
+        snippet.className = 'pdf-find-snippet';
+        snippet.append(document.createTextNode(item.before));
+        const mark = document.createElement('mark');
+        mark.className = 'search-mark';
+        mark.textContent = item.hit;
+        snippet.append(mark, document.createTextNode(item.after));
+        const pageLabel = document.createElement('span');
+        pageLabel.className = 'pdf-find-page';
+        pageLabel.textContent = `p.${item.page}`;
+        btn.append(snippet, pageLabel);
+        btn.addEventListener('click', () => goMatch(idx));
+        li.append(btn);
+        fragment.append(li);
+      });
+      findList.append(fragment);
+      findList.hidden = false;
+    };
+
+    let searchTick = 0;
+    const runSearch = async () => {
+      const tick = ++searchTick;
+      const query = findInput.value;
+      if (!query.trim()) return renderMatches([], false);
+      findCount.textContent = '…';
+      const pagesText = await loadText();
+      if (signal.aborted || tick !== searchTick) return;
+      if (!pagesText) {
+        findCount.textContent = '—';
+        return;
+      }
+      const { matches: found, truncated } = findInPages(pagesText, query);
+      renderMatches(found, truncated);
+    };
+
+    const openFind = () => {
+      findBox.hidden = false;
+      findToggle.setAttribute('aria-expanded', 'true');
+      void loadText();
+      findInput.focus();
+      findInput.select();
+    };
+    const closeFind = () => {
+      findBox.hidden = true;
+      findToggle.setAttribute('aria-expanded', 'false');
+      findToggle.focus();
+    };
+
+    findToggle.addEventListener('click', () => (findBox.hidden ? openFind() : closeFind()), {
+      signal,
+    });
+    findClose.addEventListener('click', closeFind, { signal });
+    findInput.addEventListener('input', () => void runSearch(), { signal });
+    findInput.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.isComposing) return;
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          closeFind();
+        } else if (event.key === 'Enter' && matches.length) {
+          event.preventDefault();
+          goMatch(matchIndex + (event.shiftKey ? -1 : 1));
+        }
+      },
+      { signal },
+    );
+    findPrev.addEventListener('click', () => goMatch(matchIndex - 1), { signal });
+    findNext.addEventListener('click', () => goMatch(matchIndex + 1), { signal });
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'f') {
+          event.preventDefault();
+          openFind();
+        }
+      },
+      { signal },
+    );
+  }
+
+  // Close the mobile contents drawer after tapping a chapter link so pages are immediately visible.
+  contents?.addEventListener(
+    'click',
+    (event) => {
+      if (narrow.matches && fold && event.target instanceof Element && event.target.closest('a'))
+        fold.open = false;
+    },
+    { signal },
+  );
+
   jump();
   current = held ?? row(innerHeight * 0.45)[0];
   void open();
 
   return () => {
+    delete document.documentElement.dataset.pdfPaper;
+    clearTimeout(saveTimer);
     listeners.abort();
     close();
     size.disconnect();
