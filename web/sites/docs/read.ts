@@ -404,7 +404,7 @@ eachPage('.pdf-pages', (place) => {
   window.addEventListener(
     'scroll',
     () => {
-      if (holdingResume && (current.number > 1 || scrollY > innerHeight * 0.6)) hideResume();
+      if (holdingResume && scrollY > innerHeight * 1.5) hideResume();
       scheduleSave();
     },
     { passive: true, signal },
@@ -417,10 +417,7 @@ eachPage('.pdf-pages', (place) => {
     const root = document.documentElement;
     if (original) root.dataset.pdfPaper = 'original';
     else delete root.dataset.pdfPaper;
-    if (paperToggle) {
-      paperToggle.setAttribute('aria-pressed', String(original));
-      paperToggle.textContent = original ? 'Night ink' : 'Original paper';
-    }
+    if (paperToggle) paperToggle.textContent = original ? 'Night ink' : 'Original paper';
     void view?.draw();
   };
   if (paperToggle) {

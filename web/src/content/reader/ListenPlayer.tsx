@@ -290,36 +290,16 @@ export default function ListenPlayer({
       if (listening.get().status === 'playing') pause();
     };
 
+    /** The line at a point. Between two of its rows is still on it, the blank around it is not. */
     const lineAt = (x: number, y: number, lines: Line[]): number => {
-      const doc = document as Document & {
-        caretPositionFromPoint?: (
-          x: number,
-          y: number,
-        ) => { offsetNode: Node; offset: number } | null;
-        caretRangeFromPoint?: (x: number, y: number) => Range | null;
-      };
-      const caret = doc.caretPositionFromPoint?.(x, y);
-      const range = caret ? null : doc.caretRangeFromPoint?.(x, y);
-      const node = caret?.offsetNode ?? range?.startContainer;
-      const offset = caret?.offset ?? range?.startOffset ?? 0;
-      if (node) {
-        const exact = lines.findIndex((line) => {
-          try {
-            return line.range.comparePoint(node, offset) === 0;
-          } catch {
-            return false;
-          }
-        });
-        if (exact >= 0) return exact;
-      }
       let best = -1;
-      let bestDist = 14;
+      let bestDist = 0.4;
       for (let i = 0; i < lines.length; i++) {
         for (const rect of lines[i].range.getClientRects()) {
-          if (!rect.width && !rect.height) continue;
+          if (!rect.width || !rect.height) continue;
           const dx = x < rect.left ? rect.left - x : x > rect.right ? x - rect.right : 0;
           const dy = y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0;
-          const dist = Math.hypot(dx, dy);
+          const dist = Math.hypot(dx, dy) / rect.height;
           if (dist < bestDist) {
             bestDist = dist;
             best = i;
@@ -329,23 +309,37 @@ export default function ListenPlayer({
       return best;
     };
 
+    const marked = () => !!window.getSelection()?.toString().trim();
+    let unmarking = false;
+    let jump = 0;
+    const onPressBody = () => {
+      unmarking = marked();
+    };
     const onClickBody = (event: MouseEvent) => {
+      window.clearTimeout(jump);
       if (!session || event.defaultPrevented) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (window.getSelection()?.toString().trim()) return;
+      // This press was to mark words, or to let go of them.
+      if (unmarking || marked() || event.detail > 1) return;
       const target = event.target instanceof Element ? event.target : null;
       if (!target || target.closest(`a, summary, input, label, select, textarea, ${unread}`))
         return;
-      const hit = lineAt(event.clientX, event.clientY, session.lines);
+      const current = session;
+      const hit = lineAt(event.clientX, event.clientY, current.lines);
       if (hit < 0) return;
-      setFailed(false);
-      listening.update({ status: 'playing' });
-      say(hit, false);
+      // A second press would mark a word.
+      jump = window.setTimeout(() => {
+        if (session !== current || marked()) return;
+        setFailed(false);
+        listening.update({ status: 'playing' });
+        say(hit, false);
+      }, 300);
     };
 
     offer();
     synth.addEventListener('voiceschanged', offer);
     listening.connect({ toggle, stop, retell });
+    root.addEventListener('pointerdown', onPressBody);
     root.addEventListener('click', onClickBody);
     window.addEventListener('wheel', onMove, { passive: true });
     window.addEventListener('touchmove', onMove, { passive: true });
@@ -355,6 +349,8 @@ export default function ListenPlayer({
       stop();
       listening.connect(undefined);
       synth.removeEventListener('voiceschanged', offer);
+      window.clearTimeout(jump);
+      root.removeEventListener('pointerdown', onPressBody);
       root.removeEventListener('click', onClickBody);
       window.removeEventListener('wheel', onMove);
       window.removeEventListener('touchmove', onMove);

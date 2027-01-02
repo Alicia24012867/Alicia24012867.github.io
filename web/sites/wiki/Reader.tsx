@@ -35,6 +35,7 @@ export default function Reader({
 
   useLayoutEffect(() => {
     const page = bodyRef.current?.closest('.reading-page');
+    page?.querySelector('[data-static]')?.remove();
     setActions(page?.querySelector('.reading-header .article-actions') ?? null);
   }, [bodyRef, note.slug]);
 
