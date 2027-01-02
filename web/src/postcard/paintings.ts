@@ -1,6 +1,6 @@
 import summer from './summer.webp?url';
 import type { PostcardPicture } from '../config/postcards';
-import bay from '../observatory/bay.webp?url';
+import lake from '../observatory/lake.webp?url';
 import deskDay from './desk-day.webp?url';
 import deskNight from './desk-night.webp?url';
 
@@ -10,5 +10,5 @@ export const paintings: Record<PostcardPicture, { src: string; at: [number, numb
   lighthouse: { src: summer, at: [0.5, 0.6] },
   vase: { src: deskDay, at: [0.5, 0.5] },
   lamp: { src: deskNight, at: [0.5, 0.5] },
-  observatory: { src: bay, at: [0.3, 1] },
+  observatory: { src: lake, at: [0.3, 1] },
 };

@@ -25,7 +25,7 @@ main.observatory {
 .observatory::before {
   background:
     linear-gradient(#050c2b45, transparent 50%, #0615321a 72%, #08102c54),
-    url('./bay.webp') center bottom/100% 100% no-repeat;
+    url('./lake.webp') center bottom/100% 100% no-repeat;
 }
 .observatory::after {
   background: url('../sky/stars.svg') center top / max(100%, 1100px) auto no-repeat;
@@ -441,7 +441,7 @@ main.observatory {
     min-height: max(790px, 100svh);
     background:
       linear-gradient(#05103470, #0b184586),
-      url('./bay.webp') 60% top/auto 170% no-repeat #0b1845;
+      url('./lake.webp') 60% top/auto 170% no-repeat #0b1845;
   }
   .observatory::before {
     background-size:

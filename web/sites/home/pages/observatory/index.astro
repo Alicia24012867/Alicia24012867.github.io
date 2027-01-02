@@ -2,7 +2,7 @@
 import { SITE_TITLE } from '../../../../scripts/content/share.mjs';
 import '../../../../src/components/layout/site-header.css';
 import Page from '../../../../src/layouts/Page.astro';
-import bay from '../../../../src/observatory/bay.webp?url';
+import lake from '../../../../src/observatory/lake.webp?url';
 import Observatory from '../../../../src/observatory/Observatory';
 import '../../../../src/observatory/observatory.css';
 import '../../../../src/sky/sky.css';
@@ -10,7 +10,7 @@ import '../../../../src/sky/sky.css';
 <Page
   name="Alicia"
   title="The Observatory · Alicia"
-  description="Alicia’s writing and research topics, mapped as constellations above the bay."
+  description="Alicia’s writing and research topics, mapped as constellations above a mountain lake."
   canonical={new URL('/observatory/', Astro.site).href}
   cardAlt={SITE_TITLE}
   themeColor="#0c1842"
@@ -18,7 +18,7 @@ import '../../../../src/sky/sky.css';
   feeds
   opening
 >
-  <link slot="head" rel="preload" as="image" href={bay} />
+  <link slot="head" rel="preload" as="image" href={lake} />
   <main class="observatory" data-theme="night">
     <header class="observatory-header">
       <a href="/" class="brand" aria-label="Back to Alicia’s homepage">

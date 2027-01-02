@@ -17,7 +17,7 @@ SIZES = {'': 360, '-small': 200}
 
 SKY = 'public/images/summer-sky.webp'
 ALBUM = 'src/postcard/summer.webp'
-BAY = 'src/observatory/bay.webp'
+LAKE = 'src/observatory/lake.webp'
 DESK = 'src/postcard/desk-day.webp'
 DESK_AT_NIGHT = 'src/postcard/desk-night.webp'
 
@@ -25,7 +25,7 @@ DESK_AT_NIGHT = 'src/postcard/desk-night.webp'
 CUTS = {
     'her': (SKY, 1090, 0, 640),
     'lighthouse': (ALBUM, 1215, 180, 395),
-    'observatory': (BAY, 5, 440, 425),
+    'observatory': (LAKE, 20, 470, 400),
     'vase': (DESK, 1368, 222, 272),
     'lamp': (DESK_AT_NIGHT, 28, 232, 340),
 }
