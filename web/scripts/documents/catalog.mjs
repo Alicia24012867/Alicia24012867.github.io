@@ -64,6 +64,12 @@ function details(raw, file) {
   for (const field of ['venue', 'doi', 'code', 'bibtex'])
     if (raw[field] != null && typeof raw[field] !== 'string')
       throw new Error(`${file}: ${field} 请写成字符串`);
+  const position = raw.position ?? '';
+  const placed = Number.isInteger(position) && position > 0 && position <= authors.length;
+  if (!placed && (typeof position !== 'string' || /^\s*\d+\s*$/.test(position)))
+    throw new Error(
+      `${file}: position 请写你在 authors 里排第几（从 1 数起，不加引号），或写成文字，如 Co-first author`,
+    );
   const links = [];
   const doi = raw.doi?.trim().replace(/^https:\/\/doi\.org\//i, '');
   if (raw.doi?.trim()) {
@@ -85,6 +91,7 @@ function details(raw, file) {
   return {
     authors: authors.map((name) => name.trim()),
     venue: raw.venue?.trim() || '',
+    position: typeof position === 'string' ? position.trim() : position,
     links,
     bibtex: raw.bibtex?.trim() || '',
   };

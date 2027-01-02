@@ -1,9 +1,11 @@
 ---
 import posts from 'virtual:articles/recent';
+import documents from 'virtual:documents/links';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../../../scripts/content/share.mjs';
 import '../../../src/components/layout/part.css';
 import { petals } from '../../../src/config/petals';
 import { profile } from '../../../src/config/profile';
+import { docsUrl } from '../../../src/config/sites.mjs';
 import { sky } from '../../../src/config/sky';
 import { postDay } from '../../../src/content/day';
 import '../../../src/content/entry.css';
@@ -22,6 +24,23 @@ import SunAndMoon from '../components/SunAndMoon.astro';
 import Home from '../Home.astro';
 
 const now = new Date();
+// Posts and PDFs in one list; a whole shelf of new PDFs leaves room for the posts.
+const written = [
+  ...posts.map(({ slug, title, date }) => ({
+    title,
+    date,
+    href: articlePath('blog', slug),
+    kind: '',
+  })),
+  ...documents.slice(0, 2).map(({ title, date, path }) => ({
+    title,
+    date,
+    href: new URL(path, docsUrl).href,
+    kind: 'PDF',
+  })),
+]
+  .sort((a, b) => b.date.slice(0, 10).localeCompare(a.date.slice(0, 10)))
+  .slice(0, 5);
 /** Where the parts are that this page once had, for the addresses that name them. */
 const moved = {
   '#about': '/about/',
@@ -80,21 +99,22 @@ const moved = {
     </div>
   </section>
 
-  {posts.length > 0 && (
+  {written.length > 0 && (
     <section class="part has-name page-width" id="writing" aria-labelledby="writing-title">
       <header>
         <h2 id="writing-title" class="part-name">Written along the way</h2>
         <a href={listingUrl('blog')}>All posts</a>
       </header>
       <ol class="entries">
-        {posts.map(({ slug, title, date }) => (
+        {written.map(({ title, date, href, kind }) => (
           <li class="entry">
             <h3 class="article-title">
-              <a href={articlePath('blog', slug)} lang={textLanguage(title)}>
+              <a href={href} lang={textLanguage(title)}>
                 {title}
               </a>
             </h3>
             <p class="entry-day">
+              {kind && <span>{kind}</span>}
               <time datetime={date}>{postDay(date, now)}</time>
             </p>
           </li>

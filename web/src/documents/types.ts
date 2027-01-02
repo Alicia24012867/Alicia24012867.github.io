@@ -36,6 +36,8 @@ export interface DocumentSummary {
   authors: string[];
   /** Where it appeared, such as `Preprint` or a journal and its year, or empty. */
   venue: string;
+  /** The writer's place among the authors, from 1, or in words, or empty. */
+  position: number | string;
   /** The DOI, arXiv and the code, where there are any, in this order. */
   links: { label: string; href: string }[];
   /** The entry for a bibliography, or empty. */
@@ -74,3 +76,9 @@ export interface DocumentSummary {
   hasMath: boolean;
   share: { path: string; image: string };
 }
+
+/** What the homepage says of a document, which it leads to. */
+export type DocumentLink = Pick<
+  DocumentSummary,
+  'title' | 'date' | 'section' | 'authors' | 'venue' | 'position'
+> & { path: string };

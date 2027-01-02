@@ -5,7 +5,7 @@ import { collectionById, sharePath } from '../share/spec.mjs';
 
 export const SITE_TITLE = 'Alicia · Small steps under a wide blue sky';
 export const SITE_DESCRIPTION =
-  'Alicia is learning numerical and parallel computing properly, from circuit simulators to processors, and keeps a blog and a wiki along the way.';
+  'Alicia is learning numerical and parallel computing properly, from circuit simulators to processors, and keeps a blog, a wiki and course notes along the way.';
 
 export const jsonLd = (value) =>
   JSON.stringify(value)

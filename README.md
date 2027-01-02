@@ -49,7 +49,7 @@ web/                 网站前端：四个 Astro 站点，共用一套样式、�
   src/
     layouts/         四个站共用的 Astro 页面外壳（Page.astro）与换页脚本（page.ts、eachPage.ts）
     home/            首页样式、历史上今天的数据、流星轨道与特别日子的一句话
-    about/           关于页的教育、研究方向、头像与样式
+    about/           关于页的教育、研究方向、论文、头像与样式
     guestbook/       友情链接与留言簿样式
     comments/        文章评论和留言簿共用的讨论区
     notes/           笔记的目录与全文索引：wiki、博客的搜索和天文台共用
@@ -105,7 +105,7 @@ docs/                撰写说明与性能记录
 ## 配置与视觉规范
 
 - `src/config/profile.ts`：姓名、邮箱、GitHub 和个人介绍；`interests.ts`：三个研究方向，关于页各写一句，天文台里另有一段说明和几个链接。
-- 主页的首页只有几样：一幅画和画里的问候，最新五篇，历史上今天的一件事，和结尾的海，海上的天空里写着随机的一句话。一个去处在一页里只出现一次。其余的各有一页：介绍、学校、研究方向和邮箱在 `/about/`，留言簿、明信片与友链在 `/guestbook/`。顶栏只有 Blog、Wiki、About 和主题按钮，手机上也都直接写在那里，没有菜单；星图、留言簿、GitHub 和订阅在页脚，天文台从星图页的那段话进去。从首页搬走的旧地址（`/#explore`、`/#guestbook`、`/#postcard`、`/#contact` 等）会转到新的地方（`sites/home/pages/index.astro` 的 `moved`）。各内页的标题区共用 `page-head.css`。
+- 主页的首页只有几样：一幅画和画里的问候，最新五篇（文章与 PDF 文档，文档最多两份），历史上今天的一件事，和结尾的海，海上的天空里写着随机的一句话。一个去处在一页里只出现一次。其余的各有一页：介绍、学校、研究方向、论文（`content/docs/papers/` 里有了才出现）和邮箱在 `/about/`，留言簿、明信片与友链在 `/guestbook/`。顶栏只有 Blog、Wiki、Docs、About 和主题按钮，手机上也都直接写在那里，没有菜单；星图、留言簿、GitHub 和订阅在页脚，天文台从星图页的那段话进去。从首页搬走的旧地址（`/#explore`、`/#guestbook`、`/#postcard`、`/#contact` 等）会转到新的地方（`sites/home/pages/index.astro` 的 `moved`）。各内页的标题区共用 `page-head.css`。
 - 博客、wiki 和文档站是同一副样子（`sites/blog/Blog.astro`、`sites/wiki/Wiki.astro`、`sites/docs/Docs.astro`）：左上角 Alicia 回到主页，旁边的站名打开列表，右边是主题按钮（博客和 wiki 还有搜索）；页脚写着另外几个站。
 - 版面只有几条规则，新加的内容照着用就能和别处一致。一幅画、一句话、一份短短的列表，此外都是文字；想加一样东西时，先看看用已有的字号、颜色和条目能不能写出来：
   - 所有页面共用一对左右边线：`src/styles/global.css` 的 `--widest`，顶栏、标题、正文和页脚都对齐它（`.page-width`）。里面分两栏：右边是内容，宽 700px（`--text`，正好是正文读着舒服的宽度）；从页面标题到最后一行都落在右边这同一条线上；左边一条窄栏（`--names`，260px，特别宽的屏幕上 320px）只放辅助的小字：小节名、`All posts` 这样的去处（`.has-name`），标题旁边的日期、时长、Listen 和 Text，或一张头像（`.has-facts`），以及文章的目录。窗口窄于 1056px 时没有窄栏，小节名回到内容上方。

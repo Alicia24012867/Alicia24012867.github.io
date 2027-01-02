@@ -54,7 +54,8 @@
 | `lang`             | 语言代码（如 `zh-CN`、`en`）；省略时按正文判断，没有正文时按标题判断                                                                           |
 | `draft`            | 布尔值，`true` 时排除发布（不要加引号；见下文“公开范围”）                                                                                      |
 | `authors`          | 作者，字符串或字符串列表；论文在列表和标题下显示作者与出处，并写入 `citation_author`                                                           |
-| `venue`            | 发表出处或状态，例如 `Preprint, 2026`                                                                                                          |
+| `venue`            | 发表的会议、期刊或状态，末尾带年份，例如 `Preprint, 2026`；关于页会把年份单独列出来，没写年份时用 `date` 的年份                                |
+| `position`         | 你是第几作者：写数字（从 1 数起），或直接写成文字，例如 `Co-first author`、`Corresponding author`；省略时在 `authors` 里找 `Alicia`            |
 | `doi`              | `10.…/…`，也接受完整的 `https://doi.org/…`；页面上显示 `DOI` 链接，并写入 `citation_doi`                                                       |
 | `arxiv`            | 如 `'2401.01234'`，**必须加引号**（不加引号时 YAML 会读成小数，构建会报错提醒）；显示 `arXiv` 链接并写入 `citation_arxiv_id`                   |
 | `code`             | 代码仓库等 `https://` 地址，页面上显示 `Code` 链接                                                                                             |
@@ -110,6 +111,11 @@ We describe a controller for the time step of a transient analysis. It estimates
 the local truncation error with divided differences and keeps the step as long as
 the waveform allows.
 ```
+
+### 主页上的文档
+
+- **论文**：`papers/` 里只要有一篇，[关于页](https://nymphilia.com/about/)就会出现 **Papers** 一栏，一篇也没有时整栏不显示。每篇写标题（点开是这里的文档页）、年份、会议或期刊名，以及作者序位，如 `First author`。这些都取自上面的 `venue` 和 `position`，不用另外填写。
+- **最新五篇**：主页的列表把博客文章和这里的文档排在一起，按日期取最新的五篇，文档前面多写一个 `PDF`；其中文档最多两份，免得一次上传许多份时把文章都挤下去。
 
 ## 阅读与目录
 

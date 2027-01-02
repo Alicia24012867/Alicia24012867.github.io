@@ -1,12 +1,16 @@
 ---
+import documents from 'virtual:documents/links';
 import Education from '../../../../src/about/Education';
 import Explore from '../../../../src/about/Explore';
+import Papers from '../../../../src/about/Papers';
 import Portrait from '../../../../src/about/Portrait';
 import '../../../../src/about/about.css';
 import '../../../../src/components/layout/page-head.css';
 import '../../../../src/components/layout/part.css';
 import { profile } from '../../../../src/config/profile';
 import Home from '../../Home.astro';
+
+const papers = documents.filter(({ section }) => section === 'papers');
 ---
 <Home
   section="about"
@@ -23,6 +27,7 @@ import Home from '../../Home.astro';
   </header>
   <Education />
   <Explore />
+  {papers.length > 0 && <Papers papers={papers} />}
   <section class="part has-name page-width" id="contact" aria-labelledby="contact-title">
     <header>
       <h2 id="contact-title" class="part-name">Say hello</h2>

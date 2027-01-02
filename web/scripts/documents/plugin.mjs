@@ -8,6 +8,7 @@ import { prepareDocuments } from './pdf.mjs';
 
 const listing = 'virtual:documents';
 const titles = listing + '/titles';
+const links = listing + '/links';
 const types = {
   '.pdf': 'application/pdf',
   '.avif': 'image/avif',
@@ -15,7 +16,22 @@ const types = {
   '.wasm': 'application/wasm',
 };
 
-export function documentsPlugin({ sourceRoot, directory = 'content/docs' } = {}) {
+const linkTo = ({ title, date, section, authors, venue, position, share }) => ({
+  title,
+  date,
+  section,
+  authors,
+  venue,
+  position,
+  path: share.path,
+});
+
+/** With `elsewhere` the site only leads to the documents, and gets none of their files. */
+export function documentsPlugin({
+  sourceRoot,
+  directory = 'content/docs',
+  elsewhere = false,
+} = {}) {
   let root, publicDir, cacheDir, catalog, prepared;
   const watched = new Set();
   function invalidate() {
@@ -38,19 +54,21 @@ export function documentsPlugin({ sourceRoot, directory = 'content/docs' } = {})
       if (owns(file)) invalidate();
     },
     resolveId(id) {
-      return id === listing || id === titles ? '\0' + id : null;
+      return [listing, titles, links].includes(id) ? '\0' + id : null;
     },
     async load(id) {
-      if (id !== '\0' + listing && id !== '\0' + titles) return null;
+      if (![listing, titles, links].some((one) => id === '\0' + one)) return null;
       if (id === '\0' + listing && this.environment.name === 'client')
         throw new Error('文档正文只能在服务端读取，请在浏览器里使用 virtual:documents/titles');
       const current = readCatalog();
       for (const file of watched) this.addWatchFile(file);
       if (id === '\0' + titles) return titlesModule(current);
+      if (id === '\0' + links)
+        return 'export default ' + JSON.stringify(current.articles.map(linkTo)) + ';';
       return 'export default ' + JSON.stringify((await read()).documents) + ';';
     },
     async writeBundle({ dir }) {
-      if (this.environment.name !== 'client') return;
+      if (elsewhere || this.environment.name !== 'client') return;
       const { files } = await read();
       for (const [url, { file, mtime }] of files) {
         const target = path.join(dir, decodeURIComponent(url));
@@ -63,7 +81,8 @@ export function documentsPlugin({ sourceRoot, directory = 'content/docs' } = {})
       server.middlewares.use(async (req, res, next) => {
         try {
           const { pathname } = new URL(req.url, 'http://localhost');
-          if (!/\.pdf$|^\/assets\/(?:first-page\.|pdfjs-)/.test(pathname)) return next();
+          if (elsewhere || !/\.pdf$|^\/assets\/(?:first-page\.|pdfjs-)/.test(pathname))
+            return next();
           const entry = (await read()).files.get(pathname);
           if (!entry) return next();
           res.setHeader(
@@ -86,7 +105,7 @@ export function documentsPlugin({ sourceRoot, directory = 'content/docs' } = {})
         if (!owns(file)) return;
         invalidate();
         for (const [id, module] of server.moduleGraph.idToModuleMap)
-          if (id === '\0' + listing || id === '\0' + titles)
+          if ([listing, titles, links].some((one) => id === '\0' + one))
             server.moduleGraph.invalidateModule(module);
         server.ws.send({ type: 'full-reload' });
       };

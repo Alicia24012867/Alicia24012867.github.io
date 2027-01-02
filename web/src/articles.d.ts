@@ -42,6 +42,11 @@ declare module 'virtual:documents' {
   export default documents;
 }
 
+declare module 'virtual:documents/links' {
+  const links: import('./documents/types').DocumentLink[];
+  export default links;
+}
+
 declare module 'virtual:documents/titles' {
   const titles: [slug: string, title: string][];
   export default titles;
