@@ -1,11 +1,13 @@
+import { takeFocus } from '../../src/focus';
 import { eachPage } from '../../src/layouts/eachPage';
 import { waitIn, type Wait } from '../../src/wait';
 import { steadyMarking } from './marking';
 import { amount } from './format';
+import { markHit, unmarkHits } from './hits';
 import { address } from './places';
 import { leavePdf, openPdf } from './pdf';
 import { readDocPlaces, writeDocPlace } from './progress';
-import { findInPages, stepMatchIndex, type PdfMatch } from './search';
+import { findInPages, readWords, stepMatchIndex, type PageWords, type PdfMatch } from './search';
 import { placeOn, readSheets, Sheets, type Sheet } from './sheets';
 
 const steps = [0.25, 0.33, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
@@ -30,6 +32,7 @@ eachPage('.pdf-pages', (place) => {
   let zoom = 1;
   let unsign: (() => void) | undefined;
   let onZoomChange: (() => void) | undefined;
+  let onWords: ((sheet: Sheet) => void) | undefined;
 
   /** Where an address leads, even when it was made from a link on a page that is not read yet. */
   const target = (hash = location.hash) => {
@@ -206,7 +209,7 @@ eachPage('.pdf-pages', (place) => {
   // Larger pages reach as far as the window does, without what its scrollbar takes.
   const room = () => {
     const { clientWidth } = document.documentElement;
-    const { left } = place.getBoundingClientRect();
+    const { left } = place.parentElement!.getBoundingClientRect();
     place.parentElement!.style.setProperty('--room', clientWidth - left + 'px');
   };
   room();
@@ -307,7 +310,9 @@ eachPage('.pdf-pages', (place) => {
     const result = await file.ready;
     if (signal.aborted || next !== file || resume) return;
     if (!result) return failed();
-    view = new Sheets(sheets, result.pdf, result.library, begins, shown, failed);
+    view = new Sheets(sheets, result.pdf, result.library, begins, shown, failed, (sheet) =>
+      onWords?.(sheet),
+    );
     sign().catch(() => {});
   }
 
@@ -429,8 +434,8 @@ eachPage('.pdf-pages', (place) => {
 
   // Lazy cross-page search over the build-generated plain-text index (data-text).
   const textUrl = place.dataset.text;
-  const findToggle = side.querySelector<HTMLButtonElement>('.pdf-find-toggle');
-  const findBox = side.querySelector<HTMLElement>('.pdf-find');
+  const findToggle = document.querySelector<HTMLButtonElement>('.pdf-find-toggle');
+  const findBox = document.querySelector<HTMLElement>('.pdf-find');
   const findInput = findBox?.querySelector<HTMLInputElement>('.pdf-find-input');
   const findCount = findBox?.querySelector<HTMLElement>('.pdf-find-count');
   const findPrev = findBox?.querySelector<HTMLButtonElement>('.pdf-find-prev');
@@ -449,15 +454,15 @@ eachPage('.pdf-pages', (place) => {
     findList
   ) {
     findToggle.hidden = false;
-    let indexPromise: Promise<string[] | undefined> | undefined;
+    let indexPromise: Promise<PageWords[] | undefined> | undefined;
     let matches: PdfMatch[] = [];
     let isTruncated = false;
     let matchIndex = -1;
     const loadText = () =>
       (indexPromise ??= fetch(textUrl, { signal })
-        .then((response) => {
+        .then(async (response) => {
           if (!response.ok) throw new Error('Text index unavailable');
-          return response.json() as Promise<string[]>;
+          return ((await response.json()) as string[]).map(readWords);
         })
         .catch(() => {
           // Allow retrying once back online rather than caching a transient failure forever.
@@ -465,27 +470,54 @@ eachPage('.pdf-pages', (place) => {
           return undefined;
         }));
 
+    /** A match on a page whose words are still to come, and where the window stands until then. */
+    let sought: { sheet: Sheet; nth: number; top: number } | undefined;
+    const forget = () => {
+      sought = undefined;
+      unmarkHits(place);
+    };
+    /** Marks a match and, unless the reader has moved on, brings it into sight. */
+    const showMatch = (sheet: Sheet, nth: number, follow = true) => {
+      const found = markHit(sheet, findInput.value, nth);
+      if (!found || !follow) return !!found;
+      // On a phone the keyboard lies over the pages.
+      const foot = Math.min(innerHeight, visualViewport?.height ?? innerHeight);
+      if (found.top < edge || found.bottom > foot - 24)
+        window.scrollBy({
+          top: (found.top + found.bottom) / 2 - foot * 0.45,
+          behavior: 'instant',
+        });
+      const seen = place.getBoundingClientRect();
+      if (found.left < seen.left || found.right > seen.right)
+        place.scrollLeft += (found.left + found.right - seen.left - seen.right) / 2;
+      return true;
+    };
+    onWords = (sheet) => {
+      if (sought?.sheet !== sheet) return;
+      showMatch(sheet, sought.nth, Math.abs(scrollY - sought.top) < 2);
+      sought = undefined;
+    };
+
     const goMatch = (next: number) => {
       if (!matches.length) return;
       matchIndex = ((next % matches.length) + matches.length) % matches.length;
       const item = matches[matchIndex];
       findCount.textContent = `${matchIndex + 1} / ${matches.length}${isTruncated ? '+' : ''}`;
-      const buttons = findList.querySelectorAll<HTMLButtonElement>('button');
-      buttons.forEach((btn, idx) => {
-        const active = idx === matchIndex;
-        btn.classList.toggle('is-active', active);
-        if (active && findList.scrollHeight > findList.clientHeight) {
-          const { top, bottom } = btn.getBoundingClientRect();
-          const bounds = findList.getBoundingClientRect();
-          if (top < bounds.top) findList.scrollTop += top - bounds.top;
-          else if (bottom > bounds.bottom) findList.scrollTop += bottom - bounds.bottom;
-        }
-      });
+      findList
+        .querySelectorAll('button')
+        .forEach((btn, idx) => btn.classList.toggle('is-active', idx === matchIndex));
+      // The list would cover what was chosen from it.
+      findList.hidden = true;
       const sheet = sheets[item.page - 1];
       if (sheet) {
+        again();
         hideResume();
+        forget();
         current = held = sheet;
-        sheet.element.scrollIntoView({ behavior: 'instant' });
+        if (!showMatch(sheet, item.nth)) {
+          sheet.element.scrollIntoView({ behavior: 'instant' });
+          sought = { sheet, nth: item.nth, top: scrollY };
+        }
         moved();
       }
     };
@@ -495,6 +527,7 @@ eachPage('.pdf-pages', (place) => {
     };
 
     const renderMatches = (found: PdfMatch[], truncated: boolean) => {
+      forget();
       matches = found;
       isTruncated = truncated;
       matchIndex = -1;
@@ -527,7 +560,11 @@ eachPage('.pdf-pages', (place) => {
         pageLabel.className = 'pdf-find-page';
         pageLabel.textContent = `p.${item.page}`;
         btn.append(snippet, pageLabel);
-        btn.addEventListener('click', () => goMatch(idx));
+        btn.addEventListener('click', () => {
+          goMatch(idx);
+          // The keys go on from here, and a phone's keyboard gives way to the page.
+          takeFocus(findNext, { preventScroll: true });
+        });
         li.append(btn);
         fragment.append(li);
       });
@@ -551,25 +588,44 @@ eachPage('.pdf-pages', (place) => {
       renderMatches(found, truncated);
     };
 
+    /** The results again, with the one that was chosen in their middle. */
+    const showList = () => {
+      findList.hidden = !matches.length;
+      const chosen = findList.children[matchIndex] as HTMLElement | undefined;
+      if (chosen) findList.scrollTop = chosen.offsetTop - findList.clientHeight / 2;
+    };
+    let opener: Element | null = null;
     const openFind = () => {
+      if (findBox.hidden) opener = document.activeElement;
       findBox.hidden = false;
-      findToggle.setAttribute('aria-expanded', 'true');
+      document.documentElement.dataset.finding = '';
       void loadText();
-      if (narrow.matches) findBox.scrollIntoView({ block: 'nearest' });
-      findInput.focus();
+      showList();
+      findInput.focus({ preventScroll: true });
       findInput.select();
     };
+    /** The keys go back to where they were, and the window stays where it is. */
     const closeFind = () => {
+      forget();
+      findInput.blur();
       findBox.hidden = true;
-      findToggle.setAttribute('aria-expanded', 'false');
-      findToggle.focus();
+      delete document.documentElement.dataset.finding;
+      takeFocus(opener, { preventScroll: true });
     };
 
-    findToggle.addEventListener('click', () => (findBox.hidden ? openFind() : closeFind()), {
-      signal,
-    });
+    findToggle.addEventListener('click', openFind, { signal });
     findClose.addEventListener('click', closeFind, { signal });
     findInput.addEventListener('input', () => void runSearch(), { signal });
+    findInput.addEventListener('click', showList, { signal });
+    // Its list goes as the reader turns to something else. Safari gives no focus to a button that
+    // is pressed, but to what it lies in, and the press is still to come.
+    const leave = ({ type, target }: Event) => {
+      const other = target as Node;
+      if (findBox.contains(other) || (type === 'focusin' && other.contains(findBox))) return;
+      findList.hidden = true;
+    };
+    document.addEventListener('pointerdown', leave, { signal });
+    document.addEventListener('focusin', leave, { signal });
     findBox.addEventListener(
       'keydown',
       (event) => {
@@ -598,6 +654,8 @@ eachPage('.pdf-pages', (place) => {
       'keydown',
       (event) => {
         if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'f') {
+          // Pressed again in the field, it is for the browser's own search.
+          if (document.activeElement === findInput) return;
           event.preventDefault();
           openFind();
         }
@@ -624,6 +682,7 @@ eachPage('.pdf-pages', (place) => {
   return () => {
     flushSave();
     delete document.documentElement.dataset.pdfPaper;
+    delete document.documentElement.dataset.finding;
     clearTimeout(saveTimer);
     listeners.abort();
     close();

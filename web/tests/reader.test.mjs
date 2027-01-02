@@ -120,7 +120,14 @@ test('a kept file needs no range, and a changed or ignored range never reaches P
 });
 
 import { readDocPlaces, writeDocPlace } from '../sites/docs/progress.ts';
-import { findInPages, normalizePdfText, stepMatchIndex } from '../sites/docs/search.ts';
+import {
+  findInPages,
+  matchesIn,
+  normalizePdfText,
+  readWords,
+  stepMatchIndex,
+  wanted,
+} from '../sites/docs/search.ts';
 
 test('pictures precede text, and a failed getPage never marks a page as drawn', async (t) => {
   let watch;
@@ -204,7 +211,7 @@ test('cross-page PDF search normalizes wrapped CJK/Latin prose, steps safely, an
     'Introduction to CPU pipelines and hazards.',
     'Amdahl Law limits speedup.',
     'A five-stage PIPELINE executes instructions in parallel; pipeline stalls hurt CPI.',
-  ];
+  ].map(readWords);
   assert.deepEqual(findInPages(pages, '   '), { matches: [], truncated: false });
   const result = findInPages(pages, 'pipeline');
   assert.equal(result.truncated, false);
@@ -220,6 +227,49 @@ test('cross-page PDF search normalizes wrapped CJK/Latin prose, steps safely, an
   const capped = findInPages(pages, 'pipeline', 2);
   assert.equal(capped.truncated, true);
   assert.equal(capped.matches.length, 2);
+});
+
+test('a PDF has what its readers type, however it spaces or writes it', () => {
+  const found = (page, query) =>
+    findInPages([readWords(page)], query).matches.map(({ hit }) => hit);
+  for (const query of ['Amdahl定律', 'amdahl 定律', 'AMDAHL  定律'])
+    assert.deepEqual(found('由 Amdahl 定律可知', query), ['Amdahl 定律'], query);
+  assert.deepEqual(found('性能与评价（Performance）', '评价 (performance)'), [
+    '评价（Performance）',
+  ]);
+  assert.deepEqual(found('S = 1 (1 − f ) + f /n', '(1-f)'), ['(1 − f )']);
+  assert.deepEqual(found('Amdahl’s Law', "amdahl's law"), ['Amdahl’s Law']);
+  // Formulas set the letters of a name apart; other words that meet are not one.
+  assert.deepEqual(found('CPI：CP I = CP Ibase + 1', 'cpi'), ['CPI', 'CP I', 'CP I']);
+  assert.deepEqual(found('a long way, SCP IP', 'along'), []);
+  assert.deepEqual(found('a basic pipeline, SCP IP', 'cpi'), []);
+  assert.deepEqual(found('1 0 1 0', '10'), []);
+  for (const query of ['.*', '(', '[a-z]', '\\'])
+    assert.deepEqual(found('a (b', query), query === '(' ? ['('] : [], query);
+});
+
+test('a match in the index is the same one in the words over the page', () => {
+  const over = '1.3 Amdahl \n定律：改\n进一\npart of a pipe-\nlined CPU\n  Amdahl定律 pipelined';
+  const index = normalizePdfText(over);
+  for (const [query, expected] of [
+    ['amdahl定律', ['Amdahl \n定律', 'Amdahl定律']],
+    ['pipelined', ['pipe-\nlined', 'pipelined']],
+    ['改进', ['改\n进']],
+    ['cpu amdahl', ['CPU\n  Amdahl']],
+  ]) {
+    const [words, same] = [over, index].map((source) =>
+      matchesIn(readWords(source), wanted(query)).map(([from, to]) => source.slice(from, to)),
+    );
+    assert.deepEqual(words, expected);
+    assert.equal(same.length, expected.length, query);
+  }
+});
+
+test('little stands before a match, so that a narrow list shows it', () => {
+  const before = (page, query) => findInPages([readWords(page)], query).matches[0].before;
+  assert.equal(before('1 性能与评价（Performance） 4 1.3 Amdahl 定律', 'amdahl'), '…） 4 1.3 ');
+  assert.equal(before('这是大概率事件的定量依据', '定量'), '…大概率事件的');
+  assert.equal(before('at first', 'first'), 'at ');
 });
 
 test('PDF reading progress remembers mid-document page and zoom and clears at start or end', () => {

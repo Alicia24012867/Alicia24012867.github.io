@@ -142,12 +142,8 @@ html:has(.pdf-layout) {
     /* Leaves room for the page's foot and footer, so the title never slides under the header. */
     max-height: max(220px, calc(100dvh - var(--header-height) - 188px));
   }
-  .pdf-side > :not(nav, .pdf-find) {
+  .pdf-side > :not(nav) {
     flex: none;
-  }
-  .pdf-side > .pdf-find {
-    flex: 0 1 auto;
-    min-height: 0;
   }
   .pdf-side nav {
     min-height: 0;
@@ -196,42 +192,38 @@ html:has(.pdf-layout) {
 :root:not([data-theme='night']) .pdf-paper-toggle {
   display: none;
 }
+/* The finder opens on the header in place of its button: it moves nothing and lies over no words,
+   but for its results, until one of them is chosen. As a part of the header, which is sticky, it
+   would have the browser scroll the page with every letter typed. */
 .pdf-find {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 8px;
+  position: fixed;
+  z-index: 21;
+  top: calc((var(--header-height) - 37px) / 2);
+  right: calc(max(var(--gutter), (100% - var(--widest)) / 2) + 41px);
+  width: 340px;
 }
 .pdf-find[hidden],
 .pdf-find-results[hidden] {
   display: none;
 }
-.pdf-find-bar {
-  display: flex;
-  align-items: center;
+[data-finding] .pdf-find-toggle {
+  visibility: hidden;
+}
+.pdf-find .pdf-find-bar {
   gap: 4px;
-  padding: 4px 6px 4px 10px;
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  min-height: 36px;
+  padding: 2px 8px 2px 14px;
+  background: var(--ghost-bg);
 }
-.pdf-find-bar:focus-within {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
-.pdf-find-input {
+.pdf-find .pdf-find-input {
   flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
+  margin-left: 4px;
+  padding: 0;
   font-size: var(--text-sm);
-  line-height: 1.5;
 }
-.pdf-find-input:focus {
-  outline: none;
-}
-.pdf-find-input::placeholder {
-  color: var(--muted);
+/* Chrome's own cross would stand beside the one that closes. */
+.pdf-find-input::-webkit-search-cancel-button {
+  display: none;
 }
 .pdf-find-count {
   flex: none;
@@ -260,9 +252,10 @@ html:has(.pdf-layout) {
 .pdf-find-bar button:disabled {
   opacity: 0.35;
 }
-.pdf-find-bar .icon {
+.pdf-find-bar button .icon {
   width: 13px;
   height: 13px;
+  color: inherit;
 }
 .pdf-find-up {
   transform: rotate(-90deg);
@@ -271,7 +264,9 @@ html:has(.pdf-layout) {
   transform: rotate(90deg);
 }
 .pdf-find-results {
-  max-height: min(32dvh, 220px);
+  position: absolute;
+  inset: calc(100% + 8px) 0 auto;
+  max-height: min(50dvh, 340px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -282,6 +277,7 @@ html:has(.pdf-layout) {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface);
+  box-shadow: var(--shadow-float);
   list-style: none;
 }
 .pdf-find-results button {
@@ -371,9 +367,6 @@ html:has(.pdf-layout) {
     grid-area: 1 / 2;
     justify-content: flex-end;
   }
-  .pdf-find {
-    grid-column: 1 / -1;
-  }
   .pdf-side nav {
     grid-column: 1 / -1;
     margin: 0;
@@ -433,8 +426,11 @@ html:has(.pdf-layout) {
     position: fixed;
     z-index: 21;
     top: 0;
-    right: calc(max(var(--gutter), (100% - var(--widest)) / 2) + 42px);
+    right: calc(max(var(--gutter), (100% - var(--widest)) / 2) + 84px);
     line-height: var(--header-height);
+  }
+  [data-finding] .pdf-count {
+    visibility: hidden;
   }
 }
 @media (max-width: 760px) {
@@ -480,8 +476,16 @@ html:has(.pdf-layout) {
   .pdf-ways {
     justify-content: flex-start;
   }
+  /* On a phone the finder has the header to itself, but for the sun or the moon. */
+  .pdf-find {
+    left: var(--gutter);
+    width: auto;
+  }
+  [data-finding] .side-brand {
+    visibility: hidden;
+  }
   /* At 16px phones keep the page's zoom when focusing the find box. */
-  .pdf-find-input {
+  .pdf-find .pdf-find-input {
     font-size: 1rem;
   }
   .pdf-sheets {
@@ -581,6 +585,15 @@ html:has(.pdf-layout) {
 .pdf-words ::selection {
   background: #7db8f04d;
   color: transparent;
+}
+/* What was found (hits.ts): the letters of the picture stay as clear as they are. */
+.pdf-hit {
+  position: absolute;
+  border-radius: 1px;
+  background: #b5dcff;
+  box-shadow: 0 0 0 2px #b5dcff;
+  mix-blend-mode: multiply;
+  pointer-events: none;
 }
 /* Under the words (marking.ts). */
 .pdf-end {
@@ -686,6 +699,11 @@ html:has(.pdf-layout) {
       var(--shadow-card);
     filter: brightness(0.92);
   }
+  [data-theme='night']:not([data-pdf-paper='original']) .pdf-page:not([data-whole]) .pdf-hit {
+    background: #2b5f92;
+    box-shadow: 0 0 0 2px #2b5f92;
+    mix-blend-mode: screen;
+  }
   [data-theme='night'][data-pdf-paper='original'] .pdf-first[data-ink] {
     filter: none;
     mix-blend-mode: normal;
@@ -725,6 +743,11 @@ html:has(.pdf-layout) {
   }
   .pdf-page[data-whole] {
     border: 1px solid CanvasText;
+  }
+  .pdf-hit {
+    outline: 2px solid Highlight;
+    background: none;
+    mix-blend-mode: normal;
   }
   .pdf-first[data-ink] {
     filter: none;

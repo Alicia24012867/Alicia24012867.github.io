@@ -65,6 +65,7 @@ export class Sheets {
   private library: Engine;
   private begins: (sheet: Sheet) => void;
   private shown: (sheet: Sheet) => void;
+  private wrote: (sheet: Sheet) => void;
 
   constructor(
     sheets: Sheet[],
@@ -74,6 +75,8 @@ export class Sheets {
     begins: (sheet: Sheet) => void,
     shown: (sheet: Sheet) => void,
     failed: () => void,
+    /** Told of each page as its words lie over it. */
+    wrote: (sheet: Sheet) => void = () => {},
   ) {
     this.sheets = sheets;
     this.pdf = pdf;
@@ -81,6 +84,7 @@ export class Sheets {
     this.begins = begins;
     this.shown = shown;
     this.failed = failed;
+    this.wrote = wrote;
     this.all = sheets.length <= mostWords();
     const of = new Map(sheets.map((sheet) => [sheet.element as Element, sheet]));
     this.watcher = new IntersectionObserver(
@@ -324,6 +328,7 @@ export class Sheets {
       if (!this.closed && (this.all || this.near.has(sheet))) {
         sheet.element.append(words);
         sheet.written = true;
+        this.wrote(sheet);
       }
     } catch (error) {
       if (!this.closed) {
