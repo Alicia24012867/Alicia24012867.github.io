@@ -153,6 +153,18 @@ test('each page marks the kept settings before it is drawn, as the reader would'
       'data-reading-paper': 'warm',
       'data-reading-width': 'narrow',
     });
+    // An empty '{}' cookie from resetting on another subdomain overrides stale localStorage.
+    const resetRoot = element();
+    vm.runInNewContext(scripts[0], {
+      document: {
+        cookie: `${textSettingsKey}=${encodeURIComponent('{}')}`,
+        documentElement: resetRoot,
+      },
+      localStorage: { getItem: () => '{"paper":"warm","font":"serif"}' },
+      JSON,
+      decodeURIComponent,
+    });
+    assert.equal(resetRoot.attributes.size, 0);
     // Without storage the page still opens in the usual text.
     const root = element();
     vm.runInNewContext(scripts[0], {
@@ -167,7 +179,7 @@ test('each page marks the kept settings before it is drawn, as the reader would'
 });
 
 test('the styles know every setting except the usual ones', () => {
-  const css = read('src/content/reader/reader.css');
+  const css = read('src/styles/global.css') + '\n' + read('src/content/reader/reader.css');
   const choices = {
     size: textSizes,
     spacing: lineSpacings,

@@ -54,8 +54,8 @@ function writeCookie(value: string | null) {
   const domain = cookieDomain();
   if (value) {
     document.cookie = `${textSettingsKey}=${encodeURIComponent(value)}; path=/; max-age=31536000; samesite=lax${domain}`;
-  } else if (readCookie()) {
-    document.cookie = `${textSettingsKey}=; path=/; max-age=0; samesite=lax${domain}`;
+  } else if (readCookie() !== null) {
+    document.cookie = `${textSettingsKey}=${encodeURIComponent('{}')}; path=/; max-age=31536000; samesite=lax${domain}`;
   }
 }
 

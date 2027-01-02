@@ -142,8 +142,12 @@ html:has(.pdf-layout) {
     /* Leaves room for the page's foot and footer, so the title never slides under the header. */
     max-height: max(220px, calc(100dvh - var(--header-height) - 188px));
   }
-  .pdf-side > :not(nav) {
+  .pdf-side > :not(nav, .pdf-find) {
     flex: none;
+  }
+  .pdf-side > .pdf-find {
+    flex: 0 1 auto;
+    min-height: 0;
   }
   .pdf-side nav {
     min-height: 0;
@@ -194,6 +198,7 @@ html:has(.pdf-layout) {
 }
 .pdf-find {
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 8px;
 }
 .pdf-find[hidden],
@@ -354,16 +359,23 @@ html:has(.pdf-layout) {
 @media (max-width: 1055.98px) {
   .pdf-side {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 14px 24px;
     margin-bottom: 48px;
+  }
+  .pdf-side .article-title {
+    grid-area: 1 / 1;
+  }
+  .pdf-ways {
+    grid-area: 1 / 2;
+    justify-content: flex-end;
   }
   .pdf-find {
     grid-column: 1 / -1;
   }
   .pdf-side nav {
-    grid-area: auto / 1 / auto / -1;
+    grid-column: 1 / -1;
     margin: 0;
     padding: 0;
     border-block: 1px solid var(--line);
@@ -425,6 +437,15 @@ html:has(.pdf-layout) {
     line-height: var(--header-height);
   }
 }
+@media (max-width: 760px) {
+  .pdf-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pdf-ways {
+    grid-area: 2 / 1;
+    justify-content: space-between;
+  }
+}
 /* Two fingers do it better. */
 @media (pointer: coarse), (max-width: 600px) {
   .pdf-zoom {
@@ -455,6 +476,13 @@ html:has(.pdf-layout) {
   }
   .pdf-side {
     margin-bottom: 36px;
+  }
+  .pdf-ways {
+    justify-content: flex-start;
+  }
+  /* At 16px phones keep the page's zoom when focusing the find box. */
+  .pdf-find-input {
+    font-size: 1rem;
   }
   .pdf-sheets {
     margin-inline: calc(10px - var(--gutter));
@@ -646,11 +674,16 @@ html:has(.pdf-layout) {
     background: #1e2d3e;
   }
   /* A page with a colour of its own keeps it and dims a little. */
-  [data-theme='night'] .pdf-page[data-whole],
-  [data-theme='night'][data-pdf-paper='original'] .pdf-page {
-    border-radius: var(--radius-md);
+  [data-theme='night'] .pdf-page[data-whole] {
+    filter: brightness(0.86);
+  }
+  [data-theme='night'][data-pdf-paper='original']
+    .pdf-page:not([data-whole]):not(:has(> .pdf-failed:not([hidden]))) {
+    border-radius: var(--radius-sm);
     background: #fff;
-    box-shadow: var(--shadow-card);
+    box-shadow:
+      0 0 0 10px #fff,
+      var(--shadow-card);
     filter: brightness(0.92);
   }
   [data-theme='night'][data-pdf-paper='original'] .pdf-first[data-ink] {
@@ -660,10 +693,13 @@ html:has(.pdf-layout) {
   [data-theme='night'][data-pdf-paper='original'] .pdf-first[data-ink]::after {
     display: none;
   }
-  /* For the moment until a page is drawn anew after the theme has changed. */
+  /* For the moment until a page is drawn anew after the theme or paper mode has changed. */
   [data-theme='night']:not([data-pdf-paper='original'])
     .pdf-page:not([data-whole])
     canvas[data-drawn='day'],
+  [data-theme='night'][data-pdf-paper='original']
+    .pdf-page:not([data-whole])
+    canvas[data-drawn='night'],
   [data-theme='day'] .pdf-page canvas[data-drawn='night'] {
     filter: invert(1) hue-rotate(180deg);
   }

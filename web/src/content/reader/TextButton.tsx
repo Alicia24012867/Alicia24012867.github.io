@@ -1,5 +1,6 @@
 import { useCallback, useId, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import {
   lineSpacings,
   steppedTextSize,
@@ -68,10 +69,15 @@ function Choices<Value extends string>({
  */
 export default function TextButton() {
   const settings = useSyncExternalStore(textSettings.subscribe, textSettings.get);
+  const wideEnough = useMediaQuery('(min-width: 761px)');
   const [open, setOpen] = useState(false);
   const id = useId();
   const dismiss = useCallback(() => setOpen(false), []);
-  const { trigger, card, close, shown, className, cardProps } = useAnchoredCard(open, dismiss);
+  const { trigger, card, close, shown, className, cardProps } = useAnchoredCard(
+    open,
+    dismiss,
+    settings.width,
+  );
   const smaller = steppedTextSize(settings.size, -1);
   const larger = steppedTextSize(settings.size, 1);
   const usual = (Object.keys(usualText) as (keyof Settings)[]).every(
@@ -137,14 +143,16 @@ export default function TextButton() {
               value={settings.spacing}
               onChange={(spacing) => textSettings.set({ spacing })}
             />
-            <Choices
-              label="Line width"
-              name={`${id}-width`}
-              values={textWidths}
-              names={widthNames}
-              value={settings.width}
-              onChange={(width) => textSettings.set({ width })}
-            />
+            {wideEnough && (
+              <Choices
+                label="Line width"
+                name={`${id}-width`}
+                values={textWidths}
+                names={widthNames}
+                value={settings.width}
+                onChange={(width) => textSettings.set({ width })}
+              />
+            )}
             <Choices
               label="Paper"
               name={`${id}-paper`}

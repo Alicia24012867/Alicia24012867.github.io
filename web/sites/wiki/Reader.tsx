@@ -1,4 +1,5 @@
-import { useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import type { Article } from '../../src/content/types';
 import { noteSections } from '../../src/config/sections.mjs';
 import ArticleFigures from '../../src/content/reader/ArticleFigures';
@@ -7,6 +8,7 @@ import FootnotePreview from '../../src/content/reader/FootnotePreview';
 import LinkPreview, { type LinkPreviewSource } from '../../src/content/reader/LinkPreview';
 import PhotoViewer from '../../src/content/reader/PhotoViewer';
 import BackToTop from '../../src/content/reader/BackToTop';
+import TextButton from '../../src/content/reader/TextButton';
 import { useArticleReader } from '../../src/content/reader/useArticleReader';
 import { noteIndex } from '../../src/notes/catalog';
 
@@ -28,7 +30,14 @@ export default function Reader({
 }) {
   const printed = useRef(document.querySelector<HTMLElement>('.article-body'));
   const bodyRef = body ?? printed;
+  const [actions, setActions] = useState<Element | null>(null);
   useArticleReader(bodyRef, note);
+
+  useLayoutEffect(() => {
+    const page = bodyRef.current?.closest('.reading-page');
+    setActions(page?.querySelector('.reading-header .article-actions') ?? null);
+  }, [bodyRef, note.slug]);
+
   return (
     <>
       <ArticleToc headings={note.headings} bodyRef={bodyRef} />
@@ -37,6 +46,7 @@ export default function Reader({
       <LinkPreview bodyRef={bodyRef} slug={note.slug} source={previews} />
       <PhotoViewer bodyRef={bodyRef} slug={note.slug} />
       <BackToTop />
+      {actions && createPortal(<TextButton />, actions)}
     </>
   );
 }

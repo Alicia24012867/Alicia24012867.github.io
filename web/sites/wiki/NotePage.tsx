@@ -46,6 +46,7 @@ export function NotePage({ note, children }: { note: ArticleSummary; children: R
                 </a>
               </span>
             )}
+            <div className="article-actions" />
           </div>
         </header>
       }

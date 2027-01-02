@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import ReaderPopover from './ReaderPopover';
 
@@ -6,11 +6,13 @@ type Sidenote = {
   id: string;
   label: string;
   html: string;
+  desired: number;
   top: number;
 };
 
-/** Minimum free pixels to the right of `.reading-layout` required to show margin sidenotes. */
-const sidenoteRoom = 232;
+/** 36px gap + 212px sidenote column + 24px breathing room to the viewport edge. */
+const sidenoteRoom = 272;
+const sidenoteGap = 14;
 
 /** The footnote a reference points to, without its back links or ids it would repeat. */
 function footnoteFor(root: HTMLElement, reference: HTMLAnchorElement) {
@@ -50,6 +52,7 @@ export default function FootnotePreview({
   const [layout, setLayout] = useState<HTMLElement | null>(null);
   const [sidenotes, setSidenotes] = useState<Sidenote[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const asideRef = useRef<HTMLElement>(null);
   const marginActive = sidenotes.length > 0;
 
   useEffect(() => {
@@ -62,10 +65,10 @@ export default function FootnotePreview({
     }
 
     let frame = 0;
-    const place = () => {
+    const collect = () => {
       frame = 0;
       const hostRect = host.getBoundingClientRect();
-      if (window.innerWidth - hostRect.right < sidenoteRoom) {
+      if (document.documentElement.clientWidth - hostRect.right < sidenoteRoom) {
         setSidenotes([]);
         return;
       }
@@ -76,22 +79,23 @@ export default function FootnotePreview({
       }
       const seen = new Set<string>();
       const items: Sidenote[] = [];
-      let minTop = 0;
       for (const ref of refs) {
         const note = footnoteFor(root, ref);
         if (!note || seen.has(note.id)) continue;
         seen.add(note.id);
         const desired = Math.max(0, Math.round(ref.getBoundingClientRect().top - hostRect.top - 2));
-        const top = Math.max(desired, minTop);
-        // Reserve approximate vertical space before measuring; CSS layout keeps notes readable.
-        const lines = Math.max(2, Math.ceil(note.html.replace(/<[^>]+>/g, '').length / 28));
-        minTop = top + lines * 20 + 18;
-        items.push({ id: note.id, label: ref.textContent?.trim() ?? '', html: note.html, top });
+        items.push({
+          id: note.id,
+          label: ref.textContent?.trim() ?? '',
+          html: note.html,
+          desired,
+          top: desired,
+        });
       }
       setSidenotes(items);
     };
     const schedule = () => {
-      frame ||= requestAnimationFrame(place);
+      frame ||= requestAnimationFrame(collect);
     };
     schedule();
     const observer = new ResizeObserver(schedule);
@@ -128,6 +132,37 @@ export default function FootnotePreview({
       root.removeEventListener('focusout', clear);
     };
   }, [bodyRef, slug]);
+
+  // Measure actual rendered heights (CJK wrapping, multi-paragraph, formulas) to prevent overlaps.
+  useLayoutEffect(() => {
+    const aside = asideRef.current;
+    if (!aside || !layout || !sidenotes.length) return;
+    const nodes = [...aside.querySelectorAll<HTMLElement>('.article-sidenote')];
+    if (nodes.length !== sidenotes.length) return;
+    const heights = nodes.map((node) => Math.ceil(node.getBoundingClientRect().height));
+    const tops: number[] = [];
+    let minTop = 0;
+    for (let i = 0; i < sidenotes.length; i++) {
+      const top = Math.max(sidenotes[i].desired, minTop);
+      tops.push(top);
+      minTop = top + heights[i] + sidenoteGap;
+    }
+    // Keep the bottom-most sidenote from spilling below the reading column into the footer.
+    const limit = layout.offsetHeight;
+    const totalHeight =
+      heights.reduce((sum, height) => sum + height, 0) +
+      sidenoteGap * Math.max(0, heights.length - 1);
+    if (tops.length && totalHeight <= limit && tops.at(-1)! + heights.at(-1)! > limit) {
+      let maxBottom = limit;
+      for (let i = tops.length - 1; i >= 0; i--) {
+        tops[i] = Math.min(tops[i], maxBottom - heights[i]);
+        maxBottom = tops[i] - sidenoteGap;
+      }
+    }
+    if (tops.some((top, i) => top !== sidenotes[i].top)) {
+      setSidenotes((prev) => prev.map((item, i) => ({ ...item, top: tops[i] ?? item.top })));
+    }
+  }, [layout, sidenotes]);
 
   const render = useCallback(
     (reference: HTMLAnchorElement, close: () => void) => {
@@ -168,12 +203,14 @@ export default function FootnotePreview({
       {layout &&
         marginActive &&
         createPortal(
-          <aside className="article-sidenotes" aria-hidden="true">
+          <aside ref={asideRef} className="article-sidenotes" aria-hidden="true">
             {sidenotes.map((note) => (
               <div
                 key={note.id}
                 className={`article-sidenote${activeId === note.id ? ' is-active' : ''}`}
                 style={{ top: `${note.top}px` }}
+                onPointerEnter={() => setActiveId(note.id)}
+                onPointerLeave={() => setActiveId((prev) => (prev === note.id ? null : prev))}
               >
                 <span className="article-sidenote-number">{note.label}</span>
                 <div
