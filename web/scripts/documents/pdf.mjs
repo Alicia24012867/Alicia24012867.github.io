@@ -6,8 +6,11 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
+import { height } from '../../sites/docs/places.ts';
+import { piece } from '../../sites/docs/ranges.ts';
+
 const run = promisify(execFile);
-const version = 5;
+const version = 6;
 const signature = '/ByteRange';
 const digest = (data) => createHash('sha256').update(data).digest('hex').slice(0, 16);
 
@@ -44,15 +47,6 @@ async function linearize(file, output, bytes) {
   return size > 0 && size <= bytes * 1.05;
 }
 
-/** How far down its page an entry leads, in points, or nothing where that is the page's top. */
-async function height(pdf, page, [, kind, ...numbers], { top }) {
-  const up = { XYZ: numbers[1], FitH: numbers[0], FitBH: numbers[0], FitR: numbers[3] }[kind?.name];
-  if (!Number.isFinite(up)) return;
-  const viewport = (await pdf.getPage(page)).getViewport({ scale: 1 });
-  const y = Math.round(viewport.convertToViewportPoint(0, up)[1]);
-  return y > top + 48 && y < viewport.height ? y : undefined;
-}
-
 async function contents(pdf, boxes) {
   async function entry({ title, dest }) {
     if (!title.trim() || !dest) return;
@@ -62,7 +56,8 @@ async function contents(pdf, boxes) {
       if (first == null) return;
       const page = (Number.isInteger(first) ? first : await pdf.getPageIndex(first)) + 1;
       if (page < 1 || page > pdf.numPages) return;
-      const y = await height(pdf, page, target, boxes[page - 1]);
+      const viewport = (await pdf.getPage(page)).getViewport({ scale: 1 });
+      const y = height(viewport, target[1]?.name, target.slice(2), boxes[page - 1]);
       return { title: title.trim(), page, ...(y && { y }) };
     } catch {
       // A broken bookmark need not keep the other chapters out of the list.
@@ -232,13 +227,49 @@ const { version: libraryVersion } = JSON.parse(
 );
 const libraryUrl = `/assets/pdfjs-${libraryVersion}/`;
 
+/**
+ * What PDF.js wants of a PDF to open it and to draw the first page, without the front of the file,
+ * which a browser has first anyhow. It asks for these parts at once (sites/docs/ranges.ts).
+ */
+async function earlyParts(file, settings) {
+  const { getDocument, PDFDataRangeTransport } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const data = await readFile(file);
+  const asked = [];
+  const source = new PDFDataRangeTransport(data.length, null, true);
+  source.requestDataRange = (begin, end) => {
+    asked.push([begin, end]);
+    setImmediate(() => source.onDataRange(begin, new Uint8Array(data.subarray(begin, end))));
+  };
+  const task = getDocument({
+    ...settings,
+    range: source,
+    rangeChunkSize: piece,
+    disableStream: true,
+    disableAutoFetch: true,
+  });
+  try {
+    await (await (await task.promise).getPage(1)).getOperatorList();
+  } finally {
+    await task.destroy();
+  }
+  const parts = [[0, 0]];
+  for (const [begin, end] of asked.sort((a, b) => a[0] - b[0])) {
+    const before = parts.at(-1);
+    if (begin <= before[1]) before[1] = Math.max(before[1], end);
+    else parts.push([begin, end]);
+  }
+  const early = parts.slice(1);
+  // Of a file that is not laid out for this, only the table at its end: the rest is most of it.
+  const bytes = early.reduce((sum, [begin, end]) => sum + end - begin, 0);
+  return bytes > 8 * piece ? early.slice(-1) : early;
+}
+
 async function inspect(file, folder) {
   const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const { createCanvas } = await import('@napi-rs/canvas');
   const folders = { cMapUrl: 'cmaps/', standardFontDataUrl: 'standard_fonts/', wasmUrl: 'wasm/' };
   const needs = new Set();
-  const task = getDocument({
-    url: pathToFileURL(file).href,
+  const settings = {
     ...folders,
     // What is read here is what a browser will ask for.
     BinaryDataFactory: class {
@@ -251,7 +282,8 @@ async function inspect(file, folder) {
     },
     useSystemFonts: false,
     verbosity: 0,
-  });
+  };
+  const task = getDocument({ url: pathToFileURL(file).href, ...settings });
   try {
     const pdf = await task.promise;
     const extents = [];
@@ -260,7 +292,8 @@ async function inspect(file, folder) {
     const boxes = shownParts(extents);
     const outline = await contents(pdf, boxes);
     const first = await firstPage(await pdf.getPage(1), folder);
-    return { boxes, outline, needs: [...needs], ...first };
+    const early = await earlyParts(file, settings);
+    return { boxes, outline, needs: [...needs], early, ...first };
   } finally {
     await task.destroy();
   }
@@ -342,7 +375,8 @@ export async function prepareDocuments({ articles, sources }, cacheDir) {
         top: (top * paper) / width,
         page: paper,
       };
-      const pdf = { ...article.pdf, bytes, pages: boxes.length };
+      const early = info.early.map((part) => part.join('-')).join(' ');
+      const pdf = { ...article.pdf, bytes, early, pages: boxes.length };
       const needs = info.needs.map((name) => libraryUrl + name);
       documents[index] = { ...article, pdf, preview, pages: boxes, outline, needs };
     }

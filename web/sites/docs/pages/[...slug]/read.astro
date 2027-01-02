@@ -1,6 +1,7 @@
 ---
 import documents from 'virtual:documents';
 import engineUrl from 'pdfjs-dist/legacy/build/pdf.min.mjs?url';
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { documentPaths } from '../../../../scripts/content/routes.mjs';
 import { textLanguage } from '../../../../src/content/language.mjs';
 import { tied } from '../../../../src/content/title';
@@ -8,6 +9,7 @@ import Icon from '../../../../src/components/Icon';
 import Docs from '../../Docs.astro';
 import DocumentOutline from '../../DocumentOutline.astro';
 import { previewSizes } from '../../preview';
+import '../../../../src/components/signature/signature.css';
 import '../../read.css';
 
 export function getStaticPaths() {
@@ -25,9 +27,11 @@ const [first] = pages;
 ---
 <Docs document={document} viewer>
   <Fragment slot="head">
-    <noscript><style is:inline>.pdf-page + .pdf-page, .pdf-count { display: none }</style></noscript>
+    <noscript><style is:inline>.pdf-page + .pdf-page, .pdf-count, .pdf-signature { display: none }</style></noscript>
     <link rel="modulepreload" href={engineUrl} />
-    {needs.map((href) => <link rel="preload" as="fetch" crossorigin="anonymous" href={href} />)}
+    {[workerUrl, ...needs].map((href) => (
+      <link rel="preload" as="fetch" crossorigin="anonymous" href={href} />
+    ))}
   </Fragment>
   <div class="reading-page pdf-layout">
     <div class="pdf-side">
@@ -48,15 +52,32 @@ const [first] = pages;
       <div class="pdf-ways">
         <span class="pdf-count"><span class="pdf-now">1</span> / {pages.length}</span>
         <span class="pdf-zoom" role="group" aria-label="Size of the pages" hidden>
-          <button type="button" aria-label="Smaller">−</button>
-          <button type="button" aria-label="Size, 100%. Back to the usual size">100%</button>
-          <button type="button" aria-label="Larger">+</button>
+          <button type="button" aria-label="Smaller" title="Smaller">
+            <Icon name="minus" />
+          </button>
+          <button
+            type="button"
+            aria-label="Size, 100%. Back to the usual size"
+            title="Back to the usual size"
+          >
+            100%
+          </button>
+          <button type="button" aria-label="Larger" title="Larger">
+            <Icon name="plus" />
+          </button>
         </span>
         <a href={pdf.url} download={pdf.name} data-astro-reload data-astro-prefetch="false">Download</a>
       </div>
     </div>
     <div class="pdf-sheets" style={Number.isFinite(most) ? `--most: ${most.toFixed()}px` : undefined}>
-      <div class="pdf-pages" data-pdf={pdf.url} data-bytes={pdf.bytes}>
+      <div
+        class="pdf-pages"
+        role="region"
+        aria-label="PDF pages"
+        data-pdf={pdf.url}
+        data-bytes={pdf.bytes}
+        data-early={pdf.early}
+      >
         {pages.map(({ left, top, width, height, whole }, index) => (
           <div
             class="pdf-page"
@@ -84,7 +105,11 @@ const [first] = pages;
           </div>
         ))}
       </div>
-      <div class="pdf-slide" aria-hidden="true" hidden><div></div></div>
+      <div class="pdf-slide" aria-hidden="true" tabindex="-1" hidden><div></div></div>
+      {/* A paper has its authors. */}
+      {document.section !== 'papers' && (
+        <div class="pdf-signature"><div class="handwritten-signature"></div></div>
+      )}
       <p class="pdf-failed" role="alert" hidden>
         The pages could not be shown here. The <a href={pdf.url} data-astro-reload data-astro-prefetch="false">PDF itself</a> is still there.
       </p>

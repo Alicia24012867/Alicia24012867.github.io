@@ -89,4 +89,10 @@ const reading = article || missing;
     animation-duration: 0.52s;
     animation-timing-function: cubic-bezier(0.3, 0.6, 0.2, 1);
   }
+  /* Whatever the heights of preview and page, the letters keep their shape. */
+  [data-passage='page']::view-transition-old(sheet),
+  [data-passage='page']::view-transition-new(sheet) {
+    width: 100%;
+    height: auto;
+  }
 </style>

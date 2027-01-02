@@ -13,14 +13,24 @@ eachPage('.docs', (site) => {
     link.addEventListener('pointerenter', prepare, { signal });
     link.addEventListener('focus', prepare, { signal });
   }
-  const sheet = site.querySelector<HTMLElement>('[data-opens]');
+  const sheet = site.querySelector<HTMLElement>('.doc-sheet');
   if (sheet)
     site.addEventListener(
       'pointerdown',
       (event) => {
         const link = (event.target as Element).closest<HTMLAnchorElement>('a[href*="/read/"]');
-        if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey) return;
-        openPdf(sheet.dataset.opens!);
+        if (
+          !link ||
+          link.origin !== location.origin ||
+          link.pathname !== location.pathname + 'read/' ||
+          event.button ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey
+        )
+          return;
+        openPdf(sheet.dataset, true);
       },
       { signal },
     );

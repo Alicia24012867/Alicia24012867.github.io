@@ -6,16 +6,18 @@ interface Props {
   preview: DocumentSummary['preview'];
   title: string;
   path: string;
-  pdfUrl: string;
+  pdf: DocumentSummary['pdf'];
 }
 
-const { preview, title, path, pdfUrl } = Astro.props;
+const { preview, title, path, pdf } = Astro.props;
 ---
 <div
   class="doc-sheet"
   data-whole={preview.whole ? '' : undefined}
   data-ink={preview.ink ? '' : undefined}
-  data-opens={pdfUrl}
+  data-pdf={pdf.url}
+  data-bytes={pdf.bytes}
+  data-early={pdf.early}
 >
   <picture>
     <source type="image/avif" srcset={preview.avif} sizes={previewSizes} />

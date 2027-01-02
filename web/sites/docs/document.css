@@ -249,6 +249,7 @@
   color: var(--muted);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
+  transition: color 0.2s;
 }
 .doc-outline-sub {
   margin-bottom: 6px;
@@ -258,7 +259,8 @@
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.doc-outline .doc-outline-link:hover {
+.doc-outline .doc-outline-link:hover,
+.doc-outline .doc-outline-link:hover .doc-outline-page {
   color: var(--blue-strong);
 }
 
@@ -337,6 +339,16 @@
   }
   .doc-outline-sub .doc-outline-link {
     padding-block: 6px;
+  }
+}
+
+@media (forced-colors: active) {
+  .doc-sheet[data-ink] picture {
+    filter: none;
+    mix-blend-mode: normal;
+  }
+  .doc-sheet[data-ink] picture::after {
+    display: none;
   }
 }
 

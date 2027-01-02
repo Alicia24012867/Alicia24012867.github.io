@@ -95,7 +95,7 @@ const reading = document.share.path + 'read/';
       </div>
     </header>
 
-    <DocumentPreview preview={document.preview} title={document.title} path={reading} pdfUrl={document.pdf.url} />
+    <DocumentPreview preview={document.preview} title={document.title} path={reading} pdf={document.pdf} />
 
     {document.html && (
       isPaper ? (

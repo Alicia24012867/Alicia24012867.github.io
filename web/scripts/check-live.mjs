@@ -239,11 +239,19 @@ async function run() {
     assertPageHeaders(address, head.headers);
     assert.match(head.headers.get('content-type') || '', /^application\/pdf(?:;|$)/i, address);
     assert.equal(head.headers.get('accept-ranges'), 'bytes', address);
+    const bytes = Number(readerHtml.match(/\sdata-bytes="(\d+)"/)?.[1]);
+    assert.ok(bytes > 0, readerUrl);
+    assert.equal(Number(head.headers.get('content-length')), bytes, address);
     const { response: range } = await request(address, {
-      headers: { Range: 'bytes=0-0' },
+      headers: { Range: `bytes=${bytes - 1}-${bytes - 1}` },
       expectedStatus: 206,
     });
-    assert.match(range.headers.get('content-range') || '', /^bytes 0-0\/\d+$/, address);
+    assert.equal(
+      range.headers.get('content-range'),
+      `bytes ${bytes - 1}-${bytes - 1}/${bytes}`,
+      address,
+    );
+    assert.equal(range.headers.get('etag'), head.headers.get('etag'), address);
   }
   summary.push(`- Docs: OK (${pages.length} documents, reading pages, and PDF ranges verified)`);
 

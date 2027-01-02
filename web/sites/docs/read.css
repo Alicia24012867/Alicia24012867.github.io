@@ -1,5 +1,9 @@
 /* A PDF is read as an article is: its text stands in the same column, without the margins of its
    pages, and its contents beside it. Sizes come from the build, so nothing moves as pages arrive. */
+/* A jumped-to page aligns with the title in the left column, clear of the header's line. */
+html:has(.pdf-layout) {
+  scroll-padding-top: calc(var(--header-height) + 30px);
+}
 .pdf-side .article-title {
   font-size: 19px;
   line-height: 1.45;
@@ -33,11 +37,12 @@
   padding-left: 14px;
 }
 .pdf-side nav a {
+  --pad: 5px;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  padding-block: 5px;
+  padding-block: var(--pad);
   border-radius: var(--radius-sm);
   color: var(--muted);
   font-size: var(--text-sm);
@@ -59,7 +64,7 @@
   align-items: center;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 4px 20px;
+  gap: 6px 16px;
   color: var(--muted);
   font-size: var(--text-sm);
   line-height: 1.7;
@@ -71,35 +76,56 @@
   text-underline-offset: 4px;
 }
 .pdf-zoom {
-  display: flex;
-  margin-inline: -8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 .pdf-zoom[hidden] {
   display: none;
 }
 .pdf-zoom button {
-  min-width: 28px;
-  padding: 4px 6px;
-  border-radius: var(--radius-sm);
-  background: none;
+  display: inline-grid;
+  place-items: center;
+  height: 32px;
+  border-radius: 999px;
+  background: transparent;
   color: inherit;
   font: inherit;
   font-variant-numeric: inherit;
-  transition: color 0.2s;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.pdf-zoom button:first-child,
+.pdf-zoom button:last-child {
+  width: 32px;
+  padding: 0;
 }
 .pdf-zoom button:nth-child(2) {
-  min-width: 46px;
-  padding-inline: 2px;
+  min-width: 48px;
+  padding-inline: 6px;
+  text-align: center;
+}
+.pdf-zoom .icon {
+  width: 15px;
+  height: 15px;
 }
 .pdf-zoom button:hover:enabled {
+  background: var(--light-blue);
   color: var(--blue-strong);
 }
+.pdf-zoom button:focus-visible {
+  outline-offset: 2px;
+}
 .pdf-zoom button:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
 }
 @media (min-width: 1056px) {
   .pdf-ways a {
     flex-basis: 100%;
+  }
+  .pdf-zoom {
+    margin-right: -8px;
   }
   .pdf-layout {
     display: grid;
@@ -113,7 +139,35 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-    max-height: calc(100dvh - 148px);
+    /* Leaves room for the page's foot and footer, so the title never slides under the header. */
+    max-height: max(220px, calc(100dvh - var(--header-height) - 188px));
+  }
+  .pdf-side > :not(nav) {
+    flex: none;
+  }
+  .pdf-side nav {
+    min-height: 0;
+    margin-left: -16px;
+    padding-left: 16px;
+  }
+  .pdf-side nav a {
+    position: relative;
+  }
+  /* A small dot in the margin marks the chapter being read, echoing the dot of the site's name. */
+  .pdf-side nav a::before {
+    content: '';
+    position: absolute;
+    top: calc(var(--pad) + 0.8em - 2px);
+    left: -11px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--blue);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .pdf-side nav a.is-active::before {
+    opacity: 1;
   }
 }
 /* Above the pages the contents are folded away, as they are on an article. */
@@ -124,9 +178,9 @@
   .pdf-side {
     display: grid;
     grid-template-columns: 1fr auto;
-    align-items: baseline;
+    align-items: center;
     gap: 14px 24px;
-    margin-bottom: 30px;
+    margin-bottom: 48px;
   }
   .pdf-side nav {
     grid-area: 2 / 1 / auto / -1;
@@ -142,7 +196,11 @@
     padding-block: 10px;
     color: var(--muted);
     font-size: var(--text-sm);
+    cursor: pointer;
     list-style: none;
+  }
+  .pdf-side summary:focus-visible {
+    outline-offset: -2px;
   }
   .pdf-side summary::-webkit-details-marker {
     display: none;
@@ -161,10 +219,22 @@
     display: none;
   }
   .pdf-side .doc-outline {
-    max-height: min(50dvh, 24rem);
-    margin-bottom: 12px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    padding-bottom: 12px;
+  }
+  @supports (interpolate-size: allow-keywords) {
+    .pdf-side details {
+      interpolate-size: allow-keywords;
+    }
+    .pdf-side details::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size 0.35s cubic-bezier(0.3, 0.8, 0.3, 1),
+        content-visibility 0.35s allow-discrete;
+    }
+    .pdf-side details[open]::details-content {
+      block-size: auto;
+    }
   }
   /* The page that is read is told where it stays in sight. */
   .pdf-count {
@@ -181,14 +251,37 @@
     display: none;
   }
 }
+@media (pointer: coarse) {
+  .pdf-ways a {
+    position: relative;
+  }
+  .pdf-ways a::after {
+    content: '';
+    position: absolute;
+    inset: -10px -8px;
+  }
+  .pdf-side nav a {
+    --pad: 7px;
+  }
+}
 
 .pdf-sheets {
   container-type: inline-size;
   min-width: 0;
 }
 @media (max-width: 600px) {
+  html:has(.pdf-layout) {
+    scroll-padding-top: calc(var(--header-height) + 24px);
+  }
+  .pdf-side {
+    margin-bottom: 36px;
+  }
   .pdf-sheets {
     margin-inline: calc(10px - var(--gutter));
+  }
+  /* Keep words and signature on the site's own edges even where pages widen slightly. */
+  :is(.pdf-signature, .pdf-failed, .pdf-print) {
+    padding-inline: calc(var(--gutter) - 10px);
   }
 }
 /* Smaller pages stand side by side as soon as there is room for two. */
@@ -207,6 +300,9 @@
   width: min(var(--page-width), var(--room));
   overflow: auto hidden;
   scrollbar-width: none;
+}
+.pdf-pages:focus-visible {
+  outline-offset: -2px;
 }
 .pdf-page {
   position: relative;
@@ -297,6 +393,9 @@
 .pdf-words a:hover {
   background: #7db8f026;
 }
+.pdf-words a:focus-visible {
+  outline-offset: -2px;
+}
 /* The bar of pages that are wider than their place. */
 .pdf-slide {
   position: sticky;
@@ -312,12 +411,25 @@
 .pdf-slide div {
   height: 12px;
 }
+/* The pen signs notes at the end as it does posts, once they are there (read.ts). */
+.pdf-signature {
+  max-width: var(--most, 100%);
+  padding-top: 12px;
+}
+.pdf-signature .handwritten-signature {
+  aspect-ratio: 2460 / 810;
+}
 .pdf-print {
   display: none;
 }
 .pdf-failed {
   margin-block: 30px;
   color: var(--muted);
+}
+/* Where the PDF did not come, the page that was awaited gives its place to these words. */
+.pdf-page:has(> .pdf-failed:not([hidden])) {
+  width: 100%;
+  height: auto;
 }
 
 /* The first page is there as a picture until it is drawn: black and white become the site's own. */
@@ -363,11 +475,42 @@
     filter: invert(1) hue-rotate(180deg);
   }
 }
+@media (forced-colors: active) {
+  .pdf-side nav {
+    mask-image: none;
+  }
+  .pdf-side nav a.is-active {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .pdf-side nav a.is-active::before {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+  .pdf-zoom button:hover:enabled {
+    outline: 1px solid Highlight;
+  }
+  .pdf-zoom button:disabled {
+    color: GrayText;
+    opacity: 1;
+  }
+  .pdf-page[data-whole] {
+    border: 1px solid CanvasText;
+  }
+  .pdf-first[data-ink] {
+    filter: none;
+    mix-blend-mode: normal;
+  }
+  .pdf-first[data-ink]::after {
+    display: none;
+  }
+}
 /* Only the pages that are near are drawn, so what is printed is the PDF. */
 @media print {
   .pdf-side nav,
   .pdf-ways,
-  .pdf-pages {
+  .pdf-pages,
+  .pdf-signature {
     display: none;
   }
   .pdf-print {

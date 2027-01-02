@@ -1,5 +1,6 @@
-import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
-import { siteInk, useInk, type Ink } from './ink';
+import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist';
+import { siteInk, useInk, type Ink } from './ink.ts';
+import { height } from './places.ts';
 import type { Engine } from './pdf';
 
 /** A page as it lies in the site's page. `box` is the part of it that is shown, in points. */
@@ -11,6 +12,7 @@ export interface Sheet {
   /** The size and the theme of its picture. */
   drawn?: string;
   written?: boolean;
+  page?: PDFPageProxy;
 }
 
 /** More pixels than these some phones do not give a canvas. */
@@ -31,13 +33,14 @@ export function readSheets(place: HTMLElement): Sheet[] {
 
 /** An element to go to on a page, `y` points from its top. */
 export function placeOn({ number, element, box }: Sheet, y?: number) {
+  if (!y || y <= box.top || y >= box.top + box.height) return element;
   const id = placeId(number, y);
   let mark = document.getElementById(id);
   if (!mark) {
     mark = document.createElement('span');
     mark.id = id;
     mark.className = 'pdf-place';
-    mark.style.top = (100 * (y! - box.top)) / box.height + '%';
+    mark.style.top = (100 * (y - box.top)) / box.height + '%';
     element.append(mark);
   }
   return mark;
@@ -47,6 +50,11 @@ export function placeOn({ number, element, box }: Sheet, y?: number) {
 export class Sheets {
   private near = new Set<Sheet>();
   private working = false;
+  private writing = false;
+  private render?: RenderTask;
+  private painting?: Sheet;
+  private all: boolean;
+  private failed: () => void;
   private closed = false;
   private idle = 0;
   private ink?: Ink;
@@ -65,21 +73,40 @@ export class Sheets {
     /** Told of each page before it is drawn and as its picture appears. */
     begins: (sheet: Sheet) => void,
     shown: (sheet: Sheet) => void,
+    failed: () => void,
   ) {
     this.sheets = sheets;
     this.pdf = pdf;
     this.library = library;
     this.begins = begins;
     this.shown = shown;
+    this.failed = failed;
+    this.all = sheets.length <= mostWords();
     const of = new Map(sheets.map((sheet) => [sheet.element as Element, sheet]));
     this.watcher = new IntersectionObserver(
       (entries) => {
+        if (this.closed) return;
         for (const { target, isIntersecting } of entries) {
           const sheet = of.get(target)!;
           if (isIntersecting) this.near.add(sheet);
           else {
-            this.near.delete(sheet);
-            sheet.element.querySelector('canvas')?.remove();
+            if (!this.near.delete(sheet) && !sheet.drawn && !sheet.written) continue;
+            if (sheet === this.painting) this.render?.cancel();
+            const canvas = sheet.element.querySelector('canvas');
+            if (canvas) {
+              canvas.remove();
+              canvas.width = 0;
+            }
+            sheet.page?.cleanup();
+            sheet.page = undefined;
+            if (
+              !this.all &&
+              !sheet.element.contains(document.activeElement) &&
+              !getSelection()?.containsNode(sheet.element, true)
+            ) {
+              sheet.element.querySelector('.pdf-words')?.remove();
+              sheet.written = false;
+            }
             sheet.drawn = undefined;
           }
         }
@@ -93,18 +120,25 @@ export class Sheets {
   close() {
     this.closed = true;
     this.watcher.disconnect();
+    this.render?.cancel();
     clearTimeout(this.idle);
   }
 
   /** What is out of date or missing, nearest to the middle of the window first. */
-  private next() {
+  private next(words = false) {
     const middle = innerHeight / 2;
-    const wanted = [...this.near].filter((sheet) => sheet.drawn !== this.wish(sheet));
-    const away = ({ element }: Sheet) => {
-      const { top, bottom } = element.getBoundingClientRect();
-      return Math.max(top - middle, middle - bottom, 0);
-    };
-    return wanted.sort((a, b) => away(a) - away(b))[0];
+    let best: Sheet | undefined;
+    let distance = Infinity;
+    for (const sheet of this.near) {
+      if (words ? sheet.written : sheet.drawn === this.wish(sheet)) continue;
+      const { top, bottom } = sheet.element.getBoundingClientRect();
+      const away = Math.max(top - middle, middle - bottom, 0);
+      if (away < distance) {
+        best = sheet;
+        distance = away;
+      }
+    }
+    return best;
   }
 
   private scale({ element, box }: Sheet) {
@@ -113,40 +147,59 @@ export class Sheets {
     // On a phone two fingers enlarge the whole window, and what is seen of it sharpens after that.
     const seen = visualViewport;
     const closer = seen && seen.scale > 1.05 ? Math.min(4, seen.scale) : 1;
-    const { top, bottom } = element.getBoundingClientRect();
-    const inside = seen && bottom > seen.offsetTop && top < seen.offsetTop + seen.height;
-    const sharp = devicePixelRatio * (inside ? closer : 1);
+    let sharp = devicePixelRatio;
+    if (seen && closer > 1) {
+      const { top, bottom } = element.getBoundingClientRect();
+      if (bottom > seen.offsetTop && top < seen.offsetTop + seen.height) sharp *= closer;
+    }
     const pixels = Math.min(sharp, Math.sqrt(mostPixels / Math.max(1, width * height)));
     return { width, height, pixels, points: width / box.width };
   }
 
   private wish(sheet: Sheet) {
     const { width, pixels } = this.scale(sheet);
-    return [width, pixels.toFixed(2), document.documentElement.dataset.theme].join(' ');
+    return [
+      width,
+      pixels.toFixed(2),
+      sheet.whole ? '' : document.documentElement.dataset.theme,
+    ].join(' ');
   }
 
   draw = async () => {
-    if (this.working) return;
+    if (this.working || this.closed) return;
     this.working = true;
     try {
-      for (let sheet = this.next(); sheet && !this.closed; sheet = this.next()) {
+      while (!this.closed) {
+        const sheet = this.next();
+        if (!sheet) break;
+        this.painting = sheet;
         await this.picture(sheet);
-        await this.words(sheet);
+      }
+    } catch (error) {
+      if (!this.closed) {
+        console.error(error);
+        this.failed();
       }
     } finally {
+      this.painting = undefined;
       this.working = false;
     }
-    if (!this.closed) this.rest();
+    this.rest();
   };
 
   private async picture(sheet: Sheet) {
     const wish = this.wish(sheet);
     const { width, height, pixels, points } = this.scale(sheet);
-    sheet.drawn = wish;
-    if (!width) return;
+    if (!width || !height) {
+      sheet.drawn = wish;
+      return;
+    }
     this.begins(sheet);
     const page = await this.pdf.getPage(sheet.number);
+    if (this.closed || !this.near.has(sheet) || wish !== this.wish(sheet)) return;
+    sheet.page = page;
     const canvas = document.createElement('canvas');
+    canvas.ariaHidden = 'true';
     canvas.width = Math.round(width * pixels);
     canvas.height = Math.round(height * pixels);
     const scale = points * pixels;
@@ -155,26 +208,34 @@ export class Sheets {
       offsetX: -sheet.box.left * scale,
       offsetY: -sheet.box.top * scale,
     });
-    const site = this.siteInk();
-    const ink = sheet.whole ? undefined : site;
+    const ink = sheet.whole ? undefined : this.siteInk();
     useInk(ink);
     try {
       const background = sheet.whole ? '#ffffff' : 'transparent';
       const operationsFilter = this.masks(ink);
-      await page.render({ canvas, viewport, background, operationsFilter } as Parameters<
+      this.render = page.render({ canvas, viewport, background, operationsFilter } as Parameters<
         PDFPageProxy['render']
-      >[0]).promise;
+      >[0]);
+      await this.render.promise;
     } catch (error) {
-      if (this.closed) return;
-      console.error(error);
+      canvas.width = 0;
+      if (this.closed || error instanceof this.library.RenderingCancelledException) return;
+      throw error;
     } finally {
+      this.render = undefined;
       useInk(undefined);
     }
-    if (this.closed || !this.near.has(sheet)) return;
-    canvas.dataset.drawn = this.theme;
+    if (this.closed || !this.near.has(sheet) || wish !== this.wish(sheet)) {
+      canvas.width = 0;
+      return;
+    }
+    if (ink) canvas.dataset.drawn = this.theme;
     const former = sheet.element.querySelector('canvas');
-    if (former) former.replaceWith(canvas);
-    else sheet.element.prepend(canvas);
+    if (former) {
+      former.replaceWith(canvas);
+      former.width = 0;
+    } else sheet.element.prepend(canvas);
+    sheet.drawn = wish;
     this.shown(sheet);
   }
 
@@ -209,12 +270,18 @@ export class Sheets {
   /** The words lie clear over their picture, to be marked, copied and found. */
   private async words(sheet: Sheet) {
     if (sheet.written) return;
-    sheet.written = true;
+    const page = await this.pdf.getPage(sheet.number);
+    if (this.closed) return;
     try {
-      const page = await this.pdf.getPage(sheet.number);
-      const viewport = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: 1, rotation: 0 });
       const words = document.createElement('div');
       words.className = 'pdf-words';
+      const turn = {
+        90: 'rotate(90deg) translateY(-100%)',
+        180: 'rotate(180deg) translate(-100%, -100%)',
+        270: 'rotate(270deg) translateX(-100%)',
+      }[page.rotate];
+      if (turn) words.style.transform = turn;
       words.style.setProperty('--left', String(-sheet.box.left));
       words.style.setProperty('--top', String(-sheet.box.top));
       await new this.library.TextLayer({
@@ -223,6 +290,7 @@ export class Sheets {
         viewport,
       }).render();
       for (const link of await page.getAnnotations()) {
+        if (this.closed || (!this.all && !this.near.has(sheet))) return;
         if (link.subtype !== 'Link') continue;
         const href = link.url ?? (link.dest && (await this.address(link.dest)));
         if (!href) continue;
@@ -245,9 +313,15 @@ export class Sheets {
       const end = document.createElement('div');
       end.className = 'pdf-end';
       words.append(end);
-      if (!this.closed) sheet.element.append(words);
+      if (!this.closed && (this.all || this.near.has(sheet))) {
+        sheet.element.append(words);
+        sheet.written = true;
+      }
     } catch (error) {
-      if (!this.closed) console.error(error);
+      if (!this.closed) {
+        console.error(error);
+        sheet.written = true;
+      }
     }
   }
 
@@ -263,33 +337,40 @@ export class Sheets {
 
   private async find(dest: string | unknown[]) {
     const target = typeof dest === 'string' ? await this.pdf.getDestination(dest) : dest;
-    if (!target?.[0]) return;
+    if (target?.[0] == null || this.closed) return;
     const [ref, kind, ...numbers] = target as [unknown, { name: string }, ...number[]];
     const index = Number.isInteger(ref)
       ? (ref as number)
       : await this.pdf.getPageIndex(ref as Parameters<PDFDocumentProxy['getPageIndex']>[0]);
     const sheet = this.sheets[index];
-    const up = { XYZ: numbers[1], FitH: numbers[0], FitBH: numbers[0], FitR: numbers[3] }[
-      kind.name
-    ];
-    if (!sheet || up == null) return sheet && '#' + placeId(sheet.number);
-    const { box, number } = sheet;
-    const viewport = (await this.pdf.getPage(number)).getViewport({ scale: 1 });
-    const y = Math.round(viewport.convertToViewportPoint(0, up)[1]);
-    const low = y > box.top + 48 && y < box.top + box.height;
-    return '#' + (low ? placeOn(sheet, y).id : placeId(number));
+    if (!sheet || this.closed) return;
+    if (kind.name === 'Fit' || kind.name === 'FitB') return '#' + placeId(sheet.number);
+    const viewport = (await this.pdf.getPage(sheet.number)).getViewport({ scale: 1 });
+    if (this.closed) return;
+    const y = height(viewport, kind.name, numbers, sheet.box);
+    return '#' + placeOn(sheet, y).id;
   }
 
-  /** Once all is drawn, the words of every other page follow, for a search in the page. */
+  /** Text and links may take many round trips to the worker. Never hold up a picture for them. */
   private rest() {
-    const all = this.sheets.length <= mostWords();
-    const sheet = all && this.sheets.find(({ written }) => !written);
+    if (this.closed || this.working || this.writing) return;
     clearTimeout(this.idle);
-    if (!sheet) return;
     this.idle = window.setTimeout(async () => {
       if (this.working || this.closed) return;
-      await this.words(sheet);
-      if (!this.working && !this.closed) this.rest();
+      const sheet = this.next(true) ?? (this.all && this.sheets.find(({ written }) => !written));
+      if (!sheet) return;
+      this.writing = true;
+      try {
+        await this.words(sheet);
+      } catch (error) {
+        if (!this.closed) {
+          console.error(error);
+          this.failed();
+        }
+      } finally {
+        this.writing = false;
+      }
+      this.rest();
     }, 16);
   }
 }

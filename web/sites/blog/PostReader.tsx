@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import Conversation from '../../src/comments/Conversation';
-import { animateSignature } from '../../src/components/signature/HandwrittenSignature';
+import { animateSignature } from '../../src/components/signature/animateSignature';
 import { features } from '../../src/config/features';
 import { blogSections } from '../../src/config/sections.mjs';
 import ArticleFigures from '../../src/content/reader/ArticleFigures';

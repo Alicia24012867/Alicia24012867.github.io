@@ -20,6 +20,7 @@ import { sharePath } from '../src/config/sharing.mjs';
 import { published } from '../src/config/sites.mjs';
 import { amount } from '../sites/docs/format.ts';
 import { siteInk } from '../sites/docs/ink.ts';
+import { piece, readParts } from '../sites/docs/ranges.ts';
 
 const publicRoot = path.join(webRoot, 'public');
 function fixture(t) {
@@ -461,6 +462,21 @@ test('pages are shown without their margins, and whole where a colour reaches th
     [undefined, 250, undefined],
   );
   for (const doc of documents) for (const url of doc.needs) assert.ok(files.has(url), url);
+});
+
+test('what the first page needs from far behind the front of a PDF is found while the site is built', async (t) => {
+  const { write, read } = fixture(t);
+  write('a-short.pdf', pdf());
+  // A long bookmark lies between the page and its drawing, which the table at the end follows.
+  const long = pdf({ chapter: 'x'.repeat(9 * piece), drawing: '40 100 120 200 re f' });
+  write('b-long.pdf', long);
+  const { documents } = await read();
+  assert.equal(documents[0].pdf.early, '');
+  const [[begin, end], ...others] = readParts(documents[1].pdf.early);
+  assert.deepEqual(others, []);
+  assert.equal(begin % piece, 0);
+  assert.ok(begin <= long.indexOf('\n9 0 obj') && end - begin <= 2 * piece);
+  assert.equal(end, long.length);
 });
 
 test('black becomes the ink of the site, and at night white becomes the night', () => {

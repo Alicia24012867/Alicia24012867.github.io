@@ -2,7 +2,8 @@ import { eachPage } from '../../src/layouts/eachPage';
 import { waitIn, type Wait } from '../../src/wait';
 import { steadyMarking } from './marking';
 import { amount } from './format';
-import { leavePdf, loadEngine, openPdf } from './pdf';
+import { address } from './places';
+import { leavePdf, openPdf } from './pdf';
 import { placeOn, readSheets, Sheets, type Sheet } from './sheets';
 
 const steps = [0.25, 0.33, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
@@ -17,26 +18,31 @@ eachPage('.pdf-pages', (place) => {
   const slide = document.querySelector<HTMLElement>('.pdf-slide')!;
   const listeners = new AbortController();
   const { signal } = listeners;
+  const notice = document.querySelector<HTMLElement>('.pdf-failed')!;
+  const signature = document.querySelector('.pdf-signature .handwritten-signature');
   let view: Sheets | undefined;
+  let held: Sheet | undefined;
+  let resume: { sheet: Sheet; top: number } | undefined;
   let later = 0;
   let frame = 0;
   let zoom = 1;
+  let unsign: (() => void) | undefined;
 
   /** Where an address leads, even when it was made from a link on a page that is not read yet. */
   const target = (hash = location.hash) => {
-    const [, page, y] = /^#page=(\d+)(?:&y=(\d+))?/.exec(decodeURIComponent(hash)) ?? [];
-    const sheet = sheets[Number(page) - 1];
-    return sheet && { sheet, mark: y ? placeOn(sheet, Number(y)) : sheet.element };
+    const point = address(hash, sheets.length);
+    if (!point) return;
+    const sheet = sheets[point.page - 1];
+    return { sheet, mark: placeOn(sheet, point.y) };
   };
-  // The site glides to a place on the page; here that could be past dozens of pages.
   const jump = () => {
-    const mark = target()?.mark;
-    if (mark && Math.abs(mark.getBoundingClientRect().top) > innerHeight * 2)
-      mark.scrollIntoView({ behavior: 'instant' });
+    if (history.state?.scrollY) return;
+    const wanted = target();
+    if (!wanted || resume) return;
+    held = wanted.sheet;
+    wanted.mark.scrollIntoView({ behavior: 'instant' });
+    moved();
   };
-  const wanted = target();
-  // Opened anew or gone back to, the page is where it was left.
-  if (wanted && !history.state?.scrollY) wanted.mark.scrollIntoView({ behavior: 'instant' });
 
   // Beside the pages the contents are open, above them they are folded, as on an article.
   const fold = side.querySelector('details');
@@ -46,29 +52,42 @@ eachPage('.pdf-pages', (place) => {
   fold?.classList.add('is-ready');
   narrow.addEventListener('change', unfold, { signal });
 
-  const chapters = [...(contents?.querySelectorAll('a') ?? [])].map((link) => ({
-    link,
-    mark: document.getElementById(decodeURIComponent(link.hash.slice(1))),
-  }));
+  const chapters = [...(contents?.querySelectorAll('a') ?? [])]
+    .map((link) => ({
+      link,
+      mark: target(link.hash)?.mark,
+      top: Infinity,
+    }))
+    .reverse();
   let chapter: Element | undefined;
+  let edge = 0;
+  let current = sheets[0];
+  const ended = () =>
+    scrollY > 0 && Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight;
 
-  /** The page in the middle of the window, and the chapter that begins above its upper edge. */
-  function follow() {
-    frame = 0;
-    const edge = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 2;
-    const middle = innerHeight * 0.45;
+  /** Find the row at a given height, including all its columns. */
+  function row(y: number) {
     let low = 0;
     for (let high = sheets.length - 1; low < high; ) {
       const half = Math.ceil((low + high) / 2);
-      if (sheets[half].element.getBoundingClientRect().top <= middle) low = half;
+      if (sheets[half].element.getBoundingClientRect().top <= y) low = half;
       else high = half - 1;
     }
-    count.textContent = String(low + 1);
-    const ended =
-      scrollY > 0 && Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight;
-    const now = ended
-      ? chapters.at(-1)
-      : chapters.filter(({ mark }) => mark && mark.getBoundingClientRect().top <= edge).at(-1);
+    const top = sheets[low].element.getBoundingClientRect().top;
+    let first = low;
+    while (first && sheets[first - 1].element.getBoundingClientRect().top === top) first--;
+    return sheets.slice(first, low + 1);
+  }
+
+  function follow() {
+    frame = 0;
+    if (resume) return;
+    const end = ended();
+    const here = row(innerHeight * 0.45);
+    current = end ? sheets.at(-1)! : held && here.includes(held) ? held : here[0];
+    if (count.textContent !== String(current.number)) count.textContent = String(current.number);
+    if (!view || !current.drawn) begins(current);
+    const now = end ? chapters[0] : chapters.find(({ top }) => top <= scrollY + edge);
     if (now?.link === chapter) return;
     chapter?.classList.remove('is-active');
     chapter?.removeAttribute('aria-current');
@@ -80,19 +99,24 @@ eachPage('.pdf-pages', (place) => {
     // Only the list moves; scrollIntoView would move the pages as well.
     const { top, bottom } = chapter.getBoundingClientRect();
     const bounds = list.getBoundingClientRect();
-    if (top < bounds.top + 24) list.scrollTop += top - bounds.top - 24;
-    else if (bottom > bounds.bottom - 24) list.scrollTop += bottom - bounds.bottom + 24;
+    if (top < bounds.top + 24 || bottom > bounds.bottom - 24)
+      list.scrollTop += (top + bottom - bounds.top - bounds.bottom) / 2;
   }
   const moved = () => void (frame ||= requestAnimationFrame(follow));
 
   /** The words over a page grow with it at once, its picture a moment later. */
   function measure() {
+    if (resume) return;
     slide.hidden = place.scrollWidth <= place.clientWidth;
+    if (slide.hidden) place.removeAttribute('tabindex');
+    else place.tabIndex = 0;
     slide.firstElementChild!.setAttribute('style', `width: ${place.scrollWidth}px`);
-    const widths = sheets.map(({ element }) => element.clientWidth);
-    sheets.forEach(({ element, box }, index) =>
-      element.style.setProperty('--total-scale-factor', String(widths[index] / box.width)),
-    );
+    const width = sheets[0].element.clientWidth;
+    for (const { element, box } of sheets)
+      element.style.setProperty('--total-scale-factor', String(width / box.width));
+    edge = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 2;
+    for (const item of chapters)
+      item.top = item.mark ? item.mark.getBoundingClientRect().top + scrollY : Infinity;
     moved();
     drawLater();
   }
@@ -102,16 +126,28 @@ eachPage('.pdf-pages', (place) => {
   }
 
   /** What is at (x, y) in the window stays there. */
-  function resize(next: number, x = place.getBoundingClientRect().left, y = innerHeight * 0.3) {
+  function resize(next: number, x?: number, y = innerHeight * 0.3) {
+    if (resume) return;
+    const button = x === undefined;
+    const start = button && scrollY === 0;
+    const end = button && ended();
+    const point = x ?? place.getBoundingClientRect().left;
     next = Math.min(steps.at(-1)!, Math.max(steps[0], next));
     if (Math.abs(next - 1) < 0.02) next = 1;
     if (next === zoom) return;
     const away = ({ element }: Sheet) => {
       const { top, bottom, left, right } = element.getBoundingClientRect();
-      return Math.hypot(Math.max(top - y, y - bottom, 0), Math.max(left - x, x - right, 0));
+      return Math.hypot(Math.max(top - y, y - bottom, 0), Math.max(left - point, point - right, 0));
     };
-    const held = sheets.reduce((a, b) => (away(b) < away(a) ? b : a)).element;
-    const before = held.getBoundingClientRect();
+    const here = row(y);
+    held =
+      button && held && here.includes(held)
+        ? held
+        : here.reduce((a, b) => (away(b) < away(a) ? b : a));
+    const before = held.element.getBoundingClientRect();
+    x = Math.max(before.left, Math.min(before.right, point));
+    // With the buttons, the head of a page that is in sight stays where it is.
+    y = button && before.top > 0 ? before.top : Math.max(before.top, Math.min(before.bottom, y));
     zoom = next;
     place.style.setProperty('--zoom', String(zoom));
     place.classList.toggle('is-large', zoom > 1);
@@ -120,10 +156,14 @@ eachPage('.pdf-pages', (place) => {
     usual.ariaLabel = `Size, ${words}. Back to the usual size`;
     smaller.disabled = zoom <= steps[0];
     larger.disabled = zoom >= steps.at(-1)!;
-    const after = held.getBoundingClientRect();
+    const after = held.element.getBoundingClientRect();
     place.scrollLeft += after.left - x + ((x - before.left) * after.width) / before.width;
     window.scrollBy({
-      top: after.top - y + ((y - before.top) * after.height) / before.height,
+      top: start
+        ? 0
+        : end
+          ? document.documentElement.scrollHeight
+          : after.top - y + ((y - before.top) * after.height) / before.height,
       behavior: 'instant',
     });
   }
@@ -143,11 +183,22 @@ eachPage('.pdf-pages', (place) => {
     { passive: false, signal },
   );
 
+  place.addEventListener(
+    'keydown',
+    (event) => {
+      if (slide.hidden || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      place.scrollBy({ left: event.key === 'ArrowLeft' ? -80 : 80 });
+    },
+    { signal },
+  );
   // Their own bar would be at the end of the last page, so there is one at the edge of the window.
   slide.addEventListener('scroll', () => (place.scrollLeft = slide.scrollLeft), { signal });
   place.addEventListener('scroll', () => (slide.scrollLeft = place.scrollLeft), { signal });
   const size = new ResizeObserver(measure);
   size.observe(place);
+  size.observe(side);
   // Larger pages reach as far as the window does, without what its scrollbar takes.
   const room = () => {
     const { clientWidth } = document.documentElement;
@@ -156,6 +207,14 @@ eachPage('.pdf-pages', (place) => {
   };
   room();
   window.addEventListener('resize', room, { signal });
+  function density() {
+    matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', density, {
+      once: true,
+      signal,
+    });
+    drawLater();
+  }
+  density();
   const theme = new MutationObserver(() => void view?.draw());
   theme.observe(document.documentElement, { attributeFilter: ['data-theme'] });
   window.addEventListener('hashchange', jump, { signal });
@@ -164,46 +223,120 @@ eachPage('.pdf-pages', (place) => {
   window.visualViewport?.addEventListener('scroll', drawLater, { signal });
   steadyMarking(place, signal);
 
-  const file = openPdf(place.dataset.pdf!);
   const total = Number(place.dataset.bytes);
+  let file: ReturnType<typeof openPdf>;
   let awaited: Sheet | undefined;
   let wait: Wait | undefined;
-  file.progress = () => wait?.reach(Math.min(1, file.bytes / total), amount(file.bytes, total));
-  /** On a slow line the wait is shown on the page that comes next. */
-  const begins = (sheet: Sheet) => {
-    const { element } = sheet;
-    // The first page is there as a picture already, so it is shown below.
-    if (element.querySelector('.pdf-first')) sheet = sheets[1] ?? sheet;
-    if (sheet === awaited || element.querySelector('canvas')) return;
+  function stopWaiting() {
     wait?.end();
+    wait = awaited = undefined;
+  }
+  function begins(sheet: Sheet) {
+    if (sheet.element.querySelector('.pdf-first')) sheet = sheets[1] ?? sheet;
+    if (sheet === awaited || sheet.drawn) return;
+    stopWaiting();
     awaited = sheet;
     wait = waitIn(sheet.element, 'Loading PDF');
-    file.progress!();
-  };
-  const shown = (sheet: Sheet) => {
+    file.progress?.();
+  }
+  function shown(sheet: Sheet) {
     sheet.element.querySelector('.pdf-first')?.remove();
-    if (sheet === awaited) wait?.end();
-  };
-  begins(wanted?.sheet ?? sheets[0]);
-  void Promise.all([file.ready, loadEngine().catch(() => undefined)]).then(([pdf, library]) => {
-    if (signal.aborted) return;
-    if (!pdf || !library) {
-      wait?.end();
-      document.querySelector<HTMLElement>('.pdf-failed')!.hidden = false;
-      return;
+    if (sheet === awaited) stopWaiting();
+  }
+
+  /** Notes end as posts do: once they are there, the pen signs them. */
+  async function sign() {
+    const signed = view;
+    if (!signature) return;
+    const { animateSignature, signatureSvg } = await import('./signature');
+    if (!signed || view !== signed) return;
+    signature.innerHTML = signatureSvg('signature');
+    unsign = animateSignature(signature.querySelector('svg')!);
+  }
+
+  function close() {
+    view?.close();
+    view = undefined;
+    unsign?.();
+    unsign = undefined;
+    signature?.replaceChildren();
+    file.progress = file.failed = undefined;
+    stopWaiting();
+    leavePdf(file);
+  }
+
+  function failed() {
+    if (signal.aborted || resume) return;
+    const here = row(innerHeight * 0.45);
+    const sheet =
+      awaited && here.includes(awaited) ? awaited : (here.find((item) => !item.drawn) ?? current);
+    resume = { sheet, top: sheet.element.getBoundingClientRect().top };
+    close();
+    // Keep the pages already in sight, but no long run of empty paper.
+    for (const item of sheets) {
+      item.element.hidden = !item.drawn && item !== sheet;
+      item.page = undefined;
     }
-    view = new Sheets(sheets, pdf, library, begins, shown);
-  });
+    const { element } = sheet;
+    if (sheet.drawn) element.before(notice);
+    else {
+      element.querySelector('.pdf-first')?.remove();
+      element.querySelector('.pdf-words')?.remove();
+      sheet.written = false;
+      delete element.dataset.whole;
+      element.append(notice);
+    }
+    count.textContent = String(sheet.number);
+    notice.hidden = false;
+    slide.hidden = true;
+    sizes.hidden = true;
+    place.scrollLeft = 0;
+    notice.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }
+
+  async function open() {
+    const next = openPdf(place.dataset);
+    file = next;
+    file.progress = () => wait?.reach(file.bytes / total, amount(file.bytes, total));
+    file.failed = failed;
+    begins(current);
+    const result = await file.ready;
+    if (signal.aborted || next !== file || resume) return;
+    if (!result) return failed();
+    view = new Sheets(sheets, result.pdf, result.library, begins, shown, failed);
+    sign().catch(() => {});
+  }
+
+  /** After a failure: as the connection comes back, or the reader presses a chapter. */
+  function again() {
+    if (!resume) return;
+    notice.hidden = true;
+    sizes.hidden = false;
+    for (const { element } of sheets) element.hidden = false;
+    const { sheet, top } = resume;
+    if (sheet.whole) sheet.element.dataset.whole = '';
+    resume = undefined;
+    current = held = sheet;
+    window.scrollBy({
+      top: sheet.element.getBoundingClientRect().top - top,
+      behavior: 'instant',
+    });
+    measure();
+    void open();
+  }
+  window.addEventListener('online', again, { signal });
+  contents?.addEventListener('click', again, { signal });
+
+  jump();
+  current = held ?? row(innerHeight * 0.45)[0];
+  void open();
 
   return () => {
     listeners.abort();
-    view?.close();
+    close();
     size.disconnect();
     theme.disconnect();
     clearTimeout(later);
     cancelAnimationFrame(frame);
-    file.progress = undefined;
-    wait?.end();
-    leavePdf();
   };
 });

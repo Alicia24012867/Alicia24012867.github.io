@@ -22,6 +22,17 @@ function turned(colour: Channels) {
   ].map((value) => Math.min(255, Math.max(0, value)));
 }
 
+/** A little of the cool of the site's paper. Take enough red out to keep grey type as dark. */
+function daylight([r, g, b]: Channels, ink: Channels) {
+  const spread = Math.max(r, g, b) - Math.min(r, g, b);
+  const shade = Math.min(1, (255 - g) / 6, Math.max(0, 1 - spread / 6));
+  return [
+    Math.max(ink[0], r - Math.round(3 * shade)),
+    Math.max(ink[1], g),
+    Math.max(ink[2], Math.min(255, b + Math.round(5 * shade))),
+  ];
+}
+
 /**
  * By day black is the site's ink, and nothing is darker. At night white paper is the night, black
  * the ink on it, and all between keeps its place between the two.
@@ -40,7 +51,7 @@ export function siteInk(night: boolean, ink: string, page: string): Ink {
         changed = hex(
           night
             ? turned(own).map((value, k) => paper[k] + ((dark[k] - paper[k]) * value) / 255)
-            : own.map((value, k) => Math.max(value, dark[k])),
+            : daylight(own, dark),
         );
         known.set(colour, changed);
         origins.set(changed, colour);

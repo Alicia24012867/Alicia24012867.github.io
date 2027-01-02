@@ -25,7 +25,9 @@ type IconName =
   | 'repeat'
   | 'list'
   | 'lock'
-  | 'key';
+  | 'key'
+  | 'minus'
+  | 'plus';
 
 const paths: Record<IconName, React.ReactNode> = {
   cloud: <path d="M6 18a5 5 0 0 1-.8-9.94 7 7 0 0 1 13.12-.68A5.5 5.5 0 0 1 18.5 18Z" />,
@@ -139,6 +141,8 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="m15.5 15.5 5 5" />
     </>
   ),
+  minus: <path d="M5 12h14" />,
+  plus: <path d="M12 5v14M5 12h14" />,
   // An eighth note, its head tilted as on a stave.
 };
 
