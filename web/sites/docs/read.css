@@ -699,6 +699,12 @@ html:has(.pdf-layout) {
       var(--shadow-card);
     filter: brightness(0.92);
   }
+  /* Where larger pages are cut off, their margin of paper has room of its own. */
+  [data-theme='night'][data-pdf-paper='original'] .pdf-pages.is-large {
+    width: min(var(--page-width) + 20px, var(--room) + 10px);
+    margin: -10px;
+    padding: 10px;
+  }
   [data-theme='night']:not([data-pdf-paper='original']) .pdf-page:not([data-whole]) .pdf-hit {
     background: #2b5f92;
     box-shadow: 0 0 0 2px #2b5f92;

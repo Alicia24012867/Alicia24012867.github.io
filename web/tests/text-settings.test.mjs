@@ -153,18 +153,19 @@ test('each page marks the kept settings before it is drawn, as the reader would'
       'data-reading-paper': 'warm',
       'data-reading-width': 'narrow',
     });
-    // An empty '{}' cookie from resetting on another subdomain overrides stale localStorage.
+    // A choice from another subdomain, back to the usual too, overrides stale localStorage, and
+    // what was chosen here before they shared it stays.
     const resetRoot = element();
     vm.runInNewContext(scripts[0], {
       document: {
-        cookie: `${textSettingsKey}=${encodeURIComponent('{}')}`,
+        cookie: `${textSettingsKey}=${encodeURIComponent('{"paper":null,"font":null}')}`,
         documentElement: resetRoot,
       },
-      localStorage: { getItem: () => '{"paper":"warm","font":"serif"}' },
+      localStorage: { getItem: () => '{"paper":"warm","font":"serif","size":"112"}' },
       JSON,
       decodeURIComponent,
     });
-    assert.equal(resetRoot.attributes.size, 0);
+    assert.deepEqual(Object.fromEntries(resetRoot.attributes), { 'data-reading-size': '112' });
     // Without storage the page still opens in the usual text.
     const root = element();
     vm.runInNewContext(scripts[0], {
@@ -176,6 +177,48 @@ test('each page marks the kept settings before it is drawn, as the reader would'
     });
     assert.equal(root.attributes.size, 0);
   }
+});
+
+test('the blog and the wiki share each choice and keep those from before', async (t) => {
+  let cookie = '';
+  const site = async (name, saved) => {
+    const storage = new Map(saved ? [[textSettingsKey, saved]] : []);
+    const globals = {
+      window: { location: { hostname: name + '.nymphilia.com' } },
+      document: {
+        documentElement: element(),
+        get cookie() {
+          return cookie;
+        },
+        set cookie(value) {
+          cookie = value.split(';')[0];
+        },
+      },
+      localStorage: {
+        getItem: (key) => storage.get(key) ?? null,
+        setItem: (key, value) => storage.set(key, value),
+        removeItem: (key) => storage.delete(key),
+      },
+    };
+    let visits = 0;
+    /** A page of the site, opened anew. */
+    return async () => {
+      for (const key of Object.keys(globals)) t.after(() => delete globalThis[key]);
+      Object.assign(globalThis, globals);
+      const url = `../src/content/reader/textSettings.ts?${name}${visits++}`;
+      return (await import(url)).textSettings;
+    };
+  };
+  const blog = await site('blog', '{"size":"112","font":"serif"}');
+  const wiki = await site('wiki');
+  (await wiki()).set({ paper: 'warm' });
+  const mine = { ...usualText, size: '112', font: 'serif', paper: 'warm' };
+  assert.deepEqual((await blog()).get(), mine);
+  assert.deepEqual((await wiki()).get(), mine);
+  (await wiki()).set({ size: '100' });
+  assert.deepEqual((await blog()).get(), { ...mine, size: '100' });
+  (await wiki()).set(usualText);
+  assert.deepEqual((await blog()).get(), usualText);
 });
 
 test('the styles know every setting except the usual ones', () => {

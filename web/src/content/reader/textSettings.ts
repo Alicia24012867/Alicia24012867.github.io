@@ -49,25 +49,25 @@ function readCookie(): string | null {
   }
 }
 
-function writeCookie(value: string | null) {
+function writeCookie(record: Record<string, unknown>) {
   if (typeof document === 'undefined') return;
-  const domain = cookieDomain();
-  if (value) {
-    document.cookie = `${textSettingsKey}=${encodeURIComponent(value)}; path=/; max-age=31536000; samesite=lax${domain}`;
-  } else if (readCookie() !== null) {
-    document.cookie = `${textSettingsKey}=${encodeURIComponent('{}')}; path=/; max-age=31536000; samesite=lax${domain}`;
-  }
+  const value = encodeURIComponent(JSON.stringify(record));
+  document.cookie = `${textSettingsKey}=${value}; path=/; max-age=31536000; samesite=lax${cookieDomain()}`;
 }
 
-/** The kept settings, each one missing or unknown as usual. */
-export function readTextSettings(saved: string | null): TextSettings {
+function parsed(saved: string | null) {
   let kept: unknown;
   try {
     kept = JSON.parse(saved ?? 'null');
   } catch {
     kept = null;
   }
-  const record = (kept && typeof kept === 'object' ? kept : {}) as Record<string, unknown>;
+  return (kept && typeof kept === 'object' ? kept : {}) as Record<string, unknown>;
+}
+
+/** The kept settings, each one missing or unknown as usual. */
+export function readTextSettings(saved: string | null): TextSettings {
+  const record = parsed(saved);
   const pick = <Key extends keyof TextSettings>(key: Key) =>
     ((choices[key] as readonly unknown[]).includes(record[key])
       ? record[key]
@@ -102,9 +102,15 @@ export function markTextSettings(root: Element, settings: TextSettings) {
   }
 }
 
+/** The blog and the wiki share each choice in a cookie. What was chosen here before they did
+ *  still holds, and goes along to the other. */
 function kept() {
   try {
-    return readTextSettings(readCookie() ?? localStorage.getItem(textSettingsKey));
+    const own = parsed(localStorage.getItem(textSettingsKey));
+    const shared = parsed(readCookie());
+    const both = { ...own, ...shared };
+    if (Object.keys(own).some((key) => !(key in shared))) writeCookie(both);
+    return readTextSettings(JSON.stringify(both));
   } catch {
     return usualText;
   }
@@ -151,7 +157,11 @@ export const textSettings = {
     try {
       if (written) localStorage.setItem(textSettingsKey, written);
       else localStorage.removeItem(textSettingsKey);
-      writeCookie(written);
+      // A choice of the usual is one too, or the other site would keep its own (null: no mark).
+      const choice = keys
+        .filter((key) => key in change)
+        .map((key) => [key, change[key] === usualText[key] ? null : change[key]]);
+      writeCookie({ ...parsed(readCookie()), ...Object.fromEntries(choice) });
     } catch {
       /* Without storage, the settings last as long as the page. */
     }

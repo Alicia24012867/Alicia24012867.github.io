@@ -46,7 +46,21 @@ export function NotePage({ note, children }: { note: ArticleSummary; children: R
                 </a>
               </span>
             )}
-            <div className="article-actions" />
+            <div className="article-actions">
+              {/* Keeps the place of the button that the reader brings (Reader.tsx). */}
+              {!note.locked && (
+                <span className="article-text" data-static="">
+                  <button
+                    type="button"
+                    aria-label="Text settings"
+                    aria-haspopup="dialog"
+                    aria-expanded={false}
+                  >
+                    Text
+                  </button>
+                </span>
+              )}
+            </div>
           </div>
         </header>
       }
