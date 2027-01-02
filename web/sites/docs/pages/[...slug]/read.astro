@@ -45,34 +45,39 @@ const hasInkPages = pages.some((page) => !page.whole);
       <link rel="preload" as="fetch" crossorigin="anonymous" href={href} />
     ))}
   </Fragment>
+  {/* In the header, where the blog and the wiki have their search. */}
+  <button slot="actions" type="button" class="icon-button pdf-find-toggle" aria-label="Find in PDF" title="Find in PDF" hidden>
+    <Icon name="search" />
+  </button>
   <div class="reading-page pdf-layout">
+    <div class="pdf-find" role="search" hidden>
+      <div class="article-search pdf-find-bar">
+        <Icon name="search" />
+        <input
+          type="search"
+          class="pdf-find-input"
+          placeholder="Find in PDF"
+          aria-label="Find in PDF"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <span class="pdf-find-count" aria-live="polite"></span>
+        <button type="button" class="pdf-find-prev" aria-label="Previous match" title="Previous match (Shift+Enter)" disabled>
+          <Icon name="arrow" className="pdf-find-up" />
+        </button>
+        <button type="button" class="pdf-find-next" aria-label="Next match" title="Next match (Enter)" disabled>
+          <Icon name="arrow" className="pdf-find-down" />
+        </button>
+        <button type="button" class="pdf-find-close" aria-label="Close find" title="Close (Esc)">
+          <Icon name="close" />
+        </button>
+      </div>
+      <ol class="pdf-find-results" hidden></ol>
+    </div>
     <div class="pdf-side">
       <h1 class="article-title" lang={textLanguage(title)}>
         <a href={share.path}>{tied(title)}</a>
       </h1>
-      <div class="pdf-find" hidden>
-        <div class="pdf-find-bar">
-          <input
-            type="search"
-            class="pdf-find-input"
-            placeholder="Find in PDF"
-            aria-label="Find in PDF"
-            autocomplete="off"
-            spellcheck="false"
-          />
-          <span class="pdf-find-count" aria-live="polite"></span>
-          <button type="button" class="pdf-find-prev" aria-label="Previous match" title="Previous match (Shift+Enter)" disabled>
-            <Icon name="arrow" className="pdf-find-up" />
-          </button>
-          <button type="button" class="pdf-find-next" aria-label="Next match" title="Next match (Enter)" disabled>
-            <Icon name="arrow" className="pdf-find-down" />
-          </button>
-          <button type="button" class="pdf-find-close" aria-label="Close find" title="Close (Esc)">
-            <Icon name="close" />
-          </button>
-        </div>
-        <ol class="pdf-find-results" hidden></ol>
-      </div>
       {outline.length > 0 && (
         <nav aria-label="Contents">
           <details open>
@@ -102,9 +107,6 @@ const hasInkPages = pages.some((page) => !page.whole);
           </button>
         </span>
         <div class="pdf-tools">
-          <button type="button" class="pdf-find-toggle" aria-expanded="false" hidden>
-            Find
-          </button>
           {hasInkPages && (
             <button
               type="button"

@@ -55,6 +55,7 @@ const reading = article || missing;
           <a class="side-name" href="/" aria-current={reading ? undefined : 'page'}>Docs</a>
         </div>
         <div class="header-actions">
+          <slot name="actions" />
           <button
             type="button"
             class="icon-button theme-toggle"
