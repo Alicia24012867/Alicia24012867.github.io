@@ -156,12 +156,18 @@ export class Sheets {
     return { width, height, pixels, points: width / box.width };
   }
 
+  private originalPaper() {
+    const data = document.documentElement?.dataset;
+    return data?.theme === 'night' && data?.pdfPaper === 'original';
+  }
+
   private wish(sheet: Sheet) {
     const { width, pixels } = this.scale(sheet);
+    const theme = document.documentElement?.dataset?.theme ?? '';
     return [
       width,
       pixels.toFixed(2),
-      sheet.whole ? '' : document.documentElement.dataset.theme,
+      sheet.whole ? '' : this.originalPaper() ? 'original' : theme,
     ].join(' ');
   }
 
@@ -208,10 +214,11 @@ export class Sheets {
       offsetX: -sheet.box.left * scale,
       offsetY: -sheet.box.top * scale,
     });
-    const ink = sheet.whole ? undefined : this.siteInk();
+    const raw = sheet.whole || this.originalPaper();
+    const ink = raw ? undefined : this.siteInk();
     useInk(ink);
     try {
-      const background = sheet.whole ? '#ffffff' : 'transparent';
+      const background = raw ? '#ffffff' : 'transparent';
       const operationsFilter = this.masks(ink);
       this.render = page.render({ canvas, viewport, background, operationsFilter } as Parameters<
         PDFPageProxy['render']

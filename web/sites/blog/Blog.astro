@@ -35,10 +35,12 @@ const [feed] = feedFormats;
 >
   <Fragment slot="head">
     <script is:inline>
-      // The reader's own text size, line spacing and font, as Text in a document sets them.
+      // The reader's own text size, line spacing, measure, paper tone and font.
       try {
-        const reading = JSON.parse(localStorage.getItem('alicia-reading-text')) ?? {};
-        for (const key of ['size', 'spacing', 'font'])
+        const cookie = (document.cookie ?? '').match(/(?:^|;\s*)alicia-reading-text=([^;]+)/)?.[1];
+        const raw = cookie ? decodeURIComponent(cookie) : localStorage.getItem('alicia-reading-text');
+        const reading = JSON.parse(raw) ?? {};
+        for (const key of ['size', 'spacing', 'width', 'paper', 'font'])
           if (typeof reading[key] === 'string')
             document.documentElement.setAttribute('data-reading-' + key, reading[key]);
       } catch {

@@ -1,25 +1,63 @@
-/** Where the reader's own text size, line spacing and font are kept for every document. */
+/** Where the reader's own text size, line spacing, measure, paper tone and font are kept. */
 export const textSettingsKey = 'alicia-reading-text';
 
 /** Text sizes as percentages of the usual one. */
 export const textSizes = ['90', '100', '112', '125', '140'] as const;
 export const lineSpacings = ['compact', 'normal', 'relaxed'] as const;
+export const textWidths = ['narrow', 'normal', 'wide'] as const;
+export const textPapers = ['white', 'warm'] as const;
 export const textFonts = ['sans', 'serif'] as const;
 
 export type TextSettings = {
   size: (typeof textSizes)[number];
   spacing: (typeof lineSpacings)[number];
+  width: (typeof textWidths)[number];
+  paper: (typeof textPapers)[number];
   font: (typeof textFonts)[number];
 };
 
-export const usualText: TextSettings = { size: '100', spacing: 'normal', font: 'sans' };
+export const usualText: TextSettings = {
+  size: '100',
+  spacing: 'normal',
+  width: 'normal',
+  paper: 'white',
+  font: 'sans',
+};
 
 const choices: { [Key in keyof TextSettings]: readonly TextSettings[Key][] } = {
   size: textSizes,
   spacing: lineSpacings,
+  width: textWidths,
+  paper: textPapers,
   font: textFonts,
 };
 const keys = Object.keys(usualText) as (keyof TextSettings)[];
+
+const cookieDomain = () =>
+  typeof window !== 'undefined' && /(?:^|\.)nymphilia\.com$/.test(window.location.hostname)
+    ? '; domain=nymphilia.com'
+    : '';
+
+function readCookie(): string | null {
+  if (typeof document === 'undefined') return null;
+  const match = (document.cookie ?? '').match(new RegExp(`(?:^|;\\s*)${textSettingsKey}=([^;]+)`));
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
+}
+
+function writeCookie(value: string | null) {
+  if (typeof document === 'undefined') return;
+  const domain = cookieDomain();
+  if (value) {
+    document.cookie = `${textSettingsKey}=${encodeURIComponent(value)}; path=/; max-age=31536000; samesite=lax${domain}`;
+  } else if (readCookie()) {
+    document.cookie = `${textSettingsKey}=; path=/; max-age=0; samesite=lax${domain}`;
+  }
+}
 
 /** The kept settings, each one missing or unknown as usual. */
 export function readTextSettings(saved: string | null): TextSettings {
@@ -34,7 +72,13 @@ export function readTextSettings(saved: string | null): TextSettings {
     ((choices[key] as readonly unknown[]).includes(record[key])
       ? record[key]
       : usualText[key]) as TextSettings[Key];
-  return { size: pick('size'), spacing: pick('spacing'), font: pick('font') };
+  return {
+    size: pick('size'),
+    spacing: pick('spacing'),
+    width: pick('width'),
+    paper: pick('paper'),
+    font: pick('font'),
+  };
 }
 
 /** What is kept: only the settings changed from the usual ones, or nothing at all. */
@@ -60,7 +104,7 @@ export function markTextSettings(root: Element, settings: TextSettings) {
 
 function kept() {
   try {
-    return readTextSettings(localStorage.getItem(textSettingsKey));
+    return readTextSettings(readCookie() ?? localStorage.getItem(textSettingsKey));
   } catch {
     return usualText;
   }
@@ -107,6 +151,7 @@ export const textSettings = {
     try {
       if (written) localStorage.setItem(textSettingsKey, written);
       else localStorage.removeItem(textSettingsKey);
+      writeCookie(written);
     } catch {
       /* Without storage, the settings last as long as the page. */
     }

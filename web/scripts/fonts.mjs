@@ -22,6 +22,7 @@ import { fetchOk } from './google-fonts.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const families = [
+  'Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700',
   'Noto Sans SC:wght@400..700',
   'Noto Serif SC:wght@400..700',
   'Playfair Display:ital,wght@1,500..600',

@@ -10,7 +10,7 @@ import { height } from '../../sites/docs/places.ts';
 import { piece } from '../../sites/docs/ranges.ts';
 
 const run = promisify(execFile);
-const version = 6;
+const version = 7;
 const signature = '/ByteRange';
 const digest = (data) => createHash('sha256').update(data).digest('hex').slice(0, 16);
 
@@ -176,8 +176,15 @@ async function extent(page, createCanvas) {
   for (let x = 0; x < width; x++) edge += white(x) + white(pixels.length - 1 - x);
   for (let y = 0; y < height; y++) edge += white(y * width) + white(y * width + width - 1);
   const onPaper = edge >= (width + height) * 2 * 0.98;
+  const content = await page.getTextContent();
+  const text = content.items
+    .map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : ''))
+    .join('')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\s*\n\s*/g, ' ')
+    .trim();
   page.cleanup();
-  return { width, height, left, right, top, bottom, onPaper };
+  return { width, height, left, right, top, bottom, onPaper, text };
 }
 
 /**
@@ -289,11 +296,15 @@ async function inspect(file, folder) {
     const extents = [];
     for (let n = 1; n <= pdf.numPages; n++)
       extents.push(await extent(await pdf.getPage(n), createCanvas));
+    const texts = extents.map(({ text }) => text);
+    const textData = Buffer.from(JSON.stringify(texts));
+    const textFile = 'text.' + digest(textData) + '.json';
+    await writeFile(path.join(folder, textFile), textData);
     const boxes = shownParts(extents);
     const outline = await contents(pdf, boxes);
     const first = await firstPage(await pdf.getPage(1), folder);
     const early = await earlyParts(file, settings);
-    return { boxes, outline, needs: [...needs], early, ...first };
+    return { boxes, outline, needs: [...needs], early, textFile, ...first };
   } finally {
     await task.destroy();
   }
@@ -351,12 +362,15 @@ export async function prepareDocuments({ articles, sources }, cacheDir) {
               : '无法读取 PDF，请检查文件：' + error.message;
         throw new Error(`${file}: ${reason}`, { cause: error });
       }
-      const { bytes, boxes, outline, paper, top, width, height, whole, ink, pictures } = info;
+      const { bytes, boxes, outline, paper, top, width, height, whole, ink, pictures, textFile } =
+        info;
       files.set(article.pdf.url, { file: info.file, mtime });
       if (latex) files.set(article.latex.url, latex);
       // Colour profiles are asked for only by a browser, so these two are always there.
       for (const name of [...info.needs, 'wasm/qcms_bg.wasm', 'iccs/CGATS001Compat-v2-micro.icc'])
         files.set(libraryUrl + name, { file: path.join(library, name) });
+      const textUrl = '/assets/' + textFile;
+      files.set(textUrl, { file: path.join(info.folder, textFile) });
       const urls = pictures.map((name) => {
         const url = '/assets/' + name;
         files.set(url, { file: path.join(info.folder, name) });
@@ -376,7 +390,7 @@ export async function prepareDocuments({ articles, sources }, cacheDir) {
         page: paper,
       };
       const early = info.early.map((part) => part.join('-')).join(' ');
-      const pdf = { ...article.pdf, bytes, early, pages: boxes.length };
+      const pdf = { ...article.pdf, bytes, early, pages: boxes.length, text: textUrl };
       const needs = info.needs.map((name) => libraryUrl + name);
       documents[index] = { ...article, pdf, preview, pages: boxes, outline, needs };
     }

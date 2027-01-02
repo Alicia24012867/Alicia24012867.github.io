@@ -4,7 +4,9 @@ import {
   lineSpacings,
   steppedTextSize,
   textFonts,
+  textPapers,
   textSettings,
+  textWidths,
   usualText,
   type TextSettings as Settings,
 } from './textSettings';
@@ -15,6 +17,12 @@ const spacingNames: Record<Settings['spacing'], string> = {
   normal: 'Normal',
   relaxed: 'Relaxed',
 };
+const widthNames: Record<Settings['width'], string> = {
+  narrow: 'Narrow',
+  normal: 'Normal',
+  wide: 'Wide',
+};
+const paperNames: Record<Settings['paper'], string> = { white: 'White', warm: 'Warm' };
 const fontNames: Record<Settings['font'], string> = { sans: 'Sans', serif: 'Serif' };
 
 /** A row of choices, one of them taken; arrow keys move between them. */
@@ -55,8 +63,8 @@ function Choices<Value extends string>({
 }
 
 /**
- * Sets the reader's own text size, line spacing and font for every document, from a card
- * opened in the document's details. The page shows each change at once.
+ * Sets the reader's own text size, line spacing, measure, paper tone and font for every document,
+ * from a card opened in the document's details. The page shows each change at once.
  */
 export default function TextButton() {
   const settings = useSyncExternalStore(textSettings.subscribe, textSettings.get);
@@ -128,6 +136,22 @@ export default function TextButton() {
               names={spacingNames}
               value={settings.spacing}
               onChange={(spacing) => textSettings.set({ spacing })}
+            />
+            <Choices
+              label="Line width"
+              name={`${id}-width`}
+              values={textWidths}
+              names={widthNames}
+              value={settings.width}
+              onChange={(width) => textSettings.set({ width })}
+            />
+            <Choices
+              label="Paper"
+              name={`${id}-paper`}
+              values={textPapers}
+              names={paperNames}
+              value={settings.paper}
+              onChange={(paper) => textSettings.set({ paper })}
             />
             <Choices
               label="Font"

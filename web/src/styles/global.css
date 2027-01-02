@@ -566,6 +566,36 @@ h3,
     padding-block: 34px 30px;
   }
 }
+@media (prefers-contrast: more) {
+  :root {
+    --ink: #132133;
+    --heading: #0c1b2e;
+    --muted: #34485e;
+    --blue: #1a63b8;
+    --blue-strong: #124d96;
+    --accent-ink: #244564;
+    --sky-ink: #1e4b75;
+    --line: #b4c8dc;
+    --control-border: #6f94b8;
+  }
+  [data-theme='night'] {
+    --ink: #e4eef9;
+    --heading: #f5f9ff;
+    --muted: #bdd0e3;
+    --blue: #a4d0ff;
+    --blue-strong: #b6dbff;
+    --accent-ink: #d4e6f7;
+    --sky-ink: #c6dff5;
+    --line: #4f6a8f;
+    --control-border: #7ea0c9;
+  }
+  :focus-visible {
+    outline-width: 3px;
+  }
+}
+@page {
+  margin: 18mm 16mm;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

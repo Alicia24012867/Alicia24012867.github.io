@@ -14,6 +14,7 @@ const types = {
   '.avif': 'image/avif',
   '.webp': 'image/webp',
   '.wasm': 'application/wasm',
+  '.json': 'application/json; charset=utf-8',
 };
 
 const linkTo = ({ title, date, section, authors, venue, position, latex, share }) => ({
@@ -82,7 +83,7 @@ export function documentsPlugin({
       server.middlewares.use(async (req, res, next) => {
         try {
           const { pathname } = new URL(req.url, 'http://localhost');
-          const ours = /\.(?:pdf|tex|zip|tgz|tar\.gz)$|^\/assets\/(?:first-page\.|pdfjs-)/;
+          const ours = /\.(?:pdf|tex|zip|tgz|tar\.gz)$|^\/assets\/(?:first-page\.|text\.|pdfjs-)/;
           if (elsewhere || !ours.test(pathname)) return next();
           const entry = (await read()).files.get(pathname);
           if (!entry) return next();
