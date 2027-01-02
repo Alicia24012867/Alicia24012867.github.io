@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lines, written } from '../src/config/lines.ts';
+import { lines } from '../src/config/lines.ts';
 import { drawLine, markOf, readLine, versesOf } from '../src/lines/draw.ts';
 
 const library = lines.map(readLine);
@@ -17,7 +17,7 @@ test('every line of the library fits the room kept for it', () => {
     if (line.chinese) assert.ok(letters(line.verses.join('')) <= 20, line.text);
     else assert.ok(letters(line.text) <= 132, line.text);
     assert.ok(letters(line.english ?? '') <= 90, line.text);
-    assert.ok(letters(`${line.by ?? ''} ${line.from ?? ''}`) <= 60, line.text);
+    assert.ok(letters(`${line.by} ${line.from}`) <= 60, line.text);
   }
 });
 
@@ -26,13 +26,14 @@ test('no line stands twice in the library, and none is mistaken for another', ()
   assert.equal(new Set(library.map((line) => markOf(line.text))).size, library.length);
 });
 
-test('a line says who wrote it, and a Chinese one what it means', () => {
-  for (const entry of lines) {
-    const { text, by = '', from = '', english, chinese } = readLine(entry);
-    assert.equal(Boolean(by), typeof entry !== 'string', text);
+test('each line names its author and its work, and a Chinese one says what it means', () => {
+  for (const { text, by, from, english, chinese } of library) {
+    assert.ok(by && from, text);
+    // The library quotes: what Alicia writes has its own place, on the blog.
+    assert.notEqual(by, 'Alicia', text);
     assert.equal(Boolean(english), chinese, text);
     // Typewriter quotes would stand out in the display face.
-    assert.doesNotMatch(text + by + from, /['"]/, text);
+    assert.doesNotMatch([text, by, from, english].join(' '), /['"]/, text);
   }
 });
 
@@ -61,23 +62,12 @@ test('every line comes up in time, and none again before most of the others', ()
   assert.ok(seen.length <= apart, 'the memory grows without end');
 });
 
-test('someone new here is met by a line of Alicia’s, and by any of the library after that', () => {
-  const own = new Set(written.map((line) => readLine(line).text));
-  const others = new Set();
-  for (let place = 0; place < 1; place += 0.01) {
-    const { line, seen } = drawLine(lines, [], () => place, written);
-    assert.ok(own.has(line.text), line.text);
-    assert.deepEqual(seen, [markOf(line.text)]);
-    others.add(drawLine(lines, seen, () => place, written).line.text);
-  }
-  assert.ok(others.size > own.size);
-  // The list may be emptied, like any other.
-  assert.equal(drawLine(['One.'], [], () => 0, []).line.text, 'One.');
-});
-
 test('what is remembered may be old, foreign or empty', () => {
-  const [first, second] = ['One.', 'Two.'];
-  assert.equal(drawLine([first, second], ['gone', markOf('One.')]).line.text, 'Two.');
+  const [first, second] = ['One.', 'Two.'].map((text) => ({ text, by: 'Someone', from: 'A book' }));
+  const next = drawLine([first, second], ['gone', markOf('One.')]);
+  assert.equal(next.line.text, 'Two.');
+  // What is no longer in the library is forgotten.
+  assert.deepEqual(next.seen, [markOf('Two.')]);
   assert.equal(drawLine([first], [markOf('One.')]).line.text, 'One.');
   assert.ok(drawLine([first, second], []).line);
 });

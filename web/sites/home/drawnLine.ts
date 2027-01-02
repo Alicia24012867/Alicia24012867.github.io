@@ -2,8 +2,10 @@ import type { Line } from '../../src/lines/draw';
 
 // Only where the library cannot be fetched.
 const other: Line = {
-  text: 'Writing, learning, becoming.',
-  verses: ['Writing, learning, becoming.'],
+  text: 'The sun is new every day.',
+  verses: ['The sun is new every day.'],
+  by: 'Heraclitus',
+  from: 'Fragments',
   chinese: false,
 };
 
@@ -70,18 +72,13 @@ export function mountDrawnLine(figure: HTMLElement) {
       en.textContent = line.english;
       caption.append(en);
     }
-    if (line.by) {
-      const from = document.createElement('span');
-      from.className = 'drawn-from';
-      if (line.chinese) from.lang = 'zh-CN';
-      from.append(line.by);
-      if (line.from) {
-        const cite = document.createElement('cite');
-        cite.textContent = line.from;
-        from.append(cite);
-      }
-      caption.append(from);
-    }
+    const from = document.createElement('span');
+    from.className = 'drawn-from';
+    if (line.chinese) from.lang = 'zh-CN';
+    const cite = document.createElement('cite');
+    cite.textContent = line.from;
+    from.append(line.by, cite);
+    caption.append(from);
 
     if (!button) {
       button = document.createElement('button');
