@@ -1,5 +1,6 @@
 ---
 import type { articleHead } from '../../scripts/content/share.mjs';
+import SearchButton from '../../src/search/SearchButton.astro';
 import Page from '../../src/layouts/Page.astro';
 import Icon from '../../src/components/Icon';
 import { comments } from '../../src/config/comments';
@@ -55,18 +56,7 @@ const reading = article || missing;
           <a class="side-name" href="/" aria-current={reading ? undefined : 'page'}>Wiki</a>
         </div>
         <div class="header-actions">
-          {reading && (
-            <>
-              <a class="icon-button wiki-find" href="/">
-                <Icon name="search" />
-                <span class="visually-hidden">Search the wiki</span>
-              </a>
-              <form class="article-search" role="search" action="/">
-                <Icon name="search" />
-                <input type="search" name="q" placeholder="Search" aria-label="Search the wiki" />
-              </form>
-            </>
-          )}
+          <SearchButton />
           <button
             type="button"
             class="icon-button theme-toggle"

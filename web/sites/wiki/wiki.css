@@ -1,20 +1,5 @@
 /* The wiki: the paper, the colours and the letters of the homepage, and little else. */
 
-/* On a phone, a way to the search in place of its field. */
-.wiki-find {
-  display: none;
-}
-.wiki .header-actions .article-search {
-  min-height: 36px;
-  margin-right: 8px;
-  padding-block: 2px;
-  background: var(--ghost-bg);
-}
-.wiki .header-actions .article-search input {
-  width: 150px;
-  font-size: var(--text-sm);
-}
-
 /* The first page: what it is, and a search through all of it, as wide as the column. */
 .wiki .page-head .article-search {
   grid-row: 3;
@@ -28,23 +13,8 @@
 .wiki .page-head .article-search input {
   flex: 1;
 }
-.wiki .page-head kbd {
-  padding: 1px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  color: var(--muted);
-  font-family: var(--font-body);
-  font-size: var(--text-xs);
-}
-/* In the field itself the key has no use, and the button that empties it takes its place. */
-.wiki .page-head .article-search:focus-within kbd,
-.wiki .page-head .article-search input:not(:placeholder-shown) + kbd {
+.wiki .page-head .article-search[hidden] {
   display: none;
-}
-@media (hover: none) {
-  .wiki .page-head kbd {
-    display: none;
-  }
 }
 
 /* Its contents, topic by topic. */
@@ -97,12 +67,6 @@
 @media (max-width: 760px) {
   .wiki .page-head .article-search {
     margin-top: 18px;
-  }
-  .wiki .header-actions .article-search {
-    display: none;
-  }
-  .wiki-find {
-    display: grid;
   }
 }
 /* On phones the facts about a note have one line, and a day says enough there. */

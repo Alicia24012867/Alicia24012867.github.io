@@ -1,5 +1,6 @@
 ---
 import type { articleHead } from '../../scripts/content/share.mjs';
+import SearchButton from '../../src/search/SearchButton.astro';
 import Page from '../../src/layouts/Page.astro';
 import Icon from '../../src/components/Icon';
 import { features } from '../../src/config/features';
@@ -9,7 +10,6 @@ import { docsUrl, homeUrl, wikiUrl } from '../../src/config/sites.mjs';
 import '../../src/components/layout/site-header.css';
 import '../../src/components/layout/side-layout.css';
 import '../../src/styles/content.css';
-import './blog.css';
 import Subscribe from './Subscribe';
 
 interface Props {
@@ -61,16 +61,7 @@ const [feed] = feedFormats;
           <a class="side-name" href="/" aria-current={reading ? undefined : 'page'}>Blog</a>
         </div>
         <div class="header-actions">
-          <button
-            class="icon-button search-button"
-            type="button"
-            aria-label="Search posts and notes"
-            aria-haspopup="dialog"
-            aria-keyshortcuts="Control+K"
-            title="Search posts and notes (Ctrl+K)"
-          >
-            <Icon name="search" />
-          </button>
+          <SearchButton />
           <button
             type="button"
             class="icon-button theme-toggle"

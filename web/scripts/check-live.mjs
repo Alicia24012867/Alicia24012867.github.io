@@ -167,25 +167,10 @@ async function run() {
     `- Blog: OK (${blogPosts.length} posts verified, ${mermaidChecked} with static Mermaid, RSS/Atom OK)`,
   );
 
-  // 4. Wiki listing, Pagefind sharded index, and every public note (TechArticle JSON-LD)
+  // 4. Wiki listing and every public note (TechArticle JSON-LD)
   const { response: wikiRes, text: wikiHtml } = await firstPage(sites.wiki);
   assertPageHeaders(`${sites.wiki}/`, wikiRes.headers);
   assert.match(wikiHtml, /<h1>Notebook/, 'wiki: missing heading');
-
-  const { response: pfJsRes } = await request(`${sites.wiki}/pagefind/pagefind.js`, {
-    method: 'HEAD',
-  });
-  assert.equal(pfJsRes.headers.get('access-control-allow-origin'), '*', 'pagefind.js missing CORS');
-  const { response: pfEntryRes, text: pfEntryText } = await request(
-    `${sites.wiki}/pagefind/pagefind-entry.json`,
-  );
-  assert.equal(
-    pfEntryRes.headers.get('access-control-allow-origin'),
-    '*',
-    'pagefind-entry.json missing CORS',
-  );
-  const pfEntry = JSON.parse(pfEntryText);
-  assert.ok(pfEntry.languages?.zh, 'pagefind-entry.json missing zh language index');
 
   const { text: wikiSitemap } = await request(`${sites.wiki}/sitemap.xml`);
   const wikiNotes = extractLocs(wikiSitemap).filter((loc) => new URL(loc).pathname !== '/');
@@ -197,7 +182,7 @@ async function run() {
     const ld = extractJsonLd(text, noteUrl);
     assert.equal(ld['@type'], 'TechArticle', `${noteUrl}: expected TechArticle JSON-LD`);
   }
-  summary.push(`- Wiki: OK (${wikiNotes.length} notes verified, Pagefind zh index OK)`);
+  summary.push(`- Wiki: OK (${wikiNotes.length} notes verified)`);
 
   // 5. Documents can be read a page at a time, even when a file is large.
   const { response: docsRes, text: listing } = await firstPage(sites.docs);
@@ -263,7 +248,27 @@ async function run() {
 
   summary.push('- Brotli: OK across home, blog, wiki, and docs');
 
-  // 6. True HTTP 404 on unknown paths across all four sites
+  // 6. One search for all four sites, and the text of a PDF for it
+  let search;
+  for (const base of Object.values(sites)) {
+    const { text } = await request(base + '/search.json');
+    search ??= text;
+    assert.ok(text === search, base + ' has a different search index');
+  }
+  const index = JSON.parse(search);
+  for (const name of Object.keys(sites))
+    assert.ok(Array.isArray(index[name]), 'Missing search pages for ' + name);
+  const file = index.docs[0]?.pdf?.text;
+  assert.ok(file, 'No PDF text in the search index');
+  const { response, text } = await request(sites.docs + file);
+  assert.equal(response.headers.get('access-control-allow-origin'), '*', file + ' missing CORS');
+  assert.ok(
+    JSON.parse(text).some((page) => page.trim()),
+    'Empty PDF text',
+  );
+  summary.push('- Search: OK across all four sites, including PDF text');
+
+  // 7. True HTTP 404 on unknown paths across all four sites
   for (const [name, base] of Object.entries(sites)) {
     const missingUrl = `${base}/__healthcheck_missing_404__/`;
     const { response } = await request(missingUrl, { expectedStatus: 404 });

@@ -258,6 +258,9 @@
 .journal-empty :is(.button, .more-link) {
   margin-top: 22px;
 }
+.journal-empty button + button {
+  margin-left: 18px;
+}
 .reading-page > .journal-empty {
   padding-block: 0;
 }

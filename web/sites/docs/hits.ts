@@ -1,8 +1,9 @@
-import { matchesIn, readWords, wanted } from './search';
+import { queryOf, readWords } from '../../src/search/words';
+import { pdfSpans } from './search';
 import type { Sheet } from './sheets';
 
 /** The nth match in the words that lie over a page. */
-function rangeOver(words: Element, query: string, nth: number) {
+function rangeOver(words: Element, query: string, nth: number, separate: boolean) {
   const nodes: { node: Text; start: number }[] = [];
   let source = '';
   const walker = document.createTreeWalker(words, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
@@ -12,8 +13,8 @@ function rangeOver(words: Element, query: string, nth: number) {
       source += node.data;
     } else if (node.nodeName === 'BR') source += '\n';
   }
-  const sought = wanted(query);
-  const match = sought && matchesIn(readWords(source), sought)[nth];
+  const sought = queryOf(query);
+  const match = sought && pdfSpans(readWords(source), sought, separate)[nth];
   if (!match) return undefined;
   const [from, to] = match;
   const range = document.createRange();
@@ -46,9 +47,9 @@ export const unmarkHits = (place: HTMLElement) =>
   place.querySelectorAll('.pdf-hit').forEach((hit) => hit.remove());
 
 /** Marks the nth match on a page and tells where it is, if the words of the page are there. */
-export function markHit({ element }: Sheet, query: string, nth: number) {
+export function markHit({ element }: Sheet, query: string, nth: number, separate: boolean) {
   const words = element.querySelector('.pdf-words');
-  const range = words && rangeOver(words, query, nth);
+  const range = words && rangeOver(words, query, nth, separate);
   if (!range) return undefined;
   // A page far out of sight has no layout (read.css), and Safari makes none to measure it.
   element.style.contentVisibility = 'visible';

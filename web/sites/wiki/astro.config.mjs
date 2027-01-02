@@ -2,8 +2,8 @@ import { published } from '../../src/config/sites.mjs';
 import { mockApiPlugin } from '../../scripts/api/mock.mjs';
 import { repoRoot } from '../../scripts/content/paths.mjs';
 import { articlesPlugin } from '../../scripts/content/plugin.mjs';
-import { pagefindPlugin } from '../../scripts/content/pagefind.mjs';
 import { privatePlugin } from '../../scripts/content/private.mjs';
+import { searchPlugin, articlePages } from '../../scripts/content/search.mjs';
 import { sitemapPlugin } from '../../scripts/content/sitemap.mjs';
 import { clientBuild, site } from '../../scripts/site.mjs';
 
@@ -25,8 +25,8 @@ export default site('wiki', {
   files: ['images/share/notes'],
   plugins: [
     notes,
+    clientBuild(searchPlugin(() => ({ wiki: articlePages(notes.api) }))),
     clientBuild(sitemapPlugin([notes.api], published.wiki)),
-    clientBuild(pagefindPlugin(notes.api)),
     clientBuild(privateNotes),
     mockApiPlugin(privateNotes.api),
   ],

@@ -1,0 +1,34 @@
+---
+import Icon from '../components/Icon';
+import './search.css';
+
+interface Props {
+  /** On a page that is night whatever the theme. */
+  night?: boolean;
+}
+const { night } = Astro.props;
+const label = 'Search posts, notes and PDFs';
+---
+<dialog id="site-search" class="site-search" data-theme={night ? 'night' : undefined} aria-label={label}>
+  <div class="site-search-field">
+    <Icon name="search" />
+    <input
+      type="search"
+      role="combobox"
+      aria-label={label}
+      aria-expanded="false"
+      aria-autocomplete="list"
+      placeholder={label}
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      enterkeyhint="go"
+    />
+    <button type="button" class="icon-button site-search-close" aria-label="Close search">
+      <Icon name="close" />
+    </button>
+  </div>
+  <p class="visually-hidden" role="status"></p>
+  <div class="site-search-body"></div>
+  <template><Icon name="arrow" /></template>
+</dialog>

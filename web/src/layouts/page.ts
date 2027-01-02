@@ -1,3 +1,4 @@
+import { listenForSearch } from '../search/open';
 import { recolourClockStrip } from '../clockStrip';
 import { clickPetals } from '../components/petals/click';
 import '../components/petals/petals.css';
@@ -11,6 +12,7 @@ import { followTheme, savedTheme, showTheme } from '../theme';
 import { waitIn, warmWaiting, type Wait } from '../wait';
 import { eachPage } from './eachPage';
 
+listenForSearch();
 keepForOffline();
 warmWaiting();
 let stopOpening: (() => void) | undefined = clearOpening();

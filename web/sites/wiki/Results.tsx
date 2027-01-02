@@ -8,6 +8,7 @@ import { excerptOf } from '../../src/content/search';
 import type { ArticleSummary } from '../../src/content/types';
 import { articleUrl } from '../../src/content/urls';
 import { noteTopics } from '../../src/notes/catalog';
+import { openSearch } from '../../src/search/open';
 import { useNoteSearch } from './useNoteSearch';
 
 /** Where the note's text matches the search, around the first match. */
@@ -108,9 +109,14 @@ export default function Results({
           <h3>{searching ? 'Nothing here by that name' : 'No notes yet'}</h3>
           <p>{searching ? 'Another word may find it.' : 'Room for the first discovery.'}</p>
           {searching && (
-            <button type="button" className="more-link" onClick={() => setQuery?.('')}>
-              All notes
-            </button>
+            <>
+              <button type="button" className="more-link" onClick={() => setQuery?.('')}>
+                All notes
+              </button>
+              <button type="button" className="more-link" onClick={() => openSearch(deferredQuery)}>
+                Search everywhere
+              </button>
+            </>
           )}
         </div>
       )}

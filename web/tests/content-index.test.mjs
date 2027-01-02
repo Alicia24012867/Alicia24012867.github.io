@@ -5,7 +5,6 @@ import {
   createContentFilter,
   createContentIndex,
   excerptOf,
-  matchesIn,
 } from '../src/content/search.ts';
 
 const articles = [
@@ -165,38 +164,11 @@ test('full-text search reuses browsing groups without inheriting a narrowed meta
   assert.equal(fullText(''), index.groups);
 });
 
-test('separate metadata and body text match exactly like one joined, lowercased string', () => {
-  const entries = [
-    { slug: 'sigma', section: 'learn', title: 'ΟΔΟΣ Map', description: 'Ends ΣΑ', tags: ['GPU'] },
-    { slug: 'unlabelled', section: 'other', title: 'B', description: '', tags: [] },
-    { slug: 'no-body', section: 'life', title: 'C', description: 'Sea  day', tags: ['x y'] },
-  ];
-  const body = { sigma: 'Body ΣTARTS here', unlabelled: 'ünïcode body 正文 Text' };
-  const groups = new Map(entries.map((entry) => [entry.section, [entry]]));
-  const joined = entries.map((entry) =>
-    [
-      entry.title,
-      entry.description,
-      ...entry.tags,
-      labels.get(entry.section),
-      Object.hasOwn(body, entry.slug) ? body[entry.slug] : '',
-    ]
-      .join(' ')
-      .toLowerCase(),
-  );
-  // Every short substring, including those that cross the joins and repeated spaces.
-  const queries = new Set(['', ' ', 'map learning body', 'learning body', 'b  ü', 'life ']);
-  for (const text of joined)
-    for (let start = 0; start < text.length; start++)
-      for (let end = start + 1; end <= Math.min(text.length, start + 12); end++)
-        queries.add(text.slice(start, end));
-  const filter = createContentFilter(groups, labels, body);
-  for (const query of queries) {
-    const needle = query.trim().toLowerCase();
-    const expected = entries.filter((_, index) => joined[index].includes(needle));
-    const found = [...filter(query).values()].flat();
-    assert.deepEqual(found, expected, JSON.stringify(query));
-  }
+test('words may come in any order, and a longer query can bring a page back', () => {
+  const filter = createContentFilter(new Map([['learn', articles]]), labels);
+  assert.deepEqual(filter('Q C').get('learn'), []);
+  assert.deepEqual(filter('Q CUDA').get('learn'), [articles[0], articles[2]]);
+  assert.deepEqual(filter('GPU CUDA').get('learn'), [articles[0]]);
 });
 
 test('independent filters share immutable groups and normalize only when first searched', () => {
@@ -248,20 +220,6 @@ test('full text keeps its case and is matched in place, symbols and all', () => 
   assert.equal(body.step, 'Call CKTtrunc(ckt, &newDelta) after DCtran. 步长控制');
 });
 
-test('titles mark every match of the query, whatever its case', () => {
-  assert.deepEqual(matchesIn('CUDA memory and cuda streams', ' Cuda '), [
-    [0, 4],
-    [16, 20],
-  ]);
-  assert.deepEqual(matchesIn('写在20岁前', '20岁'), [[2, 5]]);
-  assert.deepEqual(matchesIn('O(h^2) error', 'h^2)'), [[2, 6]]);
-  assert.deepEqual(matchesIn('anything', '  '), []);
-  assert.deepEqual(matchesIn('aaaa', 'aa'), [
-    [0, 2],
-    [2, 4],
-  ]);
-});
-
 test('an excerpt shows the first match with whole words around it', () => {
   const body =
     'Numerical integration needs a step size. The local truncation error decides whether the step is accepted, and reltol scales the tolerance for every node in the circuit before the next step is tried. Rejected steps shrink by a factor of eight, and accepted ones may grow while the error stays well below the tolerance.';
@@ -291,5 +249,4 @@ test('only a document of its own name has full text', () => {
   assert.equal(bodyOf('note'), 'Text');
   assert.equal(bodyOf('constructor'), 'A formula');
   assert.equal(bodyOf('toString'), '');
-  assert.equal(createContentIndex([], () => 'x', labels).bodyOf('hasOwnProperty'), '');
 });

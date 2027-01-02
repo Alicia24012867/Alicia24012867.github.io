@@ -4,6 +4,7 @@ import { jsonLd, type articleHead } from '../../scripts/content/share.mjs';
 import { openingMarkup, smaller } from '../../scripts/opening.mjs';
 import { blogFeed, feedFormats } from '../config/feeds.mjs';
 import { blogUrl, docsUrl, homeUrl, site, wikiUrl } from '../config/sites.mjs';
+import Search from '../search/Search.astro';
 import globals from '../styles/global.css?url';
 import openingRaw from '../styles/opening.css?raw';
 import slices from '../styles/slices.css?url';
@@ -149,5 +150,6 @@ const openingCss = opening ? smaller(openingRaw) : '';
     {petals && (
       <div class="petals" aria-hidden="true" transition:persist="petals"><canvas width="0" height="0"></canvas></div>
     )}
+    <Search night={!themed} />
   </body>
 </html>

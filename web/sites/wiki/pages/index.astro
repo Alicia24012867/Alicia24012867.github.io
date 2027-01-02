@@ -1,8 +1,12 @@
 ---
 import Icon from '../../../src/components/Icon';
 import '../../../src/components/layout/page-head.css';
+import { shortList } from '../../../src/content/search';
+import { noteIndex } from '../../../src/notes/catalog';
 import Results from '../Results';
 import Wiki from '../Wiki.astro';
+
+const many = noteIndex.bySlug.size > shortList;
 ---
 <Wiki>
   <header class="page-head has-facts page-width">
@@ -10,11 +14,10 @@ import Wiki from '../Wiki.astro';
       <h1>Notebook<span>.</span></h1>
       <p>Source code readings, formulas, and algorithms kept close at hand.</p>
     </div>
-    <label class="article-search">
+    <label class="article-search" hidden={!many}>
       <span class="visually-hidden">Search titles, text, and tags</span>
       <Icon name="search" />
       <input type="search" placeholder="Search the wiki" />
-      <kbd aria-hidden="true">/</kbd>
     </label>
   </header>
   <div id="results"><Results /></div>

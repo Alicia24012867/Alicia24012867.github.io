@@ -58,7 +58,6 @@ export function loadArticle(slug) {
   const load = loaders.get(slug);
   return load ? load() : Promise.reject(new Error('Unknown article'));
 }
-export const loadSearch = () => import(${JSON.stringify(`${moduleId}/search`)}).then(module => module.default);
 export default articles;`;
 }
 
@@ -75,12 +74,6 @@ export function recentModule({ articles }) {
 export function titlesModule({ articles }) {
   const listed = articles.filter((article) => !article.unlisted);
   return `export default ${JSON.stringify(listed.map(({ slug, title }) => [slug, title]))};`;
-}
-
-/** Full text for searching, which everyone gets: locked documents have none in it. */
-export function searchModule({ articles }) {
-  const open = articles.filter((article) => !article.locked);
-  return `export default ${JSON.stringify(Object.fromEntries(open.map((article) => [article.slug, article.searchText])))};`;
 }
 
 export function articleModule(article, assetsByMarker) {

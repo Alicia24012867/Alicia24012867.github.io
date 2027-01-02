@@ -46,7 +46,7 @@ export function documentsPlugin({
   const read = () => (prepared ??= prepareDocuments(readCatalog(), cacheDir));
   return {
     name: 'local-documents',
-    api: { collection: 'docs', readCatalog },
+    api: { collection: 'docs', readCatalog, prepare: read },
     configResolved(config) {
       root = path.resolve(config.root, sourceRoot ?? '.', directory);
       publicDir = config.publicDir;

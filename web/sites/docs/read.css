@@ -297,6 +297,19 @@ html:has(.pdf-layout) {
     background 0.15s,
     color 0.15s;
 }
+.pdf-find-none {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 12px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.pdf-find-none button {
+  display: block;
+  width: auto;
+  color: var(--blue-strong);
+}
 .pdf-find-results button:hover,
 .pdf-find-results button.is-active {
   background: var(--light-blue);

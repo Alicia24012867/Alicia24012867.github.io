@@ -99,10 +99,6 @@ npm run preview
 
 ### 搜索测量
 
-```sh
-node --experimental-strip-types scripts/benchmark-search.mjs --compare-ref 716aff7
-```
-
 10,000 篇模拟笔记，14 次查询，预热后交替运行 9 轮，报告中位数；计时外校验搜索结果。`fullTextUpgradeMs` 只测量已有目录接入全文文本后的索引准备，不包含下载、文本归一化与实际匹配。
 
 | 项目                 | 重构前（ms） | 重构后（ms） |
@@ -269,10 +265,6 @@ node scripts/benchmark-memory.mjs http://127.0.0.1:4173 --runs 5
 - 10,000 篇模拟笔记全部参与一次全文搜索后，保留的堆内存由 13.34 MB 降至 1.57 MB；首次搜索 8.49 → 7.15 ms，14 次热查询 19.04 → 19.25 ms，基本不变。当前只有一篇笔记，实际节省约为其正文大小，并随笔记数量线性增长。
 - 之后正文改为保留原文大小写，以便在结果中显示片段；匹配时忽略大小写但仍不复制正文，内存不变，见第九轮。
 
-```sh
-node --expose-gc --experimental-strip-types scripts/benchmark-search.mjs --compare-ref 74fff98
-```
-
 ### 其他
 
 - `useMediaQuery` 为每个媒体查询缓存订阅函数和 `MediaQueryList`。原实现每次渲染都生成新的订阅函数，目录高亮随滚动变化时，React 会反复退订、重新订阅并新建 `MediaQueryList`。
@@ -352,12 +344,6 @@ node --expose-gc --experimental-strip-types scripts/benchmark-search.mjs --compa
 | 搜索后保留的全文索引内存 | 1.57 MB | 1.57 MB |
 
 在这组文本上，忽略大小写的正则表达式比 `includes` 更快；基线的首次搜索还要对每篇正文调用一次转小写。
-
-```sh
-node --expose-gc --experimental-strip-types scripts/benchmark-search.mjs --compare-ref 2fd5237 --lowercase-text
-```
-
-`--lowercase-text` 让基线使用当时构建写出的小写正文；不加时两版都使用原文大小写。
 
 ## 第十轮：朗读
 
@@ -1493,3 +1479,14 @@ Anthropic 的文章页和 Sebastian De Deyne 的博客也把目录或站名放�
 | 1.25 MB/s | 2030 ms | 1695 ms | 1719 ms |
 | 400 KB/s | 5460 ms | 4616 ms | 3469 ms |
 | 150 KB/s | 13232 ms | 11697 ms | 7760 ms |
+
+## 四个站共用的搜索
+
+原来博客有一个搜索窗口，wiki 的首页和每篇笔记里各有一个输入框，文档站只能在打开的 PDF 里找，主页什么也搜不到。现在四个站用同一个窗口和同一份索引。
+
+- 放大镜放在顶栏右侧、主题按钮的左边。四个站都在同一处，换站时不会跳动；手机上也一样，只是主页的几个链接靠近了一点。窄于 360 px 时，主页的顶栏放不下它。
+- 有两种页面没有这个放大镜。PDF 阅读页的同一处是“在这份 PDF 里找”，找不到时才引到四个站的搜索；天文台的夜景里已经有自己的星星目录。两处按 ⌘K / Ctrl+K 都能打开搜索。
+- wiki 的输入框去掉了，标题区和其他站一样。列表多于 8 篇时才出现筛选框。
+- 索引 `search.json` 27 KB（gzip 后 13 KB），指针移到放大镜上或打开窗口时才取。PDF 的文字在第一次输入时才取，现在这一份 151 KB（gzip 后 64 KB）。原来 wiki 用的 Pagefind 有 7 个文件、156 KB，连同它的依赖一起去掉了。
+- 每页首次加载多 1–4 KB（gzip 后，HTML 与脚本合计）：窗口的样式和开关它的代码随页面一起到，这样点下去就能打开。
+- 在本机，第一次查找不到 10 毫秒，之后约 1 毫秒。首页的画一直在动，打开窗口前后都是每秒 60 帧，主线程的占用没有增加。

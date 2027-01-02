@@ -107,7 +107,10 @@
     font-size: 25px;
   }
   .site-navigation {
-    gap: 20px;
+    gap: clamp(10px, 19vw - 60px, 20px);
+  }
+  .site-navigation + .header-actions {
+    margin-left: clamp(6px, 19vw - 67px, 12px);
   }
   .header-actions {
     gap: 0;
@@ -118,19 +121,28 @@
   }
 }
 /* Closer together where there is little room. */
-@media (max-width: 374px) {
+@media (width < 390px) {
+  .site-navigation a {
+    font-size: 16px;
+  }
+}
+@media (width < 360px) {
   .site-navigation {
     gap: 13px;
   }
-  .site-navigation a {
-    font-size: 16px;
+  .site-navigation + .header-actions {
+    margin-left: 12px;
+  }
+  .site-navigation + .header-actions .search-button {
+    display: none;
   }
 }
 @media (max-width: 350px) {
   .brand {
     font-size: 23px;
   }
-  .header-actions {
+  .header-actions,
+  .site-navigation + .header-actions {
     margin-left: 2px;
   }
 }
@@ -138,4 +150,13 @@
 [data-theme='night'] .theme-toggle .day-icon,
 :root:not([data-theme='night']) .theme-toggle .night-icon {
   display: none;
+}
+
+.search-button {
+  color: var(--muted);
+}
+@media print {
+  .icon-button.search-button {
+    display: none;
+  }
 }

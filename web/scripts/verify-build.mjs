@@ -5,11 +5,12 @@ import { isDeepStrictEqual } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { decodeHTML } from 'entities';
 import { blogFeed, feedFormats } from '../src/config/feeds.mjs';
-import { decodeSlug, pageName } from '../src/config/sharing.mjs';
+import { decodeSlug, pageName, sharePath } from '../src/config/sharing.mjs';
 import { published } from '../src/config/sites.mjs';
 import { readContract } from './api/contract.mjs';
 import { buildArticleCatalog } from './content/catalog.mjs';
 import { contentRoot, webRoot } from './content/paths.mjs';
+import { extraPages } from './content/search.mjs';
 import { plainText } from './content/text.mjs';
 import { privateName, readPrivate } from './content/private.mjs';
 import { buildDocumentCatalog } from './documents/catalog.mjs';
@@ -26,7 +27,7 @@ const fontsOrigin = new URL(process.env.VITE_HOME_URL || published.home).origin;
 const sizes = {};
 const giscusThemes = ['day', 'night', 'shared'].map((theme) => `giscus/${theme}.css`);
 const deferred =
-  /virtual:|PostReader|AlbumPostReader|LockedNote|LockedPost|MemoryAlbum|scatter\.|waiting\.|ArticleComments|ListenButton|ListenPlayer|ShareButton|TextButton|SearchResults|LockedArticle|PetalField|sky\/(?:wind|canopy|falling|sights|festive|fireworks|lanterns)\.|giscus|renderMermaid|katex|content\/figures\/|guestbookNotes|postcardHost|PostcardSheet|Postcard\.|lines\/library/i;
+  /virtual:|PostReader|AlbumPostReader|LockedNote|LockedPost|MemoryAlbum|scatter\.|waiting\.|ArticleComments|ListenButton|ListenPlayer|ShareButton|TextButton|src\/search\/results\.ts|LockedArticle|PetalField|sky\/(?:wind|canopy|falling|sights|festive|fireworks|lanterns)\.|giscus|renderMermaid|katex|content\/figures\/|guestbookNotes|postcardHost|PostcardSheet|Postcard\.|lines\/library/i;
 // Pages share most chunks: read and compress each file once for the whole report.
 const fileSizes = new Map();
 function fileSize(file) {
@@ -76,7 +77,7 @@ async function verifySite({ name, root, pages, files = [], feeds }) {
       const chunk = manifest[key];
       assert.ok(chunk, `Missing build chunk: ${key}`);
       if (!islands.size) {
-        assert.doesNotMatch(key, /react|reader|search\.tsx|list\.tsx/i, page);
+        assert.doesNotMatch(key, /react|reader|list\.tsx/i, page);
         const code = fs.readFileSync(path.join(root, chunk.file), 'utf8');
         assert.doesNotMatch(
           code,
@@ -187,14 +188,24 @@ async function verifySite({ name, root, pages, files = [], feeds }) {
   const pageFiles = htmlIn(root);
   const assets = fs.readdirSync(path.join(root, 'assets'));
   const slices = assets.filter((file) => /^slices\.[\w-]+\.css$/.test(file));
-  const withoutSlices = name === 'docs' && slices.length === 0;
-  if (!withoutSlices) assert.equal(slices.length, 1, name);
+  assert.equal(slices.length, 1, name);
+  assert.ok(
+    Object.entries(manifest).some(
+      ([key, chunk]) => key.endsWith('src/search/results.ts') && chunk.isDynamicEntry,
+    ),
+    name + ' needs a lazy results module',
+  );
   const docs =
     name === 'docs' &&
     (await prepareDocuments(
       buildDocumentCatalog(path.join(contentRoot, 'docs'), undefined, path.join(webRoot, 'public')),
       path.join(webRoot, 'node_modules/.vite-docs/documents'),
     ));
+  const withoutSlices =
+    docs &&
+    !pageFiles.some((file) =>
+      needsSlices(fs.readFileSync(file, 'utf8'), path.relative(root, file), docs.documents),
+    );
   const checkPage = (file, html) => {
     const rel = path.relative(root, file);
     if (name === 'docs') checkDocumentLinks(html, rel);
@@ -231,6 +242,17 @@ async function verifySite({ name, root, pages, files = [], feeds }) {
       );
     if (!redirect) {
       checkAssets(rel, html);
+      if (!rel.startsWith('admin/')) {
+        assert.equal(html.match(/<dialog\b[^>]*id="site-search"/g)?.length, 1, rel);
+        // The PDF has a search of its own in that place, and the observatory its index of stars.
+        const own =
+          name === 'docs' ? rel.endsWith('/read/index.html') : rel === 'observatory/index.html';
+        assert.equal(
+          html.match(/<button\b[^>]*class="[^"]*\bsearch-button\b/g)?.length ?? 0,
+          own ? 0 : 1,
+          rel,
+        );
+      }
       assert.doesNotMatch(html, /__ALICIA_ARTICLE_ASSET_/);
       assert.equal(filesOnHover(html), html, `${rel} would fetch a linked file ahead`);
       if (name === 'home') assert.ok(html.includes('data-opening'), `${rel} has no opening`);
@@ -300,8 +322,7 @@ async function verifySite({ name, root, pages, files = [], feeds }) {
       );
     }
   }
-  if (withoutSlices) assert.equal(sliceRefs, 0, name);
-  else assert.ok(sliceRefs > 100, `${name} does not name the slices`);
+  assert.ok(sliceRefs > 100, `${name} does not name the slices`);
   // The side sites each have only the small fonts of their own documents.
   if (name !== 'home')
     assert.deepEqual(
@@ -424,7 +445,7 @@ async function verifySite({ name, root, pages, files = [], feeds }) {
     assertCard(picture, page);
   }
   // Locked documents: a page with the site's card that says only that it is locked, out of
-  // search results, and fetches no document script. Build logs are public and an unlisted one's
+  // search engines, and fetches no document script. Build logs are public and an unlisted one's
   // address is not, so a failure never says which page it is.
   const locked = [];
   for (const file of lockedFiles) {
@@ -467,18 +488,53 @@ async function verifySite({ name, root, pages, files = [], feeds }) {
       `${name} ships client diagram/formula JS: ${file}`,
     );
   }
-  if (name !== 'home') {
-    for (const key of Object.keys(manifest)) {
-      assert.doesNotMatch(
-        key,
-        /virtual:notes\/search/,
-        `${name} bundles monolithic virtual:notes/search instead of using Pagefind`,
+  const source = fs.readFileSync(path.join(root, 'search.json'), 'utf8');
+  assert.ok(
+    Buffer.byteLength(source) < 1_000_000,
+    'search.json reached 1 MB. Consider loading article bodies separately on demand.',
+  );
+  assert.ok(
+    source === fs.readFileSync(path.join(out, 'search.json'), 'utf8'),
+    name + ' has a different search index',
+  );
+  const pagesFound = JSON.parse(source)[name];
+  const paths = new Set();
+  for (const page of pagesFound) {
+    assert.ok(
+      page.path.startsWith('/') && page.path.endsWith('/') && !paths.has(page.path),
+      'Invalid or repeated search path',
+    );
+    paths.add(page.path);
+    const file = path.join(root, decodeURIComponent(page.path), 'index.html');
+    assert.ok(fs.existsSync(file), 'Missing page in ' + name + ' search');
+    if (lockedFiles.has(file)) {
+      assert.ok(
+        page.locked === true &&
+          Object.keys(page).sort().join(',') === 'date,locked,path,section,title',
+        'Invalid locked search entry',
+      );
+      assert.ok(
+        entries.get('index.html').includes('href="' + page.path + '"'),
+        'An unlisted page is in search',
+      );
+    } else assert.ok(!page.locked, 'A public page is marked locked');
+    if (name === 'docs') {
+      const doc = docs.documents.find((item) => item.share.path === page.path);
+      assert.ok(
+        doc && page.pdf?.text === doc.pdf.text && fs.existsSync(path.join(root, page.pdf.text)),
+        'Missing PDF search text',
       );
     }
   }
-  if (name === 'wiki') {
-    for (const file of ['pagefind/pagefind.js', 'pagefind/pagefind-entry.json'])
-      assert.ok(fs.existsSync(path.join(root, file)), `wiki is missing ${file}`);
+  const expected = name === 'home' ? extraPages : sharePages;
+  for (const url of expected) assert.ok(paths.has(url), name + ' search is missing ' + url);
+  for (const slug of locked) {
+    const url = sharePath('/', slug);
+    assert.equal(
+      paths.has(url),
+      entries.get('index.html').includes('href="' + url + '"'),
+      'Locked pages in the listing and search differ',
+    );
   }
   return { open: sharePages.map(slugOf), locked };
 }

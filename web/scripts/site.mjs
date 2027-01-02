@@ -31,6 +31,7 @@ const codeSplitting = {
         /astro\/dist\/prefetch\/|vite\/preload-helper/.test(id) ||
         /src\/(?:clockStrip|navigation|passage|platform|theme|wait)\.ts$/.test(id) ||
         /src\/config\/sites\.mjs$/.test(id) ||
+        /src\/search\/(?:open|load)\.ts$/.test(id) ||
         /src\/(?:layouts\/eachPage|components\/petals\/click)\.ts$/.test(id) ||
         /src\/content\/(?:day|language|sort|urls)\.(?:ts|mjs)$/.test(id),
     },
@@ -91,11 +92,6 @@ async function writeDocumentPages(root, pages, articles) {
   const keep = [...pages].some(([page, html]) => needsSlices(html, page, articles));
   const links =
     /<link rel="stylesheet" href="(\/assets\/slices\.[\w-]+\.css)"[^>]*>\s*<noscript><link rel="stylesheet" href="\1"[^>]*><\/noscript>/;
-  if (!keep) {
-    const sheet = pages.get('index.html').match(links)?.[1];
-    if (!sheet) throw new Error('文档首页缺少中文字体样式表，请检查 Page.astro');
-    await rm(path.join(root, sheet));
-  }
   await Promise.all(
     Array.from(pages, ([page, html]) =>
       writeFile(path.join(root, page), keep ? html : html.replace(links, '')),

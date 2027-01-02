@@ -12,7 +12,8 @@ import DocumentCite from '../DocumentCite.astro';
 import DocumentOutline from '../DocumentOutline.astro';
 import DocumentPreview from '../DocumentPreview.astro';
 import '../document.css';
-import { byline, fileSize, pageCount, updatedLater } from '../format';
+import { byline } from '../../../src/documents/about';
+import { fileSize, pageCount, updatedLater } from '../format';
 
 export function getStaticPaths() {
   return documentPaths(documents, []);

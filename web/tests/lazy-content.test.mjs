@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { articleModule, listingModule, searchModule } from '../scripts/content/modules.mjs';
+import { articleModule, listingModule } from '../scripts/content/modules.mjs';
 import { headingAt } from '../src/content/reader/headingPosition.ts';
 
 const article = {
@@ -30,7 +30,7 @@ test('listing modules contain metadata and dynamic loaders without shipping arti
   await assert.rejects(module.loadArticle('absent'), /Unknown article/);
 });
 
-test('article chunks include only referenced assets; search payloads contain text but no markup', async () => {
+test('article chunks include only referenced assets', () => {
   const assets = new Map([
     ['__ALICIA_ARTICLE_ASSET_0__', '/unused.svg'],
     ['__ALICIA_ARTICLE_ASSET_1__', '/used.svg'],
@@ -39,10 +39,6 @@ test('article chunks include only referenced assets; search payloads contain tex
   assert.doesNotMatch(code, /unused.svg|searchText|privatebodytoken/);
   assert.match(code, /used.svg\?url/);
   assert.match(code, /PrivateBodyToken/);
-  const module = await import(
-    `data:text/javascript,${encodeURIComponent(searchModule({ articles: [article] }))}`
-  );
-  assert.equal(module.default[article.slug], 'privatebodytoken');
 });
 
 test('text-only articles need no asset replacement and empty collections need no sample posts', async () => {

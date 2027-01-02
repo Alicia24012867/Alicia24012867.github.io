@@ -1,73 +1,8 @@
+import { marksIn, queryOf, readWords, matchesIn, type PageWords } from '../search/words.ts';
 import type { ArticleSummary } from './types';
 
-/** A query as searches compare it. */
-export const searchTerm = (query: string) => query.trim().toLowerCase();
-
-const special = /[\\^$.*+?()[\]{}|/]/g;
-
-/**
- * Finds a lowercase search term in text of any case without making a lowercase copy of the
- * text. Terms without cased letters, such as Chinese, are looked up as they are.
- */
-export function caseless(needle: string) {
-  const cased = needle !== needle.toUpperCase();
-  const source = needle.replace(special, '\\$&');
-  const anywhere = cased ? new RegExp(source, 'giu') : undefined;
-  const leading = cased ? new RegExp(source, 'iuy') : undefined;
-  return {
-    /** The first match at or after `from`, as its start and end. */
-    find(text: string, from = 0): [number, number] | undefined {
-      if (!anywhere) {
-        const at = text.indexOf(needle, from);
-        return at < 0 ? undefined : [at, at + needle.length];
-      }
-      anywhere.lastIndex = from;
-      const match = anywhere.exec(text);
-      return match ? [match.index, match.index + match[0].length] : undefined;
-    },
-    /** Whether `text` begins with the term. */
-    begins(text: string) {
-      if (!leading) return text.startsWith(needle);
-      leading.lastIndex = 0;
-      return leading.test(text);
-    },
-  };
-}
-
-/** Every match of the query in a short text such as a title, to mark them. */
-export function matchesIn(text: string, query: string) {
-  const needle = searchTerm(query);
-  const spans: [number, number][] = [];
-  if (!needle) return spans;
-  const { find } = caseless(needle);
-  for (let span = find(text); span; span = find(text, span[1])) spans.push(span);
-  return spans;
-}
-
-/**
- * Matching documents in the order a quick search offers them: those whose title begins with
- * the query, then those whose title holds it, then a tag that is the query, then the summary
- * or a tag holding it, then the rest. Each kind keeps the order it was given in.
- */
-export function byFit<T extends Pick<ArticleSummary, 'title' | 'description' | 'tags'>>(
-  entries: readonly T[],
-  query: string,
-): T[] {
-  const needle = searchTerm(query);
-  if (!needle) return [...entries];
-  const { find, begins } = caseless(needle);
-  const fit = (entry: T) => {
-    if (begins(entry.title)) return 0;
-    if (find(entry.title)) return 1;
-    if (entry.tags.some((tag) => tag.toLowerCase() === needle)) return 2;
-    if (find(entry.description) || entry.tags.some((tag) => find(tag))) return 3;
-    return 4;
-  };
-  return entries
-    .map((entry, order) => ({ entry, order, fit: fit(entry) }))
-    .sort((a, b) => a.fit - b.fit || a.order - b.order)
-    .map(({ entry }) => entry);
-}
+/** Up to how many entries a list has no tools. */
+export const shortList = 8;
 
 interface Excerpt {
   text: string;
@@ -90,8 +25,7 @@ export function excerptOf(
   query: string,
   { before = 24, after = 140 } = {},
 ): Excerpt | undefined {
-  const needle = searchTerm(query);
-  const span = needle ? caseless(needle).find(body) : undefined;
+  const span = marksIn(body, queryOf(query))[0];
   if (!span) return undefined;
   let start = Math.max(0, span[0] - before);
   let end = Math.min(body.length, span[1] + after);
@@ -137,7 +71,6 @@ export function createContentIndex(
     bySlug,
     groups,
     filter: createContentFilter(groups, labels, bodyText),
-    bodyOf: bodyLookup(bodyText),
   };
 }
 
@@ -147,54 +80,47 @@ export function createContentFilter(
   labels: ReadonlyMap<string, string>,
   bodyText: Readonly<Record<string, string>> = {},
 ) {
-  const search = new Map<string, { meta: string; body: string }>();
+  const search = new Map<string, PageWords[]>();
   const bodyOf = bodyLookup(bodyText);
-  // Listings and readers need lookups, but only searches need normalized text.
-  // Metadata and body stay apart: full text keeps its case for excerpts and is
-  // matched in place, so each body stays the loaded string with no second copy.
-  function textOf(article: ArticleSummary, group: string) {
-    let text = search.get(article.slug);
-    if (!text) {
-      text = {
-        meta: [article.title, article.description, ...article.tags, labels.get(group)]
-          .join(' ')
-          .toLowerCase(),
-        body: bodyOf(article.slug),
-      };
-      search.set(article.slug, text);
+  function fields(article: ArticleSummary, group: string) {
+    let pages = search.get(article.slug);
+    if (!pages) {
+      pages = [
+        article.title,
+        article.description,
+        ...article.tags,
+        labels.get(group) ?? '',
+        bodyOf(article.slug),
+      ]
+        .filter(Boolean)
+        .map(readWords);
+      search.set(article.slug, pages);
     }
-    return text;
+    return pages;
   }
 
-  // Keep only the last result: extending a substring query can only remove matches.
-  let previousNeedle = '';
-  let previousGroups = groups;
-  return (query: string) => {
-    const needle = searchTerm(query);
-    if (needle === previousNeedle) return previousGroups;
-    const inBody = caseless(needle);
-    // Searching "meta body" as one string also matches across the joining space.
-    const spans: [string, ReturnType<typeof caseless>][] = [];
-    for (let at = needle.indexOf(' '); at !== -1; at = needle.indexOf(' ', at + 1))
-      spans.push([needle.slice(0, at), caseless(needle.slice(at + 1))]);
-    const matches = (article: ArticleSummary, group: string) => {
-      const { meta, body } = textOf(article, group);
-      return (
-        meta.includes(needle) ||
-        !!inBody.find(body) ||
-        spans.some(([head, tail]) => meta.endsWith(head) && tail.begins(body))
+  let previous = '';
+  let result = groups;
+  return (text: string) => {
+    const term = text.trim().toLowerCase();
+    if (term === previous) return result;
+    previous = term;
+    const query = queryOf(term);
+    if (!query) return (result = groups);
+    for (const inside of [false, true]) {
+      result = new Map(
+        [...groups].map(([group, entries]) => [
+          group,
+          entries.filter((article) => {
+            const pages = fields(article, group);
+            const has = (word: typeof query.phrase) =>
+              pages.some((page) => matchesIn(page, word, inside).length);
+            return has(query.phrase) || (query.words.length && query.words.every(has));
+          }),
+        ]),
       );
-    };
-    const candidates = needle.includes(previousNeedle) ? previousGroups : groups;
-    previousGroups = !needle
-      ? groups
-      : new Map(
-          [...candidates].map(([group, entries]) => [
-            group,
-            entries.filter((article) => matches(article, group)),
-          ]),
-        );
-    previousNeedle = needle;
-    return previousGroups;
+      if ([...result.values()].some((entries) => entries.length)) break;
+    }
+    return result;
   };
 }

@@ -15,7 +15,7 @@ import { createReferenceResolver } from '../content/references.mjs';
 import { proseLanguage } from '../content/text.mjs';
 import { articleCard, siteCard, skyDigest } from '../share/spec.mjs';
 
-const reserved = new Set(['assets', 'fonts', 'images', 'api', 'pagefind']);
+const reserved = new Set(['assets', 'fonts', 'images', 'api']);
 const slugOf = (stem) => stem.normalize('NFC').replace(/\s+/g, '-');
 /** A file as it is published: in the folder of its document's page, and named like that. */
 const published = (slug, ext) => {

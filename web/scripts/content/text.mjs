@@ -31,8 +31,9 @@ export function createSuffixer(isTaken) {
   };
 }
 
-export function plainText(html) {
+export function plainText(html, nonTextTags) {
   const text = sanitizeHtml(html, {
+    ...(nonTextTags && { nonTextTags }),
     allowedTags: ['sup'],
     allowedAttributes: { sup: ['class'] },
     // Remove reference contents, but unwrap ordinary superscripts in the same pass.

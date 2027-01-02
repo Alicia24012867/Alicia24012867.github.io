@@ -1,53 +1,51 @@
 import { useEffect, useMemo, useState } from 'react';
-import { bodyLookup, mergeNoteGroups, noteIndex, searchNoteBodies } from '../../src/notes/catalog';
-
-interface BodySearchState {
-  query: string;
-  bodies: Record<string, string>;
-  failed: boolean;
-}
+import { sharePath } from '../../src/config/sharing.mjs';
+import { bodyLookup, createContentFilter } from '../../src/content/search';
+import { labels, noteIndex } from '../../src/notes/catalog';
+import { loadIndex } from '../../src/search/load';
 
 export function useNoteSearch(query: string) {
-  const trimmed = query.trim();
-  const [state, setState] = useState<BodySearchState>({ query: '', bodies: {}, failed: false });
+  const term = query.trim();
+  const [bodies, setBodies] = useState<Record<string, string>>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
 
   useEffect(() => {
-    if (!trimmed) return;
-    let cancelled = false;
-    searchNoteBodies(trimmed)
-      .then((bodies) => {
-        if (!cancelled) setState({ query: trimmed, bodies, failed: false });
+    if (!term || bodies) return;
+    let current = true;
+    setFailed(false);
+    loadIndex()
+      .then(({ wiki }) => {
+        if (!current) return;
+        const texts = new Map(wiki?.map((page) => [page.path, page.text]));
+        setBodies(
+          Object.fromEntries(
+            [...noteIndex.bySlug.keys()].map((slug) => [
+              slug,
+              texts.get(sharePath('/', slug)) ?? '',
+            ]),
+          ),
+        );
       })
       .catch(() => {
-        if (!cancelled) setState({ query: trimmed, bodies: {}, failed: true });
+        if (current) setFailed(true);
       });
     return () => {
-      cancelled = true;
+      current = false;
     };
-  }, [trimmed]);
+  }, [term, bodies, attempt]);
 
-  const settled = !trimmed || state.query === trimmed;
-  const bodies = settled && !state.failed ? state.bodies : {};
-  const metaGroups = useMemo(
-    () => (trimmed ? noteIndex.filter(trimmed) : noteIndex.groups),
-    [trimmed],
+  const filter = useMemo(
+    () => (bodies ? createContentFilter(noteIndex.groups, labels, bodies) : noteIndex.filter),
+    [bodies],
   );
-  const groups = useMemo(
-    () => (trimmed ? mergeNoteGroups(metaGroups, bodies) : noteIndex.groups),
-    [trimmed, metaGroups, bodies],
-  );
-  const bodyOf = useMemo(() => bodyLookup(bodies), [bodies]);
-  const hasMetaHits = useMemo(
-    () => [...metaGroups.values()].some((entries) => entries.length > 0),
-    [metaGroups],
-  );
-
+  const groups = filter(term);
+  const waiting = !!term && !bodies && ![...groups.values()].some((entries) => entries.length);
   return {
     groups,
-    bodyOf,
-    // Keep instant metadata results visible while sharded full-text lookup finishes.
-    pending: !!trimmed && !settled && !hasMetaHits,
-    failed: !!trimmed && settled && state.failed && !hasMetaHits,
-    retry: () => window.location.reload(),
+    bodyOf: bodyLookup(bodies ?? {}),
+    pending: waiting && !failed,
+    failed: waiting && failed,
+    retry: () => retry(attempt + 1),
   };
 }

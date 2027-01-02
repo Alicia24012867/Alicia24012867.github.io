@@ -395,3 +395,14 @@ test('a side site keeps shared fonts from the homepage for reading offline, and 
   assert.equal((await sw.get(latin)).body, 'latin-font');
   assert.equal((await sw.get(serif)).body, 'serif-font');
 });
+
+test('search asks for the latest index and uses the last copy offline', async () => {
+  const sw = worker();
+  const path = '/search.json';
+  for (const body of ['{"blog":[]}', '{"wiki":[]}']) {
+    sw.network.files.set(path, { type: 'application/json', body });
+    assert.equal((await sw.get(path)).body, body);
+  }
+  sw.network.online = false;
+  assert.equal((await sw.get(path)).body, '{"wiki":[]}');
+});

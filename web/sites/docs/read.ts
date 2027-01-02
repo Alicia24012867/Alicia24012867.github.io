@@ -1,5 +1,7 @@
 import { takeFocus } from '../../src/focus';
 import { eachPage } from '../../src/layouts/eachPage';
+import { ofInputMethod, openSearch } from '../../src/search/open';
+import { loadText } from '../../src/search/pdf';
 import { waitIn, type Wait } from '../../src/wait';
 import { steadyMarking } from './marking';
 import { amount } from './format';
@@ -7,7 +9,7 @@ import { markHit, unmarkHits } from './hits';
 import { address } from './places';
 import { leavePdf, openPdf } from './pdf';
 import { readDocPlaces, writeDocPlace } from './progress';
-import { findInPages, readWords, stepMatchIndex, type PageWords, type PdfMatch } from './search';
+import { findInPages, firstMatch, stepMatchIndex, type PdfMatch } from './search';
 import { placeOn, readSheets, Sheets, type Sheet } from './sheets';
 
 const steps = [0.25, 0.33, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
@@ -451,21 +453,10 @@ eachPage('.pdf-pages', (place) => {
     findList
   ) {
     findToggle.hidden = false;
-    let indexPromise: Promise<PageWords[] | undefined> | undefined;
     let matches: PdfMatch[] = [];
     let isTruncated = false;
     let matchIndex = -1;
-    const loadText = () =>
-      (indexPromise ??= fetch(textUrl, { signal })
-        .then(async (response) => {
-          if (!response.ok) throw new Error('Text index unavailable');
-          return ((await response.json()) as string[]).map(readWords);
-        })
-        .catch(() => {
-          // Allow retrying once back online rather than caching a transient failure forever.
-          indexPromise = undefined;
-          return undefined;
-        }));
+    const pagesOfBook = () => loadText(textUrl, location.href).catch(() => undefined);
 
     /** A match on a page whose words are still to come, and where the window stands until then. */
     let sought: { sheet: Sheet; nth: number; top: number } | undefined;
@@ -475,7 +466,7 @@ eachPage('.pdf-pages', (place) => {
     };
     /** Marks a match and, unless the reader has moved on, brings it into sight. */
     const showMatch = (sheet: Sheet, nth: number, follow = true) => {
-      const found = markHit(sheet, findInput.value, nth);
+      const found = markHit(sheet, findInput.value, nth, matches[matchIndex].separate);
       if (!found || !follow) return !!found;
       // On a phone the keyboard lies over the pages.
       const foot = Math.min(innerHeight, visualViewport?.height ?? innerHeight);
@@ -536,8 +527,19 @@ eachPage('.pdf-pages', (place) => {
         return;
       }
       if (!found.length) {
-        findCount.textContent = '0';
-        findList.hidden = true;
+        findCount.textContent = '';
+        const row = document.createElement('li');
+        row.className = 'pdf-find-none';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'Search everywhere';
+        button.onclick = () => {
+          closeFind();
+          openSearch(findInput.value);
+        };
+        row.append('Not in this PDF.', button);
+        findList.append(row);
+        findList.hidden = false;
         return;
       }
       findCount.textContent = `${found.length}${truncated ? '+' : ''}`;
@@ -570,39 +572,60 @@ eachPage('.pdf-pages', (place) => {
     };
 
     let searchTick = 0;
-    const runSearch = async () => {
+    let composing = false;
+    /** From a search of all the sites it goes to the words on the page `start`, without a list. */
+    const runSearch = async (start?: number) => {
       const tick = ++searchTick;
       const query = findInput.value;
-      if (!query.trim()) return renderMatches([], false);
-      findCount.textContent = '…';
-      const pagesText = await loadText();
+      if (!query.trim()) {
+        if (!composing) renderMatches([], false);
+        return;
+      }
+      if (!composing) findCount.textContent = '…';
+      const pagesText = await pagesOfBook();
       if (signal.aborted || tick !== searchTick) return;
       if (!pagesText) {
         findCount.textContent = '—';
         return;
       }
-      const { matches: found, truncated } = findInPages(pagesText, query);
+      const { matches: found, truncated } = findInPages(pagesText, query, start ? Infinity : 200);
+      if (!found.length && composing) return;
       renderMatches(found, truncated);
+      if (!start || !found.length) return;
+      // The reader may have gone on meanwhile, or come back to where they had read.
+      const { top, bottom } = sheets[start - 1].element.getBoundingClientRect();
+      if (bottom > edge && top < innerHeight) goMatch(firstMatch(found, start));
+      else findList.hidden = true;
     };
 
     /** The results again, with the one that was chosen in their middle. */
     const showList = () => {
-      findList.hidden = !matches.length;
+      findList.hidden = !findList.childElementCount;
       const chosen = findList.children[matchIndex] as HTMLElement | undefined;
       if (chosen) findList.scrollTop = chosen.offsetTop - findList.clientHeight / 2;
     };
     let opener: Element | null = null;
-    const openFind = () => {
+    const openFind = (focus = true) => {
       if (findBox.hidden) opener = document.activeElement;
       findBox.hidden = false;
       document.documentElement.dataset.finding = '';
-      void loadText();
+      if (!focus) return;
+      if (findInput.value && !findList.childElementCount) void runSearch();
+      else void pagesOfBook();
       showList();
       findInput.focus({ preventScroll: true });
       findInput.select();
     };
+    function clearFind() {
+      const url = new URL(location.href);
+      if (!url.searchParams.has('find')) return;
+      url.searchParams.delete('find');
+      history.replaceState(history.state, '', url);
+    }
     /** The keys go back to where they were, and the window stays where it is. */
     const closeFind = () => {
+      searchTick++;
+      clearFind();
       forget();
       findInput.blur();
       findBox.hidden = true;
@@ -610,9 +633,38 @@ eachPage('.pdf-pages', (place) => {
       takeFocus(opener, { preventScroll: true });
     };
 
-    findToggle.addEventListener('click', openFind, { signal });
+    const words = new URLSearchParams(location.search).get('find');
+    if (words?.trim()) {
+      findInput.value = words;
+      openFind(false);
+      void runSearch(address(location.hash, sheets.length)?.page ?? 1);
+    }
+    findToggle.addEventListener('click', () => openFind(), { signal });
     findClose.addEventListener('click', closeFind, { signal });
-    findInput.addEventListener('input', () => void runSearch(), { signal });
+    findInput.addEventListener(
+      'compositionstart',
+      () => {
+        composing = true;
+      },
+      { signal },
+    );
+    findInput.addEventListener(
+      'compositionend',
+      () => {
+        composing = false;
+        void runSearch();
+      },
+      { signal },
+    );
+    findInput.addEventListener(
+      'input',
+      (event) => {
+        if (event instanceof InputEvent && event.isComposing) composing = true;
+        clearFind();
+        void runSearch();
+      },
+      { signal },
+    );
     findInput.addEventListener('click', showList, { signal });
     // Its list goes as the reader turns to something else. Safari gives no focus to a button that
     // is pressed, but to what it lies in, and the press is still to come.
@@ -626,7 +678,7 @@ eachPage('.pdf-pages', (place) => {
     findBox.addEventListener(
       'keydown',
       (event) => {
-        if (event.isComposing) return;
+        if (ofInputMethod(event) || event.altKey || composing) return;
         if (event.key === 'Escape') {
           event.preventDefault();
           closeFind();
@@ -637,7 +689,7 @@ eachPage('.pdf-pages', (place) => {
     findInput.addEventListener(
       'keydown',
       (event) => {
-        if (event.isComposing) return;
+        if (ofInputMethod(event) || event.altKey || composing) return;
         if (event.key === 'Enter' && matches.length) {
           event.preventDefault();
           stepMatch(event.shiftKey ? -1 : 1);
@@ -650,6 +702,7 @@ eachPage('.pdf-pages', (place) => {
     window.addEventListener(
       'keydown',
       (event) => {
+        if (event.defaultPrevented || document.querySelector('#site-search[open]')) return;
         if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'f') {
           // Pressed again in the field, it is for the browser's own search.
           if (document.activeElement === findInput) return;

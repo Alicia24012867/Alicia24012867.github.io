@@ -5,6 +5,7 @@ import { movedPlugin } from '../../scripts/content/moved.mjs';
 import { repoRoot, webRoot } from '../../scripts/content/paths.mjs';
 import { articlesPlugin } from '../../scripts/content/plugin.mjs';
 import { privatePlugin } from '../../scripts/content/private.mjs';
+import { searchPlugin, articlePages, extraPages } from '../../scripts/content/search.mjs';
 import { sitemapPlugin } from '../../scripts/content/sitemap.mjs';
 import { documentsPlugin } from '../../scripts/documents/plugin.mjs';
 import { clientBuild, site } from '../../scripts/site.mjs';
@@ -32,7 +33,6 @@ const documents = documentsPlugin({
   directory: 'content/docs',
   elsewhere: true,
 });
-const extraPages = ['/about/', '/guestbook/', '/observatory/', '/sky/'];
 const wikiTarget =
   process.env.VITE_WIKI_URL || loadEnv('production', webRoot, 'VITE_').VITE_WIKI_URL || wikiUrl;
 
@@ -42,6 +42,9 @@ export default site('home', {
     posts,
     notes,
     documents,
+    clientBuild(
+      searchPlugin(() => ({ blog: articlePages(posts.api), wiki: articlePages(notes.api) })),
+    ),
     clientBuild(sitemapPlugin([], published.home, extraPages)),
     // The notes were pages of this site. The old addresses of the posts are the server's to send on
     // (deploy/caddy/nymphilia.caddy), since the feeds were among them.

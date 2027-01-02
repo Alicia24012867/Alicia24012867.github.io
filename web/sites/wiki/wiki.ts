@@ -2,19 +2,11 @@ import { textLanguage } from '../../src/content/language.mjs';
 import { articlePath, queryFromSearch } from '../../src/content/urls';
 import { eachPage } from '../../src/layouts/eachPage';
 
-document.addEventListener('keydown', (event) => {
-  if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
-  if (event.target instanceof Element && event.target.closest('input, textarea, select, dialog'))
-    return;
-  const field = document.querySelector<HTMLInputElement>('.article-search input');
-  if (!field?.offsetParent) return;
-  event.preventDefault();
-  field.select();
-});
-
 eachPage('#results', (container) => {
   const input = document.querySelector<HTMLInputElement>('.page-head input')!;
   const url = new URL(location.href);
+  // While there are few notes, only an address with words in it has the field.
+  if (url.searchParams.has('q')) input.closest('label')!.hidden = false;
   const post = url.searchParams.get('post');
   if (post && !post.split('/').some((part) => !part || part === '.' || part === '..')) {
     url.pathname = articlePath('notes', post);

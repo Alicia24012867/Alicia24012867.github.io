@@ -7,7 +7,6 @@ import {
   listingModule,
   lockedPayload,
   recentModule,
-  searchModule,
   titlesModule,
 } from './modules.mjs';
 import { feedHtml, renderFeeds } from './feeds.mjs';
@@ -301,7 +300,6 @@ export function articlesPlugin({
           .map(({ slug }) => slug);
         return `export default ${JSON.stringify(slugs)};`;
       }
-      if (id === `${resolvedId}/search`) return searchModule(catalog);
       if (id === `${resolvedId}/recent`) return recentModule(catalog);
       if (id === `${resolvedId}/titles`) return titlesModule(catalog);
       const prefix = `${resolvedId}/entry/`;

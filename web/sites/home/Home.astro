@@ -5,6 +5,7 @@ import { feedFormats } from '../../src/config/feeds.mjs';
 import { homepageLinks, visibleLinks } from '../../src/config/links';
 import { profile } from '../../src/config/profile';
 import { blogUrl, docsUrl, wikiUrl } from '../../src/config/sites.mjs';
+import SearchButton from '../../src/search/SearchButton.astro';
 import Page from '../../src/layouts/Page.astro';
 import '../../src/components/layout/site-header.css';
 
@@ -81,6 +82,7 @@ const [feed] = feedFormats;
           ))}
         </nav>
         <div class="header-actions">
+          <SearchButton />
           <button
             type="button"
             class="icon-button theme-toggle"

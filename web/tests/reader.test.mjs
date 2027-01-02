@@ -120,14 +120,8 @@ test('a kept file needs no range, and a changed or ignored range never reaches P
 });
 
 import { readDocPlaces, writeDocPlace } from '../sites/docs/progress.ts';
-import {
-  findInPages,
-  matchesIn,
-  normalizePdfText,
-  readWords,
-  stepMatchIndex,
-  wanted,
-} from '../sites/docs/search.ts';
+import { matchesIn, readWords, wanted } from '../src/search/words.ts';
+import { findInPages, normalizePdfText, stepMatchIndex } from '../sites/docs/search.ts';
 
 test('pictures precede text, and a failed getPage never marks a page as drawn', async (t) => {
   let watch;

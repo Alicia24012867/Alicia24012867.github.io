@@ -1,4 +1,3 @@
-/* Search dialog for every post and note, opened from the header or with ⌘K, Ctrl+K or /. */
 dialog.site-search {
   flex-direction: column;
   width: min(640px, calc(100% - 32px));
@@ -91,14 +90,6 @@ dialog.site-search.is-leaving::backdrop {
   color: var(--muted);
   font-size: var(--text-sm);
   text-align: center;
-}
-.site-search-status {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 .site-search-results ul {
   margin: 0;

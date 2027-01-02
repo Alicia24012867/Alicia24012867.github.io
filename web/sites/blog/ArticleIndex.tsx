@@ -15,9 +15,8 @@ import {
   sortArticles,
   type ArticleSort,
 } from '../../src/content/sort';
-
-/** Up to how many posts the list is without tools. */
-export const shortList = 8;
+import { shortList } from '../../src/content/search';
+import { openSearch } from '../../src/search/open';
 
 const JournalEntries = memo(function JournalEntries({
   entries,
@@ -121,9 +120,18 @@ export function ArticleList({
             <h3>{hasQuery ? 'No posts found' : 'No posts yet'}</h3>
             <p>{hasQuery ? 'Try another keyword, or view all posts.' : 'Nothing here yet.'}</p>
             {hasQuery && (
-              <button className="button button-primary" onClick={() => setQuery?.('')}>
-                View all posts
-              </button>
+              <>
+                <button className="button button-primary" onClick={() => setQuery?.('')}>
+                  View all posts
+                </button>
+                <button
+                  type="button"
+                  className="more-link"
+                  onClick={() => openSearch(deferredQuery)}
+                >
+                  Search everywhere
+                </button>
+              </>
             )}
           </div>
         ) : (

@@ -11,7 +11,7 @@ import { piece } from '../../sites/docs/ranges.ts';
 import { normalizePdfText } from '../../sites/docs/search.ts';
 
 const run = promisify(execFile);
-const version = 8;
+const version = 9;
 const signature = '/ByteRange';
 const digest = (data) => createHash('sha256').update(data).digest('hex').slice(0, 16);
 
@@ -65,24 +65,23 @@ async function contents(pdf, boxes) {
     }
   }
   const outline = [];
-  let count = 0;
+  const headings = [];
   for (const item of (await pdf.getOutline()) ?? []) {
     const chapter = await entry(item);
     if (!chapter) continue;
+    headings.push([1, chapter.page, chapter.title]);
     const items = [];
-    count++;
     for (const child of item.items) {
-      if (count > 30) break;
       const section = await entry(child);
-      if (section) {
-        items.push(section);
-        count++;
-      }
+      if (!section) continue;
+      headings.push([2, section.page, section.title]);
+      items.push(section);
     }
     outline.push({ ...chapter, items });
   }
-  if (count > 30) for (const chapter of outline) chapter.items = [];
-  return outline;
+  // Beside the pages a long list names the chapters alone. The search knows every section.
+  if (headings.length > 30) for (const chapter of outline) chapter.items = [];
+  return { outline, headings };
 }
 
 const paper = (r, g, b) => Math.min(r, g, b) >= 235;
@@ -301,10 +300,10 @@ async function inspect(file, folder) {
     const textFile = 'text.' + digest(textData) + '.json';
     await writeFile(path.join(folder, textFile), textData);
     const boxes = shownParts(extents);
-    const outline = await contents(pdf, boxes);
+    const { outline, headings } = await contents(pdf, boxes);
     const first = await firstPage(await pdf.getPage(1), folder);
     const early = await earlyParts(file, settings);
-    return { boxes, outline, needs: [...needs], early, textFile, ...first };
+    return { boxes, outline, headings, needs: [...needs], early, textFile, ...first };
   } finally {
     await task.destroy();
   }
@@ -362,8 +361,20 @@ export async function prepareDocuments({ articles, sources }, cacheDir) {
               : '无法读取 PDF，请检查文件：' + error.message;
         throw new Error(`${file}: ${reason}`, { cause: error });
       }
-      const { bytes, boxes, outline, paper, top, width, height, whole, ink, pictures, textFile } =
-        info;
+      const {
+        bytes,
+        boxes,
+        outline,
+        headings,
+        paper,
+        top,
+        width,
+        height,
+        whole,
+        ink,
+        pictures,
+        textFile,
+      } = info;
       files.set(article.pdf.url, { file: info.file, mtime });
       if (latex) files.set(article.latex.url, latex);
       // Colour profiles are asked for only by a browser, so these two are always there.
@@ -392,7 +403,7 @@ export async function prepareDocuments({ articles, sources }, cacheDir) {
       const early = info.early.map((part) => part.join('-')).join(' ');
       const pdf = { ...article.pdf, bytes, early, pages: boxes.length, text: textUrl };
       const needs = info.needs.map((name) => libraryUrl + name);
-      documents[index] = { ...article, pdf, preview, pages: boxes, outline, needs };
+      documents[index] = { ...article, pdf, preview, pages: boxes, outline, headings, needs };
     }
   }
   await Promise.all([worker(), worker()]);

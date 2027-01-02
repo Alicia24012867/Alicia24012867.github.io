@@ -238,7 +238,7 @@ test('bad sidecars name the file and explain how to fix it', (t) => {
 
 test('addresses must be unique and stay clear of the site’s own folders', (t) => {
   const { write, catalog } = fixture(t);
-  for (const name of ['assets', 'fonts', 'images', 'api', 'pagefind']) {
+  for (const name of ['assets', 'fonts', 'images', 'api']) {
     const file = write(name + '/a.pdf', pdf());
     assert.throws(catalog, /a.pdf: .*保留/);
     fs.unlinkSync(file);
@@ -413,6 +413,7 @@ test('PDFs have two preview sizes and at most two levels of reachable bookmarks'
     { title: 'One', page: 1, items: Array(29).fill({ title: 'Two', page: 2 }) },
   ]);
   assert.deepEqual(slides.outline, [{ title: 'One', page: 1, items: [] }]);
+  assert.deepEqual(slides.headings, [[1, 1, 'One'], ...Array(30).fill([2, 2, 'Two'])]);
   for (const { preview } of documents) {
     assert.equal(preview.width, 1400);
     assert.equal(preview.whole, preview === slides.preview);
@@ -845,7 +846,7 @@ test('Astro publishes only the listed PDFs with their reading pages, previews, f
   ];
   const sheets = () =>
     fs.readdirSync(path.join(dist, 'assets')).filter((name) => name.startsWith('slices.'));
-  assert.deepEqual(sheets(), []);
+  assert.equal(sheets().length, 1);
   assert.equal(
     fs.readdirSync(dist).some((name) => name.startsWith('_article-')),
     false,

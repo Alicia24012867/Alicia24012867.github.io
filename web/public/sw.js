@@ -19,6 +19,9 @@ const offlineEdition = '13bf7716';
 const sharedFontOrigin = 'https://nymphilia.com';
 const isSharedFont = (url) => url.origin === sharedFontOrigin && url.pathname.startsWith('/fonts/');
 
+// What the search knows of all four sites.
+const searchIndex = '/search.json';
+
 const namesPage = ({ pathname }) => pathname.endsWith('/') && !pathname.startsWith('/api/');
 
 /** Where the copy of an address is kept, if it is kept at all. */
@@ -29,8 +32,9 @@ function placeOf(url, isPage) {
   // Filters in the query string do not make another page.
   if (isPage) return { name: names.pages, key: url.origin + url.pathname };
   if (url.pathname.startsWith('/assets/')) return { name: names.assets, key: url.href };
-  if (/^\/(fonts|images|pagefind)\//.test(url.pathname) || url.pathname === '/favicon.svg')
+  if (/^\/(fonts|images)\//.test(url.pathname) || url.pathname === '/favicon.svg')
     return { name: names.files, key: url.href };
+  if (url.pathname === searchIndex) return { name: names.files, key: url.href };
 }
 
 self.addEventListener('install', (event) => {
@@ -108,6 +112,17 @@ async function page(event, place) {
   }
 }
 
+/** The search finds what is new at once: a fresh copy, and without a connection the kept one. */
+async function latest(event, place) {
+  try {
+    const response = await fetch(event.request);
+    if (keepable(response, place)) event.waitUntil(store(place, response.clone()));
+    return response;
+  } catch {
+    return (await keptCopy(place)) ?? Response.error();
+  }
+}
+
 /** Built files never change under the same name: a kept copy is always right. */
 async function built(event, place) {
   const kept = await keptCopy(place);
@@ -142,6 +157,7 @@ self.addEventListener('fetch', (event) => {
   if (isPage) event.respondWith(page(event, place));
   else if (!place) return;
   else if (place.name === names.assets) event.respondWith(built(event, place));
+  else if (url.pathname === searchIndex) event.respondWith(latest(event, place));
   else event.respondWith(file(event, place));
 });
 

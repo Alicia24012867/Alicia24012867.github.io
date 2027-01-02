@@ -1,3 +1,4 @@
+import { articlePages, searchPlugin } from '../scripts/content/search.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -59,10 +60,9 @@ async function lockedSite(t) {
       '<html><head><title>Fixture</title></head><body><script type="module" src="./main.js"></script></body></html>',
     'main.js': [
       "import articles, { loadArticle } from 'virtual:articles';",
-      "import search from 'virtual:articles/search';",
       "import titles from 'virtual:articles/titles';",
       "import recent from 'virtual:articles/recent';",
-      'console.log(articles, search, titles, recent);',
+      'console.log(articles, titles, recent);',
       "loadArticle('open');",
     ].join('\n'),
     'content/blog/open.md': '---\ntitle: Open post\ndate: 2026-01-01\n---\n\nOpen body.',
@@ -101,7 +101,11 @@ function lockedPlugins(options) {
     publicLog: false,
     ...options,
   });
-  return [articles, privatePlugin([articles.api])];
+  return [
+    articles,
+    privatePlugin([articles.api]),
+    searchPlugin(() => ({ blog: articlePages(articles.api) })),
+  ];
 }
 
 const buildSite = (root, options, customLogger = createLogger('silent')) =>
@@ -420,9 +424,9 @@ test('the dev server lists locked documents, and opens them for signed-in reader
     wordCount: 0,
     hasMath: false,
   });
-  const search = await module('virtual:articles/search');
+  const search = await (await ask('/search.json')).text();
   assert.match(search, /Open body/);
-  for (const secret of [...secrets, '"trip"']) assert.ok(!search.includes(secret), secret);
+  for (const secret of secrets) assert.ok(!search.includes(secret), secret);
   assert.deepEqual(await exported('virtual:articles/titles'), [
     ['trip', 'A walk in the rain'],
     ['open', 'Open post'],

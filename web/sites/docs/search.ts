@@ -1,15 +1,28 @@
+import {
+  cjk,
+  fullMatch,
+  matchesIn,
+  queryOf,
+  wordMatches,
+  type Query,
+  type PageWords,
+} from '../../src/search/words.ts';
+
 /** One match inside a PDF's per-page plain-text index, with surrounding words for context. */
 export interface PdfMatch {
   /** 1-based page number. */
   page: number;
   /** Which of the matches on that page it is, from 0. */
   nth: number;
+  /** Whether it begins a word. */
+  full: boolean;
+  /** Whether it is one of the words, where the PDF has them nowhere together. */
+  separate: boolean;
   before: string;
   hit: string;
   after: string;
 }
 
-const cjk = String.raw`\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}`;
 const cjkChar = `[${cjk}（）《》「」『』【】、，。；：！？·—…]`;
 const cjkWrap = new RegExp(`(${cjkChar})[ \\t]*\\n+[ \\t]*(${cjkChar})`, 'gu');
 const latinHyphenWrap = /([A-Za-z])-[ \t]*\n+[ \t]*([a-z])/g;
@@ -27,102 +40,6 @@ export function normalizePdfText(raw: string): string {
     .replace(/[ \t]*\n+[ \t]*/g, ' ')
     .replace(/[ \t]+/g, ' ')
     .trim();
-}
-
-/**
- * The words of a page as they are compared: without case or width, with plain quotes and dashes,
- * with one space for any whitespace, and with a word that a line has broken put together again.
- * So the index and the words that lie over the page (hits.ts) have the same matches.
- */
-export interface PageWords {
-  source: string;
-  text: string;
-  /** Where in the source each character of the text comes from. */
-  at: number[];
-}
-
-const plain: Record<string, string> = {
-  '‘': "'",
-  '’': "'",
-  '“': '"',
-  '”': '"',
-  '‐': '-',
-  '‑': '-',
-  '–': '-',
-  '—': '-',
-  '−': '-',
-};
-
-const brokenWord = /[A-Za-z](-[ \t]*\n+[ \t]*)(?=[a-z])/y;
-
-export function readWords(source: string): PageWords {
-  let text = '';
-  const at: number[] = [];
-  for (let index = 0; index < source.length; ) {
-    const char = String.fromCodePoint(source.codePointAt(index)!);
-    brokenWord.lastIndex = index - 1;
-    const broken = char === '-' && index > 0 && brokenWord.exec(source);
-    if (broken) {
-      index += broken[1].length;
-      continue;
-    }
-    const letters = /\s/.test(char)
-      ? text.endsWith(' ')
-        ? ''
-        : ' '
-      : (plain[char] ?? char.normalize('NFKC')).toLowerCase();
-    text += letters;
-    for (let i = 0; i < letters.length; i++) at.push(index);
-    index += char.length;
-  }
-  return { source, text, at };
-}
-
-/** What a reader looks for: `strict` is how it may be set, `loose` lets formulas space its letters. */
-interface Wanted {
-  strict: RegExp;
-  loose: RegExp;
-}
-
-const tokens = new RegExp(`(?:(?![${cjk}])[\\p{L}\\p{N}])+|[^ ]`, 'gu');
-const latinWord = new RegExp(`^(?![${cjk}])[\\p{L}\\p{N}]`, 'u');
-
-/**
- * A space counts only between two words of letters. Beside Chinese, signs and brackets a PDF has
- * one or not as its typesetter liked, and its readers type one or not as they like.
- */
-export function wanted(query: string): Wanted | undefined {
-  let strict = '';
-  let loose = '';
-  let former = false;
-  for (const [token] of readWords(query).text.matchAll(tokens)) {
-    const word = latinWord.test(token);
-    const gap = !strict ? '' : word && former ? ' ' : ' ?';
-    const exact = token.replace(/[\\^$.*+?()[\]{}|]/g, String.raw`\$&`);
-    strict += gap + exact;
-    loose += gap + (/^\p{L}{3,}$/u.test(token) ? [...token].join(' ?') : exact);
-    former = word;
-  }
-  if (!strict) return undefined;
-  return { strict: new RegExp(`^${strict}$`, 'u'), loose: new RegExp(loose, 'gu') };
-}
-
-/** Where it stands in the source of a page: from and to of each match. */
-export function matchesIn({ source, text, at }: PageWords, { strict, loose }: Wanted) {
-  const found: [from: number, to: number][] = [];
-  loose.lastIndex = 0;
-  for (let match = loose.exec(text); match; match = loose.exec(text)) {
-    const from = at[match.index];
-    const last = at[match.index + match[0].length - 1];
-    const to = last + String.fromCodePoint(source.codePointAt(last)!).length;
-    // In formulas CPI becomes "CP I". In small letters "a long" is not "along".
-    const spaced = () =>
-      !/\p{Ll}/u.test(source.slice(from, to)) &&
-      !/\p{Lu}/u.test((source[from - 1] ?? '') + (source[to] ?? ''));
-    if (strict.test(match[0]) || spaced()) found.push([from, to]);
-    else loose.lastIndex = match.index + 1;
-  }
-  return found;
 }
 
 /** Steps cleanly through a circular list of matches, starting at 0 forward or last backward. */
@@ -147,6 +64,21 @@ function lead(source: string, end: number) {
   );
 }
 
+/** What the list counts on a page, and what is marked on it (hits.ts). */
+export function pdfSpans(page: PageWords, query: Query, separate: boolean) {
+  return separate ? wordMatches(page, query.words, true) : matchesIn(page, query.phrase);
+}
+
+/** Where a search of all the sites begins in a PDF: at a whole word on that page or after it. */
+export function firstMatch(matches: PdfMatch[], page: number) {
+  const next = matches.findIndex((hit) => hit.page >= page && hit.full);
+  if (next >= 0) return next;
+  const first = matches.findIndex((hit) => hit.full);
+  if (first >= 0) return first;
+  const inside = matches.findIndex((hit) => hit.page >= page);
+  return inside >= 0 ? inside : 0;
+}
+
 /**
  * Finds case-insensitive matches across all pages of a PDF, returning up to `limit` hits with
  * short contextual snippets. Works even when offscreen PDF.js text layers are evicted.
@@ -157,20 +89,25 @@ export function findInPages(
   limit = 200,
 ): { matches: PdfMatch[]; truncated: boolean } {
   const matches: PdfMatch[] = [];
-  const query = wanted(rawQuery);
+  const query = queryOf(rawQuery);
   if (!query) return { matches, truncated: false };
-  for (const [index, page] of pages.entries()) {
-    const { source } = page;
-    for (const [nth, [from, to]] of matchesIn(page, query).entries()) {
-      if (matches.length >= limit) return { matches, truncated: true };
-      const end = Math.min(source.length, to + 44);
-      matches.push({
-        page: index + 1,
-        nth,
-        before: lead(source, from),
-        hit: source.slice(from, to),
-        after: source.slice(to, end) + (end < source.length ? '…' : ''),
-      });
+  for (const separate of [false, true]) {
+    if (separate && (!query.words.length || matches.length)) break;
+    for (const [index, page] of pages.entries()) {
+      const { source } = page;
+      for (const [nth, [from, to]] of pdfSpans(page, query, separate).entries()) {
+        if (matches.length >= limit) return { matches, truncated: true };
+        const end = Math.min(source.length, to + 44);
+        matches.push({
+          page: index + 1,
+          nth,
+          full: fullMatch(source, from),
+          separate,
+          before: lead(source, from),
+          hit: source.slice(from, to),
+          after: source.slice(to, end) + (end < source.length ? '…' : ''),
+        });
+      }
     }
   }
   return { matches, truncated: false };
